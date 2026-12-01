@@ -5,4 +5,5 @@
     <File Path=".gitignore" />
     <File Path="README.md" />
   </Folder>
+  <Project Path="src/Krakenar.Contracts/Krakenar.Contracts.csproj" />
 </Solution>
