@@ -77,7 +77,7 @@ public class CreateOrReplaceUserCommandHandlerTests
     Assert.Equal(payload.Picture!.Trim(), created.Picture);
     Assert.Equal(payload.Profile!.Trim(), created.Profile);
     Assert.Equal(payload.Website!.Trim(), created.Website);
-    Assert.Equal(payload.CustomAttributes[0].Value, CustomAttributesHelper.Decode(created.CustomAttributes)[payload.CustomAttributes[0].Key]);
+    Assert.Equal(payload.CustomAttributes[0].Value.Trim(), CustomAttributesHelper.Decode(created.CustomAttributes)[payload.CustomAttributes[0].Key]);
     Assert.Equal(_party.Principal.GetActorId(), created.CreatedBy);
     Assert.Null(created.FullName);
     if (id.HasValue)
@@ -141,7 +141,7 @@ public class CreateOrReplaceUserCommandHandlerTests
     Assert.Equal("ADMIN", user.UniqueNameNormalized);
     Assert.Equal(payload.FirstName!.Trim(), user.FirstName);
     IReadOnlyDictionary<string, string> customAttributes = CustomAttributesHelper.Decode(user.CustomAttributes);
-    Assert.Equal(payload.CustomAttributes[0].Value, customAttributes[payload.CustomAttributes[0].Key]);
+    Assert.Equal(payload.CustomAttributes[0].Value.Trim(), customAttributes[payload.CustomAttributes[0].Key]);
     Assert.False(customAttributes.ContainsKey(originalKey));
 
     _permissionService.Verify(x => x.CheckAsync(Actions.Update, user, _cancellationToken), Times.Once);
@@ -412,8 +412,8 @@ public class CreateOrReplaceUserCommandHandlerTests
       Nickname = "  Addie  ",
       Birthdate = new DateTime(1990, 4, 5),
       Gender = "  female  ",
-      Locale = "  fr-CA  ",
-      TimeZone = "  America/Toronto  ",
+      Locale = "fr-CA",
+      TimeZone = "America/Toronto",
       Picture = "  https://example.com/a.png  ",
       Profile = "  https://example.com/ada  ",
       Website = "  https://example.com  ",

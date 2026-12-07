@@ -3,7 +3,7 @@ using Krakenar.Contracts.Search;
 
 namespace Krakenar.Core.Validation;
 
-public class SortOptionValidator<T> : AbstractValidator<SortOption<T>> where T : struct, Enum
+public sealed class SortOptionValidator<T> : AbstractValidator<SortOption<T>> where T : struct, Enum
 {
   public SortOptionValidator()
   {

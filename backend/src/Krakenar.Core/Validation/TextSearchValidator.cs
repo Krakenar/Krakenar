@@ -3,7 +3,7 @@ using Krakenar.Contracts.Search;
 
 namespace Krakenar.Core.Validation;
 
-public class TextSearchValidator : AbstractValidator<TextSearch>
+public sealed class TextSearchValidator : AbstractValidator<TextSearch>
 {
   public const int MaximumCount = 10;
   public const int MinimumLength = 2;
@@ -27,7 +27,7 @@ public class TextSearchValidator : AbstractValidator<TextSearch>
     RuleFor(x => x.Mode).IsInEnum();
   }
 
-  protected virtual bool HaveValidEscape(string term)
+  private bool HaveValidEscape(string term)
   {
     int count = 0;
     for (int i = term.Length - 1; i >= 0 && term[i] == '\\'; i--)
@@ -37,7 +37,7 @@ public class TextSearchValidator : AbstractValidator<TextSearch>
     return count % 2 == 0;
   }
 
-  protected virtual bool HaveMinimumLength(string term)
+  private bool HaveMinimumLength(string term)
   {
     int length = 0;
     int last = term.Length - 1;

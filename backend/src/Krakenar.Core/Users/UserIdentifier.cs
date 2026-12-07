@@ -31,7 +31,7 @@ public class UserIdentifier
   {
   }
 
-  public void Update(string value)
+  public virtual void Update(string value)
   {
     Value = value;
   }

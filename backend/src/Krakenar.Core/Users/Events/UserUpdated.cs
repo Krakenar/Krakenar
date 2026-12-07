@@ -18,7 +18,8 @@ public class UserUpdated : HistoryEvent
 
   public Change<IReadOnlyDictionary<string, string>>? CustomAttributes { get; set; }
 
-  public bool HasChanges() => FirstName is not null || MiddleName is not null || LastName is not null || Nickname is not null
+  [JsonIgnore]
+  public bool HasChanges => FirstName is not null || MiddleName is not null || LastName is not null || Nickname is not null
     || Birthdate is not null || Gender is not null || Locale is not null || TimeZone is not null
     || Picture is not null || Profile is not null || Website is not null
     || CustomAttributes is not null;

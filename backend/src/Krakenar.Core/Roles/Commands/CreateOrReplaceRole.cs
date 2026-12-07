@@ -39,26 +39,27 @@ public class CreateOrReplaceRoleCommandHandler : ICommandHandler<CreateOrReplace
     Role? role = command.Id.HasValue
       ? await RoleRepository.LoadAsync(command.Id.Value, cancellationToken)
       : null;
+    UniqueName uniqueName = new(ApplicationContext.UniqueNameSettings, payload.UniqueName);
 
     bool created = false;
     if (role is null)
     {
       await PermissionService.CheckAsync(Actions.CreateRole, cancellationToken);
 
-      role = new Role(payload.UniqueName, ApplicationContext.Realm, command.Id, createdOn: null, ApplicationContext.Party);
+      role = new Role(uniqueName, ApplicationContext.Realm, command.Id, createdOn: null, ApplicationContext.Party);
       created = true;
     }
     else
     {
       await PermissionService.CheckAsync(Actions.Update, role, cancellationToken);
 
-      role.SetUniqueName(payload.UniqueName, changedOn: null, ApplicationContext.Party);
+      role.SetUniqueName(uniqueName, changedOn: null, ApplicationContext.Party);
     }
 
     role.Update(
-      new Optional<string>(payload.DisplayName),
-      new Optional<string>(payload.Description),
-      payload.CustomAttributes,
+      new Optional<DisplayName>(DisplayName.TryCreate(payload.DisplayName)),
+      new Optional<Description>(Description.TryCreate(payload.Description)),
+      payload.CustomAttributes.ToValueObjects(),
       updatedOn: null,
       ApplicationContext.Party);
 

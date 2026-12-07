@@ -8,7 +8,7 @@ namespace Krakenar.Core.Validation;
 public class SearchValidatorTests
 {
   private readonly Faker _faker = new();
-  private readonly SearchValidator<SampleSort> _validator = new();
+  private readonly SampleSearchValidator _validator = new();
 
   [Fact(DisplayName = "It should accept an empty search.")]
   public void Given_Empty_When_Validate_Then_Valid()
@@ -151,6 +151,10 @@ public class SearchValidatorTests
     ValidationResult result = _validator.Validate(payload);
     Assert.False(result.IsValid);
     Assert.Contains(result.Errors, error => error.ErrorCode == errorCode && error.PropertyName == propertyName);
+  }
+
+  private sealed class SampleSearchValidator : SearchValidator<SampleSort>
+  {
   }
 
   private enum SampleSort

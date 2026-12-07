@@ -17,6 +17,8 @@
   <ItemGroup>
     <PackageReference Include="FluentValidation" Version="12.2.0" />
     <PackageReference Include="Logitar.CQRS" Version="10.1.1" />
+    <PackageReference Include="Logitar.Security" Version="10.0.2" />
+    <PackageReference Include="NodaTime" Version="3.3.7" />
   </ItemGroup>
 
   <ItemGroup>
@@ -24,8 +26,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Using Include="System.Globalization" />
     <Using Include="System.Text" />
     <Using Include="System.Text.Json" />
+    <Using Include="System.Text.Json.Serialization" />
   </ItemGroup>
 
 </Project>

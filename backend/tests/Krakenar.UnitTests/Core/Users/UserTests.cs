@@ -2,6 +2,7 @@ using Bogus;
 using Krakenar.Builders;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Contacts;
+using Krakenar.Core;
 using Krakenar.Core.Actors;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Roles;
@@ -81,7 +82,7 @@ public class UserTests
     User user = new UserBuilder().WithUniqueName(uniqueName).Build();
     user.ClearChanges();
 
-    user.SetUniqueName($"  {uniqueName}  ");
+    user.SetUniqueName(TestValues.UniqueName($"  {uniqueName}  "));
 
     Assert.False(user.HasChanges);
     Assert.Equal(uniqueName, user.UniqueName);
@@ -94,7 +95,7 @@ public class UserTests
     User user = new UserBuilder().WithUniqueName("admin").Build();
     user.ClearChanges();
 
-    user.SetUniqueName("  Guest  ");
+    user.SetUniqueName(TestValues.UniqueName("  Guest  "));
 
     Assert.Equal("Guest", user.UniqueName);
     Assert.Equal("GUEST", user.UniqueNameNormalized);
@@ -121,7 +122,7 @@ public class UserTests
       birthdate: new Optional<DateTime?>(birthdate),
       gender: new Optional<string>("  female  "),
       locale: new Optional<string>("  fr-CA  "),
-      timeZone: new Optional<string>("  America/Toronto  "),
+      timeZone: new Optional<string>("America/Toronto"),
       picture: new Optional<string>("  https://example.com/a.png  "),
       profile: new Optional<string>("  https://example.com/ada  "),
       website: new Optional<string>("  https://example.com  "),
@@ -137,15 +138,15 @@ public class UserTests
     Assert.Equal("https://example.com/a.png", user.Picture);
     Assert.Equal("https://example.com/ada", user.Profile);
     Assert.Equal("https://example.com", user.Website);
-    Assert.Equal(value, CustomAttributesHelper.Decode(user.CustomAttributes)[key]);
+    Assert.Equal(value.Trim(), CustomAttributesHelper.Decode(user.CustomAttributes)[key]);
 
     UserUpdated updated = Assert.IsType<UserUpdated>(Assert.Single(user.Changes));
-    Assert.True(updated.HasChanges());
+    Assert.True(updated.HasChanges);
     Assert.Null(updated.FirstName!.Old);
     Assert.Equal(firstName, updated.FirstName.New);
     Assert.Equal(birthdate, updated.Birthdate!.New);
     Assert.Empty(updated.CustomAttributes!.Old!);
-    Assert.Equal(value, updated.CustomAttributes.New![key]);
+    Assert.Equal(value.Trim(), updated.CustomAttributes.New![key]);
   }
 
   [Fact(DisplayName = "Update: it should leave an unchanged value out of the event.")]
@@ -273,21 +274,26 @@ public class UserTests
     Assert.Same(first, Assert.Single(user.Roles));
   }
 
-  [Fact(DisplayName = "Assign: it should keep roles that share an identifier but belong to different realms.")]
-  public void Given_SameIdInDifferentRealms_When_Assign_Then_BothKept()
+  [Fact(DisplayName = "Assign: it should reject a role whose realm differs from the user.")]
+  public void Given_DifferentRealm_When_Assign_Then_NotImplementedException()
   {
-    Guid id = _faker.Random.Guid();
-    Role left = new RoleBuilder().WithUniqueName("editor").WithId(id).WithRealm(new RealmBuilder().WithId(_faker.Random.Guid()).Build()).Build();
-    Role right = new RoleBuilder().WithUniqueName("editor").WithId(id).WithRealm(new RealmBuilder().WithId(_faker.Random.Guid()).Build()).Build();
+    Role role = new RoleBuilder().WithUniqueName("editor").WithRealm(new RealmBuilder().Build()).Build();
     User user = new UserBuilder().WithUniqueName("admin").Build();
     user.ClearChanges();
 
-    user.Assign(left);
-    user.Assign(right);
+    Assert.Throws<NotImplementedException>(() => user.Assign(role));
+    Assert.Empty(user.Roles);
+    Assert.False(user.HasChanges);
+  }
 
-    Assert.Equal(2, user.Roles.Count);
-    Assert.Equal(2, user.Changes.Count);
-    Assert.All(user.Changes, change => Assert.Equal(id, Assert.IsType<UserRoleAssigned>(change).RoleId));
+  [Fact(DisplayName = "Unassign: it should reject a role whose realm differs from the user.")]
+  public void Given_DifferentRealm_When_Unassign_Then_NotImplementedException()
+  {
+    Role role = new RoleBuilder().WithUniqueName("editor").WithRealm(new RealmBuilder().Build()).Build();
+    User user = new UserBuilder().WithUniqueName("admin").Build();
+
+    Assert.Throws<NotImplementedException>(() => user.Unassign(role));
+    Assert.Empty(user.Roles);
   }
 
   [Fact(DisplayName = "Unassign: it should remove a role matched by its entity identity.")]
@@ -451,14 +457,12 @@ public class UserTests
     Assert.Equal(new EntityId(User.EntityType, Guid.Empty).ToString(), user.EntityId);
   }
 
-  [Fact(DisplayName = "It should store an empty unique name when the value is only white space.")]
-  public void Given_WhiteSpaceUniqueName_When_ctor_Then_Empty()
+  [Fact(DisplayName = "It should reject a unique name that is only white space.")]
+  public void Given_WhiteSpaceUniqueName_When_ctor_Then_ValidationException()
   {
-    User user = new(" \t\r\n ");
+    FluentValidation.ValidationException exception = Assert.Throws<FluentValidation.ValidationException>(() => TestValues.UniqueName(" \t\r\n "));
 
-    Assert.Equal(string.Empty, user.UniqueName);
-    Assert.Equal(string.Empty, user.UniqueNameNormalized);
-    Assert.Equal(string.Empty, Assert.IsType<UserCreated>(Assert.Single(user.Changes)).UniqueName);
+    Assert.Contains(exception.Errors, error => error.ErrorCode == "NotEmptyValidator");
   }
 
   [Fact(DisplayName = "It should normalize the unique name with the invariant culture.")]
@@ -615,7 +619,19 @@ public class UserTests
     Optional<string>? website = null,
     IEnumerable<CustomAttributeDto>? customAttributes = null)
   {
-    user.Update(firstName, middleName, lastName, nickname, birthdate, gender, locale, timeZone, picture, profile, website, customAttributes);
+    user.Update(
+      firstName is null ? null : new Optional<PersonName>(PersonName.TryCreate(firstName.Value)),
+      middleName is null ? null : new Optional<PersonName>(PersonName.TryCreate(middleName.Value)),
+      lastName is null ? null : new Optional<PersonName>(PersonName.TryCreate(lastName.Value)),
+      nickname is null ? null : new Optional<PersonName>(PersonName.TryCreate(nickname.Value)),
+      birthdate is null ? null : new Optional<Birthdate>(Birthdate.TryCreate(birthdate.Value)),
+      gender is null ? null : new Optional<Gender>(Gender.TryCreate(gender.Value)),
+      locale is null ? null : new Optional<Krakenar.Core.Localization.Locale>(Krakenar.Core.Localization.Locale.TryCreate(locale.Value)),
+      timeZone is null ? null : new Optional<Krakenar.Core.Localization.TimeZone>(Krakenar.Core.Localization.TimeZone.TryCreate(timeZone.Value)),
+      picture is null ? null : new Optional<Url>(Url.TryCreate(picture.Value)),
+      profile is null ? null : new Optional<Url>(Url.TryCreate(profile.Value)),
+      website is null ? null : new Optional<Url>(Url.TryCreate(website.Value)),
+      customAttributes?.ToValueObjects());
   }
 
   private string Key() => _faker.Random.String2(8, "abcdefghijklmnopqrstuvwxyz");

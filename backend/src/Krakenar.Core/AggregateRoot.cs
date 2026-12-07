@@ -8,7 +8,7 @@ public abstract class AggregateRoot
   private readonly List<HistoryEvent> _history = [];
   public bool HasChanges => _history.Count > 0;
   public IReadOnlyCollection<HistoryEvent> Changes => _history.AsReadOnly();
-  public void ClearChanges() => _history.Clear();
+  public virtual void ClearChanges() => _history.Clear();
 
   public abstract string EntityId { get; protected set; }
   public abstract long Version { get; protected set; }
@@ -19,7 +19,7 @@ public abstract class AggregateRoot
   public abstract string? UpdatedBy { get; protected set; }
   public abstract DateTime UpdatedOn { get; protected set; }
 
-  protected void Record(HistoryEvent @event, DateTime? occurredOn = null, ActingParty? party = null)
+  protected virtual void Record(HistoryEvent @event, DateTime? occurredOn = null, ActingParty? party = null)
   {
     @event.EntityId = EntityId;
     @event.Version = Version + 1;

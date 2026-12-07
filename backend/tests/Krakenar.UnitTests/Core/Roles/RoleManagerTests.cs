@@ -1,5 +1,6 @@
 using Bogus;
 using Krakenar.Builders;
+using Krakenar.Contracts;
 using Krakenar.Core.Realms;
 using Moq;
 
@@ -29,7 +30,7 @@ public class RoleManagerTests
   {
     Role role = new RoleBuilder().WithUniqueName(_faker.Internet.UserName()).WithDisplayName(_faker.Commerce.Department()).Build();
     role.ClearChanges();
-    role.Update(new Contracts.Optional<string>(_faker.Name.JobTitle()), description: null, customAttributes: null);
+    role.Update(new Optional<DisplayName>(DisplayName.TryCreate(_faker.Name.JobTitle())), description: null, customAttributes: null);
 
     await _manager.EnsureUniqueAsync(role, _cancellationToken);
 
@@ -81,7 +82,7 @@ public class RoleManagerTests
   public async Task Given_UniqueNameChanged_When_EnsureUniqueAsync_Then_LatestNameChecked()
   {
     Role role = new RoleBuilder().WithUniqueName("guest").Build();
-    role.SetUniqueName(" admin ");
+    role.SetUniqueName(TestValues.UniqueName(" admin "));
     Guid conflictId = _faker.Random.Guid();
     _roleQuerier.Setup(x => x.FindIdAsync(role.UniqueName, _cancellationToken)).ReturnsAsync(conflictId);
 
@@ -111,7 +112,7 @@ public class RoleManagerTests
   {
     Role role = new RoleBuilder().WithUniqueName("guest").Build();
     role.ClearChanges();
-    role.SetUniqueName("Admin");
+    role.SetUniqueName(TestValues.UniqueName("Admin"));
     _roleQuerier.Setup(x => x.FindIdAsync("Admin", _cancellationToken)).ReturnsAsync((Guid?)null);
 
     await _manager.EnsureUniqueAsync(role, _cancellationToken);
@@ -120,15 +121,12 @@ public class RoleManagerTests
     _roleQuerier.Verify(x => x.FindIdAsync("ADMIN", It.IsAny<CancellationToken>()), Times.Never);
   }
 
-  [Fact(DisplayName = "EnsureUniqueAsync: it should query an empty unique name.")]
-  public async Task Given_EmptyUniqueName_When_EnsureUniqueAsync_Then_EmptyQueried()
+  [Fact(DisplayName = "It should reject a unique name that is only white space.")]
+  public void Given_EmptyUniqueName_When_ctor_Then_ValidationException()
   {
-    Role role = new("   ");
-    _roleQuerier.Setup(x => x.FindIdAsync(string.Empty, _cancellationToken)).ReturnsAsync((Guid?)null);
+    FluentValidation.ValidationException exception = Assert.Throws<FluentValidation.ValidationException>(() => TestValues.UniqueName("   "));
 
-    await _manager.EnsureUniqueAsync(role, _cancellationToken);
-
-    _roleQuerier.Verify(x => x.FindIdAsync(string.Empty, _cancellationToken), Times.Once);
+    Assert.Contains(exception.Errors, error => error.ErrorCode == "NotEmptyValidator");
   }
 
   [Fact(DisplayName = "EnsureUniqueAsync: it should forward the cancellation token.")]

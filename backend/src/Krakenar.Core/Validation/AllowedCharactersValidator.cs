@@ -3,7 +3,7 @@ using FluentValidation.Validators;
 
 namespace Krakenar.Core.Validation;
 
-public class AllowedCharactersValidator<T> : IPropertyValidator<T, string>
+public sealed class AllowedCharactersValidator<T> : IPropertyValidator<T, string>
 {
   public string? AllowedCharacters { get; }
   public string Name { get; } = "AllowedCharactersValidator";

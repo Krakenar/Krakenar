@@ -39,7 +39,7 @@ public class PermissionServiceTests
   public async Task Given_CreateUserOnEntity_When_CheckAsync_Then_PermissionDeniedException()
   {
     Realm realm = new RealmBuilder().Build();
-    User user = new(UniqueName(), realm);
+    User user = new(TestValues.UniqueName(UniqueName()), realm);
     Setup(SystemParty(), realm);
 
     PermissionDeniedException exception = await Assert.ThrowsAsync<PermissionDeniedException>(
@@ -235,7 +235,7 @@ public class PermissionServiceTests
   public async Task Given_User_When_CheckAsync_Then_RoleChangeAllowed(string action)
   {
     Realm realm = new RealmBuilder().Build();
-    User user = new(UniqueName(), realm);
+    User user = new(TestValues.UniqueName(UniqueName()), realm);
     Setup(SystemParty(), realm);
 
     await _service.CheckAsync(action, user, _cancellationToken);
@@ -263,7 +263,7 @@ public class PermissionServiceTests
   public async Task Given_User_When_CheckAsync_Then_IdentifierChangeAllowed(string action)
   {
     Realm realm = new RealmBuilder().Build();
-    User user = new(UniqueName(), realm);
+    User user = new(TestValues.UniqueName(UniqueName()), realm);
     Setup(SystemParty(), realm);
 
     await _service.CheckAsync(action, user, _cancellationToken);
@@ -291,7 +291,7 @@ public class PermissionServiceTests
   public async Task Given_User_When_CheckAsync_Then_StatusChangeAllowed(string action)
   {
     Realm realm = new RealmBuilder().Build();
-    User user = new(UniqueName(), realm);
+    User user = new(TestValues.UniqueName(UniqueName()), realm);
     Setup(SystemParty(), realm);
 
     await _service.CheckAsync(action, user, _cancellationToken);
@@ -335,7 +335,7 @@ public class PermissionServiceTests
   [Fact(DisplayName = "CheckAsync: it should allow disabling a user when neither side has a realm.")]
   public async Task Given_UserWithoutRealm_When_CheckAsync_Then_DisableAllowed()
   {
-    User user = new(UniqueName());
+    User user = new(TestValues.UniqueName(UniqueName()));
     Setup(SystemParty(), realm: null);
 
     await _service.CheckAsync(Actions.Disable, user, _cancellationToken);

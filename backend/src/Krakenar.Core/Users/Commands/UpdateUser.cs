@@ -1,8 +1,11 @@
 ﻿using FluentValidation;
+using Krakenar.Contracts;
 using Krakenar.Contracts.Users;
+using Krakenar.Core.Localization;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Users.Validators;
 using Logitar.CQRS;
+using TimeZone = Krakenar.Core.Localization.TimeZone;
 
 namespace Krakenar.Core.Users.Commands;
 
@@ -41,24 +44,25 @@ public class UpdateUserCommandHandler : ICommandHandler<UpdateUserCommand, UserD
 
     if (!string.IsNullOrWhiteSpace(payload.UniqueName))
     {
-      user.SetUniqueName(payload.UniqueName, changedOn: null, ApplicationContext.Party);
+      UniqueName uniqueName = new(ApplicationContext.UniqueNameSettings, payload.UniqueName);
+      user.SetUniqueName(uniqueName, changedOn: null, ApplicationContext.Party);
     }
     // TODO(fpion): Address
     // TODO(fpion): Email
     // TODO(fpion): Phone
     user.Update(
-      payload.FirstName,
-      payload.MiddleName,
-      payload.LastName,
-      payload.Nickname,
-      payload.Birthdate,
-      payload.Gender,
-      payload.Locale,
-      payload.TimeZone,
-      payload.Picture,
-      payload.Profile,
-      payload.Website,
-      payload.CustomAttributes,
+      payload.FirstName is null ? null : new Optional<PersonName>(PersonName.TryCreate(payload.FirstName.Value)),
+      payload.MiddleName is null ? null : new Optional<PersonName>(PersonName.TryCreate(payload.MiddleName.Value)),
+      payload.LastName is null ? null : new Optional<PersonName>(PersonName.TryCreate(payload.LastName.Value)),
+      payload.Nickname is null ? null : new Optional<PersonName>(PersonName.TryCreate(payload.Nickname.Value)),
+      payload.Birthdate is null ? null : new Optional<Birthdate>(Birthdate.TryCreate(payload.Birthdate.Value)),
+      payload.Gender is null ? null : new Optional<Gender>(Gender.TryCreate(payload.Gender.Value)),
+      payload.Locale is null ? null : new Optional<Locale>(Locale.TryCreate(payload.Locale.Value)),
+      payload.TimeZone is null ? null : new Optional<TimeZone>(TimeZone.TryCreate(payload.TimeZone.Value)),
+      payload.Picture is null ? null : new Optional<Url>(Url.TryCreate(payload.Picture.Value)),
+      payload.Profile is null ? null : new Optional<Url>(Url.TryCreate(payload.Profile.Value)),
+      payload.Website is null ? null : new Optional<Url>(Url.TryCreate(payload.Website.Value)),
+      payload.CustomAttributes?.ToValueObjects(),
       updatedOn: null,
       ApplicationContext.Party);
 

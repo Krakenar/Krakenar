@@ -1,6 +1,7 @@
 using Bogus;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Contacts;
+using Krakenar.Core;
 using Krakenar.Core.Actors;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Users;
@@ -104,13 +105,13 @@ public class UserBuilder
   public User Build()
   {
     string uniqueName = _uniqueName ?? _faker.Internet.UserName();
-    User user = new(uniqueName, _realm, _id, _createdOn, _party);
+    User user = new(TestValues.UniqueName(uniqueName), _realm, _id, _createdOn, _party);
     if (_firstNameSet || _lastNameSet || _customAttributesSet)
     {
       user.Update(
-        _firstNameSet ? new Optional<string>(_firstName) : null,
+        _firstNameSet ? new Optional<PersonName>(PersonName.TryCreate(_firstName)) : null,
         middleName: null,
-        _lastNameSet ? new Optional<string>(_lastName) : null,
+        _lastNameSet ? new Optional<PersonName>(PersonName.TryCreate(_lastName)) : null,
         nickname: null,
         birthdate: null,
         gender: null,
@@ -119,7 +120,7 @@ public class UserBuilder
         picture: null,
         profile: null,
         website: null,
-        _customAttributesSet ? _customAttributes : null,
+        _customAttributesSet ? _customAttributes.ToValueObjects() : null,
         updatedOn: null,
         _party);
     }

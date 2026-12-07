@@ -3,4 +3,4 @@ using Krakenar.Core.Validation;
 
 namespace Krakenar.Core.Users.Validators;
 
-public class SearchUsersValidator : SearchValidator<UserSort>;
+public sealed class SearchUsersValidator : SearchValidator<UserSort>;

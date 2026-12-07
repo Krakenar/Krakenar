@@ -3,7 +3,7 @@ using Krakenar.Contracts;
 
 namespace Krakenar.Core.Validation;
 
-public class CustomAttributeValidator : AbstractValidator<CustomAttributeDto>
+public sealed class CustomAttributeValidator : AbstractValidator<CustomAttributeDto>
 {
   public CustomAttributeValidator()
   {

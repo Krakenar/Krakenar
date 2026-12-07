@@ -3,4 +3,4 @@ using Krakenar.Core.Validation;
 
 namespace Krakenar.Core.Roles.Validators;
 
-public class SearchRolesValidator : SearchValidator<RoleSort>;
+public sealed class SearchRolesValidator : SearchValidator<RoleSort>;

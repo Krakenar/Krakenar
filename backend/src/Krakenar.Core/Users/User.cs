@@ -1,9 +1,11 @@
 ﻿using Krakenar.Contracts;
 using Krakenar.Core.Actors;
+using Krakenar.Core.Localization;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Roles;
 using Krakenar.Core.Users.Events;
 using Logitar;
+using TimeZone = Krakenar.Core.Localization.TimeZone;
 
 namespace Krakenar.Core.Users;
 
@@ -79,15 +81,15 @@ public class User : AggregateRoot, IEntityProvider
   public override string? UpdatedBy { get; protected set; }
   public override DateTime UpdatedOn { get; protected set; }
 
-  public User(string uniqueName, Realm? realm = null, Guid? id = null, DateTime? createdOn = null, ActingParty? party = null)
+  public User(UniqueName uniqueName, Realm? realm = null, Guid? id = null, DateTime? createdOn = null, ActingParty? party = null)
   {
     Realm = realm;
     RealmId = realm?.RealmId;
 
     Id = id ?? Guid.NewGuid();
 
-    UniqueName = uniqueName.Trim();
-    UniqueNameNormalized = UniqueName.ToUpperInvariant();
+    UniqueName = uniqueName.Value;
+    UniqueNameNormalized = uniqueName.Normalized;
 
     EntityId = GetEntityId().ToString();
     Record(new UserCreated(Realm?.Id, UniqueName), createdOn, party);
@@ -99,6 +101,11 @@ public class User : AggregateRoot, IEntityProvider
 
   public virtual void Assign(Role role, DateTime? assignedOn = null, ActingParty? party = null)
   {
+    if (role.RealmId != RealmId)
+    {
+      throw new NotImplementedException(); // TODO(fpion): implement
+    }
+
     if (!Roles.Contains(role))
     {
       Roles.Add(role);
@@ -141,7 +148,7 @@ public class User : AggregateRoot, IEntityProvider
     return new EntityId(EntityType, Id, Realm?.Id);
   }
 
-  public void RemoveIdentifier(string key, DateTime? removedOn = null, ActingParty? party = null)
+  public virtual void RemoveIdentifier(string key, DateTime? removedOn = null, ActingParty? party = null) // TODO(fpion): Identifier key
   {
     key = key.Trim();
     UserIdentifier? identifier = CustomIdentifiers.SingleOrDefault(identifier => identifier.Key == key);
@@ -154,7 +161,7 @@ public class User : AggregateRoot, IEntityProvider
     }
   }
 
-  public void SetIdentifier(string key, string value, DateTime? changedOn = null, ActingParty? party = null)
+  public virtual void SetIdentifier(string key, string value, DateTime? changedOn = null, ActingParty? party = null) // TODO(fpion): Identifier key & value
   {
     key = key.Trim();
     value = value.Trim();
@@ -176,14 +183,13 @@ public class User : AggregateRoot, IEntityProvider
     }
   }
 
-  public virtual void SetUniqueName(string uniqueName, DateTime? changedOn = null, ActingParty? party = null)
+  public virtual void SetUniqueName(UniqueName uniqueName, DateTime? changedOn = null, ActingParty? party = null)
   {
-    uniqueName = uniqueName.Trim();
-    if (UniqueName != uniqueName)
+    if (UniqueName != uniqueName.Value)
     {
-      UserUniqueNameChanged @event = new(new Change<string>(UniqueName, uniqueName));
-      UniqueName = uniqueName;
-      UniqueNameNormalized = UniqueName.ToUpperInvariant();
+      UserUniqueNameChanged @event = new(new Change<string>(UniqueName, uniqueName.Value));
+      UniqueName = uniqueName.Value;
+      UniqueNameNormalized = uniqueName.Normalized;
 
       Record(@event, changedOn, party);
     }
@@ -191,6 +197,11 @@ public class User : AggregateRoot, IEntityProvider
 
   public virtual void Unassign(Role role, DateTime? unassignedOn = null, ActingParty? party = null)
   {
+    if (role.RealmId != RealmId)
+    {
+      throw new NotImplementedException(); // TODO(fpion): implement
+    }
+
     if (Roles.Remove(role))
     {
       Record(new UserRoleUnassigned(role.Id), unassignedOn, party);
@@ -198,18 +209,18 @@ public class User : AggregateRoot, IEntityProvider
   }
 
   public virtual void Update(
-    Optional<string>? firstName,
-    Optional<string>? middleName,
-    Optional<string>? lastName,
-    Optional<string>? nickname,
-    Optional<DateTime?>? birthdate,
-    Optional<string>? gender,
-    Optional<string>? locale,
-    Optional<string>? timeZone,
-    Optional<string>? picture,
-    Optional<string>? profile,
-    Optional<string>? website,
-    IEnumerable<CustomAttributeDto>? customAttributes,
+    Optional<PersonName>? firstName,
+    Optional<PersonName>? middleName,
+    Optional<PersonName>? lastName,
+    Optional<PersonName>? nickname,
+    Optional<Birthdate>? birthdate,
+    Optional<Gender>? gender,
+    Optional<Locale>? locale,
+    Optional<TimeZone>? timeZone,
+    Optional<Url>? picture,
+    Optional<Url>? profile,
+    Optional<Url>? website,
+    IEnumerable<CustomAttribute>? customAttributes,
     DateTime? updatedOn = null,
     ActingParty? party = null)
   {
@@ -217,107 +228,97 @@ public class User : AggregateRoot, IEntityProvider
 
     if (firstName is not null)
     {
-      string? firstNameValue = firstName.Value?.CleanTrim();
-      if (FirstName != firstNameValue)
+      if (FirstName != firstName.Value?.Value)
       {
-        @event.FirstName = new Change<string>(FirstName, firstNameValue);
-        FirstName = firstNameValue;
+        @event.FirstName = new Change<string>(FirstName, firstName.Value?.Value);
+        FirstName = firstName.Value?.Value;
       }
     }
 
     if (middleName is not null)
     {
-      string? middleNameValue = middleName.Value?.CleanTrim();
-      if (MiddleName != middleNameValue)
+      if (MiddleName != middleName.Value?.Value)
       {
-        @event.MiddleName = new Change<string>(MiddleName, middleNameValue);
-        MiddleName = middleNameValue;
+        @event.MiddleName = new Change<string>(MiddleName, middleName.Value?.Value);
+        MiddleName = middleName.Value?.Value;
       }
     }
 
     if (lastName is not null)
     {
-      string? lastNameValue = lastName.Value?.CleanTrim();
-      if (LastName != lastNameValue)
+      if (LastName != lastName.Value?.Value)
       {
-        @event.LastName = new Change<string>(LastName, lastNameValue);
-        LastName = lastNameValue;
+        @event.LastName = new Change<string>(LastName, lastName.Value?.Value);
+        LastName = lastName.Value?.Value;
       }
     }
 
     if (nickname is not null)
     {
-      string? nicknameValue = nickname.Value?.CleanTrim();
-      if (Nickname != nicknameValue)
+      if (Nickname != nickname.Value?.Value)
       {
-        @event.Nickname = new Change<string>(Nickname, nicknameValue);
-        Nickname = nicknameValue;
+        @event.Nickname = new Change<string>(Nickname, nickname.Value?.Value);
+        Nickname = nickname.Value?.Value;
       }
     }
 
-    if (birthdate is not null && Birthdate != birthdate.Value)
+    if (birthdate is not null && Birthdate != birthdate.Value?.Value)
     {
-      @event.Birthdate = new Change<DateTime?>(Birthdate, birthdate.Value);
-      Birthdate = birthdate.Value;
+      @event.Birthdate = new Change<DateTime?>(Birthdate, birthdate.Value?.Value);
+      Birthdate = birthdate.Value?.Value;
     }
 
     if (gender is not null)
     {
-      string? genderValue = gender.Value?.CleanTrim();
-      if (Gender != genderValue)
+      if (Gender != gender.Value?.Value)
       {
-        @event.Gender = new Change<string>(Gender, genderValue);
-        Gender = genderValue;
+        @event.Gender = new Change<string>(Gender, gender.Value?.Value);
+        Gender = gender.Value?.Value;
       }
     }
 
     if (locale is not null)
     {
-      string? localeValue = locale.Value?.CleanTrim();
-      if (Locale != localeValue)
+      if (Locale != locale.Value?.Code)
       {
-        @event.Locale = new Change<string>(Locale, localeValue);
-        Locale = localeValue;
+        @event.Locale = new Change<string>(Locale, locale.Value?.Code);
+        Locale = locale.Value?.Code;
       }
     }
 
     if (timeZone is not null)
     {
-      string? timeZoneValue = timeZone.Value?.CleanTrim();
-      if (TimeZone != timeZoneValue)
+      if (TimeZone != timeZone.Value?.Id)
       {
-        @event.TimeZone = new Change<string>(TimeZone, timeZoneValue);
-        TimeZone = timeZoneValue;
+        @event.TimeZone = new Change<string>(TimeZone, timeZone.Value?.Id);
+        TimeZone = timeZone.Value?.Id;
       }
     }
 
     if (picture is not null)
     {
-      string? pictureValue = picture.Value?.CleanTrim();
-      if (Picture != pictureValue)
+      if (Picture != picture.Value?.Value)
       {
-        @event.Picture = new Change<string>(Picture, pictureValue);
-        Picture = pictureValue;
+        @event.Picture = new Change<string>(Picture, picture.Value?.Value);
+        Picture = picture.Value?.Value;
       }
     }
 
     if (profile is not null)
     {
-      string? profileValue = profile.Value?.CleanTrim();
-      if (Profile != profileValue)
+      if (Profile != profile.Value?.Value)
       {
-        @event.Profile = new Change<string>(Profile, profileValue);
-        Profile = profileValue;
+        @event.Profile = new Change<string>(Profile, profile.Value?.Value);
+        Profile = profile.Value?.Value;
       }
     }
 
     if (website is not null)
     {
-      string? websiteValue = website.Value?.CleanTrim();
-      if (Website != websiteValue)
+      if (Website != website.Value?.Value)
       {
-        @event.Website = new Change<string>(Website, websiteValue);
-        Website = websiteValue;
+        @event.Website = new Change<string>(Website, website.Value?.Value);
+        Website = website.Value?.Value;
       }
     }
 
@@ -332,7 +333,7 @@ public class User : AggregateRoot, IEntityProvider
       }
     }
 
-    if (@event.HasChanges())
+    if (@event.HasChanges)
     {
       Record(@event, updatedOn, party);
     }

@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using Krakenar.Contracts;
 using Krakenar.Contracts.Roles;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Roles.Validators;
@@ -41,9 +42,15 @@ public class UpdateRoleCommandHandler : ICommandHandler<UpdateRoleCommand, RoleD
 
     if (!string.IsNullOrWhiteSpace(payload.UniqueName))
     {
-      role.SetUniqueName(payload.UniqueName, changedOn: null, ApplicationContext.Party);
+      UniqueName uniqueName = new(ApplicationContext.UniqueNameSettings, payload.UniqueName);
+      role.SetUniqueName(uniqueName, changedOn: null, ApplicationContext.Party);
     }
-    role.Update(payload.DisplayName, payload.Description, payload.CustomAttributes, updatedOn: null, ApplicationContext.Party);
+    role.Update(
+      payload.DisplayName is null ? null : new Optional<DisplayName>(DisplayName.TryCreate(payload.DisplayName.Value)),
+      payload.Description is null ? null : new Optional<Description>(Description.TryCreate(payload.Description.Value)),
+      payload.CustomAttributes?.ToValueObjects(),
+      updatedOn: null,
+      ApplicationContext.Party);
 
     await RoleManager.EnsureUniqueAsync(role, cancellationToken);
 

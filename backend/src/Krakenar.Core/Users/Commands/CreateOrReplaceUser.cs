@@ -1,9 +1,11 @@
 ﻿using FluentValidation;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Users;
+using Krakenar.Core.Localization;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Users.Validators;
 using Logitar.CQRS;
+using TimeZone = Krakenar.Core.Localization.TimeZone;
 
 namespace Krakenar.Core.Users.Commands;
 
@@ -39,20 +41,21 @@ public class CreateOrReplaceUserCommandHandler : ICommandHandler<CreateOrReplace
     User? user = command.Id.HasValue
       ? await UserRepository.LoadAsync(command.Id.Value, cancellationToken)
       : null;
+    UniqueName uniqueName = new(ApplicationContext.UniqueNameSettings, payload.UniqueName);
 
     bool created = false;
     if (user is null)
     {
       await PermissionService.CheckAsync(Actions.CreateUser, cancellationToken);
 
-      user = new User(payload.UniqueName, ApplicationContext.Realm, command.Id, createdOn: null, ApplicationContext.Party);
+      user = new User(uniqueName, ApplicationContext.Realm, command.Id, createdOn: null, ApplicationContext.Party);
       created = true;
     }
     else
     {
       await PermissionService.CheckAsync(Actions.Update, user, cancellationToken);
 
-      user.SetUniqueName(payload.UniqueName, changedOn: null, ApplicationContext.Party);
+      user.SetUniqueName(uniqueName, changedOn: null, ApplicationContext.Party);
     }
 
     // TODO(fpion): Address
@@ -60,18 +63,18 @@ public class CreateOrReplaceUserCommandHandler : ICommandHandler<CreateOrReplace
     // TODO(fpion): Phone
 
     user.Update(
-      new Optional<string>(payload.FirstName),
-      new Optional<string>(payload.MiddleName),
-      new Optional<string>(payload.LastName),
-      new Optional<string>(payload.Nickname),
-      new Optional<DateTime?>(payload.Birthdate),
-      new Optional<string>(payload.Gender),
-      new Optional<string>(payload.Locale),
-      new Optional<string>(payload.TimeZone),
-      new Optional<string>(payload.Picture),
-      new Optional<string>(payload.Profile),
-      new Optional<string>(payload.Website),
-      payload.CustomAttributes,
+      new Optional<PersonName>(PersonName.TryCreate(payload.FirstName)),
+      new Optional<PersonName>(PersonName.TryCreate(payload.MiddleName)),
+      new Optional<PersonName>(PersonName.TryCreate(payload.LastName)),
+      new Optional<PersonName>(PersonName.TryCreate(payload.Nickname)),
+      new Optional<Birthdate>(Birthdate.TryCreate(payload.Birthdate)),
+      new Optional<Gender>(Gender.TryCreate(payload.Gender)),
+      new Optional<Locale>(Locale.TryCreate(payload.Locale)),
+      new Optional<TimeZone>(TimeZone.TryCreate(payload.TimeZone)),
+      new Optional<Url>(Url.TryCreate(payload.Picture)),
+      new Optional<Url>(Url.TryCreate(payload.Profile)),
+      new Optional<Url>(Url.TryCreate(payload.Website)),
+      payload.CustomAttributes.ToValueObjects(),
       updatedOn: null,
       ApplicationContext.Party);
 

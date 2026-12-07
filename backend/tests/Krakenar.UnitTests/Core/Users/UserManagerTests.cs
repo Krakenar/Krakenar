@@ -31,7 +31,7 @@ public class UserManagerTests
   {
     User user = new UserBuilder().WithUniqueName(_faker.Internet.UserName()).WithFirstName(_faker.Name.FirstName()).Build();
     user.ClearChanges();
-    user.Update(null, null, new Optional<string>(_faker.Name.LastName()), null, null, null, null, null, null, null, null, null);
+    user.Update(null, null, new Optional<PersonName>(PersonName.TryCreate(_faker.Name.LastName())), null, null, null, null, null, null, null, null, null);
 
     await _manager.EnsureUniqueAsync(user, _cancellationToken);
 
@@ -82,7 +82,7 @@ public class UserManagerTests
   public async Task Given_UniqueNameChanged_When_EnsureUniqueAsync_Then_LatestNameChecked()
   {
     User user = new UserBuilder().WithUniqueName("guest").Build();
-    user.SetUniqueName(" admin ");
+    user.SetUniqueName(TestValues.UniqueName(" admin "));
     Guid conflictId = _faker.Random.Guid();
     _userQuerier.Setup(x => x.FindIdAsync(user.UniqueName, _cancellationToken)).ReturnsAsync(conflictId);
 
@@ -98,7 +98,7 @@ public class UserManagerTests
   {
     User user = new UserBuilder().WithUniqueName("guest").Build();
     user.ClearChanges();
-    user.SetUniqueName("Admin");
+    user.SetUniqueName(TestValues.UniqueName("Admin"));
     _userQuerier.Setup(x => x.FindIdAsync("Admin", _cancellationToken)).ReturnsAsync((Guid?)null);
 
     await _manager.EnsureUniqueAsync(user, _cancellationToken);

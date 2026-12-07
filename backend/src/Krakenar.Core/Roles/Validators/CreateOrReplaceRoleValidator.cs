@@ -5,7 +5,7 @@ using Krakenar.Core.Validation;
 
 namespace Krakenar.Core.Roles.Validators;
 
-public class CreateOrReplaceRoleValidator : AbstractValidator<CreateOrReplaceRolePayload>
+public sealed class CreateOrReplaceRoleValidator : AbstractValidator<CreateOrReplaceRolePayload>
 {
   public CreateOrReplaceRoleValidator(IUniqueNameSettings uniqueNameSettings)
   {

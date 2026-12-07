@@ -1,5 +1,4 @@
-﻿using System.Text.Json;
-using Bogus;
+﻿using Bogus;
 using Krakenar.Contracts;
 
 namespace Krakenar.Core;
@@ -83,7 +82,7 @@ public class CustomAttributesHelperTests
       new(Key(), _faker.Random.Bool().ToString())
     ];
 
-    IReadOnlyDictionary<string, string> dictionary = CustomAttributesHelper.ToDictionary(customAttributes);
+    IReadOnlyDictionary<string, string> dictionary = CustomAttributesHelper.ToDictionary(customAttributes.ToValueObjects());
 
     Assert.Equal(customAttributes.Length, dictionary.Count);
     foreach (CustomAttributeDto customAttribute in customAttributes)
@@ -104,7 +103,7 @@ public class CustomAttributesHelperTests
       new(key, last)
     ];
 
-    IReadOnlyDictionary<string, string> dictionary = CustomAttributesHelper.ToDictionary(customAttributes);
+    IReadOnlyDictionary<string, string> dictionary = CustomAttributesHelper.ToDictionary(customAttributes.ToValueObjects());
 
     Assert.Single(dictionary);
     Assert.Equal(last, dictionary[key]);
@@ -120,17 +119,26 @@ public class CustomAttributesHelperTests
     Assert.Throws<JsonException>(() => CustomAttributesHelper.Decode(value));
   }
 
-  [Fact(DisplayName = "ToDictionary: it should keep the exact key and value, including a null value.")]
-  public void Given_ExactText_When_ToDictionary_Then_NotTrimmed()
+  [Fact(DisplayName = "ToDictionary: it should trim the key and the value.")]
+  public void Given_PaddedText_When_ToDictionary_Then_Trimmed()
   {
     CustomAttributeDto spaced = new("  key  ", "  value  ");
-    CustomAttributeDto missing = new("key", null!);
 
-    IReadOnlyDictionary<string, string> dictionary = CustomAttributesHelper.ToDictionary([spaced, missing]);
+    IReadOnlyDictionary<string, string> dictionary = CustomAttributesHelper.ToDictionary([spaced.ToValueObject()]);
 
-    Assert.Equal("  value  ", dictionary["  key  "]);
-    Assert.Null(dictionary["key"]);
-    Assert.True(CustomAttributesHelper.AreEqual(dictionary, CustomAttributesHelper.Decode(CustomAttributesHelper.Encode(dictionary))));
+    Assert.Equal("value", dictionary["key"]);
+  }
+
+  [Theory(DisplayName = "ToValueObject: it should reject an empty value.")]
+  [InlineData("")]
+  [InlineData("   ")]
+  public void Given_EmptyValue_When_ToValueObject_Then_ValidationException(string? value)
+  {
+    CustomAttributeDto customAttribute = new("key", value!);
+
+    FluentValidation.ValidationException exception = Assert.Throws<FluentValidation.ValidationException>(() => customAttribute.ToValueObject());
+
+    Assert.Contains(exception.Errors, error => error.ErrorCode == "NotEmptyValidator");
   }
 
   private string Key() => _faker.Random.String2(8, "abcdefghijklmnopqrstuvwxyz");
