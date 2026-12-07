@@ -5,4 +5,10 @@
     <File Path=".gitignore" />
     <File Path="README.md" />
   </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="tests/Krakenar.Tests/Krakenar.Tests.csproj" Id="63caa587-3110-4db3-be9b-effadffe12b3" />
+    <Project Path="tests/Krakenar.UnitTests/Krakenar.UnitTests.csproj" Id="d064bdd4-cc5b-4326-8b61-4367807786f4" />
+  </Folder>
+  <Project Path="src/Krakenar.Contracts/Krakenar.Contracts.csproj" />
+  <Project Path="src/Krakenar.Core/Krakenar.Core.csproj" Id="d09f2d49-fe5e-4dc1-b388-b76d0d873d0e" />
 </Solution>

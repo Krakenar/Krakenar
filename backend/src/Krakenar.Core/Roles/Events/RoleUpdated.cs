@@ -1,0 +1,10 @@
+﻿namespace Krakenar.Core.Roles.Events;
+
+public class RoleUpdated : DomainEvent
+{
+  public Change<string>? DisplayName { get; set; }
+  public Change<string>? Description { get; set; }
+  public Change<IReadOnlyDictionary<string, string>>? CustomAttributes { get; set; }
+
+  public bool HasChanges() => DisplayName is not null || Description is not null || CustomAttributes is not null;
+}
