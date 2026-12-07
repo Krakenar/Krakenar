@@ -2,7 +2,7 @@
 
 namespace Krakenar.Contracts.Realms;
 
-public class RealmDto : IAggregate
+public class RealmDto : IAggregateDto
 {
   public Guid Id { get; set; }
   public long Version { get; set; }
@@ -12,7 +12,14 @@ public class RealmDto : IAggregate
   public string? Description { get; set; }
   public string? Url { get; set; }
 
-  // TODO(fpion): complete
+  // TODO(fpion): Secret + metadata
+
+  // TODO(fpion): UniqueNameSettings
+  // TODO(fpion): PasswordSettings
+  public bool RequireUniqueEmail { get; set; }
+  public bool RequireConfirmedAccount { get; set; }
+
+  public List<CustomAttributeDto> CustomAttributes { get; set; } = [];
 
   public ActorDto CreatedBy { get; set; } = new();
   public DateTime CreatedOn { get; set; }

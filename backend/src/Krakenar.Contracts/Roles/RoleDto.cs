@@ -3,7 +3,7 @@ using Krakenar.Contracts.Realms;
 
 namespace Krakenar.Contracts.Roles;
 
-public class RoleDto : IAggregate
+public class RoleDto : IAggregateDto
 {
   public Guid Id { get; set; }
   public long Version { get; set; }

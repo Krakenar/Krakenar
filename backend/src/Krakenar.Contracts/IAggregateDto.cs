@@ -2,7 +2,7 @@
 
 namespace Krakenar.Contracts;
 
-public interface IAggregate
+public interface IAggregateDto
 {
   Guid Id { get; }
   long Version { get; }

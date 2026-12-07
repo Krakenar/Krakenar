@@ -1,0 +1,98 @@
+using Bogus;
+using Krakenar.Builders;
+using Krakenar.Core.Realms;
+using Logitar;
+
+namespace Krakenar.Core;
+
+[Trait(Traits.Category, Categories.Unit)]
+public class EntityTests
+{
+  private readonly Faker _faker = new();
+
+  [Fact(DisplayName = "It should construct an entity from its type, identifier and realm.")]
+  public void Given_Arguments_When_ctor_Then_Entity()
+  {
+    string type = _faker.Random.String2(8, "abcdefghijklmnopqrstuvwxyz");
+    Guid id = _faker.Random.Guid();
+    Guid realmId = _faker.Random.Guid();
+
+    Entity entity = new EntityBuilder().WithType(type).WithId(id).WithRealmId(realmId).Build();
+
+    Assert.Equal(type, entity.Type);
+    Assert.Equal(id, entity.Id);
+    Assert.Equal(realmId, entity.RealmId);
+  }
+
+  [Fact(DisplayName = "Equals: it should compare the realm, the type and the identifier.")]
+  public void Given_Entities_When_Equals_Then_Compared()
+  {
+    string type = _faker.Random.String2(6, "abcdefghijklmnopqrstuvwxyz");
+    Guid id = _faker.Random.Guid();
+    Guid realmId = _faker.Random.Guid();
+    Entity left = new EntityBuilder().WithType(type).WithId(id).WithRealmId(realmId).Build();
+    Entity right = new EntityBuilder().WithType(type).WithId(id).WithRealmId(realmId).Build();
+
+    Assert.Equal(left, right);
+    Assert.Equal(left.GetHashCode(), right.GetHashCode());
+    Assert.True(left.Equals(left));
+    Assert.False(left.Equals(null));
+    Assert.False(left.Equals(type));
+    Assert.NotEqual(left, new EntityBuilder().WithType(type + "x").WithId(id).WithRealmId(realmId).Build());
+    Assert.NotEqual(left, new EntityBuilder().WithType(type).WithId(_faker.Random.Guid()).WithRealmId(realmId).Build());
+    Assert.NotEqual(left, new EntityBuilder().WithType(type).WithId(id).Build());
+  }
+
+  [Theory(DisplayName = "ToString: it should return the realm scope and the entity reference.")]
+  [InlineData(false)]
+  [InlineData(true)]
+  public void Given_Entity_When_ToString_Then_Reference(bool hasRealm)
+  {
+    string type = "Role";
+    Guid id = _faker.Random.Guid();
+    Guid? realmId = hasRealm ? _faker.Random.Guid() : null;
+    EntityBuilder builder = new EntityBuilder().WithType(type).WithId(id);
+    if (hasRealm)
+    {
+      builder.WithRealmId(realmId);
+    }
+    Entity entity = builder.Build();
+
+    string reference = string.Join(
+      Entity.ResourceSeparator,
+      type,
+      Convert.ToBase64String(id.ToByteArray()).ToUriSafeBase64());
+    string expected = realmId.HasValue
+      ? string.Join(Entity.ScopeSeparator, new Entity(Realm.EntityType, realmId.Value), reference)
+      : reference;
+
+    Assert.Equal(expected, entity.ToString());
+    Assert.DoesNotContain('+', entity.ToString());
+    Assert.DoesNotContain('/', entity.ToString());
+    Assert.DoesNotContain('=', entity.ToString());
+  }
+
+  [Fact(DisplayName = "Equals: it should distinguish the type casing and an empty realm identifier.")]
+  public void Given_Boundaries_When_Equals_Then_Compared()
+  {
+    Guid id = _faker.Random.Guid();
+    Entity lower = new EntityBuilder().WithType("role").WithId(id).Build();
+    Entity upper = new EntityBuilder().WithType("Role").WithId(id).Build();
+    Entity emptyRealm = new EntityBuilder().WithType("Role").WithId(id).WithRealmId(Guid.Empty).Build();
+    Entity noRealm = new EntityBuilder().WithType("Role").WithId(id).Build();
+
+    Assert.NotEqual(lower, upper);
+    Assert.NotEqual(emptyRealm, noRealm);
+    Assert.Equal(Guid.Empty, new EntityBuilder().WithType("Role").WithId(Guid.Empty).Build().Id);
+  }
+
+  [Fact(DisplayName = "ToString: it should keep separator characters that belong to the type.")]
+  public void Given_TypeWithSeparators_When_ToString_Then_NotEscaped()
+  {
+    Guid id = _faker.Random.Guid();
+    Entity entity = new EntityBuilder().WithType($"Role{Entity.ResourceSeparator}Extra").WithId(id).Build();
+
+    Assert.StartsWith($"Role{Entity.ResourceSeparator}Extra{Entity.ResourceSeparator}", entity.ToString());
+    Assert.StartsWith(Entity.ResourceSeparator.ToString(), new EntityBuilder().WithType(string.Empty).WithId(id).Build().ToString());
+  }
+}
