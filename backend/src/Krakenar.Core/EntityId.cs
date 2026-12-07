@@ -10,7 +10,7 @@ public interface IEntityProvider
 
 public class EntityId
 {
-  public const char ResourceSeparator = ':';
+  public const char EntitySeparator = ':';
   public const char ScopeSeparator = '|';
 
   public Guid? RealmId { get; }
@@ -28,7 +28,7 @@ public class EntityId
   public override int GetHashCode() => HashCode.Combine(RealmId, Type, Id);
   public override string ToString()
   {
-    string entity = string.Join(ResourceSeparator, Type, Convert.ToBase64String(Id.ToByteArray()).ToUriSafeBase64());
+    string entity = string.Join(EntitySeparator, Type, Convert.ToBase64String(Id.ToByteArray()).ToUriSafeBase64());
     EntityId? realm = RealmId.HasValue ? new(Realm.EntityType, RealmId.Value) : null;
     return RealmId.HasValue ? string.Join(ScopeSeparator, realm, entity) : entity;
   }

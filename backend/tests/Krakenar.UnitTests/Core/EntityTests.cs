@@ -1,4 +1,4 @@
-using Bogus;
+﻿using Bogus;
 using Krakenar.Builders;
 using Krakenar.Core.Realms;
 using Logitar;
@@ -59,7 +59,7 @@ public class EntityIdTests
     EntityId entity = builder.Build();
 
     string reference = string.Join(
-      EntityId.ResourceSeparator,
+      EntityId.EntitySeparator,
       type,
       Convert.ToBase64String(id.ToByteArray()).ToUriSafeBase64());
     string expected = realmId.HasValue
@@ -90,9 +90,9 @@ public class EntityIdTests
   public void Given_TypeWithSeparators_When_ToString_Then_NotEscaped()
   {
     Guid id = _faker.Random.Guid();
-    EntityId entity = new EntityIdBuilder().WithType($"Role{EntityId.ResourceSeparator}Extra").WithId(id).Build();
+    EntityId entity = new EntityIdBuilder().WithType($"Role{EntityId.EntitySeparator}Extra").WithId(id).Build();
 
-    Assert.StartsWith($"Role{EntityId.ResourceSeparator}Extra{EntityId.ResourceSeparator}", entity.ToString());
-    Assert.StartsWith(EntityId.ResourceSeparator.ToString(), new EntityIdBuilder().WithType(string.Empty).WithId(id).Build().ToString());
+    Assert.StartsWith($"Role{EntityId.EntitySeparator}Extra{EntityId.EntitySeparator}", entity.ToString());
+    Assert.StartsWith(EntityId.EntitySeparator.ToString(), new EntityIdBuilder().WithType(string.Empty).WithId(id).Build().ToString());
   }
 }
