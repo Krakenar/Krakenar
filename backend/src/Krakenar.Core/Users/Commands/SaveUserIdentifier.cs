@@ -1,8 +1,5 @@
-﻿using FluentValidation;
-using Krakenar.Contracts;
-using Krakenar.Contracts.Users;
+﻿using Krakenar.Contracts.Users;
 using Krakenar.Core.Permissions;
-using Krakenar.Core.Validation;
 using Logitar.CQRS;
 
 namespace Krakenar.Core.Users.Commands;
@@ -33,14 +30,13 @@ public class SaveUserIdentifierCommandHandler : ICommandHandler<SaveUserIdentifi
 
   public virtual async Task<UserDto> HandleAsync(SaveUserIdentifierCommand command, CancellationToken cancellationToken)
   {
-    CustomIdentifierDto identifier = new(command.Key, command.Payload.Value);
-    new CustomIdentifierValidator().ValidateAndThrow(identifier);
+    CustomIdentifier identifier = new(new Identifier(command.Key), command.Payload.Value);
 
     User user = await UserRepository.LoadAsync(command.Id, cancellationToken)
       ?? throw new EntityNotFoundException(ApplicationContext.Realm?.Id, User.EntityType, command.Id, nameof(command.Id));
     await PermissionService.CheckAsync(Actions.SaveIdentifier, user, cancellationToken);
 
-    user.SetIdentifier(identifier.Key, identifier.Value, changedOn: null, ApplicationContext.Party);
+    user.SetIdentifier(identifier, changedOn: null, ApplicationContext.Party);
 
     await UserManager.EnsureUniqueAsync(user, cancellationToken);
 

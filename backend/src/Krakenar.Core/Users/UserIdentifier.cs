@@ -15,7 +15,7 @@ public class UserIdentifier
   public string Key { get; private set; } = string.Empty;
   public string Value { get; private set; } = string.Empty;
 
-  public UserIdentifier(User user, string key, string value)
+  public UserIdentifier(User user, CustomIdentifier customIdentifier)
   {
     Realm = user.Realm;
     RealmId = user.RealmId;
@@ -23,17 +23,17 @@ public class UserIdentifier
     User = user;
     UserId = user.UserId;
 
-    Key = key;
-    Value = value;
+    Update(customIdentifier);
   }
 
   private UserIdentifier()
   {
   }
 
-  public virtual void Update(string value)
+  public virtual void Update(CustomIdentifier customIdentifier)
   {
-    Value = value;
+    Key = customIdentifier.Key.Value;
+    Value = customIdentifier.Value;
   }
 
   public override bool Equals(object? obj) => obj is UserIdentifier identifier && identifier.UserIdentifierId == UserIdentifierId;

@@ -126,7 +126,7 @@ public class UserManagerTests
     _applicationContext.SetupGet(x => x.Realm).Returns(realm);
     User user = new UserBuilder().WithUniqueName(UniqueName()).WithRealm(realm).Build();
     user.ClearChanges();
-    user.SetIdentifier("Google", "123");
+    user.SetIdentifier(TestValues.CustomIdentifier("Google", "123"));
     Guid conflictId = _faker.Random.Guid();
     _userQuerier.Setup(x => x.FindIdAsync(It.Is<CustomIdentifierDto>(identifier => identifier.Key == "Google" && identifier.Value == "123"), _cancellationToken))
       .ReturnsAsync(conflictId);
@@ -148,7 +148,7 @@ public class UserManagerTests
   {
     User user = new UserBuilder().WithUniqueName(UniqueName()).Build();
     user.ClearChanges();
-    user.SetIdentifier("Google", "123");
+    user.SetIdentifier(TestValues.CustomIdentifier("Google", "123"));
     _userQuerier.Setup(x => x.FindIdAsync(It.IsAny<CustomIdentifierDto>(), _cancellationToken)).ReturnsAsync(user.Id);
 
     await _manager.EnsureUniqueAsync(user, _cancellationToken);
@@ -160,9 +160,9 @@ public class UserManagerTests
   public async Task Given_RemovedIdentifier_When_EnsureUniqueAsync_Then_NotQueried()
   {
     User user = new UserBuilder().WithUniqueName(UniqueName()).Build();
-    user.SetIdentifier("Google", "123");
+    user.SetIdentifier(TestValues.CustomIdentifier("Google", "123"));
     user.ClearChanges();
-    user.RemoveIdentifier("Google");
+    user.RemoveIdentifier(new Identifier("Google"));
 
     await _manager.EnsureUniqueAsync(user, _cancellationToken);
 

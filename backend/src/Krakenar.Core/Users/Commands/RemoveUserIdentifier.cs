@@ -27,11 +27,13 @@ public class RemoveUserIdentifierCommandHandler : ICommandHandler<RemoveUserIden
 
   public virtual async Task<UserDto> HandleAsync(RemoveUserIdentifierCommand command, CancellationToken cancellationToken)
   {
+    Identifier key = new(command.Key);
+
     User user = await UserRepository.LoadAsync(command.Id, cancellationToken)
       ?? throw new EntityNotFoundException(ApplicationContext.Realm?.Id, User.EntityType, command.Id, nameof(command.Id));
     await PermissionService.CheckAsync(Actions.RemoveIdentifier, user, cancellationToken);
 
-    user.RemoveIdentifier(command.Key, removedOn: null, ApplicationContext.Party);
+    user.RemoveIdentifier(key, removedOn: null, ApplicationContext.Party);
 
     UserRepository.Update(user);
 

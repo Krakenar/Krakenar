@@ -91,16 +91,26 @@ public class SaveUserIdentifierCommandHandlerTests
     _applicationContext.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
   }
 
-  [Fact(DisplayName = "It should throw ValidationException when the key or the value is not valid.")]
-  public async Task Given_InvalidPayload_When_HandleAsync_Then_ValidationException()
+  [Fact(DisplayName = "It should throw ValidationException when the key is not a valid identifier.")]
+  public async Task Given_InvalidKey_When_HandleAsync_Then_ValidationException()
   {
-    SaveUserIdentifierCommand command = new(_faker.Random.Guid(), "123_invalid", new SaveUserIdentifierPayload(new string('a', byte.MaxValue + 1)));
+    SaveUserIdentifierCommand command = new(_faker.Random.Guid(), "123_invalid", new SaveUserIdentifierPayload("123"));
 
     FluentValidation.ValidationException exception = await Assert.ThrowsAsync<FluentValidation.ValidationException>(
       () => _handler.HandleAsync(command, _cancellationToken));
 
-    Assert.Equal(2, exception.Errors.Count());
-    Assert.Contains(exception.Errors, error => error.ErrorCode == "IdentifierValidator" && error.PropertyName == "Key");
+    Assert.Contains(exception.Errors, error => error.ErrorCode == "IdentifierValidator" && error.PropertyName == "Value");
+    _userRepository.Verify(x => x.LoadAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
+
+  [Fact(DisplayName = "It should throw ValidationException when the value is longer than the maximum.")]
+  public async Task Given_LongValue_When_HandleAsync_Then_ValidationException()
+  {
+    SaveUserIdentifierCommand command = new(_faker.Random.Guid(), "Google", new SaveUserIdentifierPayload(new string('a', byte.MaxValue + 1)));
+
+    FluentValidation.ValidationException exception = await Assert.ThrowsAsync<FluentValidation.ValidationException>(
+      () => _handler.HandleAsync(command, _cancellationToken));
+
     Assert.Contains(exception.Errors, error => error.ErrorCode == "MaximumLengthValidator" && error.PropertyName == "Value");
     _userRepository.Verify(x => x.LoadAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
   }

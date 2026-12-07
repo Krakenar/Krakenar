@@ -103,7 +103,7 @@ public class User : AggregateRoot, IEntityProvider
   {
     if (role.RealmId != RealmId)
     {
-      throw new NotImplementedException(); // TODO(fpion): implement
+      throw new RealmMismatchException(RealmId, role.RealmId, nameof(role));
     }
 
     if (!Roles.Contains(role))
@@ -148,37 +148,34 @@ public class User : AggregateRoot, IEntityProvider
     return new EntityId(EntityType, Id, Realm?.Id);
   }
 
-  public virtual void RemoveIdentifier(string key, DateTime? removedOn = null, ActingParty? party = null) // TODO(fpion): Identifier key
+  public virtual void RemoveIdentifier(Identifier key, DateTime? removedOn = null, ActingParty? party = null)
   {
-    key = key.Trim();
-    UserIdentifier? identifier = CustomIdentifiers.SingleOrDefault(identifier => identifier.Key == key);
+    UserIdentifier? identifier = CustomIdentifiers.SingleOrDefault(identifier => identifier.Key == key.Value);
     if (identifier is not null)
     {
-      UserIdentifierChanged @event = new(key, new Change<string>(identifier.Value, New: null));
+      UserIdentifierChanged @event = new(key.Value, new Change<string>(identifier.Value, New: null));
       Record(@event, removedOn, party);
 
       CustomIdentifiers.Remove(identifier);
     }
   }
 
-  public virtual void SetIdentifier(string key, string value, DateTime? changedOn = null, ActingParty? party = null) // TODO(fpion): Identifier key & value
+  public virtual void SetIdentifier(CustomIdentifier identifier, DateTime? changedOn = null, ActingParty? party = null)
   {
-    key = key.Trim();
-    value = value.Trim();
-    UserIdentifier? identifier = CustomIdentifiers.SingleOrDefault(identifier => identifier.Key == key);
-    if (identifier is null || identifier.Value != value)
+    UserIdentifier? existingIdentifier = CustomIdentifiers.SingleOrDefault(x => x.Key == identifier.Key.Value);
+    if (existingIdentifier is null || existingIdentifier.Value != identifier.Value)
     {
-      UserIdentifierChanged @event = new(key, new Change<string>(identifier?.Value, value));
+      UserIdentifierChanged @event = new(identifier.Key.Value, new Change<string>(existingIdentifier?.Value, identifier.Value));
       Record(@event, changedOn, party);
 
-      if (identifier is null)
+      if (existingIdentifier is null)
       {
-        identifier = new UserIdentifier(this, key, value);
-        CustomIdentifiers.Add(identifier);
+        existingIdentifier = new UserIdentifier(this, identifier);
+        CustomIdentifiers.Add(existingIdentifier);
       }
       else
       {
-        identifier.Update(value);
+        existingIdentifier.Update(identifier);
       }
     }
   }
@@ -199,7 +196,7 @@ public class User : AggregateRoot, IEntityProvider
   {
     if (role.RealmId != RealmId)
     {
-      throw new NotImplementedException(); // TODO(fpion): implement
+      throw new RealmMismatchException(RealmId, role.RealmId, nameof(role));
     }
 
     if (Roles.Remove(role))

@@ -43,7 +43,7 @@ public class RemoveUserIdentifierCommandHandlerTests
   public async Task Given_Identifier_When_HandleAsync_Then_Removed()
   {
     User user = new UserBuilder().WithUniqueName(_faker.Internet.UserName()).WithParty(_party).Build();
-    user.SetIdentifier("Google", "123");
+    user.SetIdentifier(TestValues.CustomIdentifier("Google", "123"));
     user.ClearChanges();
     _userRepository.Setup(x => x.LoadAsync(user.Id, _cancellationToken)).ReturnsAsync(user);
     UserDto dto = new()
@@ -93,7 +93,8 @@ public class RemoveUserIdentifierCommandHandlerTests
     FluentValidation.ValidationException exception = await Assert.ThrowsAsync<FluentValidation.ValidationException>(
       () => _handler.HandleAsync(new RemoveUserIdentifierCommand(user.Id, "123_invalid"), _cancellationToken));
 
-    Assert.Contains(exception.Errors, error => error.ErrorCode == "IdentifierValidator" && error.PropertyName == "Key");
+    Assert.Contains(exception.Errors, error => error.ErrorCode == "IdentifierValidator" && error.PropertyName == "Value");
+    _userRepository.Verify(x => x.LoadAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
     _userRepository.Verify(x => x.Update(It.IsAny<User>()), Times.Never);
     _applicationContext.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
   }
@@ -102,7 +103,7 @@ public class RemoveUserIdentifierCommandHandlerTests
   public async Task Given_PermissionDenied_When_HandleAsync_Then_NotRemoved()
   {
     User user = new UserBuilder().WithUniqueName(_faker.Internet.UserName()).WithParty(_party).Build();
-    user.SetIdentifier("Google", "123");
+    user.SetIdentifier(TestValues.CustomIdentifier("Google", "123"));
     _userRepository.Setup(x => x.LoadAsync(user.Id, _cancellationToken)).ReturnsAsync(user);
     _permissionService.Setup(x => x.CheckAsync(Actions.RemoveIdentifier, user, _cancellationToken))
       .ThrowsAsync(new PermissionDeniedException(_party, Actions.RemoveIdentifier, user.GetEntityId(), realmId: null));

@@ -275,24 +275,33 @@ public class UserTests
   }
 
   [Fact(DisplayName = "Assign: it should reject a role whose realm differs from the user.")]
-  public void Given_DifferentRealm_When_Assign_Then_NotImplementedException()
+  public void Given_DifferentRealm_When_Assign_Then_RealmMismatchException()
   {
     Role role = new RoleBuilder().WithUniqueName("editor").WithRealm(new RealmBuilder().Build()).Build();
     User user = new UserBuilder().WithUniqueName("admin").Build();
     user.ClearChanges();
 
-    Assert.Throws<NotImplementedException>(() => user.Assign(role));
+    RealmMismatchException exception = Assert.Throws<RealmMismatchException>(() => user.Assign(role));
+
+    Assert.Null(exception.Data["ExpectedId"]);
+    Assert.Equal(role.RealmId, exception.Data["AttemptedId"]);
+    Assert.Equal("role", exception.Data["ParamName"]);
+    Assert.Equal("The realm was not expected.", exception.Message);
     Assert.Empty(user.Roles);
     Assert.False(user.HasChanges);
   }
 
   [Fact(DisplayName = "Unassign: it should reject a role whose realm differs from the user.")]
-  public void Given_DifferentRealm_When_Unassign_Then_NotImplementedException()
+  public void Given_DifferentRealm_When_Unassign_Then_RealmMismatchException()
   {
     Role role = new RoleBuilder().WithUniqueName("editor").WithRealm(new RealmBuilder().Build()).Build();
     User user = new UserBuilder().WithUniqueName("admin").Build();
 
-    Assert.Throws<NotImplementedException>(() => user.Unassign(role));
+    RealmMismatchException exception = Assert.Throws<RealmMismatchException>(() => user.Unassign(role));
+
+    Assert.Null(exception.Data["ExpectedId"]);
+    Assert.Equal(role.RealmId, exception.Data["AttemptedId"]);
+    Assert.Equal("role", exception.Data["ParamName"]);
     Assert.Empty(user.Roles);
   }
 
@@ -504,7 +513,7 @@ public class UserTests
     user.ClearChanges();
     DateTime changedOn = new(2026, 4, 5, 6, 7, 8, DateTimeKind.Utc);
 
-    user.SetIdentifier("  Google  ", "  123  ", changedOn, party);
+    user.SetIdentifier(TestValues.CustomIdentifier("  Google  ", "  123  "), changedOn, party);
 
     UserIdentifier identifier = Assert.Single(user.CustomIdentifiers);
     Assert.Equal("Google", identifier.Key);
@@ -522,10 +531,10 @@ public class UserTests
   public void Given_SameIdentifier_When_SetIdentifier_Then_Ignored()
   {
     User user = new UserBuilder().WithUniqueName("admin").Build();
-    user.SetIdentifier("Google", "123");
+    user.SetIdentifier(TestValues.CustomIdentifier("Google", "123"));
     user.ClearChanges();
 
-    user.SetIdentifier("  Google  ", "  123  ");
+    user.SetIdentifier(TestValues.CustomIdentifier("  Google  ", "  123  "));
 
     Assert.False(user.HasChanges);
     Assert.Equal("123", Assert.Single(user.CustomIdentifiers).Value);
@@ -535,10 +544,10 @@ public class UserTests
   public void Given_NewValue_When_SetIdentifier_Then_Replaced()
   {
     User user = new UserBuilder().WithUniqueName("admin").Build();
-    user.SetIdentifier("Google", "123");
+    user.SetIdentifier(TestValues.CustomIdentifier("Google", "123"));
     user.ClearChanges();
 
-    user.SetIdentifier("Google", "456");
+    user.SetIdentifier(TestValues.CustomIdentifier("Google", "456"));
 
     Assert.Equal("456", Assert.Single(user.CustomIdentifiers).Value);
     UserIdentifierChanged changed = Assert.IsType<UserIdentifierChanged>(Assert.Single(user.Changes));
@@ -551,8 +560,8 @@ public class UserTests
   {
     User user = new UserBuilder().WithUniqueName("admin").Build();
 
-    user.SetIdentifier("Google", "123");
-    user.SetIdentifier("google", "456");
+    user.SetIdentifier(TestValues.CustomIdentifier("Google", "123"));
+    user.SetIdentifier(TestValues.CustomIdentifier("google", "456"));
 
     Assert.Equal(2, user.CustomIdentifiers.Count);
     Assert.Contains(user.CustomIdentifiers, identifier => identifier.Key == "Google" && identifier.Value == "123");
@@ -563,11 +572,11 @@ public class UserTests
   public void Given_SeveralIdentifiers_When_RemoveIdentifier_Then_OnlyTheKeyRemoved()
   {
     User user = new UserBuilder().WithUniqueName("admin").Build();
-    user.SetIdentifier("Google", "123");
-    user.SetIdentifier("GitHub", "456");
+    user.SetIdentifier(TestValues.CustomIdentifier("Google", "123"));
+    user.SetIdentifier(TestValues.CustomIdentifier("GitHub", "456"));
     user.ClearChanges();
 
-    user.RemoveIdentifier("  GitHub  ");
+    user.RemoveIdentifier(new Identifier("  GitHub  "));
 
     UserIdentifier remaining = Assert.Single(user.CustomIdentifiers);
     Assert.Equal("Google", remaining.Key);
@@ -582,10 +591,10 @@ public class UserTests
   public void Given_MissingKey_When_RemoveIdentifier_Then_Ignored()
   {
     User user = new UserBuilder().WithUniqueName("admin").Build();
-    user.SetIdentifier("Google", "123");
+    user.SetIdentifier(TestValues.CustomIdentifier("Google", "123"));
     user.ClearChanges();
 
-    user.RemoveIdentifier("GitHub");
+    user.RemoveIdentifier(new Identifier("GitHub"));
 
     Assert.False(user.HasChanges);
     Assert.Equal("Google", Assert.Single(user.CustomIdentifiers).Key);
@@ -595,8 +604,8 @@ public class UserTests
   public void Given_DifferentKeys_When_Equals_Then_NotEqual()
   {
     User user = new UserBuilder().WithUniqueName("admin").Build();
-    user.SetIdentifier("Google", "123");
-    user.SetIdentifier("GitHub", "456");
+    user.SetIdentifier(TestValues.CustomIdentifier("Google", "123"));
+    user.SetIdentifier(TestValues.CustomIdentifier("GitHub", "456"));
     UserIdentifier google = user.CustomIdentifiers.Single(identifier => identifier.Key == "Google");
     UserIdentifier github = user.CustomIdentifiers.Single(identifier => identifier.Key == "GitHub");
 
