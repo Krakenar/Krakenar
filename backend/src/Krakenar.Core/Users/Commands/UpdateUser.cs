@@ -43,10 +43,10 @@ public class UpdateUserCommandHandler : ICommandHandler<UpdateUserCommand, UserD
     {
       user.SetUniqueName(payload.UniqueName, changedOn: null, ApplicationContext.Party);
     }
+    // TODO(fpion): Address
+    // TODO(fpion): Email
+    // TODO(fpion): Phone
     user.Update(
-      payload.Address,
-      payload.Email,
-      payload.Phone,
       payload.FirstName,
       payload.MiddleName,
       payload.LastName,

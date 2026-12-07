@@ -83,7 +83,6 @@ public class UpdateUserCommandHandlerTests
     UpdateUserPayload payload = new()
     {
       UniqueName = "admin",
-      Email = new Optional<EmailPayload>(new EmailPayload("  ada@example.com  ", isVerified: true)),
       FirstName = new Optional<string>($"  {firstName}  "),
       Birthdate = new Optional<DateTime?>(new DateTime(1990, 4, 5)),
       CustomAttributes = [new CustomAttributeDto(key, value)]
@@ -101,8 +100,7 @@ public class UpdateUserCommandHandlerTests
     Assert.Equal("admin", user.UniqueName);
     Assert.Equal("ADMIN", user.UniqueNameNormalized);
     Assert.Equal(firstName, user.FirstName);
-    Assert.Equal("ada@example.com", user.Email!.Address);
-    Assert.True(user.Email.IsVerified);
+    Assert.Equal("guest@example.com", user.EmailAddress);
     Assert.Equal(payload.Birthdate.Value, user.Birthdate);
     IReadOnlyDictionary<string, string> customAttributes = CustomAttributesHelper.Decode(user.CustomAttributes);
     Assert.Equal(value, Assert.Single(customAttributes).Value);
@@ -118,8 +116,7 @@ public class UpdateUserCommandHandlerTests
   public async Task Given_BlankChanges_When_HandleAsync_Then_UserUnchanged()
   {
     string firstName = _faker.Name.FirstName().Trim();
-    EmailPayload email = new("ada@example.com");
-    User user = new UserBuilder().WithUniqueName("admin").WithFirstName(firstName).WithEmail(email).Build();
+    User user = new UserBuilder().WithUniqueName("admin").WithFirstName(firstName).WithEmail(new EmailPayload("ada@example.com")).Build();
     _userRepository.Setup(x => x.LoadAsync(user.Id, _cancellationToken)).ReturnsAsync(user);
     _userQuerier.Setup(x => x.ReadAsync(user, _cancellationToken)).ReturnsAsync(new UserDto { Id = user.Id });
 
@@ -131,7 +128,7 @@ public class UpdateUserCommandHandlerTests
 
     Assert.Equal("admin", user.UniqueName);
     Assert.Equal(firstName, user.FirstName);
-    Assert.Equal(email, user.Email);
+    Assert.Equal("ada@example.com", user.EmailAddress);
     _userRepository.Verify(x => x.Update(user), Times.Once);
   }
 
@@ -184,7 +181,6 @@ public class UpdateUserCommandHandlerTests
     UpdateUserPayload payload = new()
     {
       FirstName = new Optional<string>("   "),
-      Email = new Optional<EmailPayload>(null),
       Birthdate = new Optional<DateTime?>(null),
       CustomAttributes = []
     };
@@ -193,9 +189,93 @@ public class UpdateUserCommandHandlerTests
 
     Assert.Equal("admin", user.UniqueName);
     Assert.Null(user.FirstName);
-    Assert.Null(user.Email);
+    Assert.Equal("ada@example.com", user.EmailAddress);
     Assert.Null(user.Birthdate);
     Assert.Null(user.CustomAttributes);
+  }
+
+  [Fact(DisplayName = "It should store the email, its normalized form and the verified flag.")]
+  public async Task Given_Email_When_HandleAsync_Then_EmailStored()
+  {
+    User user = new UserBuilder().WithUniqueName("admin").WithEmail(new EmailPayload("guest@example.com")).Build();
+    _userRepository.Setup(x => x.LoadAsync(user.Id, _cancellationToken)).ReturnsAsync(user);
+    _userQuerier.Setup(x => x.ReadAsync(user, _cancellationToken)).ReturnsAsync(new UserDto { Id = user.Id });
+
+    UpdateUserPayload payload = new()
+    {
+      Email = new Optional<EmailPayload>(new EmailPayload("  ada@example.com  ", isVerified: true))
+    };
+    Assert.NotNull(await _handler.HandleAsync(new UpdateUserCommand(user.Id, payload), _cancellationToken));
+
+    Assert.Equal("ada@example.com", user.EmailAddress);
+    Assert.Equal("ADA@EXAMPLE.COM", user.EmailAddressNormalized);
+    Assert.Equal(_party.Principal.GetActorId(), user.EmailVerifiedBy);
+    Assert.Equal(user.UpdatedOn, user.EmailVerifiedOn);
+  }
+
+  [Fact(DisplayName = "It should clear the email when the payload value is null.")]
+  public async Task Given_NullEmail_When_HandleAsync_Then_EmailCleared()
+  {
+    User user = new UserBuilder().WithUniqueName("admin").WithEmail(new EmailPayload("ada@example.com", isVerified: true)).Build();
+    _userRepository.Setup(x => x.LoadAsync(user.Id, _cancellationToken)).ReturnsAsync(user);
+    _userQuerier.Setup(x => x.ReadAsync(user, _cancellationToken)).ReturnsAsync(new UserDto { Id = user.Id });
+
+    UpdateUserPayload payload = new()
+    {
+      Email = new Optional<EmailPayload>(null)
+    };
+    Assert.NotNull(await _handler.HandleAsync(new UpdateUserCommand(user.Id, payload), _cancellationToken));
+
+    Assert.Null(user.EmailAddress);
+    Assert.Null(user.EmailAddressNormalized);
+    Assert.Null(user.EmailVerifiedBy);
+    Assert.Null(user.EmailVerifiedOn);
+  }
+
+  [Fact(DisplayName = "It should record a verified flag when the address is otherwise unchanged.")]
+  public async Task Given_VerificationChange_When_HandleAsync_Then_Verified()
+  {
+    User user = new UserBuilder().WithUniqueName("admin").WithEmail(new EmailPayload("ada@example.com")).Build();
+    _userRepository.Setup(x => x.LoadAsync(user.Id, _cancellationToken)).ReturnsAsync(user);
+    _userQuerier.Setup(x => x.ReadAsync(user, _cancellationToken)).ReturnsAsync(new UserDto { Id = user.Id });
+
+    UpdateUserPayload payload = new()
+    {
+      Email = new Optional<EmailPayload>(new EmailPayload("ada@example.com", isVerified: true))
+    };
+    Assert.NotNull(await _handler.HandleAsync(new UpdateUserCommand(user.Id, payload), _cancellationToken));
+
+    Assert.Equal("ada@example.com", user.EmailAddress);
+    Assert.Equal(_party.Principal.GetActorId(), user.EmailVerifiedBy);
+    Assert.Equal(user.UpdatedOn, user.EmailVerifiedOn);
+  }
+
+  [Fact(DisplayName = "It should store the address and the phone, and drop a white-space extension.")]
+  public async Task Given_AddressAndPhone_When_HandleAsync_Then_ContactsStored()
+  {
+    User user = new UserBuilder().WithUniqueName("admin").Build();
+    _userRepository.Setup(x => x.LoadAsync(user.Id, _cancellationToken)).ReturnsAsync(user);
+    _userQuerier.Setup(x => x.ReadAsync(user, _cancellationToken)).ReturnsAsync(new UserDto { Id = user.Id });
+
+    UpdateUserPayload payload = new()
+    {
+      Address = new Optional<AddressPayload>(new AddressPayload("  1 Main  ", "  Town  ", "  CA  ", "  H0H 0H0  ", "   ", isVerified: true)),
+      Phone = new Optional<PhonePayload>(new PhonePayload("  5551212  ", "  1  ", "   ", isVerified: true))
+    };
+    Assert.NotNull(await _handler.HandleAsync(new UpdateUserCommand(user.Id, payload), _cancellationToken));
+
+    Assert.Equal("1 Main", user.AddressStreet);
+    Assert.Equal("Town", user.AddressLocality);
+    Assert.Equal("CA", user.AddressCountry);
+    Assert.Equal("H0H 0H0", user.AddressPostalCode);
+    Assert.Null(user.AddressRegion);
+    Assert.Equal(_party.Principal.GetActorId(), user.AddressVerifiedBy);
+    Assert.Equal(user.UpdatedOn, user.AddressVerifiedOn);
+    Assert.Equal("5551212", user.PhoneNumber);
+    Assert.Equal("1", user.PhoneCountryCode);
+    Assert.Null(user.PhoneExtension);
+    Assert.Equal(_party.Principal.GetActorId(), user.PhoneVerifiedBy);
+    Assert.Equal(user.UpdatedOn, user.PhoneVerifiedOn);
   }
 
   [Fact(DisplayName = "It should not save the user when the unique name is already used.")]

@@ -38,13 +38,14 @@ public class UserTests
     Assert.Equal(id, user.Id);
     Assert.Same(realm, user.Realm);
     Assert.Equal(realm.RealmId, user.RealmId);
-    Assert.Null(user.Address);
-    Assert.Null(user.Email);
-    Assert.Null(user.Phone);
+    Assert.Null(user.AddressStreet);
+    Assert.Null(user.EmailAddress);
+    Assert.Null(user.EmailAddressNormalized);
+    Assert.Null(user.EmailVerifiedBy);
+    Assert.Null(user.PhoneNumber);
     Assert.False(user.IsDisabled);
     Assert.Null(user.DisabledBy);
     Assert.Null(user.DisabledOn);
-    Assert.False(user.IsConfirmed);
     Assert.Null(user.FirstName);
     Assert.Null(user.FullName);
     Assert.Null(user.Birthdate);
@@ -102,7 +103,7 @@ public class UserTests
     Assert.Equal("Guest", changed.UniqueName.New);
   }
 
-  [Fact(DisplayName = "Update: it should apply the profile, the contacts and the custom attributes.")]
+  [Fact(DisplayName = "Update: it should apply the profile and the custom attributes.")]
   public void Given_Changes_When_Update_Then_Applied()
   {
     User user = new UserBuilder().WithUniqueName("admin").Build();
@@ -112,15 +113,9 @@ public class UserTests
     DateTime birthdate = new(1990, 4, 5, 0, 0, 0, DateTimeKind.Unspecified);
     string key = Key();
     string value = $"  {_faker.Commerce.Product()}  ";
-    AddressPayload address = new("  1 Main  ", "  Town  ", "  CA  ", "  H0H 0H0  ", "  QC  ", isVerified: true);
-    EmailPayload email = new("  ada@example.com  ", isVerified: true);
-    PhonePayload phone = new("  5551212  ", "  1  ", "   ", isVerified: false);
 
     Apply(
       user,
-      address: new Optional<AddressPayload>(address),
-      email: new Optional<EmailPayload>(email),
-      phone: new Optional<PhonePayload>(phone),
       firstName: new Optional<string>($"  {firstName}  "),
       lastName: new Optional<string>($"  {lastName}  "),
       birthdate: new Optional<DateTime?>(birthdate),
@@ -132,21 +127,9 @@ public class UserTests
       website: new Optional<string>("  https://example.com  "),
       customAttributes: [new CustomAttributeDto(key, value)]);
 
-    Assert.Equal("1 Main", user.Address!.Street);
-    Assert.Equal("Town", user.Address.Locality);
-    Assert.Equal("CA", user.Address.Country);
-    Assert.Equal("H0H 0H0", user.Address.PostalCode);
-    Assert.Equal("QC", user.Address.Region);
-    Assert.True(user.Address.IsVerified);
-    Assert.Equal("ada@example.com", user.Email!.Address);
-    Assert.True(user.Email.IsVerified);
-    Assert.Equal("5551212", user.Phone!.Number);
-    Assert.Equal("1", user.Phone.CountryCode);
-    Assert.Null(user.Phone.Extension);
     Assert.Equal(firstName, user.FirstName);
     Assert.Equal(lastName, user.LastName);
     Assert.Null(user.FullName);
-    Assert.False(user.IsConfirmed);
     Assert.Equal(birthdate, user.Birthdate);
     Assert.Equal("female", user.Gender);
     Assert.Equal("fr-CA", user.Locale);
@@ -161,7 +144,6 @@ public class UserTests
     Assert.Null(updated.FirstName!.Old);
     Assert.Equal(firstName, updated.FirstName.New);
     Assert.Equal(birthdate, updated.Birthdate!.New);
-    Assert.Equal("ada@example.com", updated.Email!.New!.Address);
     Assert.Empty(updated.CustomAttributes!.Old!);
     Assert.Equal(value, updated.CustomAttributes.New![key]);
   }
@@ -181,7 +163,6 @@ public class UserTests
     UserUpdated updated = Assert.IsType<UserUpdated>(Assert.Single(user.Changes));
     Assert.Null(updated.FirstName);
     Assert.Equal(lastName, updated.LastName!.New);
-    Assert.Null(updated.Email);
     Assert.Null(updated.CustomAttributes);
   }
 
@@ -208,61 +189,22 @@ public class UserTests
   {
     string key = Key();
     string value = _faker.Random.AlphaNumeric(6);
-    EmailPayload email = new("ada@example.com");
     User user = new UserBuilder()
       .WithUniqueName("admin")
       .WithFirstName(_faker.Name.FirstName().Trim())
-      .WithEmail(email)
+      .WithEmail(new EmailPayload("ada@example.com"))
       .WithCustomAttribute(key, value)
       .Build();
     string? firstName = user.FirstName;
     user.ClearChanges();
 
     Apply(user);
-    Apply(user, firstName: new Optional<string>(firstName), email: new Optional<EmailPayload>(email), customAttributes: [new CustomAttributeDto(key, value)]);
+    Apply(user, firstName: new Optional<string>(firstName), customAttributes: [new CustomAttributeDto(key, value)]);
 
     Assert.False(user.HasChanges);
     Assert.Equal(firstName, user.FirstName);
-    Assert.Equal(email, user.Email);
+    Assert.Equal("ada@example.com", user.EmailAddress);
     Assert.Equal(value, CustomAttributesHelper.Decode(user.CustomAttributes)[key]);
-  }
-
-  [Fact(DisplayName = "Update: it should clear a contact when the value is null.")]
-  public void Given_NullContact_When_Update_Then_Cleared()
-  {
-    User user = new UserBuilder().WithUniqueName("admin").WithEmail(new EmailPayload("ada@example.com", isVerified: true)).Build();
-    user.ClearChanges();
-
-    Apply(user, email: new Optional<EmailPayload>(null));
-
-    Assert.Null(user.Email);
-    UserUpdated updated = Assert.IsType<UserUpdated>(Assert.Single(user.Changes));
-    Assert.Equal("ada@example.com", updated.Email!.Old!.Address);
-    Assert.Null(updated.Email.New);
-  }
-
-  [Fact(DisplayName = "Update: it should ignore a contact that is unchanged once trimmed.")]
-  public void Given_SameContact_When_Update_Then_Ignored()
-  {
-    User user = new UserBuilder().WithUniqueName("admin").WithEmail(new EmailPayload("ada@example.com")).Build();
-    user.ClearChanges();
-
-    Apply(user, email: new Optional<EmailPayload>(new EmailPayload("  ada@example.com  ")));
-
-    Assert.False(user.HasChanges);
-    Assert.Equal("ada@example.com", user.Email!.Address);
-  }
-
-  [Fact(DisplayName = "Update: it should record a contact when only verification changes.")]
-  public void Given_VerificationChange_When_Update_Then_Recorded()
-  {
-    User user = new UserBuilder().WithUniqueName("admin").WithEmail(new EmailPayload("ada@example.com")).Build();
-    user.ClearChanges();
-
-    Apply(user, email: new Optional<EmailPayload>(new EmailPayload("ada@example.com", isVerified: true)));
-
-    Assert.True(user.Email!.IsVerified);
-    Assert.True(Assert.IsType<UserUpdated>(Assert.Single(user.Changes)).Email!.New!.IsVerified);
   }
 
   [Fact(DisplayName = "Update: it should clear a birthdate.")]
@@ -467,7 +409,7 @@ public class UserTests
     user.Disable();
 
     Assert.Equal(firstName, user.FirstName);
-    Assert.Equal("ada@example.com", user.Email!.Address);
+    Assert.Equal("ada@example.com", user.EmailAddress);
     Assert.True(user.IsDisabled);
   }
 
@@ -550,11 +492,116 @@ public class UserTests
     Assert.NotEqual(left, right);
   }
 
+  [Fact(DisplayName = "SetIdentifier: it should trim the key and the value, then record the change.")]
+  public void Given_Identifier_When_SetIdentifier_Then_Stored()
+  {
+    ActingParty party = new ActingPartyBuilder().WithPrincipal(new ActorDtoBuilder().AsSystem().Build()).Build();
+    User user = new UserBuilder().WithUniqueName("admin").WithParty(party).Build();
+    user.ClearChanges();
+    DateTime changedOn = new(2026, 4, 5, 6, 7, 8, DateTimeKind.Utc);
+
+    user.SetIdentifier("  Google  ", "  123  ", changedOn, party);
+
+    UserIdentifier identifier = Assert.Single(user.CustomIdentifiers);
+    Assert.Equal("Google", identifier.Key);
+    Assert.Equal("123", identifier.Value);
+    Assert.Same(user, identifier.User);
+    UserIdentifierChanged changed = Assert.IsType<UserIdentifierChanged>(Assert.Single(user.Changes));
+    Assert.Equal("Google", changed.Key);
+    Assert.Null(changed.Value.Old);
+    Assert.Equal("123", changed.Value.New);
+    Assert.Equal(changedOn, changed.OccurredOn);
+    Assert.Equal(party.Principal.GetActorId(), user.UpdatedBy);
+  }
+
+  [Fact(DisplayName = "SetIdentifier: it should ignore a value that is unchanged once trimmed.")]
+  public void Given_SameIdentifier_When_SetIdentifier_Then_Ignored()
+  {
+    User user = new UserBuilder().WithUniqueName("admin").Build();
+    user.SetIdentifier("Google", "123");
+    user.ClearChanges();
+
+    user.SetIdentifier("  Google  ", "  123  ");
+
+    Assert.False(user.HasChanges);
+    Assert.Equal("123", Assert.Single(user.CustomIdentifiers).Value);
+  }
+
+  [Fact(DisplayName = "SetIdentifier: it should replace the value and keep the previous one in the event.")]
+  public void Given_NewValue_When_SetIdentifier_Then_Replaced()
+  {
+    User user = new UserBuilder().WithUniqueName("admin").Build();
+    user.SetIdentifier("Google", "123");
+    user.ClearChanges();
+
+    user.SetIdentifier("Google", "456");
+
+    Assert.Equal("456", Assert.Single(user.CustomIdentifiers).Value);
+    UserIdentifierChanged changed = Assert.IsType<UserIdentifierChanged>(Assert.Single(user.Changes));
+    Assert.Equal("123", changed.Value.Old);
+    Assert.Equal("456", changed.Value.New);
+  }
+
+  [Fact(DisplayName = "SetIdentifier: it should keep keys that differ only by case.")]
+  public void Given_KeyCasing_When_SetIdentifier_Then_BothKept()
+  {
+    User user = new UserBuilder().WithUniqueName("admin").Build();
+
+    user.SetIdentifier("Google", "123");
+    user.SetIdentifier("google", "456");
+
+    Assert.Equal(2, user.CustomIdentifiers.Count);
+    Assert.Contains(user.CustomIdentifiers, identifier => identifier.Key == "Google" && identifier.Value == "123");
+    Assert.Contains(user.CustomIdentifiers, identifier => identifier.Key == "google" && identifier.Value == "456");
+  }
+
+  [Fact(DisplayName = "RemoveIdentifier: it should remove only the matching key.")]
+  public void Given_SeveralIdentifiers_When_RemoveIdentifier_Then_OnlyTheKeyRemoved()
+  {
+    User user = new UserBuilder().WithUniqueName("admin").Build();
+    user.SetIdentifier("Google", "123");
+    user.SetIdentifier("GitHub", "456");
+    user.ClearChanges();
+
+    user.RemoveIdentifier("  GitHub  ");
+
+    UserIdentifier remaining = Assert.Single(user.CustomIdentifiers);
+    Assert.Equal("Google", remaining.Key);
+    Assert.Equal("123", remaining.Value);
+    UserIdentifierChanged changed = Assert.IsType<UserIdentifierChanged>(Assert.Single(user.Changes));
+    Assert.Equal("GitHub", changed.Key);
+    Assert.Equal("456", changed.Value.Old);
+    Assert.Null(changed.Value.New);
+  }
+
+  [Fact(DisplayName = "RemoveIdentifier: it should ignore a key that is not present.")]
+  public void Given_MissingKey_When_RemoveIdentifier_Then_Ignored()
+  {
+    User user = new UserBuilder().WithUniqueName("admin").Build();
+    user.SetIdentifier("Google", "123");
+    user.ClearChanges();
+
+    user.RemoveIdentifier("GitHub");
+
+    Assert.False(user.HasChanges);
+    Assert.Equal("Google", Assert.Single(user.CustomIdentifiers).Key);
+  }
+
+  [Fact(DisplayName = "UserIdentifier: it should not treat two keys as the same identifier.")]
+  public void Given_DifferentKeys_When_Equals_Then_NotEqual()
+  {
+    User user = new UserBuilder().WithUniqueName("admin").Build();
+    user.SetIdentifier("Google", "123");
+    user.SetIdentifier("GitHub", "456");
+    UserIdentifier google = user.CustomIdentifiers.Single(identifier => identifier.Key == "Google");
+    UserIdentifier github = user.CustomIdentifiers.Single(identifier => identifier.Key == "GitHub");
+
+    Assert.NotEqual(google, github);
+    Assert.NotEqual(google.GetHashCode(), github.GetHashCode());
+  }
+
   private static void Apply(
     User user,
-    Optional<AddressPayload>? address = null,
-    Optional<EmailPayload>? email = null,
-    Optional<PhonePayload>? phone = null,
     Optional<string>? firstName = null,
     Optional<string>? middleName = null,
     Optional<string>? lastName = null,
@@ -568,7 +615,7 @@ public class UserTests
     Optional<string>? website = null,
     IEnumerable<CustomAttributeDto>? customAttributes = null)
   {
-    user.Update(address, email, phone, firstName, middleName, lastName, nickname, birthdate, gender, locale, timeZone, picture, profile, website, customAttributes);
+    user.Update(firstName, middleName, lastName, nickname, birthdate, gender, locale, timeZone, picture, profile, website, customAttributes);
   }
 
   private string Key() => _faker.Random.String2(8, "abcdefghijklmnopqrstuvwxyz");

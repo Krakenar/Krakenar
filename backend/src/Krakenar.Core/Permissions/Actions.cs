@@ -9,6 +9,8 @@ public static class Actions
   public const string Delete = "Delete";
   public const string Disable = "Disable";
   public const string Enable = "Enable";
+  public const string RemoveIdentifier = "RemoveIdentifier";
+  public const string SaveIdentifier = "SaveIdentifier";
   public const string UnassignRole = "UnassignRole";
   public const string Update = "Update";
 }

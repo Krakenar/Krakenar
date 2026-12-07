@@ -9,7 +9,7 @@ public interface IUserQuerier
 {
   Task<Guid?> FindIdAsync(string uniqueName, CancellationToken cancellationToken = default);
   Task<Guid?> FindIdAsync(CustomIdentifierDto customIdentifier, CancellationToken cancellationToken = default);
-  Task<IReadOnlyCollection<Guid>> FindIdAsync(IEmail email, CancellationToken cancellationToken = default);
+  Task<IReadOnlyCollection<Guid>> FindIdsAsync(IEmail email, CancellationToken cancellationToken = default);
 
   Task<UserDto> ReadAsync(User user, CancellationToken cancellationToken = default);
   Task<UserDto?> ReadAsync(Guid id, CancellationToken cancellationToken = default);

@@ -77,13 +77,9 @@ public class CreateOrReplaceUserCommandHandlerTests
     Assert.Equal(payload.Picture!.Trim(), created.Picture);
     Assert.Equal(payload.Profile!.Trim(), created.Profile);
     Assert.Equal(payload.Website!.Trim(), created.Website);
-    Assert.Equal("ada@example.com", created.Email!.Address);
-    Assert.Equal("1 Main", created.Address!.Street);
-    Assert.Equal("5551212", created.Phone!.Number);
     Assert.Equal(payload.CustomAttributes[0].Value, CustomAttributesHelper.Decode(created.CustomAttributes)[payload.CustomAttributes[0].Key]);
     Assert.Equal(_party.Principal.GetActorId(), created.CreatedBy);
     Assert.Null(created.FullName);
-    Assert.False(created.IsConfirmed);
     if (id.HasValue)
     {
       Assert.Equal(id.Value, created.Id);
@@ -144,7 +140,6 @@ public class CreateOrReplaceUserCommandHandlerTests
     Assert.Equal("admin", user.UniqueName);
     Assert.Equal("ADMIN", user.UniqueNameNormalized);
     Assert.Equal(payload.FirstName!.Trim(), user.FirstName);
-    Assert.Equal("ada@example.com", user.Email!.Address);
     IReadOnlyDictionary<string, string> customAttributes = CustomAttributesHelper.Decode(user.CustomAttributes);
     Assert.Equal(payload.CustomAttributes[0].Value, customAttributes[payload.CustomAttributes[0].Key]);
     Assert.False(customAttributes.ContainsKey(originalKey));
@@ -166,8 +161,116 @@ public class CreateOrReplaceUserCommandHandlerTests
     await _handler.HandleAsync(new CreateOrReplaceUserCommand(new CreateOrReplaceUserPayload("admin"), user.Id), _cancellationToken);
 
     Assert.Null(user.FirstName);
-    Assert.Null(user.Email);
     _userRepository.Verify(x => x.Update(user), Times.Once);
+  }
+
+  [Fact(DisplayName = "It should store the email, its normalized form and the verified flag.")]
+  public async Task Given_Email_When_HandleAsync_Then_EmailStored()
+  {
+    User? created = null;
+    _userRepository.Setup(x => x.Add(It.IsAny<User>())).Callback<User>(user => created = user);
+    _userQuerier.Setup(x => x.ReadAsync(It.IsAny<User>(), _cancellationToken)).ReturnsAsync(Dto());
+
+    await _handler.HandleAsync(new CreateOrReplaceUserCommand(Payload(), Id: null), _cancellationToken);
+
+    Assert.NotNull(created);
+    Assert.Equal("ada@example.com", created.EmailAddress);
+    Assert.Equal("ADA@EXAMPLE.COM", created.EmailAddressNormalized);
+    Assert.Equal(_party.Principal.GetActorId(), created.EmailVerifiedBy);
+    Assert.Equal(created.CreatedOn, created.EmailVerifiedOn);
+  }
+
+  [Fact(DisplayName = "It should store the address columns.")]
+  public async Task Given_Address_When_HandleAsync_Then_AddressStored()
+  {
+    User? created = null;
+    _userRepository.Setup(x => x.Add(It.IsAny<User>())).Callback<User>(user => created = user);
+    _userQuerier.Setup(x => x.ReadAsync(It.IsAny<User>(), _cancellationToken)).ReturnsAsync(Dto());
+
+    await _handler.HandleAsync(new CreateOrReplaceUserCommand(Payload(), Id: null), _cancellationToken);
+
+    Assert.NotNull(created);
+    Assert.Equal("1 Main", created.AddressStreet);
+    Assert.Equal("Town", created.AddressLocality);
+    Assert.Equal("CA", created.AddressCountry);
+    Assert.Equal("H0H 0H0", created.AddressPostalCode);
+    Assert.Equal("QC", created.AddressRegion);
+    Assert.Null(created.AddressVerifiedBy);
+    Assert.Null(created.AddressVerifiedOn);
+  }
+
+  [Fact(DisplayName = "It should store the phone columns.")]
+  public async Task Given_Phone_When_HandleAsync_Then_PhoneStored()
+  {
+    User? created = null;
+    _userRepository.Setup(x => x.Add(It.IsAny<User>())).Callback<User>(user => created = user);
+    _userQuerier.Setup(x => x.ReadAsync(It.IsAny<User>(), _cancellationToken)).ReturnsAsync(Dto());
+
+    await _handler.HandleAsync(new CreateOrReplaceUserCommand(Payload(), Id: null), _cancellationToken);
+
+    Assert.NotNull(created);
+    Assert.Equal("5551212", created.PhoneNumber);
+    Assert.Equal("1", created.PhoneCountryCode);
+    Assert.Null(created.PhoneExtension);
+    Assert.Null(created.PhoneVerifiedBy);
+    Assert.Null(created.PhoneVerifiedOn);
+  }
+
+  [Fact(DisplayName = "It should replace the stored email.")]
+  public async Task Given_ExistingEmail_When_HandleAsync_Then_EmailReplaced()
+  {
+    User user = new UserBuilder().WithUniqueName("guest").WithEmail(new EmailPayload("guest@example.com")).Build();
+    _userRepository.Setup(x => x.LoadAsync(user.Id, _cancellationToken)).ReturnsAsync(user);
+    _userQuerier.Setup(x => x.ReadAsync(user, _cancellationToken)).ReturnsAsync(Dto());
+
+    await _handler.HandleAsync(new CreateOrReplaceUserCommand(Payload(), user.Id), _cancellationToken);
+
+    Assert.Equal("ada@example.com", user.EmailAddress);
+    Assert.Equal("ADA@EXAMPLE.COM", user.EmailAddressNormalized);
+    Assert.Equal(_party.Principal.GetActorId(), user.EmailVerifiedBy);
+    Assert.Equal(user.UpdatedOn, user.EmailVerifiedOn);
+  }
+
+  [Fact(DisplayName = "It should clear the email when the replacement omits it.")]
+  public async Task Given_OmittedEmail_When_HandleAsync_Then_EmailCleared()
+  {
+    User user = new UserBuilder().WithUniqueName("admin").WithEmail(new EmailPayload("ada@example.com", isVerified: true)).Build();
+    _userRepository.Setup(x => x.LoadAsync(user.Id, _cancellationToken)).ReturnsAsync(user);
+    _userQuerier.Setup(x => x.ReadAsync(user, _cancellationToken)).ReturnsAsync(Dto());
+
+    await _handler.HandleAsync(new CreateOrReplaceUserCommand(new CreateOrReplaceUserPayload("admin"), user.Id), _cancellationToken);
+
+    Assert.Null(user.EmailAddress);
+    Assert.Null(user.EmailAddressNormalized);
+    Assert.Null(user.EmailVerifiedBy);
+    Assert.Null(user.EmailVerifiedOn);
+  }
+
+  [Fact(DisplayName = "It should reject an email that is already used when a unique email is required.")]
+  public async Task Given_EmailConflict_When_HandleAsync_Then_EmailAddressAlreadyUsedException()
+  {
+    _applicationContext.SetupGet(x => x.RequireUniqueEmail).Returns(true);
+    Guid conflictId = _faker.Random.Guid();
+    Mock<IUserQuerier> querier = new();
+    querier.Setup(x => x.FindIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync((Guid?)null);
+    querier.Setup(x => x.FindIdsAsync(It.IsAny<IEmail>(), It.IsAny<CancellationToken>())).ReturnsAsync([conflictId]);
+    CreateOrReplaceUserCommandHandler handler = new(
+      _applicationContext.Object,
+      _permissionService.Object,
+      new UserManager(_applicationContext.Object, querier.Object),
+      _userQuerier.Object,
+      _userRepository.Object);
+
+    EmailAddressAlreadyUsedException exception = await Assert.ThrowsAsync<EmailAddressAlreadyUsedException>(
+      () => handler.HandleAsync(new CreateOrReplaceUserCommand(Payload(), Id: null), _cancellationToken));
+
+    Assert.Equal("The specified email address is already used.", exception.Message);
+    Assert.Equal(_realm.Id, exception.Data["RealmId"]);
+    Assert.Equal("ada@example.com", exception.Data["AttemptedValue"]);
+    Assert.Equal(nameof(User.EmailAddress), exception.Data["PropertyName"]);
+    Assert.Equal(new[] { conflictId }, Assert.IsType<Guid[]>(exception.Data["ConflictIds"]));
+    _userRepository.Verify(x => x.Add(It.IsAny<User>()), Times.Never);
+    _applicationContext.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
   }
 
   [Fact(DisplayName = "It should throw ValidationException when the payload is not valid.")]

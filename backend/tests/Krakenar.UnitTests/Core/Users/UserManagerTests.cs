@@ -1,4 +1,4 @@
-using Bogus;
+﻿using Bogus;
 using Krakenar.Builders;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Contacts;
@@ -23,7 +23,7 @@ public class UserManagerTests
     _applicationContext.SetupGet(x => x.RequireUniqueEmail).Returns(false);
     _userQuerier.Setup(x => x.FindIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync((Guid?)null);
     _userQuerier.Setup(x => x.FindIdAsync(It.IsAny<CustomIdentifierDto>(), It.IsAny<CancellationToken>())).ReturnsAsync((Guid?)null);
-    _userQuerier.Setup(x => x.FindIdAsync(It.IsAny<IEmail>(), It.IsAny<CancellationToken>())).ReturnsAsync(Array.Empty<Guid>());
+    _userQuerier.Setup(x => x.FindIdsAsync(It.IsAny<IEmail>(), It.IsAny<CancellationToken>())).ReturnsAsync(Array.Empty<Guid>());
   }
 
   [Fact(DisplayName = "EnsureUniqueAsync: it should not query when the unique name has not changed.")]
@@ -31,7 +31,7 @@ public class UserManagerTests
   {
     User user = new UserBuilder().WithUniqueName(_faker.Internet.UserName()).WithFirstName(_faker.Name.FirstName()).Build();
     user.ClearChanges();
-    user.Update(null, null, null, new Optional<string>(_faker.Name.LastName()), null, null, null, null, null, null, null, null, null, null, null);
+    user.Update(null, null, new Optional<string>(_faker.Name.LastName()), null, null, null, null, null, null, null, null, null);
 
     await _manager.EnsureUniqueAsync(user, _cancellationToken);
 
@@ -117,6 +117,89 @@ public class UserManagerTests
     await _manager.EnsureUniqueAsync(user, _cancellationToken);
 
     _userQuerier.Verify(x => x.FindIdAsync("admin", _cancellationToken), Times.Once);
+  }
+
+  [Fact(DisplayName = "EnsureUniqueAsync: it should throw CustomIdentifierAlreadyUsedException when another user owns the identifier.")]
+  public async Task Given_IdentifierConflict_When_EnsureUniqueAsync_Then_CustomIdentifierAlreadyUsedException()
+  {
+    Realm realm = new RealmBuilder().WithId(_faker.Random.Guid()).Build();
+    _applicationContext.SetupGet(x => x.Realm).Returns(realm);
+    User user = new UserBuilder().WithUniqueName(UniqueName()).WithRealm(realm).Build();
+    user.ClearChanges();
+    user.SetIdentifier("Google", "123");
+    Guid conflictId = _faker.Random.Guid();
+    _userQuerier.Setup(x => x.FindIdAsync(It.Is<CustomIdentifierDto>(identifier => identifier.Key == "Google" && identifier.Value == "123"), _cancellationToken))
+      .ReturnsAsync(conflictId);
+
+    CustomIdentifierAlreadyUsedException exception = await Assert.ThrowsAsync<CustomIdentifierAlreadyUsedException>(
+      () => _manager.EnsureUniqueAsync(user, _cancellationToken));
+
+    Assert.Equal("The specified custom identifier is already used.", exception.Message);
+    Assert.Equal(realm.Id, exception.Data["RealmId"]);
+    Assert.Equal(User.EntityType, exception.Data["EntityType"]);
+    Assert.Equal(user.Id, exception.Data["EntityId"]);
+    Assert.Equal(conflictId, exception.Data["ConflictId"]);
+    Assert.Equal("Google", exception.Data["AttemptedKey"]);
+    Assert.Equal("123", exception.Data["AttemptedValue"]);
+  }
+
+  [Fact(DisplayName = "EnsureUniqueAsync: it should accept an identifier that already belongs to the user.")]
+  public async Task Given_SameIdentifierOwner_When_EnsureUniqueAsync_Then_Accepted()
+  {
+    User user = new UserBuilder().WithUniqueName(UniqueName()).Build();
+    user.ClearChanges();
+    user.SetIdentifier("Google", "123");
+    _userQuerier.Setup(x => x.FindIdAsync(It.IsAny<CustomIdentifierDto>(), _cancellationToken)).ReturnsAsync(user.Id);
+
+    await _manager.EnsureUniqueAsync(user, _cancellationToken);
+
+    _userQuerier.Verify(x => x.FindIdAsync(It.IsAny<CustomIdentifierDto>(), _cancellationToken), Times.Once);
+  }
+
+  [Fact(DisplayName = "EnsureUniqueAsync: it should not query an identifier that was removed.")]
+  public async Task Given_RemovedIdentifier_When_EnsureUniqueAsync_Then_NotQueried()
+  {
+    User user = new UserBuilder().WithUniqueName(UniqueName()).Build();
+    user.SetIdentifier("Google", "123");
+    user.ClearChanges();
+    user.RemoveIdentifier("Google");
+
+    await _manager.EnsureUniqueAsync(user, _cancellationToken);
+
+    _userQuerier.Verify(x => x.FindIdAsync(It.IsAny<CustomIdentifierDto>(), It.IsAny<CancellationToken>()), Times.Never);
+    _userQuerier.Verify(x => x.FindIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
+
+  [Fact(DisplayName = "EnsureUniqueAsync: it should reject an email that is already used when a unique email is required.")]
+  public async Task Given_EmailConflict_When_EnsureUniqueAsync_Then_EmailAddressAlreadyUsedException()
+  {
+    Realm realm = new RealmBuilder().WithId(_faker.Random.Guid()).Build();
+    _applicationContext.SetupGet(x => x.Realm).Returns(realm);
+    _applicationContext.SetupGet(x => x.RequireUniqueEmail).Returns(true);
+    User user = new UserBuilder().WithUniqueName("admin").WithRealm(realm).WithEmail(new EmailPayload("ada@example.com", isVerified: true)).Build();
+    Guid conflictId = _faker.Random.Guid();
+    _userQuerier.Setup(x => x.FindIdAsync(user.UniqueName, _cancellationToken)).ReturnsAsync((Guid?)null);
+    _userQuerier.Setup(x => x.FindIdsAsync(It.Is<IEmail>(email => email.Address == "ada@example.com"), _cancellationToken)).ReturnsAsync([conflictId]);
+
+    EmailAddressAlreadyUsedException exception = await Assert.ThrowsAsync<EmailAddressAlreadyUsedException>(
+      () => _manager.EnsureUniqueAsync(user, _cancellationToken));
+
+    Assert.Equal("The specified email address is already used.", exception.Message);
+    Assert.Equal(realm.Id, exception.Data["RealmId"]);
+    Assert.Equal(user.Id, exception.Data["UserId"]);
+    Assert.Equal(new[] { conflictId }, Assert.IsType<Guid[]>(exception.Data["ConflictIds"]));
+    Assert.Equal("ada@example.com", exception.Data["AttemptedValue"]);
+    Assert.Equal(nameof(User.EmailAddress), exception.Data["PropertyName"]);
+  }
+
+  [Fact(DisplayName = "EnsureUniqueAsync: it should not query the email when a unique email is not required.")]
+  public async Task Given_UniqueEmailNotRequired_When_EnsureUniqueAsync_Then_EmailNotQueried()
+  {
+    User user = new UserBuilder().WithUniqueName("admin").WithEmail(new EmailPayload("ada@example.com")).Build();
+
+    await _manager.EnsureUniqueAsync(user, _cancellationToken);
+
+    _userQuerier.Verify(x => x.FindIdsAsync(It.IsAny<IEmail>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 
   private string UniqueName() => _faker.Internet.UserName().Replace(" ", string.Empty);

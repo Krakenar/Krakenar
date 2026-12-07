@@ -1,5 +1,4 @@
 ﻿using Krakenar.Contracts;
-using Krakenar.Contracts.Contacts;
 using Krakenar.Core.Actors;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Roles;
@@ -24,21 +23,39 @@ public class User : AggregateRoot, IEntityProvider
   public string UniqueName { get; private set; } = string.Empty;
   public string UniqueNameNormalized { get; private set; } = string.Empty;
 
-  // TODO(fpion): password fields
+  public string? PasswordHash { get; private set; }
+  public string? PasswordChangedBy { get; private set; }
+  public DateTime? PasswordChangedOn { get; private set; }
 
   public bool IsDisabled { get; private set; }
   public string? DisabledBy { get; private set; }
   public DateTime? DisabledOn { get; private set; }
 
-  public AddressPayload? Address { get; private set; } // TODO(fpion): columns
-  public EmailPayload? Email { get; private set; } // TODO(fpion): columns + Normalized
-  public PhonePayload? Phone { get; private set; } // TODO(fpion): columns
-  public bool IsConfirmed { get; private set; } // TODO(fpion): IsConfirmed?
+  public string? AddressStreet { get; private set; }
+  public string? AddressLocality { get; private set; }
+  public string? AddressPostalCode { get; private set; }
+  public string? AddressRegion { get; private set; }
+  public string? AddressCountry { get; private set; }
+  public string? AddressFormatted { get; private set; }
+  public string? AddressVerifiedBy { get; private set; }
+  public DateTime? AddressVerifiedOn { get; private set; }
+
+  public string? EmailAddress { get; private set; }
+  public string? EmailAddressNormalized { get; private set; }
+  public string? EmailVerifiedBy { get; private set; }
+  public DateTime? EmailVerifiedOn { get; private set; }
+
+  public string? PhoneCountryCode { get; private set; }
+  public string? PhoneNumber { get; private set; }
+  public string? PhoneExtension { get; private set; }
+  public string? PhoneE164Formatted { get; private set; }
+  public string? PhoneVerifiedBy { get; private set; }
+  public DateTime? PhoneVerifiedOn { get; private set; }
 
   public string? FirstName { get; private set; }
   public string? MiddleName { get; private set; }
   public string? LastName { get; private set; }
-  public string? FullName { get; private set; } // TODO(fpion): FullName?
+  public string? FullName { get; private set; }
   public string? Nickname { get; private set; }
 
   public DateTime? Birthdate { get; private set; }
@@ -50,10 +67,10 @@ public class User : AggregateRoot, IEntityProvider
   public string? Profile { get; private set; }
   public string? Website { get; private set; }
 
-  // TODO(fpion): AuthenticatedOn
+  public DateTime? AuthenticatedOn { get; private set; }
 
   public string? CustomAttributes { get; private set; }
-  // TODO(fpion): CustomIdentifiers
+  public List<UserIdentifier> CustomIdentifiers { get; private set; } = [];
   public List<Role> Roles { get; private set; } = [];
 
   public override string? CreatedBy { get; protected set; }
@@ -124,6 +141,41 @@ public class User : AggregateRoot, IEntityProvider
     return new EntityId(EntityType, Id, Realm?.Id);
   }
 
+  public void RemoveIdentifier(string key, DateTime? removedOn = null, ActingParty? party = null)
+  {
+    key = key.Trim();
+    UserIdentifier? identifier = CustomIdentifiers.SingleOrDefault(identifier => identifier.Key == key);
+    if (identifier is not null)
+    {
+      UserIdentifierChanged @event = new(key, new Change<string>(identifier.Value, New: null));
+      Record(@event, removedOn, party);
+
+      CustomIdentifiers.Remove(identifier);
+    }
+  }
+
+  public void SetIdentifier(string key, string value, DateTime? changedOn = null, ActingParty? party = null)
+  {
+    key = key.Trim();
+    value = value.Trim();
+    UserIdentifier? identifier = CustomIdentifiers.SingleOrDefault(identifier => identifier.Key == key);
+    if (identifier is null || identifier.Value != value)
+    {
+      UserIdentifierChanged @event = new(key, new Change<string>(identifier?.Value, value));
+      Record(@event, changedOn, party);
+
+      if (identifier is null)
+      {
+        identifier = new UserIdentifier(this, key, value);
+        CustomIdentifiers.Add(identifier);
+      }
+      else
+      {
+        identifier.Update(value);
+      }
+    }
+  }
+
   public virtual void SetUniqueName(string uniqueName, DateTime? changedOn = null, ActingParty? party = null)
   {
     uniqueName = uniqueName.Trim();
@@ -146,9 +198,6 @@ public class User : AggregateRoot, IEntityProvider
   }
 
   public virtual void Update(
-    Optional<AddressPayload>? address, // TODO(fpion): separate event?
-    Optional<EmailPayload>? email, // TODO(fpion): separate event?
-    Optional<PhonePayload>? phone, // TODO(fpion): separate event?
     Optional<string>? firstName,
     Optional<string>? middleName,
     Optional<string>? lastName,
@@ -166,14 +215,45 @@ public class User : AggregateRoot, IEntityProvider
   {
     UserUpdated @event = new();
 
-    ApplyContact(address, Address, CopyAddress, change => @event.Address = change, value => Address = value);
-    ApplyContact(email, Email, CopyEmail, change => @event.Email = change, value => Email = value);
-    ApplyContact(phone, Phone, CopyPhone, change => @event.Phone = change, value => Phone = value);
+    if (firstName is not null)
+    {
+      string? firstNameValue = firstName.Value?.CleanTrim();
+      if (FirstName != firstNameValue)
+      {
+        @event.FirstName = new Change<string>(FirstName, firstNameValue);
+        FirstName = firstNameValue;
+      }
+    }
 
-    Apply(firstName, FirstName, change => @event.FirstName = change, value => FirstName = value);
-    Apply(middleName, MiddleName, change => @event.MiddleName = change, value => MiddleName = value);
-    Apply(lastName, LastName, change => @event.LastName = change, value => LastName = value);
-    Apply(nickname, Nickname, change => @event.Nickname = change, value => Nickname = value);
+    if (middleName is not null)
+    {
+      string? middleNameValue = middleName.Value?.CleanTrim();
+      if (MiddleName != middleNameValue)
+      {
+        @event.MiddleName = new Change<string>(MiddleName, middleNameValue);
+        MiddleName = middleNameValue;
+      }
+    }
+
+    if (lastName is not null)
+    {
+      string? lastNameValue = lastName.Value?.CleanTrim();
+      if (LastName != lastNameValue)
+      {
+        @event.LastName = new Change<string>(LastName, lastNameValue);
+        LastName = lastNameValue;
+      }
+    }
+
+    if (nickname is not null)
+    {
+      string? nicknameValue = nickname.Value?.CleanTrim();
+      if (Nickname != nicknameValue)
+      {
+        @event.Nickname = new Change<string>(Nickname, nicknameValue);
+        Nickname = nicknameValue;
+      }
+    }
 
     if (birthdate is not null && Birthdate != birthdate.Value)
     {
@@ -181,13 +261,65 @@ public class User : AggregateRoot, IEntityProvider
       Birthdate = birthdate.Value;
     }
 
-    Apply(gender, Gender, change => @event.Gender = change, value => Gender = value);
-    Apply(locale, Locale, change => @event.Locale = change, value => Locale = value);
-    Apply(timeZone, TimeZone, change => @event.TimeZone = change, value => TimeZone = value);
+    if (gender is not null)
+    {
+      string? genderValue = gender.Value?.CleanTrim();
+      if (Gender != genderValue)
+      {
+        @event.Gender = new Change<string>(Gender, genderValue);
+        Gender = genderValue;
+      }
+    }
 
-    Apply(picture, Picture, change => @event.Picture = change, value => Picture = value);
-    Apply(profile, Profile, change => @event.Profile = change, value => Profile = value);
-    Apply(website, Website, change => @event.Website = change, value => Website = value);
+    if (locale is not null)
+    {
+      string? localeValue = locale.Value?.CleanTrim();
+      if (Locale != localeValue)
+      {
+        @event.Locale = new Change<string>(Locale, localeValue);
+        Locale = localeValue;
+      }
+    }
+
+    if (timeZone is not null)
+    {
+      string? timeZoneValue = timeZone.Value?.CleanTrim();
+      if (TimeZone != timeZoneValue)
+      {
+        @event.TimeZone = new Change<string>(TimeZone, timeZoneValue);
+        TimeZone = timeZoneValue;
+      }
+    }
+
+    if (picture is not null)
+    {
+      string? pictureValue = picture.Value?.CleanTrim();
+      if (Picture != pictureValue)
+      {
+        @event.Picture = new Change<string>(Picture, pictureValue);
+        Picture = pictureValue;
+      }
+    }
+
+    if (profile is not null)
+    {
+      string? profileValue = profile.Value?.CleanTrim();
+      if (Profile != profileValue)
+      {
+        @event.Profile = new Change<string>(Profile, profileValue);
+        Profile = profileValue;
+      }
+    }
+
+    if (website is not null)
+    {
+      string? websiteValue = website.Value?.CleanTrim();
+      if (Website != websiteValue)
+      {
+        @event.Website = new Change<string>(Website, websiteValue);
+        Website = websiteValue;
+      }
+    }
 
     if (customAttributes is not null)
     {
@@ -207,53 +339,4 @@ public class User : AggregateRoot, IEntityProvider
   }
 
   public override string ToString() => $"{FullName ?? UniqueName} | {base.ToString()}";
-
-  #region TODO(fpion): refactor
-  private static void Apply(Optional<string>? optional, string? current, Action<Change<string>> changed, Action<string?> assign)
-  {
-    if (optional is null)
-    {
-      return;
-    }
-
-    string? value = optional.Value?.CleanTrim();
-    if (current != value)
-    {
-      changed(new Change<string>(current, value));
-      assign(value);
-    }
-  }
-
-  private static void ApplyContact<T>(Optional<T>? optional, T? current, Func<T?, T?> copy, Action<Change<T>> changed, Action<T?> assign) where T : class
-  {
-    if (optional is null)
-    {
-      return;
-    }
-
-    T? value = copy(optional.Value);
-    if (!EqualityComparer<T>.Default.Equals(current, value))
-    {
-      changed(new Change<T>(current, value));
-      assign(value);
-    }
-  }
-
-  private static AddressPayload? CopyAddress(AddressPayload? address)
-  {
-    return address is null
-      ? null
-      : new AddressPayload(address.Street.Trim(), address.Locality.Trim(), address.Country.Trim(), address.PostalCode?.CleanTrim(), address.Region?.CleanTrim(), address.IsVerified);
-  }
-
-  private static EmailPayload? CopyEmail(EmailPayload? email)
-  {
-    return email is null ? null : new EmailPayload(email.Address.Trim(), email.IsVerified);
-  }
-
-  private static PhonePayload? CopyPhone(PhonePayload? phone)
-  {
-    return phone is null ? null : new PhonePayload(phone.Number.Trim(), phone.CountryCode?.CleanTrim(), phone.Extension?.CleanTrim(), phone.IsVerified);
-  }
-  #endregion
 }

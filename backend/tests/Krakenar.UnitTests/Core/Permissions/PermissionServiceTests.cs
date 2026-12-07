@@ -197,6 +197,8 @@ public class PermissionServiceTests
   [InlineData(Actions.Enable)]
   [InlineData(Actions.AssignRole)]
   [InlineData(Actions.UnassignRole)]
+  [InlineData(Actions.SaveIdentifier)]
+  [InlineData(Actions.RemoveIdentifier)]
   [InlineData(Actions.CreateRealm)]
   public async Task Given_ActionWithoutResource_When_CheckAsync_Then_PermissionDeniedException(string action)
   {
@@ -243,6 +245,34 @@ public class PermissionServiceTests
   [InlineData(Actions.AssignRole)]
   [InlineData(Actions.UnassignRole)]
   public async Task Given_Role_When_CheckAsync_Then_RoleChangeDenied(string action)
+  {
+    Realm realm = new RealmBuilder().Build();
+    Role role = new RoleBuilder().WithUniqueName(UniqueName()).WithRealm(realm).Build();
+    Setup(SystemParty(), realm);
+
+    PermissionDeniedException exception = await Assert.ThrowsAsync<PermissionDeniedException>(
+      () => _service.CheckAsync(action, role, _cancellationToken));
+
+    Assert.Equal(action, exception.Data["Action"]);
+    Assert.Equal(role.GetEntityId().ToString(), exception.Data["Resource"]);
+  }
+
+  [Theory(DisplayName = "CheckAsync: it should allow saving or removing an identifier on a user in the application realm.")]
+  [InlineData(Actions.SaveIdentifier)]
+  [InlineData(Actions.RemoveIdentifier)]
+  public async Task Given_User_When_CheckAsync_Then_IdentifierChangeAllowed(string action)
+  {
+    Realm realm = new RealmBuilder().Build();
+    User user = new(UniqueName(), realm);
+    Setup(SystemParty(), realm);
+
+    await _service.CheckAsync(action, user, _cancellationToken);
+  }
+
+  [Theory(DisplayName = "CheckAsync: it should deny saving or removing an identifier on an entity that is not a user.")]
+  [InlineData(Actions.SaveIdentifier)]
+  [InlineData(Actions.RemoveIdentifier)]
+  public async Task Given_Role_When_CheckAsync_Then_IdentifierChangeDenied(string action)
   {
     Realm realm = new RealmBuilder().Build();
     Role role = new RoleBuilder().WithUniqueName(UniqueName()).WithRealm(realm).Build();

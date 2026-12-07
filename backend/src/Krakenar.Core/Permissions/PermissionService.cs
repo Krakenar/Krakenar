@@ -73,6 +73,8 @@ public class PermissionService : IPermissionService
         return true;
       case Actions.Disable:
       case Actions.Enable:
+      case Actions.RemoveIdentifier:
+      case Actions.SaveIdentifier:
         return entity.Type == User.EntityType;
       case Actions.AssignRole:
       case Actions.UnassignRole:

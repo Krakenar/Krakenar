@@ -105,28 +105,61 @@ public class UserBuilder
   {
     string uniqueName = _uniqueName ?? _faker.Internet.UserName();
     User user = new(uniqueName, _realm, _id, _createdOn, _party);
-    if (_addressSet || _emailSet || _phoneSet || _firstNameSet || _lastNameSet || _customAttributesSet)
+    if (_firstNameSet || _lastNameSet || _customAttributesSet)
     {
       user.Update(
-        _addressSet ? new Optional<AddressPayload>(_address) : null,
-        _emailSet ? new Optional<EmailPayload>(_email) : null,
-        _phoneSet ? new Optional<PhonePayload>(_phone) : null,
         _firstNameSet ? new Optional<string>(_firstName) : null,
-        null,
+        middleName: null,
         _lastNameSet ? new Optional<string>(_lastName) : null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
+        nickname: null,
+        birthdate: null,
+        gender: null,
+        locale: null,
+        timeZone: null,
+        picture: null,
+        profile: null,
+        website: null,
         _customAttributesSet ? _customAttributes : null,
-        null,
+        updatedOn: null,
         _party);
     }
 
+    if (_addressSet)
+    {
+      Set(user, nameof(User.AddressStreet), Clean(_address?.Street));
+      Set(user, nameof(User.AddressLocality), Clean(_address?.Locality));
+      Set(user, nameof(User.AddressPostalCode), Clean(_address?.PostalCode));
+      Set(user, nameof(User.AddressRegion), Clean(_address?.Region));
+      Set(user, nameof(User.AddressCountry), Clean(_address?.Country));
+      Set(user, nameof(User.AddressVerifiedBy), _address?.IsVerified == true ? "arranged" : null);
+      Set(user, nameof(User.AddressVerifiedOn), _address?.IsVerified == true ? DateTime.UnixEpoch : null);
+    }
+
+    if (_emailSet)
+    {
+      string? address = Clean(_email?.Address);
+      Set(user, nameof(User.EmailAddress), address);
+      Set(user, nameof(User.EmailAddressNormalized), address?.ToUpperInvariant());
+      Set(user, nameof(User.EmailVerifiedBy), _email?.IsVerified == true ? "arranged" : null);
+      Set(user, nameof(User.EmailVerifiedOn), _email?.IsVerified == true ? DateTime.UnixEpoch : null);
+    }
+
+    if (_phoneSet)
+    {
+      Set(user, nameof(User.PhoneCountryCode), Clean(_phone?.CountryCode));
+      Set(user, nameof(User.PhoneNumber), Clean(_phone?.Number));
+      Set(user, nameof(User.PhoneExtension), Clean(_phone?.Extension));
+      Set(user, nameof(User.PhoneVerifiedBy), _phone?.IsVerified == true ? "arranged" : null);
+      Set(user, nameof(User.PhoneVerifiedOn), _phone?.IsVerified == true ? DateTime.UnixEpoch : null);
+    }
+
     return user;
+  }
+
+  private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+  private static void Set(User user, string propertyName, object? value)
+  {
+    typeof(User).GetProperty(propertyName)!.SetValue(user, value);
   }
 }

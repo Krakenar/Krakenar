@@ -1,6 +1,5 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Contracts;
-using Krakenar.Contracts.Contacts;
 using Krakenar.Contracts.Users;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Users.Validators;
@@ -56,10 +55,11 @@ public class CreateOrReplaceUserCommandHandler : ICommandHandler<CreateOrReplace
       user.SetUniqueName(payload.UniqueName, changedOn: null, ApplicationContext.Party);
     }
 
+    // TODO(fpion): Address
+    // TODO(fpion): Email
+    // TODO(fpion): Phone
+
     user.Update(
-      new Optional<AddressPayload>(payload.Address),
-      new Optional<EmailPayload>(payload.Email),
-      new Optional<PhonePayload>(payload.Phone),
       new Optional<string>(payload.FirstName),
       new Optional<string>(payload.MiddleName),
       new Optional<string>(payload.LastName),

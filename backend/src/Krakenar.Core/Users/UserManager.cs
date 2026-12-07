@@ -1,4 +1,6 @@
-﻿using Krakenar.Core.Users.Events;
+﻿using Krakenar.Contracts;
+using Krakenar.Contracts.Contacts;
+using Krakenar.Core.Users.Events;
 
 namespace Krakenar.Core.Users;
 
@@ -21,6 +23,8 @@ public class UserManager : IUserManager
   public virtual async Task EnsureUniqueAsync(User user, CancellationToken cancellationToken)
   {
     string? uniqueName = null;
+    EmailDto? email = null;
+    Dictionary<string, string> identifiers = [];
     foreach (HistoryEvent change in user.Changes)
     {
       if (change is UserCreated created)
@@ -30,6 +34,10 @@ public class UserManager : IUserManager
       else if (change is UserUniqueNameChanged changed)
       {
         uniqueName = changed.UniqueName.New;
+      }
+      else if (change is UserIdentifierChanged identifier && identifier.Value.New is not null)
+      {
+        identifiers[identifier.Key] = identifier.Value.New;
       }
     }
 
@@ -42,11 +50,23 @@ public class UserManager : IUserManager
       }
     }
 
-    if (ApplicationContext.RequireUniqueEmail)
+    if (ApplicationContext.RequireUniqueEmail && email is not null)
     {
-      // TODO(fpion): implement
+      IEnumerable<Guid> conflictIds = (await UserQuerier.FindIdsAsync(email, cancellationToken)).Except([user.Id]);
+      if (conflictIds.Any())
+      {
+        throw new EmailAddressAlreadyUsedException(ApplicationContext.Realm?.Id, user.Id, conflictIds, email.Address, nameof(User.EmailAddress));
+      }
     }
 
-    // TODO(fpion): Custom Identifiers
+    foreach (KeyValuePair<string, string> identifier in identifiers)
+    {
+      CustomIdentifierDto dto = new(identifier);
+      Guid? id = await UserQuerier.FindIdAsync(dto, cancellationToken);
+      if (id.HasValue && id.Value != user.Id)
+      {
+        throw new CustomIdentifierAlreadyUsedException(ApplicationContext.Realm?.Id, User.EntityType, user.Id, id.Value, identifier.Key, identifier.Value);
+      }
+    }
   }
 }
