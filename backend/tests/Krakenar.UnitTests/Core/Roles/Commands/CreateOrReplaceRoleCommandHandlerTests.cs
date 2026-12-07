@@ -300,7 +300,7 @@ public class CreateOrReplaceRoleCommandHandlerTests
     Role role = new RoleBuilder().WithUniqueName("guest").WithDisplayName("Guest").Build();
     _roleRepository.Setup(x => x.LoadAsync(role.Id, _cancellationToken)).ReturnsAsync(role);
     _permissionService.Setup(x => x.CheckAsync(Actions.Update, role, _cancellationToken))
-      .ThrowsAsync(new PermissionDeniedException(_party, Actions.Update, role.GetEntity(), _realm.Id));
+      .ThrowsAsync(new PermissionDeniedException(_party, Actions.Update, role.GetEntityId(), _realm.Id));
 
     await Assert.ThrowsAsync<PermissionDeniedException>(
       () => _handler.HandleAsync(new CreateOrReplaceRoleCommand(new CreateOrReplaceRolePayload("admin"), role.Id), _cancellationToken));

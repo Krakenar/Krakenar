@@ -156,7 +156,7 @@ public class UpdateRoleCommandHandlerTests
     Role role = new RoleBuilder().WithUniqueName("admin").WithParty(_party).Build();
     _roleRepository.Setup(x => x.LoadAsync(role.Id, _cancellationToken)).ReturnsAsync(role);
     _permissionService.Setup(x => x.CheckAsync(Actions.Update, role, _cancellationToken))
-      .ThrowsAsync(new PermissionDeniedException(_party, Actions.Update, role.GetEntity(), realmId: null));
+      .ThrowsAsync(new PermissionDeniedException(_party, Actions.Update, role.GetEntityId(), realmId: null));
 
     await Assert.ThrowsAsync<PermissionDeniedException>(
       () => _handler.HandleAsync(new UpdateRoleCommand(role.Id, new UpdateRolePayload { UniqueName = "guest" }), _cancellationToken));

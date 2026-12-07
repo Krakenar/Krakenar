@@ -1,4 +1,4 @@
-using Bogus;
+﻿using Bogus;
 using Krakenar.Builders;
 using Krakenar.Contracts.Actors;
 using Krakenar.Contracts.Realms;
@@ -29,8 +29,8 @@ public class ActorExtensionsTests
     }
     ActorDto actor = builder.Build();
 
-    Assert.Equal(new Entity(actor.Type.ToString(), actor.Id, actor.RealmId).ToString(), actor.GetActorId());
-    Assert.Equal(actor.GetActorId(), actor.GetEntity().ToString());
+    Assert.Equal(new EntityId(actor.Type.ToString(), actor.Id, actor.RealmId).ToString(), actor.GetActorId());
+    Assert.Equal(actor.GetActorId(), actor.GetEntityId().ToString());
   }
 
   [Theory(DisplayName = "GetActorId: it should return the user actor identifier.")]
@@ -43,7 +43,7 @@ public class ActorExtensionsTests
     ActorDto actor = new ActorDtoBuilder().AsUser().WithId(id).WithRealmId(realmId).Build();
     UserDto user = new UserDtoBuilder().WithId(id).WithRealmId(realmId).WithUniqueName(_faker.Internet.UserName()).Build();
 
-    Assert.Equal(new Entity(User.EntityType, user.Id, user.Realm?.Id).ToString(), user.GetActorId());
+    Assert.Equal(new EntityId(User.EntityType, user.Id, user.Realm?.Id).ToString(), user.GetActorId());
     Assert.Equal(user.GetActorId(), actor.GetActorId());
   }
 
@@ -55,23 +55,23 @@ public class ActorExtensionsTests
     Assert.Equal("SYSTEM", actor.GetActorId());
   }
 
-  [Fact(DisplayName = "GetEntity: it should throw ArgumentException when the actor type is System.")]
-  public void Given_System_When_GetEntity_Then_ArgumentException()
+  [Fact(DisplayName = "GetEntityId: it should throw ArgumentException when the actor type is System.")]
+  public void Given_System_When_GetEntityId_Then_ArgumentException()
   {
     ActorDto actor = new ActorDtoBuilder().AsSystem().Build();
 
-    var exception = Assert.Throws<ArgumentException>(() => actor.GetEntity());
+    var exception = Assert.Throws<ArgumentException>(() => actor.GetEntityId());
     Assert.StartsWith("The type cannot be 'System'.", exception.Message);
     Assert.Equal("actor", exception.ParamName);
   }
 
-  [Fact(DisplayName = "GetEntity: it should accept an actor type that is not a defined enumeration value.")]
-  public void Given_UndefinedType_When_GetEntity_Then_Entity()
+  [Fact(DisplayName = "GetEntityId: it should accept an actor type that is not a defined enumeration value.")]
+  public void Given_UndefinedType_When_GetEntityId_Then_EntityId()
   {
     ActorDto actor = new ActorDtoBuilder().WithId(_faker.Random.Guid()).Build();
     actor.Type = (ActorType)(-1);
 
-    Entity entity = actor.GetEntity();
+    EntityId entity = actor.GetEntityId();
 
     Assert.Equal(actor.Type.ToString(), entity.Type);
     Assert.Equal(actor.Id, entity.Id);
@@ -85,9 +85,9 @@ public class ActorExtensionsTests
     UserDto user = new UserDtoBuilder().WithId(id).WithRealm(new RealmDto { Id = Guid.Empty, UniqueSlug = "realm" }).Build();
     ActorDto actor = new ActorDtoBuilder().AsUser().WithId(id).WithRealmId(Guid.Empty).Build();
 
-    Assert.Equal(new Entity(User.EntityType, id, Guid.Empty).ToString(), user.GetActorId());
+    Assert.Equal(new EntityId(User.EntityType, id, Guid.Empty).ToString(), user.GetActorId());
     Assert.Equal(user.GetActorId(), actor.GetActorId());
-    Assert.Contains(Entity.ScopeSeparator, user.GetActorId());
+    Assert.Contains(EntityId.ScopeSeparator, user.GetActorId());
   }
 
   [Fact(DisplayName = "GetActorId: it should ignore deletion and contact details.")]

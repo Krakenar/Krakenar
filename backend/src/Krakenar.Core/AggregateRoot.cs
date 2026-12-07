@@ -5,12 +5,12 @@ namespace Krakenar.Core;
 
 public abstract class AggregateRoot
 {
-  private readonly List<DomainEvent> _changes = [];
-  public bool HasChanges => _changes.Count > 0;
-  public IReadOnlyCollection<DomainEvent> Changes => _changes.AsReadOnly();
-  public void ClearChanges() => _changes.Clear();
+  private readonly List<HistoryEvent> _history = [];
+  public bool HasChanges => _history.Count > 0;
+  public IReadOnlyCollection<HistoryEvent> Changes => _history.AsReadOnly();
+  public void ClearChanges() => _history.Clear();
 
-  public abstract string StreamId { get; protected set; }
+  public abstract string EntityId { get; protected set; }
   public abstract long Version { get; protected set; }
 
   public abstract string? CreatedBy { get; protected set; }
@@ -19,36 +19,36 @@ public abstract class AggregateRoot
   public abstract string? UpdatedBy { get; protected set; }
   public abstract DateTime UpdatedOn { get; protected set; }
 
-  protected void Apply(DomainEvent change, DateTime? occurredOn = null, ActingParty? party = null)
+  protected void Record(HistoryEvent @event, DateTime? occurredOn = null, ActingParty? party = null)
   {
-    change.StreamId = StreamId;
-    change.Version = Version + 1;
+    @event.EntityId = EntityId;
+    @event.Version = Version + 1;
 
     if (occurredOn.HasValue)
     {
-      change.OccurredOn = occurredOn.Value;
+      @event.OccurredOn = occurredOn.Value;
     }
     if (party is not null)
     {
-      change.Principal = party.Principal.GetActorId();
-      change.Subject = party.Subject?.GetActorId();
+      @event.Principal = party.Principal.GetActorId();
+      @event.Subject = party.Subject?.GetActorId();
     }
 
-    _changes.Add(change);
+    _history.Add(@event);
 
     if (Version < 1)
     {
-      CreatedBy = change.Subject ?? change.Principal;
-      CreatedOn = change.OccurredOn.AsUniversalTime();
+      CreatedBy = @event.Subject ?? @event.Principal;
+      CreatedOn = @event.OccurredOn.AsUniversalTime();
     }
 
-    Version = change.Version;
+    Version = @event.Version;
 
-    UpdatedBy = change.Subject ?? change.Principal;
-    UpdatedOn = change.OccurredOn.AsUniversalTime();
+    UpdatedBy = @event.Subject ?? @event.Principal;
+    UpdatedOn = @event.OccurredOn.AsUniversalTime();
   }
 
-  public override bool Equals(object? obj) => obj is AggregateRoot aggregate && aggregate.StreamId == StreamId;
-  public override int GetHashCode() => StreamId.GetHashCode();
-  public override string ToString() => $"{base.ToString()} (StreamId={StreamId})";
+  public override bool Equals(object? obj) => obj is AggregateRoot aggregate && aggregate.EntityId == EntityId;
+  public override int GetHashCode() => EntityId.GetHashCode();
+  public override string ToString() => $"{base.ToString()} (EntityId={EntityId})";
 }

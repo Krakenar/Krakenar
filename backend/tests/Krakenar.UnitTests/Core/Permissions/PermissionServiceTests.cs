@@ -95,7 +95,7 @@ public class PermissionServiceTests
     PermissionDeniedException exception = await Assert.ThrowsAsync<PermissionDeniedException>(
       () => _service.CheckAsync(Actions.CreateRole, role, _cancellationToken));
 
-    Assert.Equal(role.GetEntity().ToString(), exception.Data["Resource"]);
+    Assert.Equal(role.GetEntityId().ToString(), exception.Data["Resource"]);
     Assert.Equal(realm.Id, exception.Data["RealmId"]);
   }
 
@@ -111,7 +111,7 @@ public class PermissionServiceTests
       () => _service.CheckAsync(Actions.Delete, role, _cancellationToken));
 
     Assert.Equal(Actions.Delete, exception.Data["Action"]);
-    Assert.Equal(role.GetEntity().ToString(), exception.Data["Resource"]);
+    Assert.Equal(role.GetEntityId().ToString(), exception.Data["Resource"]);
     Assert.Equal(realm.Id, exception.Data["RealmId"]);
   }
 
@@ -228,7 +228,7 @@ public class PermissionServiceTests
 
     public Guid? RealmId { get; }
 
-    public Entity GetEntity() => new("Widget", Guid.NewGuid(), RealmId);
+    public EntityId GetEntityId() => new("Widget", Guid.NewGuid(), RealmId);
   }
 
   private ActingParty SystemParty() => new ActingPartyBuilder().WithPrincipal(new ActorDtoBuilder().AsSystem().Build()).Build();
