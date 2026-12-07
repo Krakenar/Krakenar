@@ -30,7 +30,7 @@ public class AggregateRootTests
 
     Assert.True(aggregate.HasChanges);
     Assert.Equal([created], aggregate.Changes);
-    Assert.Equal(streamId, created.StreamId);
+    Assert.Equal(streamId, created.EntityId);
     Assert.Equal(1, created.Version);
     Assert.Equal(occurredOn, created.OccurredOn);
     Assert.Equal(party.Principal.GetActorId(), created.Principal);
@@ -180,56 +180,56 @@ public class AggregateRootTests
     Assert.Empty(aggregate.Changes);
   }
 
-  [Fact(DisplayName = "Equals: it should compare the stream identifier.")]
-  public void Given_Aggregates_When_Equals_Then_StreamIdCompared()
+  [Fact(DisplayName = "Equals: it should compare the entity identifier.")]
+  public void Given_Aggregates_When_Equals_Then_EntityIdCompared()
   {
-    string streamId = _faker.Random.AlphaNumeric(12);
-    TestAggregate left = new(streamId);
-    TestAggregate right = new(streamId);
+    string entityId = _faker.Random.AlphaNumeric(12);
+    TestAggregate left = new(entityId);
+    TestAggregate right = new(entityId);
     TestAggregate other = new(_faker.Random.AlphaNumeric(12));
 
     Assert.Equal(left, right);
     Assert.Equal(left.GetHashCode(), right.GetHashCode());
     Assert.NotEqual(left, other);
     Assert.False(left.Equals(null));
-    Assert.False(left.Equals(streamId));
+    Assert.False(left.Equals(entityId));
   }
 
-  [Fact(DisplayName = "ToString: it should include the stream identifier.")]
-  public void Given_Aggregate_When_ToString_Then_StreamId()
+  [Fact(DisplayName = "ToString: it should include the entity identifier.")]
+  public void Given_Aggregate_When_ToString_Then_EntityId()
   {
-    string streamId = _faker.Random.AlphaNumeric(12);
-    TestAggregate aggregate = new(streamId);
+    string entityId = _faker.Random.AlphaNumeric(12);
+    TestAggregate aggregate = new(entityId);
 
-    Assert.EndsWith($"(StreamId={streamId})", aggregate.ToString());
+    Assert.EndsWith($"(EntityId={entityId})", aggregate.ToString());
   }
 
   [Fact(DisplayName = "Changes: it should not allow callers to add changes directly.")]
   public void Given_Changes_When_Add_Then_NotSupportedException()
   {
     TestAggregate aggregate = new(_faker.Random.AlphaNumeric(8));
-    ICollection<DomainEvent> changes = Assert.IsAssignableFrom<ICollection<DomainEvent>>(aggregate.Changes);
+    ICollection<HistoryEvent> changes = Assert.IsAssignableFrom<ICollection<HistoryEvent>>(aggregate.Changes);
 
     Assert.Throws<NotSupportedException>(() => changes.Add(new TestEvent(_faker.Lorem.Word())));
   }
 
   private sealed class TestAggregate : AggregateRoot
   {
-    public TestAggregate(string streamId)
+    public TestAggregate(string entityId)
     {
-      StreamId = streamId;
+      EntityId = entityId;
     }
 
-    public override string StreamId { get; protected set; }
+    public override string EntityId { get; protected set; }
     public override long Version { get; protected set; }
     public override string? CreatedBy { get; protected set; }
     public override DateTime CreatedOn { get; protected set; }
     public override string? UpdatedBy { get; protected set; }
     public override DateTime UpdatedOn { get; protected set; }
 
-    public void Raise(DomainEvent change, DateTime? occurredOn = null, ActingParty? party = null)
+    public void Raise(HistoryEvent @event, DateTime? occurredOn = null, ActingParty? party = null)
     {
-      Apply(change, occurredOn, party);
+      Record(@event, occurredOn, party);
     }
 
     public void SetVersion(long version)
@@ -238,7 +238,7 @@ public class AggregateRootTests
     }
   }
 
-  private sealed class TestEvent : DomainEvent
+  private sealed class TestEvent : HistoryEvent
   {
     public TestEvent(string name)
     {

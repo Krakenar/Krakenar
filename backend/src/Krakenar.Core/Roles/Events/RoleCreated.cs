@@ -1,6 +1,6 @@
 ﻿namespace Krakenar.Core.Roles.Events;
 
-public class RoleCreated : DomainEvent
+public class RoleCreated : HistoryEvent
 {
   public Guid? RealmId { get; }
   public string UniqueName { get; }

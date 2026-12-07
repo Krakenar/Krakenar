@@ -3,7 +3,7 @@ using Krakenar.Core;
 
 namespace Krakenar.Builders;
 
-public class EntityBuilder
+public class EntityIdBuilder
 {
   private readonly Faker _faker = new();
 
@@ -12,29 +12,29 @@ public class EntityBuilder
   private Guid? _realmId;
   private bool _realmIdSet;
 
-  public EntityBuilder WithType(string type)
+  public EntityIdBuilder WithType(string type)
   {
     _type = type;
     return this;
   }
 
-  public EntityBuilder WithId(Guid id)
+  public EntityIdBuilder WithId(Guid id)
   {
     _id = id;
     return this;
   }
 
-  public EntityBuilder WithRealmId(Guid? realmId)
+  public EntityIdBuilder WithRealmId(Guid? realmId)
   {
     _realmId = realmId;
     _realmIdSet = true;
     return this;
   }
 
-  public Entity Build()
+  public EntityId Build()
   {
     string type = _type ?? _faker.Random.String2(8, "abcdefghijklmnopqrstuvwxyz");
     Guid id = _id ?? Guid.NewGuid();
-    return new Entity(type, id, _realmIdSet ? _realmId : null);
+    return new EntityId(type, id, _realmIdSet ? _realmId : null);
   }
 }

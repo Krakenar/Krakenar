@@ -38,9 +38,9 @@ public class RoleTests
     Assert.Null(role.DisplayName);
     Assert.Null(role.Description);
     Assert.Null(role.CustomAttributes);
-    Assert.Equal(role.GetEntity().ToString(), role.StreamId);
+    Assert.Equal(role.GetEntityId().ToString(), role.EntityId);
 
-    Entity entity = role.GetEntity();
+    EntityId entity = role.GetEntityId();
     Assert.Equal(Role.EntityType, entity.Type);
     Assert.Equal(id, entity.Id);
     Assert.Equal(realm.Id, entity.RealmId);
@@ -58,7 +58,7 @@ public class RoleTests
     Assert.NotEqual(Guid.Empty, role.Id);
     Assert.Null(role.Realm);
     Assert.Null(role.RealmId);
-    Assert.Null(role.GetEntity().RealmId);
+    Assert.Null(role.GetEntityId().RealmId);
   }
 
   [Fact(DisplayName = "SetUniqueName: it should ignore a value that is unchanged once trimmed.")]
@@ -209,28 +209,28 @@ public class RoleTests
     Role other = new RoleBuilder().WithUniqueName("admin").WithId(_faker.Random.Guid()).Build();
     Role inRealm = new RoleBuilder().WithUniqueName("admin").WithId(id).WithRealm(new RealmBuilder().Build()).Build();
 
-    Assert.Equal(left.StreamId, right.StreamId);
+    Assert.Equal(left.EntityId, right.EntityId);
     Assert.Equal(left, right);
     Assert.Equal(left.GetHashCode(), right.GetHashCode());
-    Assert.NotEqual(left.StreamId, other.StreamId);
+    Assert.NotEqual(left.EntityId, other.EntityId);
     Assert.NotEqual(left, other);
-    Assert.NotEqual(left.StreamId, inRealm.StreamId);
+    Assert.NotEqual(left.EntityId, inRealm.EntityId);
     Assert.NotEqual(left, inRealm);
     Assert.False(left.Equals(null));
     Assert.False(left.Equals(left.UniqueName));
   }
 
-  [Fact(DisplayName = "ToString: it should prefer the display name and include the stream identifier.")]
-  public void Given_Role_When_ToString_Then_NameAndStreamId()
+  [Fact(DisplayName = "ToString: it should prefer the display name and include the entity identifier.")]
+  public void Given_Role_When_ToString_Then_NameAndEntityId()
   {
     Role role = new RoleBuilder().WithUniqueName("admin").Build();
     Assert.StartsWith("admin | ", role.ToString());
-    Assert.EndsWith($"(StreamId={role.StreamId})", role.ToString());
+    Assert.EndsWith($"(EntityId={role.EntityId})", role.ToString());
 
     string displayName = _faker.Commerce.Department().Trim();
     role.Update(new Optional<string>(displayName), null, null);
     Assert.StartsWith($"{displayName} | ", role.ToString());
-    Assert.EndsWith($"(StreamId={role.StreamId})", role.ToString());
+    Assert.EndsWith($"(EntityId={role.EntityId})", role.ToString());
   }
 
   [Fact(DisplayName = "It should keep an explicit empty identifier.")]
@@ -239,7 +239,7 @@ public class RoleTests
     Role role = new RoleBuilder().WithUniqueName("admin").WithId(Guid.Empty).Build();
 
     Assert.Equal(Guid.Empty, role.Id);
-    Assert.Equal(new Entity(Role.EntityType, Guid.Empty).ToString(), role.StreamId);
+    Assert.Equal(new EntityId(Role.EntityType, Guid.Empty).ToString(), role.EntityId);
   }
 
   [Fact(DisplayName = "It should store an empty unique name when the value is only white space.")]
@@ -323,13 +323,13 @@ public class RoleTests
     Assert.Equal("two", attributes["key"]);
   }
 
-  [Fact(DisplayName = "GetEntity: it should throw InvalidOperationException when the realm identifier is set without a realm.")]
-  public void Given_MissingRealm_When_GetEntity_Then_InvalidOperationException()
+  [Fact(DisplayName = "GetEntityId: it should throw InvalidOperationException when the realm identifier is set without a realm.")]
+  public void Given_MissingRealm_When_GetEntityId_Then_InvalidOperationException()
   {
     Role role = new RoleBuilder().WithUniqueName("admin").Build();
     typeof(Role).GetProperty(nameof(Role.RealmId))!.SetValue(role, 1);
 
-    var exception = Assert.Throws<InvalidOperationException>(() => role.GetEntity());
+    var exception = Assert.Throws<InvalidOperationException>(() => role.GetEntityId());
 
     Assert.Equal("The realm is required.", exception.Message);
   }
@@ -341,8 +341,8 @@ public class RoleTests
     Role left = new RoleBuilder().WithUniqueName("admin").WithId(id).WithRealm(new RealmBuilder().WithId(_faker.Random.Guid()).Build()).Build();
     Role right = new RoleBuilder().WithUniqueName("admin").WithId(id).WithRealm(new RealmBuilder().WithId(_faker.Random.Guid()).Build()).Build();
 
-    Assert.NotEqual(left.StreamId, right.StreamId);
-    Assert.NotEqual(left.GetEntity(), right.GetEntity());
+    Assert.NotEqual(left.EntityId, right.EntityId);
+    Assert.NotEqual(left.GetEntityId(), right.GetEntityId());
     Assert.NotEqual(left, right);
   }
 

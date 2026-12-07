@@ -76,7 +76,7 @@ public class DeleteRoleCommandHandlerTests
     Role role = new RoleBuilder().WithUniqueName("admin").Build();
     _roleRepository.Setup(x => x.LoadAsync(role.Id, _cancellationToken)).ReturnsAsync(role);
     _permissionService.Setup(x => x.CheckAsync(Actions.Delete, role, _cancellationToken))
-      .ThrowsAsync(new PermissionDeniedException(_party, Actions.Delete, role.GetEntity(), realmId: null));
+      .ThrowsAsync(new PermissionDeniedException(_party, Actions.Delete, role.GetEntityId(), realmId: null));
 
     await Assert.ThrowsAsync<PermissionDeniedException>(() => _handler.HandleAsync(new DeleteRoleCommand(role.Id), _cancellationToken));
 

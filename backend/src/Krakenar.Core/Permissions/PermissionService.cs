@@ -2,6 +2,12 @@
 
 namespace Krakenar.Core.Permissions;
 
+public interface IPermissionService
+{
+  Task CheckAsync(string action, CancellationToken cancellationToken = default);
+  Task CheckAsync(string action, object? resource, CancellationToken cancellationToken = default);
+}
+
 public class PermissionService : IPermissionService
 {
   protected virtual IApplicationContext ApplicationContext { get; }
@@ -19,14 +25,14 @@ public class PermissionService : IPermissionService
   {
     bool isAllowed = false;
 
-    Entity? entity = null;
+    EntityId? entity = null;
     if (resource is null)
     {
       isAllowed = await IsAllowedAsync(action, cancellationToken);
     }
     else if (resource is IEntityProvider provider)
     {
-      entity = provider.GetEntity();
+      entity = provider.GetEntityId();
       if (ApplicationContext.Realm?.Id == entity.RealmId)
       {
         isAllowed = await IsAllowedAsync(action, entity, cancellationToken);
@@ -56,7 +62,7 @@ public class PermissionService : IPermissionService
     }
   }
 
-  protected virtual async Task<bool> IsAllowedAsync(string action, Entity entity, CancellationToken cancellationToken)
+  protected virtual async Task<bool> IsAllowedAsync(string action, EntityId entity, CancellationToken cancellationToken)
   {
     switch (action)
     {

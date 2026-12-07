@@ -1,6 +1,6 @@
 ﻿namespace Krakenar.Core.Roles.Events;
 
-public class RoleUniqueNameChanged : DomainEvent
+public class RoleUniqueNameChanged : HistoryEvent
 {
   public Change<string> UniqueName { get; }
 

@@ -5,31 +5,31 @@ namespace Krakenar.Core;
 
 public interface IEntityProvider
 {
-  Entity GetEntity();
+  EntityId GetEntityId();
 }
 
-public class Entity
+public class EntityId
 {
-  public const char ResourceSeparator = ':';
+  public const char EntitySeparator = ':';
   public const char ScopeSeparator = '|';
 
   public Guid? RealmId { get; }
   public string Type { get; }
   public Guid Id { get; }
 
-  public Entity(string type, Guid id, Guid? realmId = null)
+  public EntityId(string type, Guid id, Guid? realmId = null)
   {
     RealmId = realmId;
     Type = type;
     Id = id;
   }
 
-  public override bool Equals(object? obj) => obj is Entity resource && resource.RealmId == RealmId && resource.Type == Type && resource.Id == Id;
+  public override bool Equals(object? obj) => obj is EntityId entity && entity.RealmId == RealmId && entity.Type == Type && entity.Id == Id;
   public override int GetHashCode() => HashCode.Combine(RealmId, Type, Id);
   public override string ToString()
   {
-    string entity = string.Join(ResourceSeparator, Type, Convert.ToBase64String(Id.ToByteArray()).ToUriSafeBase64());
-    Entity? realm = RealmId.HasValue ? new(Realm.EntityType, RealmId.Value) : null;
+    string entity = string.Join(EntitySeparator, Type, Convert.ToBase64String(Id.ToByteArray()).ToUriSafeBase64());
+    EntityId? realm = RealmId.HasValue ? new(Realm.EntityType, RealmId.Value) : null;
     return RealmId.HasValue ? string.Join(ScopeSeparator, realm, entity) : entity;
   }
 }

@@ -4,7 +4,7 @@ namespace Krakenar.Core.Permissions;
 
 public class PermissionDeniedException : Exception
 {
-  public PermissionDeniedException(ActingParty? party, string action, Entity? entity, Guid? realmId)
+  public PermissionDeniedException(ActingParty? party, string action, EntityId? entity, Guid? realmId)
     : base("The specified permission was denied.")
   {
     Data["Principal"] = party?.Principal.GetActorId();

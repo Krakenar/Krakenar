@@ -11,7 +11,7 @@ public class Role : AggregateRoot, IEntityProvider
   public const string EntityType = "Role";
 
   public int RoleId { get; private set; }
-  public override string StreamId { get; protected set; } = string.Empty;
+  public override string EntityId { get; protected set; } = string.Empty;
 
   public Realm? Realm { get; private set; }
   public int? RealmId { get; private set; }
@@ -42,21 +42,21 @@ public class Role : AggregateRoot, IEntityProvider
     UniqueName = uniqueName.Trim();
     UniqueNameNormalized = UniqueName.ToUpperInvariant();
 
-    StreamId = GetEntity().ToString();
-    Apply(new RoleCreated(Realm?.Id, UniqueName), createdOn, party);
+    EntityId = GetEntityId().ToString();
+    Record(new RoleCreated(Realm?.Id, UniqueName), createdOn, party);
   }
 
   private Role()
   {
   }
 
-  public virtual Entity GetEntity()
+  public virtual EntityId GetEntityId()
   {
     if (RealmId.HasValue && Realm is null)
     {
       throw new InvalidOperationException("The realm is required.");
     }
-    return new Entity(EntityType, Id, Realm?.Id);
+    return new EntityId(EntityType, Id, Realm?.Id);
   }
 
   public virtual void SetUniqueName(string uniqueName, DateTime? changedOn = null, ActingParty? party = null)
@@ -68,7 +68,7 @@ public class Role : AggregateRoot, IEntityProvider
       UniqueName = uniqueName;
       UniqueNameNormalized = UniqueName.ToUpperInvariant();
 
-      Apply(@event, changedOn, party);
+      Record(@event, changedOn, party);
     }
   }
 
@@ -114,7 +114,7 @@ public class Role : AggregateRoot, IEntityProvider
 
     if (@event.HasChanges())
     {
-      Apply(@event, updatedOn, party);
+      Record(@event, updatedOn, party);
     }
   }
 
