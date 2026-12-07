@@ -6,9 +6,9 @@ using Logitar.CQRS;
 
 namespace Krakenar.Core.Roles.Commands;
 
-public record UpdateRoleCommand(Guid Id, UpdateRolePayload Payload) : ICommand<RoleDto?>;
+public record UpdateRoleCommand(Guid Id, UpdateRolePayload Payload) : ICommand<RoleDto>;
 
-public class UpdateRoleCommandHandler : ICommandHandler<UpdateRoleCommand, RoleDto?>
+public class UpdateRoleCommandHandler : ICommandHandler<UpdateRoleCommand, RoleDto>
 {
   protected virtual IApplicationContext ApplicationContext { get; }
   protected virtual IPermissionService PermissionService { get; }
@@ -30,16 +30,13 @@ public class UpdateRoleCommandHandler : ICommandHandler<UpdateRoleCommand, RoleD
     RoleRepository = roleRepository;
   }
 
-  public virtual async Task<RoleDto?> HandleAsync(UpdateRoleCommand command, CancellationToken cancellationToken)
+  public virtual async Task<RoleDto> HandleAsync(UpdateRoleCommand command, CancellationToken cancellationToken)
   {
     UpdateRolePayload payload = command.Payload;
     new UpdateRoleValidator(ApplicationContext.UniqueNameSettings).ValidateAndThrow(payload);
 
-    Role? role = await RoleRepository.LoadAsync(command.Id, cancellationToken);
-    if (role is null)
-    {
-      return null;
-    }
+    Role role = await RoleRepository.LoadAsync(command.Id, cancellationToken)
+      ?? throw new EntityNotFoundException(ApplicationContext.Realm?.Id, Role.EntityType, command.Id, nameof(command.Id));
     await PermissionService.CheckAsync(Actions.Update, role, cancellationToken);
 
     if (!string.IsNullOrWhiteSpace(payload.UniqueName))

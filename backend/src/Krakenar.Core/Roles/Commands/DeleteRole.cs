@@ -4,9 +4,9 @@ using Logitar.CQRS;
 
 namespace Krakenar.Core.Roles.Commands;
 
-public record DeleteRoleCommand(Guid Id) : ICommand<RoleDto?>;
+public record DeleteRoleCommand(Guid Id) : ICommand<RoleDto>;
 
-public class DeleteRoleCommandHandler : ICommandHandler<DeleteRoleCommand, RoleDto?>
+public class DeleteRoleCommandHandler : ICommandHandler<DeleteRoleCommand, RoleDto>
 {
   protected virtual IApplicationContext ApplicationContext { get; }
   protected virtual IPermissionService PermissionService { get; }
@@ -25,13 +25,10 @@ public class DeleteRoleCommandHandler : ICommandHandler<DeleteRoleCommand, RoleD
     RoleRepository = roleRepository;
   }
 
-  public virtual async Task<RoleDto?> HandleAsync(DeleteRoleCommand command, CancellationToken cancellationToken)
+  public virtual async Task<RoleDto> HandleAsync(DeleteRoleCommand command, CancellationToken cancellationToken)
   {
-    Role? role = await RoleRepository.LoadAsync(command.Id, cancellationToken);
-    if (role is null)
-    {
-      return null;
-    }
+    Role role = await RoleRepository.LoadAsync(command.Id, cancellationToken)
+      ?? throw new EntityNotFoundException(ApplicationContext.Realm?.Id, Role.EntityType, command.Id, nameof(command.Id));
     await PermissionService.CheckAsync(Actions.Delete, role, cancellationToken);
 
     RoleDto dto = await RoleQuerier.ReadAsync(role, cancellationToken);

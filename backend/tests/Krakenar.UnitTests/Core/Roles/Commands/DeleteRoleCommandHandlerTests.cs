@@ -57,12 +57,14 @@ public class DeleteRoleCommandHandlerTests
     _applicationContext.Verify(x => x.SaveChangesAsync(_cancellationToken), Times.Once);
   }
 
-  [Fact(DisplayName = "It should return null when the role was not found.")]
-  public async Task Given_NotFound_When_HandleAsync_Then_NullReturned()
+  [Fact(DisplayName = "It should throw EntityNotFoundException when the role was not found.")]
+  public async Task Given_NotFound_When_HandleAsync_Then_EntityNotFoundException()
   {
     Guid id = _faker.Random.Guid();
 
-    Assert.Null(await _handler.HandleAsync(new DeleteRoleCommand(id), _cancellationToken));
+    var exception = await Assert.ThrowsAsync<EntityNotFoundException>(() => _handler.HandleAsync(new DeleteRoleCommand(id), _cancellationToken));
+    Assert.Equal(Role.EntityType, exception.Data["EntityType"]);
+    Assert.Equal(id, exception.Data["EntityId"]);
 
     _roleRepository.Verify(x => x.LoadAsync(id, _cancellationToken), Times.Once);
     _permissionService.Verify(x => x.CheckAsync(It.IsAny<string>(), It.IsAny<object?>(), It.IsAny<CancellationToken>()), Times.Never);

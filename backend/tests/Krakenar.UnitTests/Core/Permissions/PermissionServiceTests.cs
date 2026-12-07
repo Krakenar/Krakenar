@@ -5,6 +5,7 @@ using Krakenar.Contracts.Users;
 using Krakenar.Core.Actors;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Roles;
+using Krakenar.Core.Users;
 using Moq;
 
 namespace Krakenar.Core.Permissions;
@@ -23,13 +24,29 @@ public class PermissionServiceTests
     _service = new PermissionService(_applicationContext.Object);
   }
 
-  [Fact(DisplayName = "CheckAsync: it should allow creating a role when the party is not realm-scoped.")]
-  public async Task Given_CreateRole_When_CheckAsync_Then_Allowed()
+  [Theory(DisplayName = "CheckAsync: it should allow creating a role or a user when the party is not realm-scoped.")]
+  [InlineData(Actions.CreateRole)]
+  [InlineData(Actions.CreateUser)]
+  public async Task Given_CreateAction_When_CheckAsync_Then_Allowed(string action)
   {
     ActingParty party = SystemParty();
     Setup(party, realm: null);
 
-    await _service.CheckAsync(Actions.CreateRole, _cancellationToken);
+    await _service.CheckAsync(action, _cancellationToken);
+  }
+
+  [Fact(DisplayName = "CheckAsync: it should deny creating a user on an entity.")]
+  public async Task Given_CreateUserOnEntity_When_CheckAsync_Then_PermissionDeniedException()
+  {
+    Realm realm = new RealmBuilder().Build();
+    User user = new(UniqueName(), realm);
+    Setup(SystemParty(), realm);
+
+    PermissionDeniedException exception = await Assert.ThrowsAsync<PermissionDeniedException>(
+      () => _service.CheckAsync(Actions.CreateUser, user, _cancellationToken));
+
+    Assert.Equal(user.GetEntityId().ToString(), exception.Data["Resource"]);
+    Assert.Equal(realm.Id, exception.Data["RealmId"]);
   }
 
   [Fact(DisplayName = "CheckAsync: it should allow a subject that belongs to the application realm.")]
@@ -173,9 +190,11 @@ public class PermissionServiceTests
     await Assert.ThrowsAsync<PermissionDeniedException>(() => _service.CheckAsync(Actions.CreateRole, _cancellationToken));
   }
 
-  [Theory(DisplayName = "CheckAsync: it should deny update, delete and realm creation when no resource is supplied.")]
+  [Theory(DisplayName = "CheckAsync: it should deny update, delete, disable, enable and realm creation when no resource is supplied.")]
   [InlineData(Actions.Update)]
   [InlineData(Actions.Delete)]
+  [InlineData(Actions.Disable)]
+  [InlineData(Actions.Enable)]
   [InlineData(Actions.CreateRealm)]
   public async Task Given_ActionWithoutResource_When_CheckAsync_Then_PermissionDeniedException(string action)
   {
@@ -206,6 +225,62 @@ public class PermissionServiceTests
     await Assert.ThrowsAsync<PermissionDeniedException>(() => _service.CheckAsync(Actions.CreateRole, _cancellationToken));
   }
 
+  [Theory(DisplayName = "CheckAsync: it should allow disabling or enabling a user in the application realm.")]
+  [InlineData(Actions.Disable)]
+  [InlineData(Actions.Enable)]
+  public async Task Given_User_When_CheckAsync_Then_StatusChangeAllowed(string action)
+  {
+    Realm realm = new RealmBuilder().Build();
+    User user = new(UniqueName(), realm);
+    Setup(SystemParty(), realm);
+
+    await _service.CheckAsync(action, user, _cancellationToken);
+  }
+
+  [Theory(DisplayName = "CheckAsync: it should deny disabling or enabling an entity that is not a user.")]
+  [InlineData(Actions.Disable)]
+  [InlineData(Actions.Enable)]
+  public async Task Given_Role_When_CheckAsync_Then_StatusChangeDenied(string action)
+  {
+    Realm realm = new RealmBuilder().Build();
+    Role role = new RoleBuilder().WithUniqueName(UniqueName()).WithRealm(realm).Build();
+    Setup(SystemParty(), realm);
+
+    PermissionDeniedException exception = await Assert.ThrowsAsync<PermissionDeniedException>(
+      () => _service.CheckAsync(action, role, _cancellationToken));
+
+    Assert.Equal(action, exception.Data["Action"]);
+    Assert.Equal(role.GetEntityId().ToString(), exception.Data["Resource"]);
+  }
+
+  [Fact(DisplayName = "CheckAsync: it should allow disabling an entity whose type is User, even on another instance.")]
+  public async Task Given_UserType_When_CheckAsync_Then_DisableAllowed()
+  {
+    Guid realmId = _faker.Random.Guid();
+    Setup(SystemParty(), new RealmBuilder().WithId(realmId).Build());
+
+    await _service.CheckAsync(Actions.Disable, new NamedEntity(realmId, User.EntityType), _cancellationToken);
+  }
+
+  [Fact(DisplayName = "CheckAsync: it should deny disabling an entity whose type differs only by case.")]
+  public async Task Given_UserTypeCasing_When_CheckAsync_Then_PermissionDeniedException()
+  {
+    Guid realmId = _faker.Random.Guid();
+    Setup(SystemParty(), new RealmBuilder().WithId(realmId).Build());
+
+    await Assert.ThrowsAsync<PermissionDeniedException>(
+      () => _service.CheckAsync(Actions.Enable, new NamedEntity(realmId, "user"), _cancellationToken));
+  }
+
+  [Fact(DisplayName = "CheckAsync: it should allow disabling a user when neither side has a realm.")]
+  public async Task Given_UserWithoutRealm_When_CheckAsync_Then_DisableAllowed()
+  {
+    User user = new(UniqueName());
+    Setup(SystemParty(), realm: null);
+
+    await _service.CheckAsync(Actions.Disable, user, _cancellationToken);
+  }
+
   [Fact(DisplayName = "CheckAsync: it should allow an entity whose realm identifier matches, even on another instance.")]
   public async Task Given_SameRealmId_When_CheckAsync_Then_Allowed()
   {
@@ -221,14 +296,16 @@ public class PermissionServiceTests
 
   private sealed class NamedEntity : IEntityProvider
   {
-    public NamedEntity(Guid? realmId)
+    public NamedEntity(Guid? realmId, string type = "Widget")
     {
       RealmId = realmId;
+      Type = type;
     }
 
     public Guid? RealmId { get; }
+    public string Type { get; }
 
-    public EntityId GetEntityId() => new("Widget", Guid.NewGuid(), RealmId);
+    public EntityId GetEntityId() => new(Type, Guid.NewGuid(), RealmId);
   }
 
   private ActingParty SystemParty() => new ActingPartyBuilder().WithPrincipal(new ActorDtoBuilder().AsSystem().Build()).Build();

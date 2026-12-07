@@ -19,7 +19,7 @@ public class RoleManager : IRoleManager
   public async Task EnsureUniqueAsync(Role role, CancellationToken cancellationToken)
   {
     string? uniqueName = null;
-    foreach (var change in role.Changes)
+    foreach (HistoryEvent change in role.Changes)
     {
       if (change is RoleCreated created)
       {

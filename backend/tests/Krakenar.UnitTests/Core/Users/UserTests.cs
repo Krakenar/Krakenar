@@ -1,0 +1,485 @@
+using Bogus;
+using Krakenar.Builders;
+using Krakenar.Contracts;
+using Krakenar.Contracts.Contacts;
+using Krakenar.Core.Actors;
+using Krakenar.Core.Realms;
+using Krakenar.Core.Users.Events;
+using Logitar;
+
+namespace Krakenar.Core.Users;
+
+[Trait(Traits.Category, Categories.Unit)]
+public class UserTests
+{
+  private readonly Faker _faker = new();
+
+  [Fact(DisplayName = "It should construct a user from its unique name, realm and identifier.")]
+  public void Given_Arguments_When_ctor_Then_User()
+  {
+    string uniqueName = $"  {_faker.Internet.UserName()}  ";
+    Guid id = _faker.Random.Guid();
+    Realm realm = new RealmBuilder().WithId(_faker.Random.Guid()).WithUniqueSlug(_faker.Internet.DomainWord()).Build();
+    DateTime createdOn = new(2026, 2, 3, 4, 5, 6, DateTimeKind.Utc);
+    ActingParty party = new ActingPartyBuilder().WithPrincipal(new ActorDtoBuilder().AsUser().Build()).Build();
+
+    User user = new UserBuilder()
+      .WithUniqueName(uniqueName)
+      .WithId(id)
+      .WithRealm(realm)
+      .WithCreatedOn(createdOn)
+      .WithParty(party)
+      .Build();
+
+    string trimmed = uniqueName.Trim();
+    Assert.Equal(trimmed, user.UniqueName);
+    Assert.Equal(trimmed.ToUpperInvariant(), user.UniqueNameNormalized);
+    Assert.Equal(id, user.Id);
+    Assert.Same(realm, user.Realm);
+    Assert.Equal(realm.RealmId, user.RealmId);
+    Assert.Null(user.Address);
+    Assert.Null(user.Email);
+    Assert.Null(user.Phone);
+    Assert.False(user.IsDisabled);
+    Assert.Null(user.DisabledBy);
+    Assert.Null(user.DisabledOn);
+    Assert.False(user.IsConfirmed);
+    Assert.Null(user.FirstName);
+    Assert.Null(user.FullName);
+    Assert.Null(user.Birthdate);
+    Assert.Null(user.CustomAttributes);
+    Assert.Equal(user.GetEntityId().ToString(), user.EntityId);
+
+    EntityId entity = user.GetEntityId();
+    Assert.Equal(User.EntityType, entity.Type);
+    Assert.Equal(id, entity.Id);
+    Assert.Equal(realm.Id, entity.RealmId);
+
+    UserCreated created = Assert.IsType<UserCreated>(Assert.Single(user.Changes));
+    Assert.Equal(realm.Id, created.RealmId);
+    Assert.Equal(trimmed, created.UniqueName);
+    Assert.Equal(party.Principal.GetActorId(), user.CreatedBy);
+  }
+
+  [Fact(DisplayName = "It should generate an identifier when none is supplied.")]
+  public void Given_NoId_When_ctor_Then_IdGenerated()
+  {
+    User user = new UserBuilder().WithUniqueName(_faker.Internet.UserName()).Build();
+
+    Assert.NotEqual(Guid.Empty, user.Id);
+    Assert.Null(user.Realm);
+    Assert.Null(user.RealmId);
+    Assert.Null(user.GetEntityId().RealmId);
+  }
+
+  [Fact(DisplayName = "SetUniqueName: it should ignore a value that is unchanged once trimmed.")]
+  public void Given_SameUniqueName_When_SetUniqueName_Then_Ignored()
+  {
+    string uniqueName = _faker.Internet.UserName();
+    User user = new UserBuilder().WithUniqueName(uniqueName).Build();
+    user.ClearChanges();
+
+    user.SetUniqueName($"  {uniqueName}  ");
+
+    Assert.False(user.HasChanges);
+    Assert.Equal(uniqueName, user.UniqueName);
+    Assert.Equal(uniqueName.ToUpperInvariant(), user.UniqueNameNormalized);
+  }
+
+  [Fact(DisplayName = "SetUniqueName: it should change the unique name and its normalized form.")]
+  public void Given_NewUniqueName_When_SetUniqueName_Then_Changed()
+  {
+    User user = new UserBuilder().WithUniqueName("admin").Build();
+    user.ClearChanges();
+
+    user.SetUniqueName("  Guest  ");
+
+    Assert.Equal("Guest", user.UniqueName);
+    Assert.Equal("GUEST", user.UniqueNameNormalized);
+    UserUniqueNameChanged changed = Assert.IsType<UserUniqueNameChanged>(Assert.Single(user.Changes));
+    Assert.Equal("admin", changed.UniqueName.Old);
+    Assert.Equal("Guest", changed.UniqueName.New);
+  }
+
+  [Fact(DisplayName = "Update: it should apply the profile, the contacts and the custom attributes.")]
+  public void Given_Changes_When_Update_Then_Applied()
+  {
+    User user = new UserBuilder().WithUniqueName("admin").Build();
+    user.ClearChanges();
+    string firstName = _faker.Name.FirstName().Trim();
+    string lastName = _faker.Name.LastName().Trim();
+    DateTime birthdate = new(1990, 4, 5, 0, 0, 0, DateTimeKind.Unspecified);
+    string key = Key();
+    string value = $"  {_faker.Commerce.Product()}  ";
+    AddressPayload address = new("  1 Main  ", "  Town  ", "  CA  ", "  H0H 0H0  ", "  QC  ", isVerified: true);
+    EmailPayload email = new("  ada@example.com  ", isVerified: true);
+    PhonePayload phone = new("  5551212  ", "  1  ", "   ", isVerified: false);
+
+    Apply(
+      user,
+      address: new Optional<AddressPayload>(address),
+      email: new Optional<EmailPayload>(email),
+      phone: new Optional<PhonePayload>(phone),
+      firstName: new Optional<string>($"  {firstName}  "),
+      lastName: new Optional<string>($"  {lastName}  "),
+      birthdate: new Optional<DateTime?>(birthdate),
+      gender: new Optional<string>("  female  "),
+      locale: new Optional<string>("  fr-CA  "),
+      timeZone: new Optional<string>("  America/Toronto  "),
+      picture: new Optional<string>("  https://example.com/a.png  "),
+      profile: new Optional<string>("  https://example.com/ada  "),
+      website: new Optional<string>("  https://example.com  "),
+      customAttributes: [new CustomAttributeDto(key, value)]);
+
+    Assert.Equal("1 Main", user.Address!.Street);
+    Assert.Equal("Town", user.Address.Locality);
+    Assert.Equal("CA", user.Address.Country);
+    Assert.Equal("H0H 0H0", user.Address.PostalCode);
+    Assert.Equal("QC", user.Address.Region);
+    Assert.True(user.Address.IsVerified);
+    Assert.Equal("ada@example.com", user.Email!.Address);
+    Assert.True(user.Email.IsVerified);
+    Assert.Equal("5551212", user.Phone!.Number);
+    Assert.Equal("1", user.Phone.CountryCode);
+    Assert.Null(user.Phone.Extension);
+    Assert.Equal(firstName, user.FirstName);
+    Assert.Equal(lastName, user.LastName);
+    Assert.Null(user.FullName);
+    Assert.False(user.IsConfirmed);
+    Assert.Equal(birthdate, user.Birthdate);
+    Assert.Equal("female", user.Gender);
+    Assert.Equal("fr-CA", user.Locale);
+    Assert.Equal("America/Toronto", user.TimeZone);
+    Assert.Equal("https://example.com/a.png", user.Picture);
+    Assert.Equal("https://example.com/ada", user.Profile);
+    Assert.Equal("https://example.com", user.Website);
+    Assert.Equal(value, CustomAttributesHelper.Decode(user.CustomAttributes)[key]);
+
+    UserUpdated updated = Assert.IsType<UserUpdated>(Assert.Single(user.Changes));
+    Assert.True(updated.HasChanges());
+    Assert.Null(updated.FirstName!.Old);
+    Assert.Equal(firstName, updated.FirstName.New);
+    Assert.Equal(birthdate, updated.Birthdate!.New);
+    Assert.Equal("ada@example.com", updated.Email!.New!.Address);
+    Assert.Empty(updated.CustomAttributes!.Old!);
+    Assert.Equal(value, updated.CustomAttributes.New![key]);
+  }
+
+  [Fact(DisplayName = "Update: it should leave an unchanged value out of the event.")]
+  public void Given_UnchangedFirstName_When_Update_Then_FirstNameOmitted()
+  {
+    string firstName = _faker.Name.FirstName().Trim();
+    User user = new UserBuilder().WithUniqueName("admin").WithFirstName(firstName).Build();
+    user.ClearChanges();
+    string lastName = _faker.Name.LastName().Trim();
+
+    Apply(user, firstName: new Optional<string>($"  {firstName}  "), lastName: new Optional<string>(lastName));
+
+    Assert.Equal(firstName, user.FirstName);
+    Assert.Equal(lastName, user.LastName);
+    UserUpdated updated = Assert.IsType<UserUpdated>(Assert.Single(user.Changes));
+    Assert.Null(updated.FirstName);
+    Assert.Equal(lastName, updated.LastName!.New);
+    Assert.Null(updated.Email);
+    Assert.Null(updated.CustomAttributes);
+  }
+
+  [Theory(DisplayName = "Update: it should clear a first name that is null or white space.")]
+  [InlineData(null)]
+  [InlineData("")]
+  [InlineData("   ")]
+  public void Given_EmptyFirstName_When_Update_Then_Cleared(string? firstName)
+  {
+    string original = _faker.Name.FirstName().Trim();
+    User user = new UserBuilder().WithUniqueName("admin").WithFirstName(original).Build();
+    user.ClearChanges();
+
+    Apply(user, firstName: new Optional<string>(firstName));
+
+    Assert.Null(user.FirstName);
+    UserUpdated updated = Assert.IsType<UserUpdated>(Assert.Single(user.Changes));
+    Assert.Equal(original, updated.FirstName!.Old);
+    Assert.Null(updated.FirstName.New);
+  }
+
+  [Fact(DisplayName = "Update: it should keep the current values when no change is supplied.")]
+  public void Given_NoChange_When_Update_Then_Ignored()
+  {
+    string key = Key();
+    string value = _faker.Random.AlphaNumeric(6);
+    EmailPayload email = new("ada@example.com");
+    User user = new UserBuilder()
+      .WithUniqueName("admin")
+      .WithFirstName(_faker.Name.FirstName().Trim())
+      .WithEmail(email)
+      .WithCustomAttribute(key, value)
+      .Build();
+    string? firstName = user.FirstName;
+    user.ClearChanges();
+
+    Apply(user);
+    Apply(user, firstName: new Optional<string>(firstName), email: new Optional<EmailPayload>(email), customAttributes: [new CustomAttributeDto(key, value)]);
+
+    Assert.False(user.HasChanges);
+    Assert.Equal(firstName, user.FirstName);
+    Assert.Equal(email, user.Email);
+    Assert.Equal(value, CustomAttributesHelper.Decode(user.CustomAttributes)[key]);
+  }
+
+  [Fact(DisplayName = "Update: it should clear a contact when the value is null.")]
+  public void Given_NullContact_When_Update_Then_Cleared()
+  {
+    User user = new UserBuilder().WithUniqueName("admin").WithEmail(new EmailPayload("ada@example.com", isVerified: true)).Build();
+    user.ClearChanges();
+
+    Apply(user, email: new Optional<EmailPayload>(null));
+
+    Assert.Null(user.Email);
+    UserUpdated updated = Assert.IsType<UserUpdated>(Assert.Single(user.Changes));
+    Assert.Equal("ada@example.com", updated.Email!.Old!.Address);
+    Assert.Null(updated.Email.New);
+  }
+
+  [Fact(DisplayName = "Update: it should ignore a contact that is unchanged once trimmed.")]
+  public void Given_SameContact_When_Update_Then_Ignored()
+  {
+    User user = new UserBuilder().WithUniqueName("admin").WithEmail(new EmailPayload("ada@example.com")).Build();
+    user.ClearChanges();
+
+    Apply(user, email: new Optional<EmailPayload>(new EmailPayload("  ada@example.com  ")));
+
+    Assert.False(user.HasChanges);
+    Assert.Equal("ada@example.com", user.Email!.Address);
+  }
+
+  [Fact(DisplayName = "Update: it should record a contact when only verification changes.")]
+  public void Given_VerificationChange_When_Update_Then_Recorded()
+  {
+    User user = new UserBuilder().WithUniqueName("admin").WithEmail(new EmailPayload("ada@example.com")).Build();
+    user.ClearChanges();
+
+    Apply(user, email: new Optional<EmailPayload>(new EmailPayload("ada@example.com", isVerified: true)));
+
+    Assert.True(user.Email!.IsVerified);
+    Assert.True(Assert.IsType<UserUpdated>(Assert.Single(user.Changes)).Email!.New!.IsVerified);
+  }
+
+  [Fact(DisplayName = "Update: it should clear a birthdate.")]
+  public void Given_NullBirthdate_When_Update_Then_Cleared()
+  {
+    DateTime birthdate = new(1990, 4, 5);
+    User user = new UserBuilder().WithUniqueName("admin").Build();
+    Apply(user, birthdate: new Optional<DateTime?>(birthdate));
+    user.ClearChanges();
+
+    Apply(user, birthdate: new Optional<DateTime?>(null));
+
+    Assert.Null(user.Birthdate);
+    Assert.Equal(birthdate, Assert.IsType<UserUpdated>(Assert.Single(user.Changes)).Birthdate!.Old);
+  }
+
+  [Fact(DisplayName = "Update: it should keep the last custom attribute when keys are duplicated.")]
+  public void Given_DuplicateCustomAttributeKeys_When_Update_Then_LastValueKept()
+  {
+    User user = new UserBuilder().WithUniqueName("admin").Build();
+    user.ClearChanges();
+
+    Apply(user, customAttributes: [new CustomAttributeDto("key", "one"), new CustomAttributeDto("key", "two")]);
+
+    Assert.Equal("two", CustomAttributesHelper.Decode(user.CustomAttributes)["key"]);
+    UserUpdated updated = Assert.IsType<UserUpdated>(Assert.Single(user.Changes));
+    IReadOnlyDictionary<string, string> attributes = updated.CustomAttributes!.New!;
+    Assert.Single(attributes);
+    Assert.Equal("two", attributes["key"]);
+  }
+
+  [Fact(DisplayName = "Disable: it should disable the user and record who did it.")]
+  public void Given_EnabledUser_When_Disable_Then_Disabled()
+  {
+    ActingParty party = new ActingPartyBuilder()
+      .WithPrincipal(new ActorDtoBuilder().AsSystem().Build())
+      .WithSubject(new UserDtoBuilder().WithUniqueName(_faker.Internet.UserName()).Build())
+      .Build();
+    User user = new UserBuilder().WithUniqueName("admin").WithParty(party).Build();
+    user.ClearChanges();
+    DateTime disabledOn = new(2026, 3, 4, 5, 6, 7, DateTimeKind.Local);
+    string subjectId = party.Subject!.GetActorId();
+
+    user.Disable(disabledOn, party);
+
+    Assert.True(user.IsDisabled);
+    Assert.Equal(subjectId, user.DisabledBy);
+    Assert.Equal(disabledOn.AsUniversalTime(), user.DisabledOn);
+    Assert.Equal(DateTimeKind.Utc, user.DisabledOn!.Value.Kind);
+    Assert.Equal(subjectId, user.UpdatedBy);
+    UserDisabled disabled = Assert.IsType<UserDisabled>(Assert.Single(user.Changes));
+    Assert.Equal(disabledOn, disabled.OccurredOn);
+    Assert.Equal(2, user.Version);
+  }
+
+  [Fact(DisplayName = "Disable: it should ignore a user that is already disabled.")]
+  public void Given_DisabledUser_When_Disable_Then_Ignored()
+  {
+    User user = new UserBuilder().WithUniqueName("admin").Build();
+    DateTime disabledOn = new(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+    user.Disable(disabledOn);
+    user.ClearChanges();
+
+    user.Disable(new DateTime(2026, 8, 9, 10, 11, 12, DateTimeKind.Utc));
+
+    Assert.False(user.HasChanges);
+    Assert.True(user.IsDisabled);
+    Assert.Equal(disabledOn, user.DisabledOn);
+    Assert.Null(user.DisabledBy);
+  }
+
+  [Fact(DisplayName = "Enable: it should clear the disabled state.")]
+  public void Given_DisabledUser_When_Enable_Then_Enabled()
+  {
+    ActingParty party = new ActingPartyBuilder().WithPrincipal(new ActorDtoBuilder().AsUser().Build()).Build();
+    User user = new UserBuilder().WithUniqueName("admin").Build();
+    user.Disable(new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc), party);
+    user.ClearChanges();
+    DateTime enabledOn = new(2026, 2, 3, 4, 5, 6, DateTimeKind.Unspecified);
+
+    user.Enable(enabledOn, party);
+
+    Assert.False(user.IsDisabled);
+    Assert.Null(user.DisabledBy);
+    Assert.Null(user.DisabledOn);
+    Assert.Equal(party.Principal.GetActorId(), user.UpdatedBy);
+    UserEnabled enabled = Assert.IsType<UserEnabled>(Assert.Single(user.Changes));
+    Assert.Equal(enabledOn, enabled.OccurredOn);
+    Assert.Equal(enabledOn.AsUniversalTime(), user.UpdatedOn);
+  }
+
+  [Fact(DisplayName = "Enable: it should ignore a user that is already enabled.")]
+  public void Given_EnabledUser_When_Enable_Then_Ignored()
+  {
+    User user = new UserBuilder().WithUniqueName("admin").WithFirstName(_faker.Name.FirstName()).Build();
+    string? firstName = user.FirstName;
+    user.ClearChanges();
+
+    user.Enable();
+
+    Assert.False(user.HasChanges);
+    Assert.False(user.IsDisabled);
+    Assert.Equal(firstName, user.FirstName);
+  }
+
+  [Fact(DisplayName = "Disable: it should keep the profile when the user is disabled.")]
+  public void Given_Profile_When_Disable_Then_ProfileKept()
+  {
+    string firstName = _faker.Name.FirstName().Trim();
+    User user = new UserBuilder().WithUniqueName("admin").WithFirstName(firstName).WithEmail(new EmailPayload("ada@example.com")).Build();
+    user.ClearChanges();
+
+    user.Disable();
+
+    Assert.Equal(firstName, user.FirstName);
+    Assert.Equal("ada@example.com", user.Email!.Address);
+    Assert.True(user.IsDisabled);
+  }
+
+  [Fact(DisplayName = "Equals: it should compare the entity identifier.")]
+  public void Given_Users_When_Equals_Then_EntityIdCompared()
+  {
+    Guid id = _faker.Random.Guid();
+    User left = new UserBuilder().WithUniqueName("admin").WithId(id).Build();
+    User right = new UserBuilder().WithUniqueName("guest").WithId(id).Build();
+    User other = new UserBuilder().WithUniqueName("admin").WithId(_faker.Random.Guid()).Build();
+    User inRealm = new UserBuilder().WithUniqueName("admin").WithId(id).WithRealm(new RealmBuilder().Build()).Build();
+
+    Assert.Equal(left.EntityId, right.EntityId);
+    Assert.Equal(left, right);
+    Assert.Equal(left.GetHashCode(), right.GetHashCode());
+    Assert.NotEqual(left.EntityId, other.EntityId);
+    Assert.NotEqual(left, other);
+    Assert.NotEqual(left.EntityId, inRealm.EntityId);
+    Assert.NotEqual(left, inRealm);
+    Assert.False(left.Equals(null));
+    Assert.False(left.Equals(left.UniqueName));
+  }
+
+  [Fact(DisplayName = "ToString: it should use the unique name and include the entity identifier.")]
+  public void Given_User_When_ToString_Then_NameAndEntityId()
+  {
+    User user = new UserBuilder().WithUniqueName("admin").WithFirstName(_faker.Name.FirstName()).WithLastName(_faker.Name.LastName()).Build();
+
+    Assert.StartsWith("admin | ", user.ToString());
+    Assert.EndsWith($"(EntityId={user.EntityId})", user.ToString());
+  }
+
+  [Fact(DisplayName = "It should keep an explicit empty identifier.")]
+  public void Given_EmptyId_When_ctor_Then_EmptyIdKept()
+  {
+    User user = new UserBuilder().WithUniqueName("admin").WithId(Guid.Empty).Build();
+
+    Assert.Equal(Guid.Empty, user.Id);
+    Assert.Equal(new EntityId(User.EntityType, Guid.Empty).ToString(), user.EntityId);
+  }
+
+  [Fact(DisplayName = "It should store an empty unique name when the value is only white space.")]
+  public void Given_WhiteSpaceUniqueName_When_ctor_Then_Empty()
+  {
+    User user = new(" \t\r\n ");
+
+    Assert.Equal(string.Empty, user.UniqueName);
+    Assert.Equal(string.Empty, user.UniqueNameNormalized);
+    Assert.Equal(string.Empty, Assert.IsType<UserCreated>(Assert.Single(user.Changes)).UniqueName);
+  }
+
+  [Fact(DisplayName = "It should normalize the unique name with the invariant culture.")]
+  public void Given_TurkishI_When_ctor_Then_InvariantUpper()
+  {
+    User user = new UserBuilder().WithUniqueName("i").Build();
+
+    Assert.Equal("I", user.UniqueNameNormalized);
+  }
+
+  [Fact(DisplayName = "GetEntityId: it should throw InvalidOperationException when the realm identifier is set without a realm.")]
+  public void Given_MissingRealm_When_GetEntityId_Then_InvalidOperationException()
+  {
+    User user = new UserBuilder().WithUniqueName("admin").Build();
+    typeof(User).GetProperty(nameof(User.RealmId))!.SetValue(user, 1);
+
+    var exception = Assert.Throws<InvalidOperationException>(() => user.GetEntityId());
+
+    Assert.Equal("The realm is required.", exception.Message);
+  }
+
+  [Fact(DisplayName = "Equals: it should treat the realm as part of the user identity.")]
+  public void Given_SameIdInDifferentRealms_When_Equals_Then_NotEqual()
+  {
+    Guid id = _faker.Random.Guid();
+    User left = new UserBuilder().WithUniqueName("admin").WithId(id).WithRealm(new RealmBuilder().WithId(_faker.Random.Guid()).Build()).Build();
+    User right = new UserBuilder().WithUniqueName("admin").WithId(id).WithRealm(new RealmBuilder().WithId(_faker.Random.Guid()).Build()).Build();
+
+    Assert.NotEqual(left.EntityId, right.EntityId);
+    Assert.NotEqual(left.GetEntityId(), right.GetEntityId());
+    Assert.NotEqual(left, right);
+  }
+
+  private static void Apply(
+    User user,
+    Optional<AddressPayload>? address = null,
+    Optional<EmailPayload>? email = null,
+    Optional<PhonePayload>? phone = null,
+    Optional<string>? firstName = null,
+    Optional<string>? middleName = null,
+    Optional<string>? lastName = null,
+    Optional<string>? nickname = null,
+    Optional<DateTime?>? birthdate = null,
+    Optional<string>? gender = null,
+    Optional<string>? locale = null,
+    Optional<string>? timeZone = null,
+    Optional<string>? picture = null,
+    Optional<string>? profile = null,
+    Optional<string>? website = null,
+    IEnumerable<CustomAttributeDto>? customAttributes = null)
+  {
+    user.Update(address, email, phone, firstName, middleName, lastName, nickname, birthdate, gender, locale, timeZone, picture, profile, website, customAttributes);
+  }
+
+  private string Key() => _faker.Random.String2(8, "abcdefghijklmnopqrstuvwxyz");
+}

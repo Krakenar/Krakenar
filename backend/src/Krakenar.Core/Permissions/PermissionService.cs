@@ -1,4 +1,5 @@
 ﻿using Krakenar.Core.Actors;
+using Krakenar.Core.Users;
 
 namespace Krakenar.Core.Permissions;
 
@@ -56,6 +57,7 @@ public class PermissionService : IPermissionService
     switch (action)
     {
       case Actions.CreateRole:
+      case Actions.CreateUser:
         return true;
       default:
         return false;
@@ -69,6 +71,9 @@ public class PermissionService : IPermissionService
       case Actions.Delete:
       case Actions.Update:
         return true;
+      case Actions.Disable:
+      case Actions.Enable:
+        return entity.Type == User.EntityType;
       default:
         return false;
     }

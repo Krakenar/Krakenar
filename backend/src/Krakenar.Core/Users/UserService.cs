@@ -1,0 +1,92 @@
+﻿using Krakenar.Contracts;
+using Krakenar.Contracts.Search;
+using Krakenar.Contracts.Users;
+using Krakenar.Core.Users.Commands;
+using Krakenar.Core.Users.Queries;
+using Logitar.CQRS;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Krakenar.Core.Users;
+
+public class UserService : IUserService
+{
+  public static void Register(IServiceCollection services)
+  {
+    services.AddTransient<IUserService, UserService>();
+    services.AddTransient<IUserManager, UserManager>();
+    services.AddTransient<ICommandHandler<CreateOrReplaceUserCommand, CreateOrReplaceUserResult>, CreateOrReplaceUserCommandHandler>();
+    services.AddTransient<ICommandHandler<DeleteUserCommand, UserDto>, DeleteUserCommandHandler>();
+    services.AddTransient<ICommandHandler<DisableUserCommand, UserDto>, DisableUserCommandHandler>();
+    services.AddTransient<ICommandHandler<EnableUserCommand, UserDto>, EnableUserCommandHandler>();
+    services.AddTransient<ICommandHandler<UpdateUserCommand, UserDto>, UpdateUserCommandHandler>();
+    services.AddTransient<IQueryHandler<ReadUserQuery, UserDto?>, ReadUserQueryHandler>();
+    services.AddTransient<IQueryHandler<SearchUsersQuery, SearchResults<UserDto>>, SearchUsersQueryHandler>();
+  }
+
+  protected virtual ICommandBus CommandBus { get; }
+  protected virtual IQueryBus QueryBus { get; }
+
+  public UserService(ICommandBus commandBus, IQueryBus queryBus)
+  {
+    CommandBus = commandBus;
+    QueryBus = queryBus;
+  }
+
+  public virtual Task<UserDto> AssignAsync(Guid id, string role, IRequestOptions? options) => throw new NotImplementedException();
+
+  public virtual Task<UserDto> AuthenticateAsync(AuthenticateUserPayload payload, IRequestOptions? options) => throw new NotImplementedException();
+
+  public virtual Task<UserDto> ChangePasswordAsync(Guid id, ChangeUserPasswordPayload payload, CancellationToken cancellationToken) => throw new NotImplementedException();
+
+  public virtual async Task<CreateOrReplaceUserResult> CreateOrReplaceAsync(CreateOrReplaceUserPayload payload, Guid? id, IRequestOptions? options)
+  {
+    CreateOrReplaceUserCommand command = new(payload, id);
+    return await CommandBus.ExecuteAsync(command, options?.CancellationToken ?? default);
+  }
+
+  public virtual async Task<UserDto> DeleteAsync(Guid id, IRequestOptions? options)
+  {
+    DeleteUserCommand command = new(id);
+    return await CommandBus.ExecuteAsync(command, options?.CancellationToken ?? default);
+  }
+
+  public virtual async Task<UserDto> DisableAsync(Guid id, IRequestOptions? options)
+  {
+    DisableUserCommand command = new(id);
+    return await CommandBus.ExecuteAsync(command, options?.CancellationToken ?? default);
+  }
+
+  public virtual async Task<UserDto> EnableAsync(Guid id, IRequestOptions? options)
+  {
+    EnableUserCommand command = new(id);
+    return await CommandBus.ExecuteAsync(command, options?.CancellationToken ?? default);
+  }
+
+  public virtual async Task<UserDto?> ReadAsync(Guid? id, string? uniqueName, CustomIdentifierDto? customIdentifier, IRequestOptions? options)
+  {
+    ReadUserQuery query = new(id, uniqueName, customIdentifier);
+    return await QueryBus.ExecuteAsync(query, options?.CancellationToken ?? default);
+  }
+
+  public virtual Task<UserDto> RemoveIdentifierAsync(Guid id, string key, CancellationToken cancellationToken) => throw new NotImplementedException();
+
+  public virtual Task<UserDto> ResetPasswordAsync(Guid id, ResetUserPasswordPayload payload, CancellationToken cancellationToken) => throw new NotImplementedException();
+
+  public virtual Task<UserDto> SaveIdentifierAsync(Guid id, string key, SaveUserIdentifierPayload payload, CancellationToken cancellationToken) => throw new NotImplementedException();
+
+  public virtual async Task<SearchResults<UserDto>> SearchAsync(SearchUsersPayload payload, IRequestOptions? options)
+  {
+    SearchUsersQuery query = new(payload);
+    return await QueryBus.ExecuteAsync(query, options?.CancellationToken ?? default);
+  }
+
+  public virtual Task<UserDto> SignOutAsync(Guid id, IRequestOptions? options) => throw new NotImplementedException();
+
+  public virtual Task<UserDto> UnassignAsync(Guid id, string role, IRequestOptions? options) => throw new NotImplementedException();
+
+  public virtual async Task<UserDto> UpdateAsync(Guid id, UpdateUserPayload payload, IRequestOptions? options)
+  {
+    UpdateUserCommand command = new(id, payload);
+    return await CommandBus.ExecuteAsync(command, options?.CancellationToken ?? default);
+  }
+}
