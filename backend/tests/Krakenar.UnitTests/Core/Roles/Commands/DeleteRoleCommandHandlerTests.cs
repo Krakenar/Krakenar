@@ -64,7 +64,7 @@ public class DeleteRoleCommandHandlerTests
 
     var exception = await Assert.ThrowsAsync<EntityNotFoundException>(() => _handler.HandleAsync(new DeleteRoleCommand(id), _cancellationToken));
     Assert.Equal(Role.EntityType, exception.Data["EntityType"]);
-    Assert.Equal(id, exception.Data["EntityId"]);
+    Assert.Equal(id.ToString(), exception.Data["AttemptedValue"]);
 
     _roleRepository.Verify(x => x.LoadAsync(id, _cancellationToken), Times.Once);
     _permissionService.Verify(x => x.CheckAsync(It.IsAny<string>(), It.IsAny<object?>(), It.IsAny<CancellationToken>()), Times.Never);

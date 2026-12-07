@@ -74,6 +74,9 @@ public class PermissionService : IPermissionService
       case Actions.Disable:
       case Actions.Enable:
         return entity.Type == User.EntityType;
+      case Actions.AssignRole:
+      case Actions.UnassignRole:
+        return entity.Type == User.EntityType;
       default:
         return false;
     }

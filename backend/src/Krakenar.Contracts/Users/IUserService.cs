@@ -4,7 +4,7 @@ namespace Krakenar.Contracts.Users;
 
 public interface IUserService
 {
-  Task<UserDto> AssignAsync(Guid id, string role, IRequestOptions? options = null);
+  Task<UserDto> AssignRoleAsync(Guid id, string role, IRequestOptions? options = null);
   Task<UserDto> AuthenticateAsync(AuthenticateUserPayload payload, IRequestOptions? options = null);
   Task<UserDto> ChangePasswordAsync(Guid id, ChangeUserPasswordPayload payload, CancellationToken cancellationToken = default);
   Task<CreateOrReplaceUserResult> CreateOrReplaceAsync(CreateOrReplaceUserPayload payload, Guid? id = null, IRequestOptions? options = null);

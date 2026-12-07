@@ -190,11 +190,13 @@ public class PermissionServiceTests
     await Assert.ThrowsAsync<PermissionDeniedException>(() => _service.CheckAsync(Actions.CreateRole, _cancellationToken));
   }
 
-  [Theory(DisplayName = "CheckAsync: it should deny update, delete, disable, enable and realm creation when no resource is supplied.")]
+  [Theory(DisplayName = "CheckAsync: it should deny update, delete, status changes, role assignment and realm creation when no resource is supplied.")]
   [InlineData(Actions.Update)]
   [InlineData(Actions.Delete)]
   [InlineData(Actions.Disable)]
   [InlineData(Actions.Enable)]
+  [InlineData(Actions.AssignRole)]
+  [InlineData(Actions.UnassignRole)]
   [InlineData(Actions.CreateRealm)]
   public async Task Given_ActionWithoutResource_When_CheckAsync_Then_PermissionDeniedException(string action)
   {
@@ -223,6 +225,34 @@ public class PermissionServiceTests
     Setup(party, realm);
 
     await Assert.ThrowsAsync<PermissionDeniedException>(() => _service.CheckAsync(Actions.CreateRole, _cancellationToken));
+  }
+
+  [Theory(DisplayName = "CheckAsync: it should allow assigning or unassigning a role on a user in the application realm.")]
+  [InlineData(Actions.AssignRole)]
+  [InlineData(Actions.UnassignRole)]
+  public async Task Given_User_When_CheckAsync_Then_RoleChangeAllowed(string action)
+  {
+    Realm realm = new RealmBuilder().Build();
+    User user = new(UniqueName(), realm);
+    Setup(SystemParty(), realm);
+
+    await _service.CheckAsync(action, user, _cancellationToken);
+  }
+
+  [Theory(DisplayName = "CheckAsync: it should deny assigning or unassigning a role on an entity that is not a user.")]
+  [InlineData(Actions.AssignRole)]
+  [InlineData(Actions.UnassignRole)]
+  public async Task Given_Role_When_CheckAsync_Then_RoleChangeDenied(string action)
+  {
+    Realm realm = new RealmBuilder().Build();
+    Role role = new RoleBuilder().WithUniqueName(UniqueName()).WithRealm(realm).Build();
+    Setup(SystemParty(), realm);
+
+    PermissionDeniedException exception = await Assert.ThrowsAsync<PermissionDeniedException>(
+      () => _service.CheckAsync(action, role, _cancellationToken));
+
+    Assert.Equal(action, exception.Data["Action"]);
+    Assert.Equal(role.GetEntityId().ToString(), exception.Data["Resource"]);
   }
 
   [Theory(DisplayName = "CheckAsync: it should allow disabling or enabling a user in the application realm.")]

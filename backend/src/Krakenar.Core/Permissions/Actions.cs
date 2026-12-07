@@ -2,11 +2,13 @@
 
 public static class Actions
 {
+  public const string AssignRole = "AssignRole";
   public const string CreateRealm = "CreateRealm";
   public const string CreateRole = "CreateRole";
   public const string CreateUser = "CreateUser";
   public const string Delete = "Delete";
   public const string Disable = "Disable";
   public const string Enable = "Enable";
+  public const string UnassignRole = "UnassignRole";
   public const string Update = "Update";
 }

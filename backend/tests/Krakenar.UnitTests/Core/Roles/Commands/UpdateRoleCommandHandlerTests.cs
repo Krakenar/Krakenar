@@ -51,7 +51,7 @@ public class UpdateRoleCommandHandlerTests
       () => _handler.HandleAsync(new UpdateRoleCommand(id, new UpdateRolePayload()), _cancellationToken));
 
     Assert.Equal(Role.EntityType, exception.Data["EntityType"]);
-    Assert.Equal(id, exception.Data["EntityId"]);
+    Assert.Equal(id.ToString(), exception.Data["AttemptedValue"]);
     _permissionService.Verify(x => x.CheckAsync(It.IsAny<string>(), It.IsAny<object?>(), It.IsAny<CancellationToken>()), Times.Never);
     _roleRepository.Verify(x => x.Update(It.IsAny<Role>()), Times.Never);
     _applicationContext.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);

@@ -18,7 +18,7 @@ public class UserManager : IUserManager
     UserQuerier = userQuerier;
   }
 
-  public async Task EnsureUniqueAsync(User user, CancellationToken cancellationToken)
+  public virtual async Task EnsureUniqueAsync(User user, CancellationToken cancellationToken)
   {
     string? uniqueName = null;
     foreach (HistoryEvent change in user.Changes)

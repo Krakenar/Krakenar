@@ -14,10 +14,12 @@ public class UserService : IUserService
   {
     services.AddTransient<IUserService, UserService>();
     services.AddTransient<IUserManager, UserManager>();
+    services.AddTransient<ICommandHandler<AssignUserRoleCommand, UserDto>, AssignUserRoleCommandHandler>();
     services.AddTransient<ICommandHandler<CreateOrReplaceUserCommand, CreateOrReplaceUserResult>, CreateOrReplaceUserCommandHandler>();
     services.AddTransient<ICommandHandler<DeleteUserCommand, UserDto>, DeleteUserCommandHandler>();
     services.AddTransient<ICommandHandler<DisableUserCommand, UserDto>, DisableUserCommandHandler>();
     services.AddTransient<ICommandHandler<EnableUserCommand, UserDto>, EnableUserCommandHandler>();
+    services.AddTransient<ICommandHandler<UnassignUserRoleCommand, UserDto>, UnassignUserRoleCommandHandler>();
     services.AddTransient<ICommandHandler<UpdateUserCommand, UserDto>, UpdateUserCommandHandler>();
     services.AddTransient<IQueryHandler<ReadUserQuery, UserDto?>, ReadUserQueryHandler>();
     services.AddTransient<IQueryHandler<SearchUsersQuery, SearchResults<UserDto>>, SearchUsersQueryHandler>();
@@ -32,7 +34,11 @@ public class UserService : IUserService
     QueryBus = queryBus;
   }
 
-  public virtual Task<UserDto> AssignAsync(Guid id, string role, IRequestOptions? options) => throw new NotImplementedException();
+  public virtual async Task<UserDto> AssignRoleAsync(Guid id, string role, IRequestOptions? options)
+  {
+    AssignUserRoleCommand command = new(id, role);
+    return await CommandBus.ExecuteAsync(command, options?.CancellationToken ?? default);
+  }
 
   public virtual Task<UserDto> AuthenticateAsync(AuthenticateUserPayload payload, IRequestOptions? options) => throw new NotImplementedException();
 
@@ -82,7 +88,11 @@ public class UserService : IUserService
 
   public virtual Task<UserDto> SignOutAsync(Guid id, IRequestOptions? options) => throw new NotImplementedException();
 
-  public virtual Task<UserDto> UnassignAsync(Guid id, string role, IRequestOptions? options) => throw new NotImplementedException();
+  public virtual async Task<UserDto> UnassignAsync(Guid id, string role, IRequestOptions? options)
+  {
+    UnassignUserRoleCommand command = new(id, role);
+    return await CommandBus.ExecuteAsync(command, options?.CancellationToken ?? default);
+  }
 
   public virtual async Task<UserDto> UpdateAsync(Guid id, UpdateUserPayload payload, IRequestOptions? options)
   {

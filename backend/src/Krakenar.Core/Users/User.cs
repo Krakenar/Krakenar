@@ -2,6 +2,7 @@
 using Krakenar.Contracts.Contacts;
 using Krakenar.Core.Actors;
 using Krakenar.Core.Realms;
+using Krakenar.Core.Roles;
 using Krakenar.Core.Users.Events;
 using Logitar;
 
@@ -53,7 +54,7 @@ public class User : AggregateRoot, IEntityProvider
 
   public string? CustomAttributes { get; private set; }
   // TODO(fpion): CustomIdentifiers
-  // TODO(fpion): Roles
+  public List<Role> Roles { get; private set; } = [];
 
   public override string? CreatedBy { get; protected set; }
   public override DateTime CreatedOn { get; protected set; }
@@ -77,6 +78,15 @@ public class User : AggregateRoot, IEntityProvider
 
   private User()
   {
+  }
+
+  public virtual void Assign(Role role, DateTime? assignedOn = null, ActingParty? party = null)
+  {
+    if (!Roles.Contains(role))
+    {
+      Roles.Add(role);
+      Record(new UserRoleAssigned(role.Id), assignedOn, party);
+    }
   }
 
   public virtual void Disable(DateTime? disabledOn = null, ActingParty? party = null)
@@ -124,6 +134,14 @@ public class User : AggregateRoot, IEntityProvider
       UniqueNameNormalized = UniqueName.ToUpperInvariant();
 
       Record(@event, changedOn, party);
+    }
+  }
+
+  public virtual void Unassign(Role role, DateTime? unassignedOn = null, ActingParty? party = null)
+  {
+    if (Roles.Remove(role))
+    {
+      Record(new UserRoleUnassigned(role.Id), unassignedOn, party);
     }
   }
 

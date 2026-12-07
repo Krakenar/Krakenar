@@ -4,6 +4,7 @@ using Krakenar.Contracts;
 using Krakenar.Contracts.Contacts;
 using Krakenar.Core.Actors;
 using Krakenar.Core.Realms;
+using Krakenar.Core.Roles;
 using Krakenar.Core.Users.Events;
 using Logitar;
 
@@ -291,6 +292,95 @@ public class UserTests
     IReadOnlyDictionary<string, string> attributes = updated.CustomAttributes!.New!;
     Assert.Single(attributes);
     Assert.Equal("two", attributes["key"]);
+  }
+
+  [Fact(DisplayName = "Assign: it should add the role and record its identifier.")]
+  public void Given_Role_When_Assign_Then_Assigned()
+  {
+    ActingParty party = new ActingPartyBuilder().WithPrincipal(new ActorDtoBuilder().AsSystem().Build()).Build();
+    User user = new UserBuilder().WithUniqueName("admin").WithParty(party).Build();
+    user.ClearChanges();
+    Role role = new RoleBuilder().WithUniqueName("editor").WithId(_faker.Random.Guid()).Build();
+    DateTime assignedOn = new(2026, 3, 4, 5, 6, 7, DateTimeKind.Local);
+
+    user.Assign(role, assignedOn, party);
+
+    Assert.Same(role, Assert.Single(user.Roles));
+    Assert.Equal(party.Principal.GetActorId(), user.UpdatedBy);
+    Assert.Equal(assignedOn.AsUniversalTime(), user.UpdatedOn);
+    UserRoleAssigned assigned = Assert.IsType<UserRoleAssigned>(Assert.Single(user.Changes));
+    Assert.Equal(role.Id, assigned.RoleId);
+    Assert.Equal(assignedOn, assigned.OccurredOn);
+    Assert.Equal(user.EntityId, assigned.EntityId);
+  }
+
+  [Fact(DisplayName = "Assign: it should ignore a role that is already assigned, including another instance with the same identity.")]
+  public void Given_SameRole_When_Assign_Then_Ignored()
+  {
+    Guid id = _faker.Random.Guid();
+    Role first = new RoleBuilder().WithUniqueName("editor").WithId(id).Build();
+    Role second = new RoleBuilder().WithUniqueName("other").WithId(id).Build();
+    User user = new UserBuilder().WithUniqueName("admin").Build();
+    user.Assign(first);
+    user.ClearChanges();
+
+    user.Assign(first);
+    user.Assign(second);
+
+    Assert.False(user.HasChanges);
+    Assert.Same(first, Assert.Single(user.Roles));
+  }
+
+  [Fact(DisplayName = "Assign: it should keep roles that share an identifier but belong to different realms.")]
+  public void Given_SameIdInDifferentRealms_When_Assign_Then_BothKept()
+  {
+    Guid id = _faker.Random.Guid();
+    Role left = new RoleBuilder().WithUniqueName("editor").WithId(id).WithRealm(new RealmBuilder().WithId(_faker.Random.Guid()).Build()).Build();
+    Role right = new RoleBuilder().WithUniqueName("editor").WithId(id).WithRealm(new RealmBuilder().WithId(_faker.Random.Guid()).Build()).Build();
+    User user = new UserBuilder().WithUniqueName("admin").Build();
+    user.ClearChanges();
+
+    user.Assign(left);
+    user.Assign(right);
+
+    Assert.Equal(2, user.Roles.Count);
+    Assert.Equal(2, user.Changes.Count);
+    Assert.All(user.Changes, change => Assert.Equal(id, Assert.IsType<UserRoleAssigned>(change).RoleId));
+  }
+
+  [Fact(DisplayName = "Unassign: it should remove a role matched by its entity identity.")]
+  public void Given_AssignedRole_When_Unassign_Then_Removed()
+  {
+    Guid id = _faker.Random.Guid();
+    Role assigned = new RoleBuilder().WithUniqueName("editor").WithId(id).Build();
+    Role same = new RoleBuilder().WithUniqueName("renamed").WithId(id).Build();
+    Role other = new RoleBuilder().WithUniqueName("guest").Build();
+    User user = new UserBuilder().WithUniqueName("admin").Build();
+    user.Assign(assigned);
+    user.Assign(other);
+    user.ClearChanges();
+    DateTime unassignedOn = new(2026, 5, 6, 7, 8, 9, DateTimeKind.Utc);
+
+    user.Unassign(same, unassignedOn);
+
+    Assert.Same(other, Assert.Single(user.Roles));
+    UserRoleUnassigned unassigned = Assert.IsType<UserRoleUnassigned>(Assert.Single(user.Changes));
+    Assert.Equal(id, unassigned.RoleId);
+    Assert.Equal(unassignedOn, unassigned.OccurredOn);
+    Assert.Equal(unassignedOn, user.UpdatedOn);
+  }
+
+  [Fact(DisplayName = "Unassign: it should ignore a role that is not assigned.")]
+  public void Given_MissingRole_When_Unassign_Then_Ignored()
+  {
+    Role role = new RoleBuilder().WithUniqueName("editor").Build();
+    User user = new UserBuilder().WithUniqueName("admin").Build();
+    user.ClearChanges();
+
+    user.Unassign(role);
+
+    Assert.False(user.HasChanges);
+    Assert.Empty(user.Roles);
   }
 
   [Fact(DisplayName = "Disable: it should disable the user and record who did it.")]
