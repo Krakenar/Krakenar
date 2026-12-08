@@ -1,6 +1,6 @@
 namespace Krakenar.Core.Users.Events;
 
-public class UserCreated : HistoryEvent
+public sealed class UserCreated : HistoryEvent
 {
   public Guid? RealmId { get; }
   public string UniqueName { get; }

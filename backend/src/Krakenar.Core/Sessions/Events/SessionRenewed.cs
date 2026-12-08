@@ -1,6 +1,6 @@
-﻿namespace Krakenar.Core.Sessions.Events;
+namespace Krakenar.Core.Sessions.Events;
 
-public class SessionRenewed : HistoryEvent
+public sealed class SessionRenewed : HistoryEvent
 {
   public string SecretHash { get; }
   public Change<IReadOnlyDictionary<string, string>> CustomAttibutes { get; }

@@ -1,4 +1,4 @@
-﻿using Krakenar.Core.Actors;
+using Krakenar.Core.Actors;
 using Krakenar.Core.Passwords;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Sessions.Events;
@@ -7,7 +7,7 @@ using Logitar;
 
 namespace Krakenar.Core.Sessions;
 
-public class Session : AggregateRoot, IEntityProvider
+public sealed class Session : AggregateRoot, IEntityProvider
 {
   public const string EntityType = "Session";
 
@@ -67,9 +67,9 @@ public class Session : AggregateRoot, IEntityProvider
   {
   }
 
-  public virtual EntityId GetEntityId() => Core.EntityId.Parse(EntityId, EntityType);
+  public EntityId GetEntityId() => Core.EntityId.Parse(EntityId, EntityType);
 
-  public virtual void Renew(Password secret, IEnumerable<CustomAttribute>? customAttributes = null, DateTime? renewedOn = null, ActingParty? party = null)
+  public void Renew(Password secret, IEnumerable<CustomAttribute>? customAttributes = null, DateTime? renewedOn = null, ActingParty? party = null)
   {
     if (!IsActive)
     {
@@ -85,7 +85,7 @@ public class Session : AggregateRoot, IEntityProvider
     Record(new SessionRenewed(SecretHash, new Change<IReadOnlyDictionary<string, string>>(old, @new)), renewedOn, party);
   }
 
-  public virtual void SignOut(DateTime? signedOutOn = null, ActingParty? party = null)
+  public void SignOut(DateTime? signedOutOn = null, ActingParty? party = null)
   {
     if (IsActive)
     {

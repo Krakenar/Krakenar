@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using Krakenar.Core.Validation;
 
 namespace Krakenar.Core.Localization;
@@ -31,7 +31,7 @@ public sealed class Locale
   public override int GetHashCode() => Code.GetHashCode();
   public override string ToString() => $"{Culture.DisplayName} ({Code})";
 
-  private class Validator : AbstractValidator<Locale>
+  private sealed class Validator : AbstractValidator<Locale>
   {
     public Validator()
     {

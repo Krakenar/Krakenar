@@ -1,0 +1,32 @@
+---
+description: Krakenar.Core domain types — Domain Entities, History Events, Exceptions, Validators, and Value Objects are public sealed without virtual
+globs: backend/src/Krakenar.Core/**/*.cs
+alwaysApply: false
+---
+
+# Core domain type conventions
+
+In `Krakenar.Core`, these kinds of types must be `public` and `sealed`, with no `virtual` modifiers:
+
+- Domain entities (aggregates and entity types under the domain model)
+- History events
+- Exceptions
+- Validators
+- Value objects
+
+Abstract bases used only for sharing (for example `AggregateRoot`, `HistoryEvent`, `SearchValidator<T>`, `Contact`, `Password`, `TooManyResultsException`) stay unsealed/`abstract` as needed, but still avoid `virtual` unless a concrete sealed subtype must override. Prefer non-virtual members on sealed types. Nested FluentValidation helpers inside value objects should be `private sealed`.
+
+```csharp
+// ✅ GOOD
+public sealed class User : AggregateRoot { }
+public sealed class UserCreated : HistoryEvent { }
+public sealed class EntityNotFoundException : Exception { }
+public sealed class CreateSessionValidator : AbstractValidator<CreateSessionPayload> { }
+public sealed class UniqueName { }
+
+// ❌ BAD
+public class User : AggregateRoot
+{
+  public virtual void Disable() { }
+}
+```

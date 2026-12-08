@@ -1,6 +1,6 @@
-﻿namespace Krakenar.Core;
+namespace Krakenar.Core;
 
-public class EntityNotFoundException : Exception
+public sealed class EntityNotFoundException : Exception
 {
   public EntityNotFoundException(Guid? realmId, string type, Guid id, string propertyName)
     : this(realmId, type, id.ToString(), propertyName)

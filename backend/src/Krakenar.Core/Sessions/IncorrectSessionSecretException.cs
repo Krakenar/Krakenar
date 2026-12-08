@@ -1,6 +1,6 @@
-﻿namespace Krakenar.Core.Sessions;
+namespace Krakenar.Core.Sessions;
 
-public class IncorrectSessionSecretException : Exception
+public sealed class IncorrectSessionSecretException : Exception
 {
   public IncorrectSessionSecretException(Guid? realmId, Guid sessionId, string attemptedSecret)
     : base("The specified secret did not match the session.")

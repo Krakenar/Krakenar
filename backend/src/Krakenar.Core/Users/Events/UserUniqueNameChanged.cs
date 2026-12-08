@@ -1,6 +1,6 @@
 namespace Krakenar.Core.Users.Events;
 
-public class UserUniqueNameChanged : HistoryEvent
+public sealed class UserUniqueNameChanged : HistoryEvent
 {
   public Change<string> UniqueName { get; }
 

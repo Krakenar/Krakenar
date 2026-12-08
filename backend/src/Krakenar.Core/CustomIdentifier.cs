@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 
 namespace Krakenar.Core;
 
@@ -14,7 +14,7 @@ public sealed record CustomIdentifier
     new Validator().ValidateAndThrow(this);
   }
 
-  private class Validator : AbstractValidator<CustomIdentifier>
+  private sealed class Validator : AbstractValidator<CustomIdentifier>
   {
     public Validator()
     {

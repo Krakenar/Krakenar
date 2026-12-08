@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using Krakenar.Contracts.Settings;
 using Krakenar.Core.Validation;
 
@@ -23,7 +23,7 @@ public sealed class UniqueName
   public override int GetHashCode() => Value.GetHashCode();
   public override string ToString() => Value;
 
-  private class Validator : AbstractValidator<UniqueName>
+  private sealed class Validator : AbstractValidator<UniqueName>
   {
     public Validator(IUniqueNameSettings uniqueNameSettings)
     {

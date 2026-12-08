@@ -1,6 +1,6 @@
-﻿namespace Krakenar.Core.Users.Events;
+namespace Krakenar.Core.Users.Events;
 
-public class UserAddressChanged : HistoryEvent
+public sealed class UserAddressChanged : HistoryEvent
 {
   public Change<string> Street { get; }
   public Change<string> Locality { get; }

@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using Krakenar.Core.Validation;
 
 namespace Krakenar.Core;
@@ -31,7 +31,7 @@ public sealed class Url
   public override int GetHashCode() => Value.GetHashCode();
   public override string ToString() => Value;
 
-  private class Validator : AbstractValidator<Url>
+  private sealed class Validator : AbstractValidator<Url>
   {
     public Validator()
     {

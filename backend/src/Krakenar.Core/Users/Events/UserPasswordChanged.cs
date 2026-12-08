@@ -1,6 +1,6 @@
-﻿namespace Krakenar.Core.Users.Events;
+namespace Krakenar.Core.Users.Events;
 
-public class UserPasswordChanged : HistoryEvent
+public sealed class UserPasswordChanged : HistoryEvent
 {
   public string PasswordHash { get; }
 

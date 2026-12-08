@@ -1,6 +1,6 @@
-﻿namespace Krakenar.Core;
+namespace Krakenar.Core;
 
-public class UniqueNameAlreadyUsedException : Exception
+public sealed class UniqueNameAlreadyUsedException : Exception
 {
   public UniqueNameAlreadyUsedException(Guid? realmId, string entityType, Guid entityId, Guid conflictId, string attemptedValue, string propertyName)
     : base("The specified unique name is already used.")

@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using Krakenar.Core.Validation;
 using Logitar;
 
@@ -26,7 +26,7 @@ public sealed class PersonName
   public override int GetHashCode() => Value.GetHashCode();
   public override string ToString() => Value;
 
-  private class Validator : AbstractValidator<PersonName>
+  private sealed class Validator : AbstractValidator<PersonName>
   {
     public Validator()
     {

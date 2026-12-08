@@ -1,4 +1,4 @@
-﻿using Krakenar.Core.Realms;
+using Krakenar.Core.Realms;
 using Logitar;
 
 namespace Krakenar.Core;
@@ -8,7 +8,7 @@ public interface IEntityProvider
   EntityId GetEntityId();
 }
 
-public class EntityId
+public sealed class EntityId
 {
   public const char EntitySeparator = ':';
   public const char ScopeSeparator = '|';

@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using Krakenar.Core.Validation;
 using Logitar.Security.Claims;
 using System.Collections.Frozen;
@@ -33,7 +33,7 @@ public sealed class Gender
   public override int GetHashCode() => Value.GetHashCode();
   public override string ToString() => Value;
 
-  private class Validator : AbstractValidator<Gender>
+  private sealed class Validator : AbstractValidator<Gender>
   {
     public Validator()
     {

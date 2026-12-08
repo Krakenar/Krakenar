@@ -2,9 +2,9 @@
 
 namespace Krakenar.Core;
 
-public class TooManyResultsException : Exception
+public abstract class TooManyResultsException : Exception
 {
-  public TooManyResultsException(Type type, int expectedCount, int actualCount)
+  protected TooManyResultsException(Type type, int expectedCount, int actualCount)
     : base("There are too many results.")
   {
     Data["TypeName"] = type.GetNamespaceQualifiedName();
@@ -13,7 +13,7 @@ public class TooManyResultsException : Exception
   }
 }
 
-public class TooManyResultsException<T> : TooManyResultsException
+public sealed class TooManyResultsException<T> : TooManyResultsException
 {
   public TooManyResultsException(int expectedCount, int actualCount)
     : base(typeof(T), expectedCount, actualCount)

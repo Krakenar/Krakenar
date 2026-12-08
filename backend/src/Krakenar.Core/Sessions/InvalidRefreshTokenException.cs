@@ -1,6 +1,6 @@
-﻿namespace Krakenar.Core.Sessions;
+namespace Krakenar.Core.Sessions;
 
-public class InvalidRefreshTokenException : Exception
+public sealed class InvalidRefreshTokenException : Exception
 {
   public InvalidRefreshTokenException(string refreshToken, string propertyName, Exception? innerException = null)
     : base("The specified value is not a valid refresh token.", innerException)
