@@ -5,7 +5,7 @@ using Krakenar.Core.Validation;
 
 namespace Krakenar.Core.Roles.Validators;
 
-public class UpdateRoleValidator : AbstractValidator<UpdateRolePayload>
+public sealed class UpdateRoleValidator : AbstractValidator<UpdateRolePayload>
 {
   public UpdateRoleValidator(IUniqueNameSettings uniqueNameSettings)
   {

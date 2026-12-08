@@ -1,4 +1,5 @@
 ﻿using Krakenar.Core.Roles;
+using Krakenar.Core.Users;
 using Logitar.CQRS;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,6 +11,7 @@ public static class DependencyInjectionExtensions
   public static IServiceCollection AddKrakenarCore(this IServiceCollection services)
   {
     RoleService.Register(services);
+    UserService.Register(services);
     return services
       .AddSingleton(serviceProvider => RetrySettings.Initialize(serviceProvider.GetRequiredService<IConfiguration>()))
       .AddTransient<ICommandBus, CommandBus>()

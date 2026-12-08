@@ -15,8 +15,8 @@ public class RoleService : IRoleService
     services.AddTransient<IRoleService, RoleService>();
     services.AddTransient<IRoleManager, RoleManager>();
     services.AddTransient<ICommandHandler<CreateOrReplaceRoleCommand, CreateOrReplaceRoleResult>, CreateOrReplaceRoleCommandHandler>();
-    services.AddTransient<ICommandHandler<DeleteRoleCommand, RoleDto?>, DeleteRoleCommandHandler>();
-    services.AddTransient<ICommandHandler<UpdateRoleCommand, RoleDto?>, UpdateRoleCommandHandler>();
+    services.AddTransient<ICommandHandler<DeleteRoleCommand, RoleDto>, DeleteRoleCommandHandler>();
+    services.AddTransient<ICommandHandler<UpdateRoleCommand, RoleDto>, UpdateRoleCommandHandler>();
     services.AddTransient<IQueryHandler<ReadRoleQuery, RoleDto?>, ReadRoleQueryHandler>();
     services.AddTransient<IQueryHandler<SearchRolesQuery, SearchResults<RoleDto>>, SearchRolesQueryHandler>();
   }
@@ -36,7 +36,7 @@ public class RoleService : IRoleService
     return await CommandBus.ExecuteAsync(command, options?.CancellationToken ?? default);
   }
 
-  public virtual async Task<RoleDto?> DeleteAsync(Guid id, IRequestOptions? options)
+  public virtual async Task<RoleDto> DeleteAsync(Guid id, IRequestOptions? options)
   {
     DeleteRoleCommand command = new(id);
     return await CommandBus.ExecuteAsync(command, options?.CancellationToken ?? default);
@@ -54,7 +54,7 @@ public class RoleService : IRoleService
     return await QueryBus.ExecuteAsync(query, options?.CancellationToken ?? default);
   }
 
-  public virtual async Task<RoleDto?> UpdateAsync(Guid id, UpdateRolePayload payload, IRequestOptions? options)
+  public virtual async Task<RoleDto> UpdateAsync(Guid id, UpdateRolePayload payload, IRequestOptions? options)
   {
     UpdateRoleCommand command = new(id, payload);
     return await CommandBus.ExecuteAsync(command, options?.CancellationToken ?? default);

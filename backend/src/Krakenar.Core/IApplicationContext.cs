@@ -10,6 +10,9 @@ public interface IApplicationContext
 
   Realm? Realm { get; }
   IUniqueNameSettings UniqueNameSettings { get; }
+  // TODO(fpion): PasswordSettings
+  bool RequireUniqueEmail { get; }
+  bool RequireConfirmedAccount { get; }
 
   Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

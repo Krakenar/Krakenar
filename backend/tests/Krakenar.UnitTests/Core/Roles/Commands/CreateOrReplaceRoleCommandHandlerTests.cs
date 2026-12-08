@@ -69,7 +69,7 @@ public class CreateOrReplaceRoleCommandHandlerTests
     Assert.Equal(payload.UniqueName, created.UniqueName);
     Assert.Equal(payload.DisplayName!.Trim(), created.DisplayName);
     Assert.Equal(payload.Description!.Trim(), created.Description);
-    Assert.Equal(payload.CustomAttributes[0].Value, CustomAttributesHelper.Decode(created.CustomAttributes)[payload.CustomAttributes[0].Key]);
+    Assert.Equal(payload.CustomAttributes[0].Value.Trim(), CustomAttributesHelper.Decode(created.CustomAttributes)[payload.CustomAttributes[0].Key]);
     Assert.Equal(_party.Principal.GetActorId(), created.CreatedBy);
     if (id.HasValue)
     {
@@ -131,7 +131,7 @@ public class CreateOrReplaceRoleCommandHandlerTests
     Assert.Equal(payload.DisplayName!.Trim(), role.DisplayName);
     Assert.Equal(payload.Description!.Trim(), role.Description);
     IReadOnlyDictionary<string, string> customAttributes = CustomAttributesHelper.Decode(role.CustomAttributes);
-    Assert.Equal(payload.CustomAttributes[0].Value, customAttributes[payload.CustomAttributes[0].Key]);
+    Assert.Equal(payload.CustomAttributes[0].Value.Trim(), customAttributes[payload.CustomAttributes[0].Key]);
     Assert.False(customAttributes.ContainsKey("manage_api") && payload.CustomAttributes[0].Key != "manage_api");
 
     _permissionService.Verify(x => x.CheckAsync(Actions.Update, role, _cancellationToken), Times.Once);

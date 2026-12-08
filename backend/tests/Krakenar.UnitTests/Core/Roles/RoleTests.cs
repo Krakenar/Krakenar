@@ -1,6 +1,7 @@
 ﻿using Bogus;
 using Krakenar.Builders;
 using Krakenar.Contracts;
+using Krakenar.Core;
 using Krakenar.Core.Actors;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Roles.Events;
@@ -68,7 +69,7 @@ public class RoleTests
     Role role = new RoleBuilder().WithUniqueName(uniqueName).Build();
     role.ClearChanges();
 
-    role.SetUniqueName($"  {uniqueName}  ");
+    role.SetUniqueName(TestValues.UniqueName($"  {uniqueName}  "));
 
     Assert.False(role.HasChanges);
     Assert.Equal(uniqueName, role.UniqueName);
@@ -82,7 +83,7 @@ public class RoleTests
     Role role = new RoleBuilder().WithUniqueName(original).Build();
     role.ClearChanges();
 
-    role.SetUniqueName("  Guest  ");
+    role.SetUniqueName(TestValues.UniqueName("  Guest  "));
 
     Assert.Equal("Guest", role.UniqueName);
     Assert.Equal("GUEST", role.UniqueNameNormalized);
@@ -101,23 +102,23 @@ public class RoleTests
     string key = Key();
     string value = $"  {_faker.Commerce.Product()}  ";
 
-    role.Update(
+    Apply(role, 
       new Optional<string>($"  {displayName}  "),
       new Optional<string>($"  {description}  "),
       [new CustomAttributeDto(key, value)]);
 
     Assert.Equal(displayName, role.DisplayName);
     Assert.Equal(description, role.Description);
-    Assert.Equal(value, CustomAttributesHelper.Decode(role.CustomAttributes)[key]);
+    Assert.Equal(value.Trim(), CustomAttributesHelper.Decode(role.CustomAttributes)[key]);
 
     RoleUpdated updated = Assert.IsType<RoleUpdated>(Assert.Single(role.Changes));
-    Assert.True(updated.HasChanges());
+    Assert.True(updated.HasChanges);
     Assert.Null(updated.DisplayName!.Old);
     Assert.Equal(displayName, updated.DisplayName.New);
     Assert.Null(updated.Description!.Old);
     Assert.Equal(description, updated.Description.New);
     Assert.Empty(updated.CustomAttributes!.Old!);
-    Assert.Equal(value, updated.CustomAttributes.New![key]);
+    Assert.Equal(value.Trim(), updated.CustomAttributes.New![key]);
   }
 
   [Fact(DisplayName = "Update: it should leave an unchanged value out of the event.")]
@@ -128,7 +129,7 @@ public class RoleTests
     role.ClearChanges();
     string description = _faker.Lorem.Sentence().Trim();
 
-    role.Update(new Optional<string>($"  {displayName}  "), new Optional<string>(description), customAttributes: null);
+    Apply(role, new Optional<string>($"  {displayName}  "), new Optional<string>(description), customAttributes: null);
 
     Assert.Equal(displayName, role.DisplayName);
     Assert.Equal(description, role.Description);
@@ -148,7 +149,7 @@ public class RoleTests
     Role role = new RoleBuilder().WithUniqueName("admin").WithDisplayName(original).Build();
     role.ClearChanges();
 
-    role.Update(new Optional<string>(displayName), description: null, customAttributes: null);
+    Apply(role, new Optional<string>(displayName), description: null, customAttributes: null);
 
     Assert.Null(role.DisplayName);
     RoleUpdated updated = Assert.IsType<RoleUpdated>(Assert.Single(role.Changes));
@@ -171,8 +172,8 @@ public class RoleTests
     string? description = role.Description;
     role.ClearChanges();
 
-    role.Update(null, null, null);
-    role.Update(new Optional<string>(displayName), new Optional<string>(description), [new CustomAttributeDto(key, value)]);
+    Apply(role, null, null, null);
+    Apply(role, new Optional<string>(displayName), new Optional<string>(description), [new CustomAttributeDto(key, value)]);
 
     Assert.False(role.HasChanges);
     Assert.Equal(displayName, role.DisplayName);
@@ -190,12 +191,12 @@ public class RoleTests
     string firstValue = _faker.Random.AlphaNumeric(4);
     string secondValue = _faker.Random.AlphaNumeric(4);
 
-    role.Update(null, null, [new CustomAttributeDto(firstKey, firstValue), new CustomAttributeDto(secondKey, secondValue)]);
+    Apply(role, null, null, [new CustomAttributeDto(firstKey, firstValue), new CustomAttributeDto(secondKey, secondValue)]);
     role.ClearChanges();
-    role.Update(null, null, [new CustomAttributeDto(secondKey, secondValue), new CustomAttributeDto(firstKey, firstValue)]);
+    Apply(role, null, null, [new CustomAttributeDto(secondKey, secondValue), new CustomAttributeDto(firstKey, firstValue)]);
     Assert.False(role.HasChanges);
 
-    role.Update(null, null, []);
+    Apply(role, null, null, []);
     Assert.Null(role.CustomAttributes);
     Assert.Empty(Assert.IsType<RoleUpdated>(Assert.Single(role.Changes)).CustomAttributes!.New!);
   }
@@ -228,7 +229,7 @@ public class RoleTests
     Assert.EndsWith($"(EntityId={role.EntityId})", role.ToString());
 
     string displayName = _faker.Commerce.Department().Trim();
-    role.Update(new Optional<string>(displayName), null, null);
+    Apply(role, new Optional<string>(displayName), null, null);
     Assert.StartsWith($"{displayName} | ", role.ToString());
     Assert.EndsWith($"(EntityId={role.EntityId})", role.ToString());
   }
@@ -242,14 +243,12 @@ public class RoleTests
     Assert.Equal(new EntityId(Role.EntityType, Guid.Empty).ToString(), role.EntityId);
   }
 
-  [Fact(DisplayName = "It should store an empty unique name when the value is only white space.")]
-  public void Given_WhiteSpaceUniqueName_When_ctor_Then_Empty()
+  [Fact(DisplayName = "It should reject a unique name that is only white space.")]
+  public void Given_WhiteSpaceUniqueName_When_ctor_Then_ValidationException()
   {
-    Role role = new(" \t\r\n ");
+    FluentValidation.ValidationException exception = Assert.Throws<FluentValidation.ValidationException>(() => TestValues.UniqueName(" \t\r\n "));
 
-    Assert.Equal(string.Empty, role.UniqueName);
-    Assert.Equal(string.Empty, role.UniqueNameNormalized);
-    Assert.Equal(string.Empty, Assert.IsType<RoleCreated>(Assert.Single(role.Changes)).UniqueName);
+    Assert.Contains(exception.Errors, error => error.ErrorCode == "NotEmptyValidator");
   }
 
   [Fact(DisplayName = "It should normalize the unique name with the invariant culture.")]
@@ -266,29 +265,27 @@ public class RoleTests
     Role role = new RoleBuilder().WithUniqueName("admin").Build();
     role.ClearChanges();
 
-    role.SetUniqueName("\tadmin\r\n");
+    role.SetUniqueName(TestValues.UniqueName("\tadmin\r\n"));
 
     Assert.False(role.HasChanges);
     Assert.Equal("admin", role.UniqueName);
   }
 
-  [Fact(DisplayName = "SetUniqueName: it should keep internal spaces and record a case-only change.")]
-  public void Given_CaseOrInternalSpace_When_SetUniqueName_Then_Changed()
+  [Fact(DisplayName = "SetUniqueName: it should record a case-only change and reject a disallowed character.")]
+  public void Given_CaseOrInternalSpace_When_SetUniqueName_Then_ChangedOrRejected()
   {
     Role role = new RoleBuilder().WithUniqueName("admin").Build();
     role.ClearChanges();
 
-    role.SetUniqueName("ADMIN");
+    role.SetUniqueName(TestValues.UniqueName("ADMIN"));
     Assert.Equal("ADMIN", role.UniqueName);
     Assert.Equal("ADMIN", role.UniqueNameNormalized);
     RoleUniqueNameChanged changed = Assert.IsType<RoleUniqueNameChanged>(Assert.Single(role.Changes));
     Assert.Equal("admin", changed.UniqueName.Old);
     Assert.Equal("ADMIN", changed.UniqueName.New);
 
-    role.ClearChanges();
-    role.SetUniqueName("admin user");
-    Assert.Equal("admin user", role.UniqueName);
-    Assert.Equal("ADMIN USER", role.UniqueNameNormalized);
+    FluentValidation.ValidationException exception = Assert.Throws<FluentValidation.ValidationException>(() => TestValues.UniqueName("admin user"));
+    Assert.Contains(exception.Errors, error => error.ErrorCode == "AllowedCharactersValidator");
   }
 
   [Theory(DisplayName = "Update: it should clear the description when the value is null, empty or white space.")]
@@ -301,7 +298,7 @@ public class RoleTests
     Role role = new RoleBuilder().WithUniqueName("admin").WithDisplayName(displayName).WithDescription(_faker.Lorem.Sentence()).Build();
     role.ClearChanges();
 
-    role.Update(null, new Optional<string>(description), null);
+    Apply(role, null, new Optional<string>(description), null);
 
     Assert.Equal(displayName, role.DisplayName);
     Assert.Null(role.Description);
@@ -314,7 +311,7 @@ public class RoleTests
     Role role = new RoleBuilder().WithUniqueName("admin").Build();
     role.ClearChanges();
 
-    role.Update(null, null, [new CustomAttributeDto("key", "one"), new CustomAttributeDto("key", "two")]);
+    Apply(role, null, null, [new CustomAttributeDto("key", "one"), new CustomAttributeDto("key", "two")]);
 
     Assert.Equal("two", CustomAttributesHelper.Decode(role.CustomAttributes)["key"]);
     RoleUpdated updated = Assert.IsType<RoleUpdated>(Assert.Single(role.Changes));
@@ -344,6 +341,18 @@ public class RoleTests
     Assert.NotEqual(left.EntityId, right.EntityId);
     Assert.NotEqual(left.GetEntityId(), right.GetEntityId());
     Assert.NotEqual(left, right);
+  }
+
+  private static void Apply(
+    Role role,
+    Optional<string>? displayName = null,
+    Optional<string>? description = null,
+    IEnumerable<CustomAttributeDto>? customAttributes = null)
+  {
+    role.Update(
+      displayName is null ? null : new Optional<DisplayName>(DisplayName.TryCreate(displayName.Value)),
+      description is null ? null : new Optional<Description>(Description.TryCreate(description.Value)),
+      customAttributes?.ToValueObjects());
   }
 
   private string Key() => _faker.Random.String2(8, "abcdefghijklmnopqrstuvwxyz");

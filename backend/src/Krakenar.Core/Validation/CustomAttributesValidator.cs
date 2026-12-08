@@ -4,7 +4,7 @@ using Krakenar.Contracts;
 
 namespace Krakenar.Core.Validation;
 
-public class CustomAttributesValidator<T> : IPropertyValidator<T, IEnumerable<CustomAttributeDto>>
+public sealed class CustomAttributesValidator<T> : IPropertyValidator<T, IEnumerable<CustomAttributeDto>>
 {
   public string Name { get; } = "CustomAttributesValidator";
 

@@ -3,13 +3,13 @@ using Krakenar.Contracts.Search;
 
 namespace Krakenar.Core.Validation;
 
-public class SearchValidator<T> : AbstractValidator<SearchPayload<T>> where T : struct, Enum
+public abstract class SearchValidator<T> : AbstractValidator<SearchPayload<T>> where T : struct, Enum
 {
   public const int MaximumIdCount = 100;
   public const int MaximumSortCount = 3;
   public const int MaximumLimit = 100;
 
-  public SearchValidator()
+  protected SearchValidator()
   {
     RuleFor(x => x.Ids).Must(ids => ids.Count <= MaximumIdCount)
         .WithErrorCode("IdsValidator")

@@ -1,5 +1,6 @@
 using Bogus;
 using Krakenar.Contracts;
+using Krakenar.Core;
 using Krakenar.Core.Actors;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Roles;
@@ -76,13 +77,13 @@ public class RoleBuilder
   public Role Build()
   {
     string uniqueName = _uniqueName ?? _faker.Internet.UserName();
-    Role role = new(uniqueName, _realm, _id, _createdOn, _party);
+    Role role = new(TestValues.UniqueName(uniqueName), _realm, _id, _createdOn, _party);
     if (_displayNameSet || _descriptionSet || _customAttributesSet)
     {
       role.Update(
-        _displayNameSet ? new Optional<string>(_displayName) : null,
-        _descriptionSet ? new Optional<string>(_description) : null,
-        _customAttributesSet ? _customAttributes : null,
+        _displayNameSet ? new Optional<DisplayName>(DisplayName.TryCreate(_displayName)) : null,
+        _descriptionSet ? new Optional<Description>(Description.TryCreate(_description)) : null,
+        _customAttributesSet ? _customAttributes.ToValueObjects() : null,
         updatedOn: null,
         _party);
     }

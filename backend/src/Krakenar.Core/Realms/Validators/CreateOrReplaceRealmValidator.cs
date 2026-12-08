@@ -5,7 +5,7 @@ using Krakenar.Core.Validation;
 
 namespace Krakenar.Core.Realms.Validators;
 
-public class CreateOrReplaceRealmValidator : AbstractValidator<CreateOrReplaceRealmPayload>
+public sealed class CreateOrReplaceRealmValidator : AbstractValidator<CreateOrReplaceRealmPayload>
 {
   public CreateOrReplaceRealmValidator()
   {

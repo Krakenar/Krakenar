@@ -2,7 +2,6 @@
 using Krakenar.Core.Actors;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Roles.Events;
-using Logitar;
 
 namespace Krakenar.Core.Roles;
 
@@ -32,15 +31,15 @@ public class Role : AggregateRoot, IEntityProvider
   public override string? UpdatedBy { get; protected set; }
   public override DateTime UpdatedOn { get; protected set; }
 
-  public Role(string uniqueName, Realm? realm = null, Guid? id = null, DateTime? createdOn = null, ActingParty? party = null)
+  public Role(UniqueName uniqueName, Realm? realm = null, Guid? id = null, DateTime? createdOn = null, ActingParty? party = null)
   {
     Realm = realm;
     RealmId = realm?.RealmId;
 
     Id = id ?? Guid.NewGuid();
 
-    UniqueName = uniqueName.Trim();
-    UniqueNameNormalized = UniqueName.ToUpperInvariant();
+    UniqueName = uniqueName.Value;
+    UniqueNameNormalized = uniqueName.Normalized;
 
     EntityId = GetEntityId().ToString();
     Record(new RoleCreated(Realm?.Id, UniqueName), createdOn, party);
@@ -59,23 +58,22 @@ public class Role : AggregateRoot, IEntityProvider
     return new EntityId(EntityType, Id, Realm?.Id);
   }
 
-  public virtual void SetUniqueName(string uniqueName, DateTime? changedOn = null, ActingParty? party = null)
+  public virtual void SetUniqueName(UniqueName uniqueName, DateTime? changedOn = null, ActingParty? party = null)
   {
-    uniqueName = uniqueName.Trim();
-    if (UniqueName != uniqueName)
+    if (UniqueName != uniqueName.Value)
     {
-      RoleUniqueNameChanged @event = new(new Change<string>(UniqueName, uniqueName));
-      UniqueName = uniqueName;
-      UniqueNameNormalized = UniqueName.ToUpperInvariant();
+      RoleUniqueNameChanged @event = new(new Change<string>(UniqueName, uniqueName.Value));
+      UniqueName = uniqueName.Value;
+      UniqueNameNormalized = uniqueName.Normalized;
 
       Record(@event, changedOn, party);
     }
   }
 
   public virtual void Update(
-    Optional<string>? displayName,
-    Optional<string>? description,
-    IEnumerable<CustomAttributeDto>? customAttributes,
+    Optional<DisplayName>? displayName,
+    Optional<Description>? description,
+    IEnumerable<CustomAttribute>? customAttributes,
     DateTime? updatedOn = null,
     ActingParty? party = null)
   {
@@ -83,21 +81,19 @@ public class Role : AggregateRoot, IEntityProvider
 
     if (displayName is not null)
     {
-      string? displayNameValue = displayName.Value?.CleanTrim();
-      if (DisplayName != displayNameValue)
+      if (DisplayName != displayName.Value?.Value)
       {
-        @event.DisplayName = new Change<string>(DisplayName, displayNameValue);
-        DisplayName = displayNameValue;
+        @event.DisplayName = new Change<string>(DisplayName, displayName.Value?.Value);
+        DisplayName = displayName.Value?.Value;
       }
     }
 
     if (description is not null)
     {
-      string? descriptionValue = description.Value?.CleanTrim();
-      if (Description != descriptionValue)
+      if (Description != description.Value?.Value)
       {
-        @event.Description = new Change<string>(Description, descriptionValue);
-        Description = descriptionValue;
+        @event.Description = new Change<string>(Description, description.Value?.Value);
+        Description = description.Value?.Value;
       }
     }
 
@@ -112,7 +108,7 @@ public class Role : AggregateRoot, IEntityProvider
       }
     }
 
-    if (@event.HasChanges())
+    if (@event.HasChanges)
     {
       Record(@event, updatedOn, party);
     }

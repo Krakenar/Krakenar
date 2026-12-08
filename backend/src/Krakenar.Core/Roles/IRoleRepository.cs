@@ -7,4 +7,5 @@ public interface IRoleRepository
   void Update(Role role);
 
   Task<Role?> LoadAsync(Guid id, CancellationToken cancellationToken = default);
+  Task<Role?> LoadAsync(string uniqueName, CancellationToken cancellationToken = default);
 }

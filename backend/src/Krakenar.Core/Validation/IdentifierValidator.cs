@@ -3,7 +3,7 @@ using FluentValidation.Validators;
 
 namespace Krakenar.Core.Validation;
 
-public class IdentifierValidator<T> : IPropertyValidator<T, string>
+public sealed class IdentifierValidator<T> : IPropertyValidator<T, string>
 {
   public string Name { get; } = "IdentifierValidator";
 

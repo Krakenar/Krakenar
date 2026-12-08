@@ -42,12 +42,16 @@ public class UpdateRoleCommandHandlerTests
     _roleRepository.Setup(x => x.LoadAsync(It.IsAny<Guid>(), _cancellationToken)).ReturnsAsync((Role?)null);
   }
 
-  [Fact(DisplayName = "It should return null when the role was not found.")]
-  public async Task Given_NotFound_When_HandleAsync_Then_NullReturned()
+  [Fact(DisplayName = "It should throw EntityNotFoundException when the role was not found.")]
+  public async Task Given_NotFound_When_HandleAsync_Then_EntityNotFoundException()
   {
-    RoleDto? result = await _handler.HandleAsync(new UpdateRoleCommand(_faker.Random.Guid(), new UpdateRolePayload()), _cancellationToken);
+    Guid id = _faker.Random.Guid();
 
-    Assert.Null(result);
+    var exception = await Assert.ThrowsAsync<EntityNotFoundException>(
+      () => _handler.HandleAsync(new UpdateRoleCommand(id, new UpdateRolePayload()), _cancellationToken));
+
+    Assert.Equal(Role.EntityType, exception.Data["EntityType"]);
+    Assert.Equal(id.ToString(), exception.Data["AttemptedValue"]);
     _permissionService.Verify(x => x.CheckAsync(It.IsAny<string>(), It.IsAny<object?>(), It.IsAny<CancellationToken>()), Times.Never);
     _roleRepository.Verify(x => x.Update(It.IsAny<Role>()), Times.Never);
     _applicationContext.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);

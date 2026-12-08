@@ -22,9 +22,7 @@ public class RoleDto : IAggregateDto
   public ActorDto UpdatedBy { get; set; } = new();
   public DateTime UpdatedOn { get; set; }
 
-  public override bool Equals(object? obj) => obj is RoleDto role
-    && role.Realm?.Id == Realm?.Id
-    && role.Id == Id;
+  public override bool Equals(object? obj) => obj is RoleDto role && role.Realm?.Id == Realm?.Id && role.Id == Id;
   public override int GetHashCode() => HashCode.Combine(Realm?.Id, Id);
   public override string ToString() => $"{DisplayName ?? UniqueName} | {base.ToString()} (Id={Id})";
 }

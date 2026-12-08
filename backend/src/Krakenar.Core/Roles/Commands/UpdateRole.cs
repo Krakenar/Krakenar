@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using Krakenar.Contracts;
 using Krakenar.Contracts.Roles;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Roles.Validators;
@@ -6,9 +7,9 @@ using Logitar.CQRS;
 
 namespace Krakenar.Core.Roles.Commands;
 
-public record UpdateRoleCommand(Guid Id, UpdateRolePayload Payload) : ICommand<RoleDto?>;
+public record UpdateRoleCommand(Guid Id, UpdateRolePayload Payload) : ICommand<RoleDto>;
 
-public class UpdateRoleCommandHandler : ICommandHandler<UpdateRoleCommand, RoleDto?>
+public class UpdateRoleCommandHandler : ICommandHandler<UpdateRoleCommand, RoleDto>
 {
   protected virtual IApplicationContext ApplicationContext { get; }
   protected virtual IPermissionService PermissionService { get; }
@@ -30,23 +31,26 @@ public class UpdateRoleCommandHandler : ICommandHandler<UpdateRoleCommand, RoleD
     RoleRepository = roleRepository;
   }
 
-  public virtual async Task<RoleDto?> HandleAsync(UpdateRoleCommand command, CancellationToken cancellationToken)
+  public virtual async Task<RoleDto> HandleAsync(UpdateRoleCommand command, CancellationToken cancellationToken)
   {
     UpdateRolePayload payload = command.Payload;
     new UpdateRoleValidator(ApplicationContext.UniqueNameSettings).ValidateAndThrow(payload);
 
-    Role? role = await RoleRepository.LoadAsync(command.Id, cancellationToken);
-    if (role is null)
-    {
-      return null;
-    }
+    Role role = await RoleRepository.LoadAsync(command.Id, cancellationToken)
+      ?? throw new EntityNotFoundException(ApplicationContext.Realm?.Id, Role.EntityType, command.Id, nameof(command.Id));
     await PermissionService.CheckAsync(Actions.Update, role, cancellationToken);
 
     if (!string.IsNullOrWhiteSpace(payload.UniqueName))
     {
-      role.SetUniqueName(payload.UniqueName, changedOn: null, ApplicationContext.Party);
+      UniqueName uniqueName = new(ApplicationContext.UniqueNameSettings, payload.UniqueName);
+      role.SetUniqueName(uniqueName, changedOn: null, ApplicationContext.Party);
     }
-    role.Update(payload.DisplayName, payload.Description, payload.CustomAttributes, updatedOn: null, ApplicationContext.Party);
+    role.Update(
+      payload.DisplayName is null ? null : new Optional<DisplayName>(DisplayName.TryCreate(payload.DisplayName.Value)),
+      payload.Description is null ? null : new Optional<Description>(Description.TryCreate(payload.Description.Value)),
+      payload.CustomAttributes?.ToValueObjects(),
+      updatedOn: null,
+      ApplicationContext.Party);
 
     await RoleManager.EnsureUniqueAsync(role, cancellationToken);
 
