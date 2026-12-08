@@ -55,7 +55,7 @@ public class SessionService : ISessionService
 
   public virtual async Task<SessionDto> SignInAsync(SignInSessionPayload payload, IRequestOptions? options)
   {
-    throw new NotImplementedException();
+    throw new NotImplementedException(); // TODO(fpion): implement
   }
 
   public virtual async Task<SessionDto> SignOutAsync(Guid id, IRequestOptions? options)
