@@ -14,6 +14,7 @@ public class GenderTests
     Assert.Equal("female", female.Value);
     Assert.Equal("Other", other.Value);
     Assert.True(Gender.IsKnown("FEMALE"));
+    Assert.True(Gender.IsKnown("  male  "));
     Assert.False(Gender.IsKnown("Other"));
     Assert.Contains("female", Gender.KnownValues);
     Assert.Contains("male", Gender.KnownValues);

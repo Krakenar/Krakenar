@@ -19,6 +19,8 @@ public class UserService : IUserService
     services.AddTransient<ICommandHandler<DeleteUserCommand, UserDto>, DeleteUserCommandHandler>();
     services.AddTransient<ICommandHandler<DisableUserCommand, UserDto>, DisableUserCommandHandler>();
     services.AddTransient<ICommandHandler<EnableUserCommand, UserDto>, EnableUserCommandHandler>();
+    services.AddTransient<ICommandHandler<RemoveUserIdentifierCommand, UserDto>, RemoveUserIdentifierCommandHandler>();
+    services.AddTransient<ICommandHandler<SaveUserIdentifierCommand, UserDto>, SaveUserIdentifierCommandHandler>();
     services.AddTransient<ICommandHandler<SaveUserIdentifierCommand, UserDto>, SaveUserIdentifierCommandHandler>();
     services.AddTransient<ICommandHandler<UnassignUserRoleCommand, UserDto>, UnassignUserRoleCommandHandler>();
     services.AddTransient<ICommandHandler<UpdateUserCommand, UserDto>, UpdateUserCommandHandler>();

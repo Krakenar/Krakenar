@@ -1,25 +1,19 @@
 ﻿using FluentValidation;
 using FluentValidation.Validators;
+using System.Collections.Frozen;
 
 namespace Krakenar.Core.Validation;
 
 public sealed class UrlValidator<T> : IPropertyValidator<T, string>
 {
-  private readonly HashSet<string> _schemes = ["http", "https"];
+  private readonly FrozenSet<string> _schemes;
 
   public string Name { get; } = "UrlValidator";
   public IReadOnlyCollection<string> Schemes => [.. _schemes];
 
   public UrlValidator(IEnumerable<string>? schemes = null)
   {
-    if (schemes is not null)
-    {
-      _schemes.Clear();
-      foreach (string scheme in schemes)
-      {
-        _schemes.Add(scheme.ToLowerInvariant());
-      }
-    }
+    _schemes = (schemes ?? ["http", "https"]).Select(scheme => scheme.ToLowerInvariant()).ToFrozenSet(StringComparer.OrdinalIgnoreCase);
   }
 
   public string GetDefaultMessageTemplate(string errorCode)
@@ -32,7 +26,7 @@ public sealed class UrlValidator<T> : IPropertyValidator<T, string>
     try
     {
       Uri uri = new(value, UriKind.Absolute);
-      return _schemes.Contains(uri.Scheme.ToLowerInvariant());
+      return _schemes.Contains(uri.Scheme);
     }
     catch (Exception)
     {

@@ -35,9 +35,13 @@ public class UserManager : IUserManager
       {
         uniqueName = changed.UniqueName.New;
       }
-      else if (change is UserIdentifierChanged identifier && identifier.Value.New is not null)
+      else if (change is UserEmailChanged emailChanged && emailChanged.Address.New is not null)
       {
-        identifiers[identifier.Key] = identifier.Value.New;
+        email = new EmailDto(emailChanged.Address.New);
+      }
+      else if (change is UserIdentifierChanged identifierChanged && identifierChanged.Value.New is not null)
+      {
+        identifiers[identifierChanged.Key] = identifierChanged.Value.New;
       }
     }
 

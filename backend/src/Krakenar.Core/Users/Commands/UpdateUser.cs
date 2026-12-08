@@ -1,6 +1,7 @@
 ﻿using FluentValidation;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Users;
+using Krakenar.Core.Contacts;
 using Krakenar.Core.Localization;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Users.Validators;
@@ -47,9 +48,18 @@ public class UpdateUserCommandHandler : ICommandHandler<UpdateUserCommand, UserD
       UniqueName uniqueName = new(ApplicationContext.UniqueNameSettings, payload.UniqueName);
       user.SetUniqueName(uniqueName, changedOn: null, ApplicationContext.Party);
     }
-    // TODO(fpion): Address
-    // TODO(fpion): Email
-    // TODO(fpion): Phone
+    if (payload.Address is not null)
+    {
+      user.SetAddress(Address.TryCreate(payload.Address.Value), changedOn: null, ApplicationContext.Party);
+    }
+    if (payload.Email is not null)
+    {
+      user.SetEmail(Email.TryCreate(payload.Email.Value), changedOn: null, ApplicationContext.Party);
+    }
+    if (payload.Phone is not null)
+    {
+      user.SetPhone(Phone.TryCreate(payload.Phone.Value), changedOn: null, ApplicationContext.Party);
+    }
     user.Update(
       payload.FirstName is null ? null : new Optional<PersonName>(PersonName.TryCreate(payload.FirstName.Value)),
       payload.MiddleName is null ? null : new Optional<PersonName>(PersonName.TryCreate(payload.MiddleName.Value)),

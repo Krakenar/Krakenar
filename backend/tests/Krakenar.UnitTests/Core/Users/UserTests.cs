@@ -130,7 +130,7 @@ public class UserTests
 
     Assert.Equal(firstName, user.FirstName);
     Assert.Equal(lastName, user.LastName);
-    Assert.Null(user.FullName);
+    Assert.Equal($"{firstName} {lastName}", user.FullName);
     Assert.Equal(birthdate, user.Birthdate);
     Assert.Equal("female", user.Gender);
     Assert.Equal("fr-CA", user.Locale);
@@ -180,9 +180,44 @@ public class UserTests
     Apply(user, firstName: new Optional<string>(firstName));
 
     Assert.Null(user.FirstName);
+    Assert.Null(user.FullName);
     UserUpdated updated = Assert.IsType<UserUpdated>(Assert.Single(user.Changes));
     Assert.Equal(original, updated.FirstName!.Old);
     Assert.Null(updated.FirstName.New);
+  }
+
+  [Fact(DisplayName = "Update: it should rebuild the full name from the first, middle and last names.")]
+  public void Given_Names_When_Update_Then_FullNameBuilt()
+  {
+    User user = new UserBuilder().WithUniqueName("admin").Build();
+    user.ClearChanges();
+
+    Apply(
+      user,
+      firstName: new Optional<string>("Ada"),
+      middleName: new Optional<string>("Lou"),
+      lastName: new Optional<string>("Lovelace"));
+
+    Assert.Equal("Ada Lou Lovelace", user.FullName);
+    Assert.StartsWith("Ada Lou Lovelace | ", user.ToString());
+  }
+
+  [Fact(DisplayName = "Update: it should clear the full name when every name part is cleared.")]
+  public void Given_AllNamesCleared_When_Update_Then_FullNameCleared()
+  {
+    User user = new UserBuilder()
+      .WithUniqueName("admin")
+      .WithFirstName("Ada")
+      .WithLastName("Lovelace")
+      .Build();
+    user.ClearChanges();
+
+    Apply(user, firstName: new Optional<string>(null), lastName: new Optional<string>(null));
+
+    Assert.Null(user.FirstName);
+    Assert.Null(user.LastName);
+    Assert.Null(user.FullName);
+    Assert.StartsWith("admin | ", user.ToString());
   }
 
   [Fact(DisplayName = "Update: it should keep the current values when no change is supplied.")]
@@ -448,12 +483,18 @@ public class UserTests
     Assert.False(left.Equals(left.UniqueName));
   }
 
-  [Fact(DisplayName = "ToString: it should use the unique name and include the entity identifier.")]
+  [Fact(DisplayName = "ToString: it should prefer the full name and include the entity identifier.")]
   public void Given_User_When_ToString_Then_NameAndEntityId()
   {
-    User user = new UserBuilder().WithUniqueName("admin").WithFirstName(_faker.Name.FirstName()).WithLastName(_faker.Name.LastName()).Build();
-
+    User user = new UserBuilder().WithUniqueName("admin").Build();
     Assert.StartsWith("admin | ", user.ToString());
+    Assert.EndsWith($"(EntityId={user.EntityId})", user.ToString());
+
+    string firstName = _faker.Name.FirstName().Trim();
+    string lastName = _faker.Name.LastName().Trim();
+    Apply(user, firstName: new Optional<string>(firstName), lastName: new Optional<string>(lastName));
+
+    Assert.StartsWith($"{firstName} {lastName} | ", user.ToString());
     Assert.EndsWith($"(EntityId={user.EntityId})", user.ToString());
   }
 

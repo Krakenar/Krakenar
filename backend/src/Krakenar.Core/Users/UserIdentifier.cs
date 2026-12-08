@@ -36,7 +36,7 @@ public class UserIdentifier
     Value = customIdentifier.Value;
   }
 
-  public override bool Equals(object? obj) => obj is UserIdentifier identifier && identifier.UserIdentifierId == UserIdentifierId;
-  public override int GetHashCode() => UserIdentifierId.GetHashCode();
-  public override string ToString() => $"{base.ToString()} (UserIdentifierId={UserIdentifierId})";
+  public override bool Equals(object? obj) => obj is UserIdentifier identifier && identifier.UserId == UserId && identifier.Key == Key;
+  public override int GetHashCode() => HashCode.Combine(UserId, Key);
+  public override string ToString() => $"{Key}:{Value} | {base.ToString()} (UserId={UserId})";
 }

@@ -3,6 +3,7 @@ using Krakenar.Contracts;
 using Krakenar.Contracts.Contacts;
 using Krakenar.Core;
 using Krakenar.Core.Actors;
+using Krakenar.Core.Contacts;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Users;
 
@@ -127,40 +128,17 @@ public class UserBuilder
 
     if (_addressSet)
     {
-      Set(user, nameof(User.AddressStreet), Clean(_address?.Street));
-      Set(user, nameof(User.AddressLocality), Clean(_address?.Locality));
-      Set(user, nameof(User.AddressPostalCode), Clean(_address?.PostalCode));
-      Set(user, nameof(User.AddressRegion), Clean(_address?.Region));
-      Set(user, nameof(User.AddressCountry), Clean(_address?.Country));
-      Set(user, nameof(User.AddressVerifiedBy), _address?.IsVerified == true ? "arranged" : null);
-      Set(user, nameof(User.AddressVerifiedOn), _address?.IsVerified == true ? DateTime.UnixEpoch : null);
+      user.SetAddress(Address.TryCreate(_address), changedOn: null, _party);
     }
-
     if (_emailSet)
     {
-      string? address = Clean(_email?.Address);
-      Set(user, nameof(User.EmailAddress), address);
-      Set(user, nameof(User.EmailAddressNormalized), address?.ToUpperInvariant());
-      Set(user, nameof(User.EmailVerifiedBy), _email?.IsVerified == true ? "arranged" : null);
-      Set(user, nameof(User.EmailVerifiedOn), _email?.IsVerified == true ? DateTime.UnixEpoch : null);
+      user.SetEmail(Email.TryCreate(_email), changedOn: null, _party);
     }
-
     if (_phoneSet)
     {
-      Set(user, nameof(User.PhoneCountryCode), Clean(_phone?.CountryCode));
-      Set(user, nameof(User.PhoneNumber), Clean(_phone?.Number));
-      Set(user, nameof(User.PhoneExtension), Clean(_phone?.Extension));
-      Set(user, nameof(User.PhoneVerifiedBy), _phone?.IsVerified == true ? "arranged" : null);
-      Set(user, nameof(User.PhoneVerifiedOn), _phone?.IsVerified == true ? DateTime.UnixEpoch : null);
+      user.SetPhone(Phone.TryCreate(_phone), changedOn: null, _party);
     }
 
     return user;
-  }
-
-  private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-
-  private static void Set(User user, string propertyName, object? value)
-  {
-    typeof(User).GetProperty(propertyName)!.SetValue(user, value);
   }
 }

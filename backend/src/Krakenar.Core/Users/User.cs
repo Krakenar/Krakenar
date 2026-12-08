@@ -1,5 +1,6 @@
 ﻿using Krakenar.Contracts;
 using Krakenar.Core.Actors;
+using Krakenar.Core.Contacts;
 using Krakenar.Core.Localization;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Roles;
@@ -26,12 +27,13 @@ public class User : AggregateRoot, IEntityProvider
   public string UniqueNameNormalized { get; private set; } = string.Empty;
 
   public string? PasswordHash { get; private set; }
+  public bool HasPassword => PasswordHash is not null;
   public string? PasswordChangedBy { get; private set; }
   public DateTime? PasswordChangedOn { get; private set; }
 
-  public bool IsDisabled { get; private set; }
   public string? DisabledBy { get; private set; }
   public DateTime? DisabledOn { get; private set; }
+  public bool IsDisabled => DisabledOn.HasValue;
 
   public string? AddressStreet { get; private set; }
   public string? AddressLocality { get; private set; }
@@ -41,11 +43,13 @@ public class User : AggregateRoot, IEntityProvider
   public string? AddressFormatted { get; private set; }
   public string? AddressVerifiedBy { get; private set; }
   public DateTime? AddressVerifiedOn { get; private set; }
+  public bool IsAddressVerified => AddressVerifiedOn.HasValue;
 
   public string? EmailAddress { get; private set; }
   public string? EmailAddressNormalized { get; private set; }
   public string? EmailVerifiedBy { get; private set; }
   public DateTime? EmailVerifiedOn { get; private set; }
+  public bool IsEmailVerified => EmailVerifiedOn.HasValue;
 
   public string? PhoneCountryCode { get; private set; }
   public string? PhoneNumber { get; private set; }
@@ -53,6 +57,9 @@ public class User : AggregateRoot, IEntityProvider
   public string? PhoneE164Formatted { get; private set; }
   public string? PhoneVerifiedBy { get; private set; }
   public DateTime? PhoneVerifiedOn { get; private set; }
+  public bool IsPhoneVerified => PhoneVerifiedOn.HasValue;
+
+  public bool IsConfirmed => IsAddressVerified || IsEmailVerified || IsPhoneVerified;
 
   public string? FirstName { get; private set; }
   public string? MiddleName { get; private set; }
@@ -70,6 +77,7 @@ public class User : AggregateRoot, IEntityProvider
   public string? Website { get; private set; }
 
   public DateTime? AuthenticatedOn { get; private set; }
+  public bool HasAuthenticated => AuthenticatedOn.HasValue;
 
   public string? CustomAttributes { get; private set; }
   public List<UserIdentifier> CustomIdentifiers { get; private set; } = [];
@@ -120,7 +128,6 @@ public class User : AggregateRoot, IEntityProvider
       UserDisabled @event = new();
       Record(@event, disabledOn, party);
 
-      IsDisabled = true;
       DisabledBy = @event.Subject ?? @event.Principal;
       DisabledOn = @event.OccurredOn.AsUniversalTime();
     }
@@ -133,7 +140,6 @@ public class User : AggregateRoot, IEntityProvider
       UserEnabled @event = new();
       Record(@event, enabledOn, party);
 
-      IsDisabled = false;
       DisabledBy = null;
       DisabledOn = null;
     }
@@ -160,6 +166,47 @@ public class User : AggregateRoot, IEntityProvider
     }
   }
 
+  public virtual void SetAddress(Address? address, DateTime? changedOn = null, ActingParty? party = null)
+  {
+    bool isAddressVerified = address?.IsVerified ?? false;
+    if (AddressStreet != address?.Street || AddressLocality != address?.Locality || AddressPostalCode != address?.PostalCode
+      || AddressRegion != address?.Region || AddressCountry != address?.Country || IsAddressVerified != isAddressVerified)
+    {
+      UserAddressChanged @event = new(
+        new Change<string>(AddressStreet, address?.Street),
+        new Change<string>(AddressLocality, address?.Locality),
+        new Change<string>(AddressPostalCode, address?.PostalCode),
+        new Change<string>(AddressRegion, address?.Region),
+        new Change<string>(AddressCountry, address?.Country),
+        new Change<bool>(IsAddressVerified, isAddressVerified));
+      Record(@event, changedOn, party);
+
+      AddressStreet = address?.Street;
+      AddressLocality = address?.Locality;
+      AddressPostalCode = address?.PostalCode;
+      AddressRegion = address?.Region;
+      AddressCountry = address?.Country;
+      AddressFormatted = address?.ToString();
+      AddressVerifiedBy = isAddressVerified ? (@event.Subject ?? @event.Principal) : null;
+      AddressVerifiedOn = isAddressVerified ? @event.OccurredOn.AsUniversalTime() : null;
+    }
+  }
+
+  public virtual void SetEmail(Email? email, DateTime? changedOn = null, ActingParty? party = null)
+  {
+    bool isEmailVerified = email?.IsVerified ?? false;
+    if (EmailAddress != email?.Address || IsEmailVerified != isEmailVerified)
+    {
+      UserEmailChanged @event = new(new Change<string>(EmailAddress, email?.Address), new Change<bool>(IsEmailVerified, isEmailVerified));
+      Record(@event, changedOn, party);
+
+      EmailAddress = email?.Address;
+      EmailAddressNormalized = email?.Normalized;
+      EmailVerifiedBy = isEmailVerified ? (@event.Subject ?? @event.Principal) : null;
+      EmailVerifiedOn = isEmailVerified ? @event.OccurredOn.AsUniversalTime() : null;
+    }
+  }
+
   public virtual void SetIdentifier(CustomIdentifier identifier, DateTime? changedOn = null, ActingParty? party = null)
   {
     UserIdentifier? existingIdentifier = CustomIdentifiers.SingleOrDefault(x => x.Key == identifier.Key.Value);
@@ -177,6 +224,27 @@ public class User : AggregateRoot, IEntityProvider
       {
         existingIdentifier.Update(identifier);
       }
+    }
+  }
+
+  public virtual void SetPhone(Phone? phone, DateTime? changedOn = null, ActingParty? party = null)
+  {
+    bool isPhoneVerified = phone?.IsVerified ?? false;
+    if (PhoneCountryCode != phone?.CountryCode || PhoneNumber != phone?.Number || PhoneExtension != phone?.Extension || IsPhoneVerified != isPhoneVerified)
+    {
+      UserPhoneChanged @event = new(
+        new Change<string>(PhoneCountryCode, phone?.CountryCode),
+        new Change<string>(PhoneNumber, phone?.Number),
+        new Change<string>(PhoneExtension, phone?.Extension),
+        new Change<bool>(IsPhoneVerified, isPhoneVerified));
+      Record(@event, changedOn, party);
+
+      PhoneCountryCode = phone?.CountryCode;
+      PhoneNumber = phone?.Number;
+      PhoneExtension = phone?.Extension;
+      PhoneE164Formatted = phone?.FormatToE164();
+      PhoneVerifiedBy = isPhoneVerified ? (@event.Subject ?? @event.Principal) : null;
+      PhoneVerifiedOn = isPhoneVerified ? @event.OccurredOn.AsUniversalTime() : null;
     }
   }
 
@@ -222,6 +290,7 @@ public class User : AggregateRoot, IEntityProvider
     ActingParty? party = null)
   {
     UserUpdated @event = new();
+    bool hasFullNameChanged = false;
 
     if (firstName is not null)
     {
@@ -229,6 +298,7 @@ public class User : AggregateRoot, IEntityProvider
       {
         @event.FirstName = new Change<string>(FirstName, firstName.Value?.Value);
         FirstName = firstName.Value?.Value;
+        hasFullNameChanged = true;
       }
     }
 
@@ -238,6 +308,7 @@ public class User : AggregateRoot, IEntityProvider
       {
         @event.MiddleName = new Change<string>(MiddleName, middleName.Value?.Value);
         MiddleName = middleName.Value?.Value;
+        hasFullNameChanged = true;
       }
     }
 
@@ -247,6 +318,7 @@ public class User : AggregateRoot, IEntityProvider
       {
         @event.LastName = new Change<string>(LastName, lastName.Value?.Value);
         LastName = lastName.Value?.Value;
+        hasFullNameChanged = true;
       }
     }
 
@@ -256,13 +328,19 @@ public class User : AggregateRoot, IEntityProvider
       {
         @event.Nickname = new Change<string>(Nickname, nickname.Value?.Value);
         Nickname = nickname.Value?.Value;
+        hasFullNameChanged = true;
       }
+    }
+
+    if (hasFullNameChanged)
+    {
+      FullName = PersonName.BuildFullName(FirstName, MiddleName, LastName);
     }
 
     if (birthdate is not null && Birthdate != birthdate.Value?.Value)
     {
       @event.Birthdate = new Change<DateTime?>(Birthdate, birthdate.Value?.Value);
-      Birthdate = birthdate.Value?.Value;
+      Birthdate = birthdate.Value?.Value.AsUniversalTime();
     }
 
     if (gender is not null)

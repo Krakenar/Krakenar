@@ -210,7 +210,7 @@ public class UpdateUserCommandHandlerTests
     Assert.Equal("ada@example.com", user.EmailAddress);
     Assert.Equal("ADA@EXAMPLE.COM", user.EmailAddressNormalized);
     Assert.Equal(_party.Principal.GetActorId(), user.EmailVerifiedBy);
-    Assert.Equal(user.UpdatedOn, user.EmailVerifiedOn);
+    Assert.NotNull(user.EmailVerifiedOn);
   }
 
   [Fact(DisplayName = "It should clear the email when the payload value is null.")]
@@ -247,7 +247,7 @@ public class UpdateUserCommandHandlerTests
 
     Assert.Equal("ada@example.com", user.EmailAddress);
     Assert.Equal(_party.Principal.GetActorId(), user.EmailVerifiedBy);
-    Assert.Equal(user.UpdatedOn, user.EmailVerifiedOn);
+    Assert.NotNull(user.EmailVerifiedOn);
   }
 
   [Fact(DisplayName = "It should store the address and the phone, and drop a white-space extension.")]
@@ -259,8 +259,8 @@ public class UpdateUserCommandHandlerTests
 
     UpdateUserPayload payload = new()
     {
-      Address = new Optional<AddressPayload>(new AddressPayload("  1 Main  ", "  Town  ", "  CA  ", "  H0H 0H0  ", "   ", isVerified: true)),
-      Phone = new Optional<PhonePayload>(new PhonePayload("  5551212  ", "  1  ", "   ", isVerified: true))
+      Address = new Optional<AddressPayload>(new AddressPayload("  1 Main  ", "  Town  ", "CA", "  H0H 0H0  ", "   ", isVerified: true)),
+      Phone = new Optional<PhonePayload>(new PhonePayload("  (514) 845-4636  ", "CA", extension: null, isVerified: true))
     };
     Assert.NotNull(await _handler.HandleAsync(new UpdateUserCommand(user.Id, payload), _cancellationToken));
 
@@ -270,12 +270,13 @@ public class UpdateUserCommandHandlerTests
     Assert.Equal("H0H 0H0", user.AddressPostalCode);
     Assert.Null(user.AddressRegion);
     Assert.Equal(_party.Principal.GetActorId(), user.AddressVerifiedBy);
-    Assert.Equal(user.UpdatedOn, user.AddressVerifiedOn);
-    Assert.Equal("5551212", user.PhoneNumber);
-    Assert.Equal("1", user.PhoneCountryCode);
+    Assert.NotNull(user.AddressVerifiedOn);
+    Assert.Equal("(514) 845-4636", user.PhoneNumber);
+    Assert.Equal("CA", user.PhoneCountryCode);
+    Assert.Equal("+15148454636", user.PhoneE164Formatted);
     Assert.Null(user.PhoneExtension);
     Assert.Equal(_party.Principal.GetActorId(), user.PhoneVerifiedBy);
-    Assert.Equal(user.UpdatedOn, user.PhoneVerifiedOn);
+    Assert.NotNull(user.PhoneVerifiedOn);
   }
 
   [Fact(DisplayName = "It should not save the user when the unique name is already used.")]

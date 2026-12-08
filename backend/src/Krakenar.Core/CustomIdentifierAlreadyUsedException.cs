@@ -3,7 +3,7 @@
 public class CustomIdentifierAlreadyUsedException : Exception
 {
   public CustomIdentifierAlreadyUsedException(Guid? realmId, string entityType, Guid entityId, Guid conflictId, string attemptedKey, string attemptedValue)
-    : base("The specified unique name is already used.")
+    : base("The specified custom identifier is already used.")
   {
     Data["RealmId"] = realmId;
     Data["EntityType"] = entityType;

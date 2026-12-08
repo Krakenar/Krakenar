@@ -1,10 +1,12 @@
-using FluentValidation;
+using Bogus;
 
 namespace Krakenar.Core.Users;
 
 [Trait(Traits.Category, Categories.Unit)]
 public class PersonNameTests
 {
+  private readonly Faker _faker = new();
+
   [Fact(DisplayName = "It should trim the value and compare it.")]
   public void Given_PaddedValue_When_ctor_Then_Trimmed()
   {
@@ -32,8 +34,37 @@ public class PersonNameTests
   {
     string value = new('a', PersonName.MaximumLength + 1);
 
-    ValidationException exception = Assert.Throws<ValidationException>(() => new PersonName(value));
+    FluentValidation.ValidationException exception = Assert.Throws<FluentValidation.ValidationException>(() => new PersonName(value));
 
     Assert.Contains(exception.Errors, error => error.ErrorCode == "MaximumLengthValidator");
+  }
+
+  [Fact(DisplayName = "BuildFullName: it should return null when the list is empty.")]
+  public void Given_EmptyList_When_BuildFullName_Then_Null()
+  {
+    Assert.Null(PersonName.BuildFullName());
+    Assert.Null(PersonName.BuildFullName(Array.Empty<string?>()));
+  }
+
+  [Fact(DisplayName = "BuildFullName: it should return null when the list only contains empty names.")]
+  public void Given_EmptyNames_When_BuildFullName_Then_Null()
+  {
+    Assert.Null(PersonName.BuildFullName(null, "", "   "));
+  }
+
+  [Fact(DisplayName = "BuildFullName: it should join the non-empty name parts.")]
+  public void Given_Names_When_BuildFullName_Then_Joined()
+  {
+    string firstName = _faker.Name.FirstName();
+    string middleName = $"  {_faker.Name.FirstName()}  ";
+    string lastName = _faker.Name.LastName();
+
+    Assert.Equal($"{firstName} {middleName.Trim()} {lastName}", PersonName.BuildFullName(firstName, middleName, lastName));
+  }
+
+  [Fact(DisplayName = "BuildFullName: it should split multi-word parts and skip blanks.")]
+  public void Given_MultiWordParts_When_BuildFullName_Then_Flattened()
+  {
+    Assert.Equal("Jean Du Pays Montreal", PersonName.BuildFullName(" Jean Du Pays ", null, "  Montreal  "));
   }
 }

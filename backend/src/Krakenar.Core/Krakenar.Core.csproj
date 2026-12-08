@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <PackageReference Include="FluentValidation" Version="12.2.0" />
+    <PackageReference Include="libphonenumber-csharp" Version="9.0.45" />
     <PackageReference Include="Logitar.CQRS" Version="10.1.1" />
     <PackageReference Include="Logitar.Security" Version="10.0.2" />
     <PackageReference Include="NodaTime" Version="3.3.7" />

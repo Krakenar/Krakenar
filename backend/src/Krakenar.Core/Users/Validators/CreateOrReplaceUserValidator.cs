@@ -1,6 +1,7 @@
 ﻿using FluentValidation;
 using Krakenar.Contracts.Settings;
 using Krakenar.Contracts.Users;
+using Krakenar.Core.Contacts.Validators;
 using Krakenar.Core.Validation;
 
 namespace Krakenar.Core.Users.Validators;
@@ -11,9 +12,9 @@ public sealed class CreateOrReplaceUserValidator : AbstractValidator<CreateOrRep
   {
     RuleFor(x => x.UniqueName).UniqueName(uniqueNameSettings);
 
-    // TODO(fpion): Address
-    // TODO(fpion): Email
-    // TODO(fpion): Phone
+    When(x => x.Address is not null, () => RuleFor(x => x.Address!).SetValidator(new AddressValidator()));
+    When(x => x.Email is not null, () => RuleFor(x => x.Email!).SetValidator(new EmailValidator()));
+    When(x => x.Phone is not null, () => RuleFor(x => x.Phone!).SetValidator(new PhoneValidator()));
 
     When(x => !string.IsNullOrWhiteSpace(x.FirstName), () => RuleFor(x => x.FirstName!).PersonName());
     When(x => !string.IsNullOrWhiteSpace(x.MiddleName), () => RuleFor(x => x.MiddleName!).PersonName());

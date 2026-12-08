@@ -1,5 +1,6 @@
 ﻿using FluentValidation;
 using Krakenar.Core.Validation;
+using Logitar;
 
 namespace Krakenar.Core.Users;
 
@@ -15,6 +16,10 @@ public sealed class PersonName
     new Validator().ValidateAndThrow(this);
   }
 
+  public static string? BuildFullName(params string?[] names)
+  {
+    return string.Join(' ', names.SelectMany(name => name?.Split(' ') ?? []).Where(name => !string.IsNullOrEmpty(name))).CleanTrim();
+  }
   public static PersonName? TryCreate(string? value) => string.IsNullOrWhiteSpace(value) ? null : new(value);
 
   public override bool Equals(object? obj) => obj is PersonName personName && personName.Value == Value;

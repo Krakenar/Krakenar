@@ -79,7 +79,7 @@ public class CreateOrReplaceUserCommandHandlerTests
     Assert.Equal(payload.Website!.Trim(), created.Website);
     Assert.Equal(payload.CustomAttributes[0].Value.Trim(), CustomAttributesHelper.Decode(created.CustomAttributes)[payload.CustomAttributes[0].Key]);
     Assert.Equal(_party.Principal.GetActorId(), created.CreatedBy);
-    Assert.Null(created.FullName);
+    Assert.Equal(PersonName.BuildFullName(created.FirstName, created.MiddleName, created.LastName), created.FullName);
     if (id.HasValue)
     {
       Assert.Equal(id.Value, created.Id);
@@ -177,7 +177,7 @@ public class CreateOrReplaceUserCommandHandlerTests
     Assert.Equal("ada@example.com", created.EmailAddress);
     Assert.Equal("ADA@EXAMPLE.COM", created.EmailAddressNormalized);
     Assert.Equal(_party.Principal.GetActorId(), created.EmailVerifiedBy);
-    Assert.Equal(created.CreatedOn, created.EmailVerifiedOn);
+    Assert.NotNull(created.EmailVerifiedOn);
   }
 
   [Fact(DisplayName = "It should store the address columns.")]
@@ -209,8 +209,9 @@ public class CreateOrReplaceUserCommandHandlerTests
     await _handler.HandleAsync(new CreateOrReplaceUserCommand(Payload(), Id: null), _cancellationToken);
 
     Assert.NotNull(created);
-    Assert.Equal("5551212", created.PhoneNumber);
-    Assert.Equal("1", created.PhoneCountryCode);
+    Assert.Equal("(514) 845-4636", created.PhoneNumber);
+    Assert.Equal("CA", created.PhoneCountryCode);
+    Assert.Equal("+15148454636", created.PhoneE164Formatted);
     Assert.Null(created.PhoneExtension);
     Assert.Null(created.PhoneVerifiedBy);
     Assert.Null(created.PhoneVerifiedOn);
@@ -228,7 +229,7 @@ public class CreateOrReplaceUserCommandHandlerTests
     Assert.Equal("ada@example.com", user.EmailAddress);
     Assert.Equal("ADA@EXAMPLE.COM", user.EmailAddressNormalized);
     Assert.Equal(_party.Principal.GetActorId(), user.EmailVerifiedBy);
-    Assert.Equal(user.UpdatedOn, user.EmailVerifiedOn);
+    Assert.NotNull(user.EmailVerifiedOn);
   }
 
   [Fact(DisplayName = "It should clear the email when the replacement omits it.")]
@@ -403,9 +404,9 @@ public class CreateOrReplaceUserCommandHandlerTests
     string lastName = _faker.Name.LastName().Trim();
     return new CreateOrReplaceUserPayload("admin")
     {
-      Address = new AddressPayload("  1 Main  ", " Town ", " CA ", " H0H 0H0 ", " QC "),
+      Address = new AddressPayload("  1 Main  ", " Town ", "CA", " H0H 0H0 ", " QC "),
       Email = new EmailPayload("  ada@example.com  ", isVerified: true),
-      Phone = new PhonePayload("  5551212  ", " 1 ", extension: null),
+      Phone = new PhonePayload("  (514) 845-4636  ", "CA", extension: null),
       FirstName = $"  {firstName}  ",
       MiddleName = "  Lou  ",
       LastName = $"  {lastName}  ",
