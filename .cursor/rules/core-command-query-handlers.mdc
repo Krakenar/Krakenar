@@ -1,0 +1,40 @@
+---
+description: Krakenar.Core Command/Query handlers — internal sealed, private readonly dependency fields
+globs: backend/src/Krakenar.Core/**/{Commands,Queries}/**/*.cs
+alwaysApply: false
+---
+
+# Command and Query handlers
+
+Concrete Command and Query **handlers** in `Krakenar.Core` must be:
+
+- `internal`
+- `sealed`
+- not virtual (`HandleAsync` is a normal public method)
+- injected dependencies stored as `private readonly` fields with `_camelCase` names, assigned in the constructor
+
+Do not use `protected`, properties, or `virtual` for dependencies or handler methods.
+
+```csharp
+// ✅ GOOD
+internal sealed class UpdateUserCommandHandler : ICommandHandler<UpdateUserCommand, UserDto>
+{
+  private readonly IApplicationContext _applicationContext;
+  private readonly IUserManager _userManager;
+
+  public UpdateUserCommandHandler(IApplicationContext applicationContext, IUserManager userManager)
+  {
+    _applicationContext = applicationContext;
+    _userManager = userManager;
+  }
+
+  public async Task<UserDto> HandleAsync(UpdateUserCommand command, CancellationToken cancellationToken) { /* ... */ }
+}
+
+// ❌ BAD — public, unsealed, protected virtual properties, virtual HandleAsync
+public class UpdateUserCommandHandler : ICommandHandler<UpdateUserCommand, UserDto>
+{
+  protected virtual IUserManager UserManager { get; }
+  public virtual async Task<UserDto> HandleAsync(UpdateUserCommand command, CancellationToken cancellationToken) { /* ... */ }
+}
+```

@@ -1,0 +1,39 @@
+---
+description: Krakenar.Core services and managers — public implementations, virtual methods, protected virtual dependency getters
+globs: backend/src/Krakenar.Core/**/*{Service,Manager}.cs
+alwaysApply: false
+---
+
+# Services and managers
+
+Concrete service and manager implementations in `Krakenar.Core` must be:
+
+- `public` (not sealed)
+- instance methods that implement behaviour: `public virtual` (or `protected virtual` for helpers)
+- injected dependencies stored as `protected virtual` get-only properties, assigned in the constructor
+
+Do not use `sealed` on these types. Static `Register` helpers may stay non-virtual.
+
+```csharp
+// ✅ GOOD
+public class UserService : IUserService
+{
+  protected virtual ICommandBus CommandBus { get; }
+  protected virtual IQueryBus QueryBus { get; }
+
+  public UserService(ICommandBus commandBus, IQueryBus queryBus)
+  {
+    CommandBus = commandBus;
+    QueryBus = queryBus;
+  }
+
+  public virtual async Task<UserDto> DeleteAsync(Guid id, IRequestOptions? options) { /* ... */ }
+}
+
+// ❌ BAD — sealed, non-virtual API, private fields for dependencies
+public sealed class UserService : IUserService
+{
+  private readonly ICommandBus _commandBus;
+  public Task<UserDto> DeleteAsync(Guid id, IRequestOptions? options) { /* ... */ }
+}
+```

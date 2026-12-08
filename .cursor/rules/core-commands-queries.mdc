@@ -1,0 +1,25 @@
+---
+description: Krakenar.Core Commands and Queries — public sealed records (not handlers)
+globs: backend/src/Krakenar.Core/**/{Commands,Queries}/**/*.cs
+alwaysApply: false
+---
+
+# Commands and Queries
+
+Command and Query **message types** (not their handlers) must be:
+
+- `public`
+- `sealed`
+- `record`
+
+Handlers stay separate (`internal sealed class …Handler`) — see `core-command-query-handlers`.
+
+```csharp
+// ✅ GOOD
+public sealed record DeleteUserCommand(Guid Id) : ICommand<UserDto>;
+public sealed record ReadUserQuery(Guid? Id, string? UniqueName, CustomIdentifierDto? CustomIdentifier) : IQuery<UserDto?>;
+
+// ❌ BAD
+public record DeleteUserCommand(Guid Id) : ICommand<UserDto>;
+public class DeleteUserCommand { }
+```

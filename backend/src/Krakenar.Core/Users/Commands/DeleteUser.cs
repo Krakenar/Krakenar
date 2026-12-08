@@ -1,17 +1,17 @@
-﻿using Krakenar.Contracts.Users;
+using Krakenar.Contracts.Users;
 using Krakenar.Core.Permissions;
 using Logitar.CQRS;
 
 namespace Krakenar.Core.Users.Commands;
 
-public record DeleteUserCommand(Guid Id) : ICommand<UserDto>;
+public sealed record DeleteUserCommand(Guid Id) : ICommand<UserDto>;
 
-public class DeleteUserCommandHandler : ICommandHandler<DeleteUserCommand, UserDto>
+internal sealed class DeleteUserCommandHandler : ICommandHandler<DeleteUserCommand, UserDto>
 {
-  protected virtual IApplicationContext ApplicationContext { get; }
-  protected virtual IPermissionService PermissionService { get; }
-  protected virtual IUserQuerier UserQuerier { get; }
-  protected virtual IUserRepository UserRepository { get; }
+  private readonly IApplicationContext _applicationContext;
+  private readonly IPermissionService _permissionService;
+  private readonly IUserQuerier _userQuerier;
+  private readonly IUserRepository _userRepository;
 
   public DeleteUserCommandHandler(
     IApplicationContext applicationContext,
@@ -19,23 +19,23 @@ public class DeleteUserCommandHandler : ICommandHandler<DeleteUserCommand, UserD
     IUserQuerier userQuerier,
     IUserRepository userRepository)
   {
-    ApplicationContext = applicationContext;
-    PermissionService = permissionService;
-    UserQuerier = userQuerier;
-    UserRepository = userRepository;
+    _applicationContext = applicationContext;
+    _permissionService = permissionService;
+    _userQuerier = userQuerier;
+    _userRepository = userRepository;
   }
 
-  public virtual async Task<UserDto> HandleAsync(DeleteUserCommand command, CancellationToken cancellationToken)
+  public async Task<UserDto> HandleAsync(DeleteUserCommand command, CancellationToken cancellationToken)
   {
-    User user = await UserRepository.LoadAsync(command.Id, cancellationToken)
-      ?? throw new EntityNotFoundException(ApplicationContext.Realm?.Id, User.EntityType, command.Id, nameof(command.Id));
-    await PermissionService.CheckAsync(Actions.Delete, user, cancellationToken);
+    User user = await _userRepository.LoadAsync(command.Id, cancellationToken)
+      ?? throw new EntityNotFoundException(_applicationContext.Realm?.Id, User.EntityType, command.Id, nameof(command.Id));
+    await _permissionService.CheckAsync(Actions.Delete, user, cancellationToken);
 
-    UserDto dto = await UserQuerier.ReadAsync(user, cancellationToken);
+    UserDto dto = await _userQuerier.ReadAsync(user, cancellationToken);
 
-    UserRepository.Remove(user);
+    _userRepository.Remove(user);
 
-    await ApplicationContext.SaveChangesAsync(cancellationToken);
+    await _applicationContext.SaveChangesAsync(cancellationToken);
 
     return dto;
   }

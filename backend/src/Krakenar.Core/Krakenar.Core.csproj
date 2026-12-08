@@ -27,6 +27,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Krakenar.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="System.Globalization" />
     <Using Include="System.Text" />
     <Using Include="System.Text.Json" />

@@ -1,17 +1,17 @@
-﻿using Krakenar.Contracts.Sessions;
+using Krakenar.Contracts.Sessions;
 using Krakenar.Core.Permissions;
 using Logitar.CQRS;
 
 namespace Krakenar.Core.Sessions.Commands;
 
-public record SignOutSessionCommand(Guid Id) : ICommand<SessionDto>;
+public sealed record SignOutSessionCommand(Guid Id) : ICommand<SessionDto>;
 
-public class SignOutSessionCommandHandler : ICommandHandler<SignOutSessionCommand, SessionDto>
+internal sealed class SignOutSessionCommandHandler : ICommandHandler<SignOutSessionCommand, SessionDto>
 {
-  protected virtual IApplicationContext ApplicationContext { get; }
-  protected virtual IPermissionService PermissionService { get; }
-  protected virtual ISessionQuerier SessionQuerier { get; }
-  protected virtual ISessionRepository SessionRepository { get; }
+  private readonly IApplicationContext _applicationContext;
+  private readonly IPermissionService _permissionService;
+  private readonly ISessionQuerier _sessionQuerier;
+  private readonly ISessionRepository _sessionRepository;
 
   public SignOutSessionCommandHandler(
     IApplicationContext applicationContext,
@@ -19,24 +19,24 @@ public class SignOutSessionCommandHandler : ICommandHandler<SignOutSessionComman
     ISessionQuerier sessionQuerier,
     ISessionRepository sessionRepository)
   {
-    ApplicationContext = applicationContext;
-    PermissionService = permissionService;
-    SessionQuerier = sessionQuerier;
-    SessionRepository = sessionRepository;
+    _applicationContext = applicationContext;
+    _permissionService = permissionService;
+    _sessionQuerier = sessionQuerier;
+    _sessionRepository = sessionRepository;
   }
 
-  public virtual async Task<SessionDto> HandleAsync(SignOutSessionCommand command, CancellationToken cancellationToken)
+  public async Task<SessionDto> HandleAsync(SignOutSessionCommand command, CancellationToken cancellationToken)
   {
-    Session session = await SessionRepository.LoadAsync(command.Id, cancellationToken)
-      ?? throw new EntityNotFoundException(ApplicationContext.Realm?.Id, Session.EntityType, command.Id, nameof(command.Id));
-    await PermissionService.CheckAsync(Actions.SignOut, session, cancellationToken);
+    Session session = await _sessionRepository.LoadAsync(command.Id, cancellationToken)
+      ?? throw new EntityNotFoundException(_applicationContext.Realm?.Id, Session.EntityType, command.Id, nameof(command.Id));
+    await _permissionService.CheckAsync(Actions.SignOut, session, cancellationToken);
 
-    session.SignOut(signedOutOn: null, ApplicationContext.Party);
+    session.SignOut(signedOutOn: null, _applicationContext.Party);
 
-    SessionRepository.Update(session);
+    _sessionRepository.Update(session);
 
-    await ApplicationContext.SaveChangesAsync(cancellationToken);
+    await _applicationContext.SaveChangesAsync(cancellationToken);
 
-    return await SessionQuerier.ReadAsync(session, cancellationToken);
+    return await _sessionQuerier.ReadAsync(session, cancellationToken);
   }
 }

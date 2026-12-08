@@ -1,21 +1,21 @@
-﻿using Krakenar.Contracts.Sessions;
+using Krakenar.Contracts.Sessions;
 using Logitar.CQRS;
 
 namespace Krakenar.Core.Sessions.Queries;
 
-public record ReadSessionQuery(Guid Id) : IQuery<SessionDto?>;
+public sealed record ReadSessionQuery(Guid Id) : IQuery<SessionDto?>;
 
-public class ReadSessionQueryHandler : IQueryHandler<ReadSessionQuery, SessionDto?>
+internal sealed class ReadSessionQueryHandler : IQueryHandler<ReadSessionQuery, SessionDto?>
 {
-  protected virtual ISessionQuerier SessionQuerier { get; }
+  private readonly ISessionQuerier _sessionQuerier;
 
   public ReadSessionQueryHandler(ISessionQuerier sessionQuerier)
   {
-    SessionQuerier = sessionQuerier;
+    _sessionQuerier = sessionQuerier;
   }
 
-  public virtual async Task<SessionDto?> HandleAsync(ReadSessionQuery query, CancellationToken cancellationToken)
+  public async Task<SessionDto?> HandleAsync(ReadSessionQuery query, CancellationToken cancellationToken)
   {
-    return await SessionQuerier.ReadAsync(query.Id, cancellationToken);
+    return await _sessionQuerier.ReadAsync(query.Id, cancellationToken);
   }
 }

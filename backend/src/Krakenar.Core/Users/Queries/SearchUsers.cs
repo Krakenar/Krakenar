@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using Krakenar.Contracts.Search;
 using Krakenar.Contracts.Users;
 using Krakenar.Core.Users.Validators;
@@ -6,22 +6,22 @@ using Logitar.CQRS;
 
 namespace Krakenar.Core.Users.Queries;
 
-public record SearchUsersQuery(SearchUsersPayload Payload) : IQuery<SearchResults<UserDto>>;
+public sealed record SearchUsersQuery(SearchUsersPayload Payload) : IQuery<SearchResults<UserDto>>;
 
-public class SearchUsersQueryHandler : IQueryHandler<SearchUsersQuery, SearchResults<UserDto>>
+internal sealed class SearchUsersQueryHandler : IQueryHandler<SearchUsersQuery, SearchResults<UserDto>>
 {
-  protected virtual IUserQuerier UserQuerier { get; }
+  private readonly IUserQuerier _userQuerier;
 
   public SearchUsersQueryHandler(IUserQuerier userQuerier)
   {
-    UserQuerier = userQuerier;
+    _userQuerier = userQuerier;
   }
 
-  public virtual async Task<SearchResults<UserDto>> HandleAsync(SearchUsersQuery query, CancellationToken cancellationToken)
+  public async Task<SearchResults<UserDto>> HandleAsync(SearchUsersQuery query, CancellationToken cancellationToken)
   {
     SearchUsersPayload payload = query.Payload;
     new SearchUsersValidator().ValidateAndThrow(payload);
 
-    return await UserQuerier.SearchAsync(payload, cancellationToken);
+    return await _userQuerier.SearchAsync(payload, cancellationToken);
   }
 }

@@ -1,19 +1,19 @@
-﻿using Krakenar.Contracts.Users;
+using Krakenar.Contracts.Users;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Roles;
 using Logitar.CQRS;
 
 namespace Krakenar.Core.Users.Commands;
 
-public record AssignUserRoleCommand(Guid Id, string Role) : ICommand<UserDto>;
+public sealed record AssignUserRoleCommand(Guid Id, string Role) : ICommand<UserDto>;
 
-public class AssignUserRoleCommandHandler : ICommandHandler<AssignUserRoleCommand, UserDto>
+internal sealed class AssignUserRoleCommandHandler : ICommandHandler<AssignUserRoleCommand, UserDto>
 {
-  protected virtual IApplicationContext ApplicationContext { get; }
-  protected virtual IPermissionService PermissionService { get; }
-  protected virtual IRoleManager RoleManager { get; }
-  protected virtual IUserQuerier UserQuerier { get; }
-  protected virtual IUserRepository UserRepository { get; }
+  private readonly IApplicationContext _applicationContext;
+  private readonly IPermissionService _permissionService;
+  private readonly IRoleManager _roleManager;
+  private readonly IUserQuerier _userQuerier;
+  private readonly IUserRepository _userRepository;
 
   public AssignUserRoleCommandHandler(
     IApplicationContext applicationContext,
@@ -22,26 +22,26 @@ public class AssignUserRoleCommandHandler : ICommandHandler<AssignUserRoleComman
     IUserQuerier userQuerier,
     IUserRepository userRepository)
   {
-    ApplicationContext = applicationContext;
-    PermissionService = permissionService;
-    RoleManager = roleManager;
-    UserQuerier = userQuerier;
-    UserRepository = userRepository;
+    _applicationContext = applicationContext;
+    _permissionService = permissionService;
+    _roleManager = roleManager;
+    _userQuerier = userQuerier;
+    _userRepository = userRepository;
   }
 
-  public virtual async Task<UserDto> HandleAsync(AssignUserRoleCommand command, CancellationToken cancellationToken)
+  public async Task<UserDto> HandleAsync(AssignUserRoleCommand command, CancellationToken cancellationToken)
   {
-    User user = await UserRepository.LoadAsync(command.Id, cancellationToken)
-      ?? throw new EntityNotFoundException(ApplicationContext.Realm?.Id, User.EntityType, command.Id, nameof(command.Id));
-    await PermissionService.CheckAsync(Actions.AssignRole, user, cancellationToken);
+    User user = await _userRepository.LoadAsync(command.Id, cancellationToken)
+      ?? throw new EntityNotFoundException(_applicationContext.Realm?.Id, User.EntityType, command.Id, nameof(command.Id));
+    await _permissionService.CheckAsync(Actions.AssignRole, user, cancellationToken);
 
-    Role role = await RoleManager.FindAsync(command.Role, nameof(command.Role), cancellationToken);
-    user.Assign(role, assignedOn: null, ApplicationContext.Party);
+    Role role = await _roleManager.FindAsync(command.Role, nameof(command.Role), cancellationToken);
+    user.Assign(role, assignedOn: null, _applicationContext.Party);
 
-    UserRepository.Update(user);
+    _userRepository.Update(user);
 
-    await ApplicationContext.SaveChangesAsync(cancellationToken);
+    await _applicationContext.SaveChangesAsync(cancellationToken);
 
-    return await UserQuerier.ReadAsync(user, cancellationToken);
+    return await _userQuerier.ReadAsync(user, cancellationToken);
   }
 }

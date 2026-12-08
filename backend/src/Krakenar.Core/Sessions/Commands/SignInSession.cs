@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using Krakenar.Contracts.Sessions;
 using Krakenar.Core.Passwords;
 using Krakenar.Core.Permissions;
@@ -8,17 +8,17 @@ using Logitar.CQRS;
 
 namespace Krakenar.Core.Sessions.Commands;
 
-public record SignInSessionCommand(SignInSessionPayload Payload) : ICommand<SessionDto>;
+public sealed record SignInSessionCommand(SignInSessionPayload Payload) : ICommand<SessionDto>;
 
-public class SignInSessionCommandHandler : ICommandHandler<SignInSessionCommand, SessionDto>
+internal sealed class SignInSessionCommandHandler : ICommandHandler<SignInSessionCommand, SessionDto>
 {
-  protected virtual IApplicationContext ApplicationContext { get; }
-  protected virtual IPasswordManager PasswordManager { get; }
-  protected virtual IPermissionService PermissionService { get; }
-  protected virtual ISessionQuerier SessionQuerier { get; }
-  protected virtual ISessionRepository SessionRepository { get; }
-  protected virtual IUserManager UserManager { get; }
-  protected virtual IUserRepository UserRepository { get; }
+  private readonly IApplicationContext _applicationContext;
+  private readonly IPasswordManager _passwordManager;
+  private readonly IPermissionService _permissionService;
+  private readonly ISessionQuerier _sessionQuerier;
+  private readonly ISessionRepository _sessionRepository;
+  private readonly IUserManager _userManager;
+  private readonly IUserRepository _userRepository;
 
   public SignInSessionCommandHandler(
     IApplicationContext applicationContext,
@@ -29,41 +29,41 @@ public class SignInSessionCommandHandler : ICommandHandler<SignInSessionCommand,
     IUserManager userManager,
     IUserRepository userRepository)
   {
-    ApplicationContext = applicationContext;
-    PasswordManager = passwordManager;
-    PermissionService = permissionService;
-    SessionQuerier = sessionQuerier;
-    SessionRepository = sessionRepository;
-    UserManager = userManager;
-    UserRepository = userRepository;
+    _applicationContext = applicationContext;
+    _passwordManager = passwordManager;
+    _permissionService = permissionService;
+    _sessionQuerier = sessionQuerier;
+    _sessionRepository = sessionRepository;
+    _userManager = userManager;
+    _userRepository = userRepository;
   }
 
-  public virtual async Task<SessionDto> HandleAsync(SignInSessionCommand command, CancellationToken cancellationToken)
+  public async Task<SessionDto> HandleAsync(SignInSessionCommand command, CancellationToken cancellationToken)
   {
     SignInSessionPayload payload = command.Payload;
     new SignInSessionValidator().ValidateAndThrow(payload);
 
-    User user = await UserManager.ResolveAsync(payload.Username, cancellationToken)
-      ?? throw new UserNotFoundException(ApplicationContext.Realm?.Id, payload.Username, nameof(payload.Username));
-    await PermissionService.CheckAsync(Actions.SignIn, user, cancellationToken);
+    User user = await _userManager.ResolveAsync(payload.Username, cancellationToken)
+      ?? throw new UserNotFoundException(_applicationContext.Realm?.Id, payload.Username, nameof(payload.Username));
+    await _permissionService.CheckAsync(Actions.SignIn, user, cancellationToken);
 
-    await UserManager.AuthenticateAsync(user, payload.Password, cancellationToken);
+    await _userManager.AuthenticateAsync(user, payload.Password, cancellationToken);
 
     Password? secret = null;
     string? secretString = null;
     if (payload.IsPersistent)
     {
-      secret = PasswordManager.GenerateBase64(RefreshToken.SecretLength, out secretString);
+      secret = _passwordManager.GenerateBase64(RefreshToken.SecretLength, out secretString);
     }
 
-    Session session = new(user, secret, payload.CustomAttributes.ToValueObjects(), id: null, user.AuthenticatedOn, ApplicationContext.Party);
+    Session session = new(user, secret, payload.CustomAttributes.ToValueObjects(), id: null, user.AuthenticatedOn, _applicationContext.Party);
 
-    UserRepository.Update(user);
-    SessionRepository.Add(session);
+    _userRepository.Update(user);
+    _sessionRepository.Add(session);
 
-    await ApplicationContext.SaveChangesAsync(cancellationToken);
+    await _applicationContext.SaveChangesAsync(cancellationToken);
 
-    SessionDto dto = await SessionQuerier.ReadAsync(session, cancellationToken);
+    SessionDto dto = await _sessionQuerier.ReadAsync(session, cancellationToken);
     if (secretString is not null)
     {
       dto.RefreshToken = new RefreshToken(session.Id, secretString).ToString();

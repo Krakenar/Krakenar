@@ -1,26 +1,26 @@
-﻿using Krakenar.Contracts.Roles;
+using Krakenar.Contracts.Roles;
 using Logitar.CQRS;
 
 namespace Krakenar.Core.Roles.Queries;
 
-public record ReadRoleQuery(Guid? Id, string? UniqueName) : IQuery<RoleDto?>;
+public sealed record ReadRoleQuery(Guid? Id, string? UniqueName) : IQuery<RoleDto?>;
 
-public class ReadRoleQueryHandler : IQueryHandler<ReadRoleQuery, RoleDto?>
+internal sealed class ReadRoleQueryHandler : IQueryHandler<ReadRoleQuery, RoleDto?>
 {
-  protected virtual IRoleQuerier RoleQuerier { get; }
+  private readonly IRoleQuerier _roleQuerier;
 
   public ReadRoleQueryHandler(IRoleQuerier roleQuerier)
   {
-    RoleQuerier = roleQuerier;
+    _roleQuerier = roleQuerier;
   }
 
-  public virtual async Task<RoleDto?> HandleAsync(ReadRoleQuery query, CancellationToken cancellationToken)
+  public async Task<RoleDto?> HandleAsync(ReadRoleQuery query, CancellationToken cancellationToken)
   {
     Dictionary<Guid, RoleDto> roles = new(capacity: 2);
 
     if (query.Id.HasValue)
     {
-      RoleDto? role = await RoleQuerier.ReadAsync(query.Id.Value, cancellationToken);
+      RoleDto? role = await _roleQuerier.ReadAsync(query.Id.Value, cancellationToken);
       if (role is not null)
       {
         roles[role.Id] = role;
@@ -29,7 +29,7 @@ public class ReadRoleQueryHandler : IQueryHandler<ReadRoleQuery, RoleDto?>
 
     if (!string.IsNullOrWhiteSpace(query.UniqueName))
     {
-      RoleDto? role = await RoleQuerier.ReadAsync(query.UniqueName, cancellationToken);
+      RoleDto? role = await _roleQuerier.ReadAsync(query.UniqueName, cancellationToken);
       if (role is not null)
       {
         roles[role.Id] = role;
