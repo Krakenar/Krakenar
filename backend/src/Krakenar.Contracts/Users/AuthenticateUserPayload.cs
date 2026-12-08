@@ -2,16 +2,16 @@
 
 public record AuthenticateUserPayload
 {
-  public string User { get; set; } = string.Empty;
+  public string Username { get; set; } = string.Empty;
   public string Password { get; set; } = string.Empty;
 
   public AuthenticateUserPayload()
   {
   }
 
-  public AuthenticateUserPayload(string user, string password)
+  public AuthenticateUserPayload(string username, string password)
   {
-    User = user;
+    Username = username;
     Password = password;
   }
 }

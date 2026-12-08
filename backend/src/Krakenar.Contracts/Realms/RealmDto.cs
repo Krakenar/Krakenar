@@ -1,4 +1,5 @@
 ﻿using Krakenar.Contracts.Actors;
+using Krakenar.Contracts.Settings;
 
 namespace Krakenar.Contracts.Realms;
 
@@ -12,10 +13,11 @@ public class RealmDto : IAggregateDto
   public string? Description { get; set; }
   public string? Url { get; set; }
 
-  // TODO(fpion): Secret + metadata
+  public ActorDto SecretChangedBy { get; set; } = new();
+  public DateTime SecretChangedOn { get; set; }
 
-  // TODO(fpion): UniqueNameSettings
-  // TODO(fpion): PasswordSettings
+  public UniqueNameSettingsDto UniqueNameSettings { get; set; } = new();
+  public PasswordSettingsDto PasswordSettings { get; set; } = new();
   public bool RequireUniqueEmail { get; set; }
   public bool RequireConfirmedAccount { get; set; }
 

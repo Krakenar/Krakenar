@@ -41,6 +41,48 @@ public static class ValidationExtensions
     return ruleBuilder.NotEmpty().MaximumLength(Localization.Locale.MaximumLength).SetValidator(new LocaleValidator<T>());
   }
 
+  public static IRuleBuilderOptions<T, string> Password<T>(this IRuleBuilder<T, string> ruleBuilder, IPasswordSettings settings)
+  {
+    IRuleBuilderOptions<T, string> options = ruleBuilder.NotEmpty();
+    if (settings.RequiredLength > 0)
+    {
+      options = options.MinimumLength(settings.RequiredLength)
+        .WithErrorCode("PasswordTooShort")
+        .WithMessage($"Passwords must be at least {settings.RequiredLength} characters.");
+    }
+    if (settings.RequiredUniqueChars > 0)
+    {
+      options = options.Must(x => x.GroupBy(c => c).Count() >= settings.RequiredUniqueChars)
+        .WithErrorCode("PasswordRequiresUniqueChars")
+        .WithMessage($"Passwords must use at least {settings.RequiredUniqueChars} different characters.");
+    }
+    if (settings.RequireNonAlphanumeric)
+    {
+      options = options.Must(x => x.Any(c => !char.IsLetterOrDigit(c)))
+        .WithErrorCode("PasswordRequiresNonAlphanumeric")
+        .WithMessage("Passwords must have at least one non alphanumeric character.");
+    }
+    if (settings.RequireLowercase)
+    {
+      options = options.Must(x => x.Any(char.IsLower))
+        .WithErrorCode("PasswordRequiresLower")
+        .WithMessage("Passwords must have at least one lowercase ('a'-'z').");
+    }
+    if (settings.RequireUppercase)
+    {
+      options = options.Must(x => x.Any(char.IsUpper))
+        .WithErrorCode("PasswordRequiresUpper")
+        .WithMessage("Passwords must have at least one uppercase ('A'-'Z').");
+    }
+    if (settings.RequireDigit)
+    {
+      options = options.Must(x => x.Any(char.IsDigit))
+        .WithErrorCode("PasswordRequiresDigit")
+        .WithMessage("Passwords must have at least one digit ('0'-'9').");
+    }
+    return options;
+  }
+
   public static IRuleBuilderOptions<T, DateTime> Past<T>(this IRuleBuilder<T, DateTime> ruleBuilder)
   {
     return ruleBuilder.SetValidator(new PastValidator<T>());

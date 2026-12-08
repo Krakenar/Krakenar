@@ -15,13 +15,16 @@ public class UserService : IUserService
     services.AddTransient<IUserService, UserService>();
     services.AddTransient<IUserManager, UserManager>();
     services.AddTransient<ICommandHandler<AssignUserRoleCommand, UserDto>, AssignUserRoleCommandHandler>();
+    services.AddTransient<ICommandHandler<AuthenticateUserCommand, UserDto>, AuthenticateUserCommandHandler>();
+    services.AddTransient<ICommandHandler<ChangeUserPasswordCommand, UserDto>, ChangeUserPasswordCommandHandler>();
     services.AddTransient<ICommandHandler<CreateOrReplaceUserCommand, CreateOrReplaceUserResult>, CreateOrReplaceUserCommandHandler>();
     services.AddTransient<ICommandHandler<DeleteUserCommand, UserDto>, DeleteUserCommandHandler>();
     services.AddTransient<ICommandHandler<DisableUserCommand, UserDto>, DisableUserCommandHandler>();
     services.AddTransient<ICommandHandler<EnableUserCommand, UserDto>, EnableUserCommandHandler>();
     services.AddTransient<ICommandHandler<RemoveUserIdentifierCommand, UserDto>, RemoveUserIdentifierCommandHandler>();
+    services.AddTransient<ICommandHandler<ResetUserPasswordCommand, UserDto>, ResetUserPasswordCommandHandler>();
     services.AddTransient<ICommandHandler<SaveUserIdentifierCommand, UserDto>, SaveUserIdentifierCommandHandler>();
-    services.AddTransient<ICommandHandler<SaveUserIdentifierCommand, UserDto>, SaveUserIdentifierCommandHandler>();
+    services.AddTransient<ICommandHandler<SignOutUserCommand, UserDto>, SignOutUserCommandHandler>();
     services.AddTransient<ICommandHandler<UnassignUserRoleCommand, UserDto>, UnassignUserRoleCommandHandler>();
     services.AddTransient<ICommandHandler<UpdateUserCommand, UserDto>, UpdateUserCommandHandler>();
     services.AddTransient<IQueryHandler<ReadUserQuery, UserDto?>, ReadUserQueryHandler>();
@@ -43,14 +46,16 @@ public class UserService : IUserService
     return await CommandBus.ExecuteAsync(command, options?.CancellationToken ?? default);
   }
 
-  public virtual Task<UserDto> AuthenticateAsync(AuthenticateUserPayload payload, IRequestOptions? options)
+  public virtual async Task<UserDto> AuthenticateAsync(AuthenticateUserPayload payload, IRequestOptions? options)
   {
-    throw new NotImplementedException(); // TODO(fpion): implement
+    AuthenticateUserCommand command = new(payload);
+    return await CommandBus.ExecuteAsync(command, options?.CancellationToken ?? default);
   }
 
-  public virtual Task<UserDto> ChangePasswordAsync(Guid id, ChangeUserPasswordPayload payload, IRequestOptions? options)
+  public virtual async Task<UserDto> ChangePasswordAsync(Guid id, ChangeUserPasswordPayload payload, IRequestOptions? options)
   {
-    throw new NotImplementedException(); // TODO(fpion): implement
+    ChangeUserPasswordCommand command = new(id, payload);
+    return await CommandBus.ExecuteAsync(command, options?.CancellationToken ?? default);
   }
 
   public virtual async Task<CreateOrReplaceUserResult> CreateOrReplaceAsync(CreateOrReplaceUserPayload payload, Guid? id, IRequestOptions? options)
@@ -89,9 +94,10 @@ public class UserService : IUserService
     return await CommandBus.ExecuteAsync(command, options?.CancellationToken ?? default);
   }
 
-  public virtual Task<UserDto> ResetPasswordAsync(Guid id, ResetUserPasswordPayload payload, IRequestOptions? options)
+  public virtual async Task<UserDto> ResetPasswordAsync(Guid id, ResetUserPasswordPayload payload, IRequestOptions? options)
   {
-    throw new NotImplementedException(); // TODO(fpion): implement
+    ResetUserPasswordCommand command = new(id, payload);
+    return await CommandBus.ExecuteAsync(command, options?.CancellationToken ?? default);
   }
 
   public virtual async Task<UserDto> SaveIdentifierAsync(Guid id, string key, SaveUserIdentifierPayload payload, IRequestOptions? options)
@@ -106,9 +112,10 @@ public class UserService : IUserService
     return await QueryBus.ExecuteAsync(query, options?.CancellationToken ?? default);
   }
 
-  public virtual Task<UserDto> SignOutAsync(Guid id, IRequestOptions? options)
+  public virtual async Task<UserDto> SignOutAsync(Guid id, IRequestOptions? options)
   {
-    throw new NotImplementedException(); // TODO(fpion): implement
+    SignOutUserCommand command = new(id);
+    return await CommandBus.ExecuteAsync(command, options?.CancellationToken ?? default);
   }
 
   public virtual async Task<UserDto> UnassignAsync(Guid id, string role, IRequestOptions? options)

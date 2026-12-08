@@ -10,7 +10,7 @@ public interface IApplicationContext
 
   Realm? Realm { get; }
   IUniqueNameSettings UniqueNameSettings { get; }
-  // TODO(fpion): PasswordSettings
+  IPasswordSettings PasswordSettings { get; }
   bool RequireUniqueEmail { get; }
   bool RequireConfirmedAccount { get; }
 

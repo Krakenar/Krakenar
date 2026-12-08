@@ -320,15 +320,17 @@ public class RoleTests
     Assert.Equal("two", attributes["key"]);
   }
 
-  [Fact(DisplayName = "GetEntityId: it should throw InvalidOperationException when the realm identifier is set without a realm.")]
-  public void Given_MissingRealm_When_GetEntityId_Then_InvalidOperationException()
+  [Fact(DisplayName = "GetEntityId: it should parse the stored entity identifier even when the realm navigation is missing.")]
+  public void Given_MissingRealmNavigation_When_GetEntityId_Then_ParsedFromEntityId()
   {
     Role role = new RoleBuilder().WithUniqueName("admin").Build();
     typeof(Role).GetProperty(nameof(Role.RealmId))!.SetValue(role, 1);
 
-    var exception = Assert.Throws<InvalidOperationException>(() => role.GetEntityId());
+    EntityId entity = role.GetEntityId();
 
-    Assert.Equal("The realm is required.", exception.Message);
+    Assert.Equal(role.EntityId, entity.ToString());
+    Assert.Equal(Role.EntityType, entity.Type);
+    Assert.Equal(role.Id, entity.Id);
   }
 
   [Fact(DisplayName = "Equals: it should treat the realm as part of the role identity.")]
