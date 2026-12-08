@@ -1,6 +1,7 @@
 ﻿using Krakenar.Core.Actors;
 using Krakenar.Core.Sessions;
 using Krakenar.Core.Users;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Krakenar.Core.Permissions;
 
@@ -12,6 +13,11 @@ public interface IPermissionService
 
 public class PermissionService : IPermissionService
 {
+  public static void Register(IServiceCollection services)
+  {
+    services.AddTransient<IPermissionService, PermissionService>();
+  }
+
   protected virtual IApplicationContext ApplicationContext { get; }
 
   public PermissionService(IApplicationContext applicationContext)
