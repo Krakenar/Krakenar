@@ -1,8 +1,8 @@
-﻿using Krakenar.Core.Actors;
+using Krakenar.Core.Actors;
 
 namespace Krakenar.Core.Permissions;
 
-public class PermissionDeniedException : Exception
+public sealed class PermissionDeniedException : Exception
 {
   public PermissionDeniedException(ActingParty? party, string action, EntityId? entity, Guid? realmId)
     : base("The specified permission was denied.")

@@ -1,4 +1,4 @@
-﻿using Krakenar.Contracts;
+using Krakenar.Contracts;
 using Krakenar.Core.Actors;
 using Krakenar.Core.Contacts;
 using Krakenar.Core.Localization;
@@ -11,7 +11,7 @@ using TimeZone = Krakenar.Core.Localization.TimeZone;
 
 namespace Krakenar.Core.Users;
 
-public class User : AggregateRoot, IEntityProvider
+public sealed class User : AggregateRoot, IEntityProvider
 {
   public const string EntityType = "User";
 
@@ -108,7 +108,7 @@ public class User : AggregateRoot, IEntityProvider
   {
   }
 
-  public virtual void Assign(Role role, DateTime? assignedOn = null, ActingParty? party = null)
+  public void Assign(Role role, DateTime? assignedOn = null, ActingParty? party = null)
   {
     if (role.RealmId != RealmId)
     {
@@ -122,7 +122,7 @@ public class User : AggregateRoot, IEntityProvider
     }
   }
 
-  public virtual void Authenticate(DateTime? authenticatedOn = null)
+  public void Authenticate(DateTime? authenticatedOn = null)
   {
     if (IsDisabled)
     {
@@ -132,7 +132,7 @@ public class User : AggregateRoot, IEntityProvider
     AuthenticatedOn = (authenticatedOn ?? DateTime.Now).AsUniversalTime();
   }
 
-  public virtual void ChangePassword(Password password, DateTime? changedOn = null, ActingParty? party = null)
+  public void ChangePassword(Password password, DateTime? changedOn = null, ActingParty? party = null)
   {
     UserPasswordChanged @event = new(password.Encode());
     Record(@event, changedOn, party);
@@ -142,7 +142,7 @@ public class User : AggregateRoot, IEntityProvider
     PasswordChangedOn = @event.OccurredOn.AsUniversalTime();
   }
 
-  public virtual void Disable(DateTime? disabledOn = null, ActingParty? party = null)
+  public void Disable(DateTime? disabledOn = null, ActingParty? party = null)
   {
     if (!IsDisabled)
     {
@@ -154,7 +154,7 @@ public class User : AggregateRoot, IEntityProvider
     }
   }
 
-  public virtual void Enable(DateTime? enabledOn = null, ActingParty? party = null)
+  public void Enable(DateTime? enabledOn = null, ActingParty? party = null)
   {
     if (IsDisabled)
     {
@@ -166,9 +166,9 @@ public class User : AggregateRoot, IEntityProvider
     }
   }
 
-  public virtual EntityId GetEntityId() => Core.EntityId.Parse(EntityId, EntityType);
+  public EntityId GetEntityId() => Core.EntityId.Parse(EntityId, EntityType);
 
-  public virtual void RemoveIdentifier(Identifier key, DateTime? removedOn = null, ActingParty? party = null)
+  public void RemoveIdentifier(Identifier key, DateTime? removedOn = null, ActingParty? party = null)
   {
     UserIdentifier? identifier = CustomIdentifiers.SingleOrDefault(identifier => identifier.Key == key.Value);
     if (identifier is not null)
@@ -180,7 +180,7 @@ public class User : AggregateRoot, IEntityProvider
     }
   }
 
-  public virtual void ResetPassword(Password password, DateTime? resetOn = null, ActingParty? party = null)
+  public void ResetPassword(Password password, DateTime? resetOn = null, ActingParty? party = null)
   {
     UserPasswordReset @event = new(password.Encode());
     Record(@event, resetOn, party);
@@ -190,7 +190,7 @@ public class User : AggregateRoot, IEntityProvider
     PasswordChangedOn = @event.OccurredOn.AsUniversalTime();
   }
 
-  public virtual void SetAddress(Address? address, DateTime? changedOn = null, ActingParty? party = null)
+  public void SetAddress(Address? address, DateTime? changedOn = null, ActingParty? party = null)
   {
     bool isAddressVerified = address?.IsVerified ?? false;
     if (AddressStreet != address?.Street || AddressLocality != address?.Locality || AddressPostalCode != address?.PostalCode
@@ -216,7 +216,7 @@ public class User : AggregateRoot, IEntityProvider
     }
   }
 
-  public virtual void SetEmail(Email? email, DateTime? changedOn = null, ActingParty? party = null)
+  public void SetEmail(Email? email, DateTime? changedOn = null, ActingParty? party = null)
   {
     bool isEmailVerified = email?.IsVerified ?? false;
     if (EmailAddress != email?.Address || IsEmailVerified != isEmailVerified)
@@ -231,7 +231,7 @@ public class User : AggregateRoot, IEntityProvider
     }
   }
 
-  public virtual void SetIdentifier(CustomIdentifier identifier, DateTime? changedOn = null, ActingParty? party = null)
+  public void SetIdentifier(CustomIdentifier identifier, DateTime? changedOn = null, ActingParty? party = null)
   {
     UserIdentifier? existingIdentifier = CustomIdentifiers.SingleOrDefault(x => x.Key == identifier.Key.Value);
     if (existingIdentifier is null || existingIdentifier.Value != identifier.Value)
@@ -251,7 +251,7 @@ public class User : AggregateRoot, IEntityProvider
     }
   }
 
-  public virtual void SetPhone(Phone? phone, DateTime? changedOn = null, ActingParty? party = null)
+  public void SetPhone(Phone? phone, DateTime? changedOn = null, ActingParty? party = null)
   {
     bool isPhoneVerified = phone?.IsVerified ?? false;
     if (PhoneCountryCode != phone?.CountryCode || PhoneNumber != phone?.Number || PhoneExtension != phone?.Extension || IsPhoneVerified != isPhoneVerified)
@@ -272,7 +272,7 @@ public class User : AggregateRoot, IEntityProvider
     }
   }
 
-  public virtual void SetUniqueName(UniqueName uniqueName, DateTime? changedOn = null, ActingParty? party = null)
+  public void SetUniqueName(UniqueName uniqueName, DateTime? changedOn = null, ActingParty? party = null)
   {
     if (UniqueName != uniqueName.Value)
     {
@@ -284,7 +284,7 @@ public class User : AggregateRoot, IEntityProvider
     }
   }
 
-  public virtual void Unassign(Role role, DateTime? unassignedOn = null, ActingParty? party = null)
+  public void Unassign(Role role, DateTime? unassignedOn = null, ActingParty? party = null)
   {
     if (role.RealmId != RealmId)
     {
@@ -297,7 +297,7 @@ public class User : AggregateRoot, IEntityProvider
     }
   }
 
-  public virtual void Update(
+  public void Update(
     Optional<PersonName>? firstName,
     Optional<PersonName>? middleName,
     Optional<PersonName>? lastName,

@@ -1,11 +1,11 @@
-﻿using Krakenar.Contracts;
+using Krakenar.Contracts;
 using Krakenar.Core.Actors;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Roles.Events;
 
 namespace Krakenar.Core.Roles;
 
-public class Role : AggregateRoot, IEntityProvider
+public sealed class Role : AggregateRoot, IEntityProvider
 {
   public const string EntityType = "Role";
 
@@ -49,9 +49,9 @@ public class Role : AggregateRoot, IEntityProvider
   {
   }
 
-  public virtual EntityId GetEntityId() => Core.EntityId.Parse(EntityId, EntityType);
+  public EntityId GetEntityId() => Core.EntityId.Parse(EntityId, EntityType);
 
-  public virtual void SetUniqueName(UniqueName uniqueName, DateTime? changedOn = null, ActingParty? party = null)
+  public void SetUniqueName(UniqueName uniqueName, DateTime? changedOn = null, ActingParty? party = null)
   {
     if (UniqueName != uniqueName.Value)
     {
@@ -63,7 +63,7 @@ public class Role : AggregateRoot, IEntityProvider
     }
   }
 
-  public virtual void Update(
+  public void Update(
     Optional<DisplayName>? displayName,
     Optional<Description>? description,
     IEnumerable<CustomAttribute>? customAttributes,

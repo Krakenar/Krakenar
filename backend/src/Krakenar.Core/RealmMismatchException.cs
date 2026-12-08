@@ -1,6 +1,6 @@
-﻿namespace Krakenar.Core;
+namespace Krakenar.Core;
 
-public class RealmMismatchException : Exception
+public sealed class RealmMismatchException : Exception
 {
   public RealmMismatchException(int? expectedId, int? attemptedId, string paramName)
     : base("The realm was not expected.")

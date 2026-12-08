@@ -5,7 +5,7 @@ public interface IRequestOptions
   CancellationToken CancellationToken { get; }
 }
 
-public class RequestOptions : IRequestOptions
+public record RequestOptions : IRequestOptions
 {
   public CancellationToken CancellationToken { get; set; }
 

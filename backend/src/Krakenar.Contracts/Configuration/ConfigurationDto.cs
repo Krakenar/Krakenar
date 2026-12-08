@@ -3,7 +3,7 @@ using Krakenar.Contracts.Settings;
 
 namespace Krakenar.Contracts.Configuration;
 
-public class ConfigurationDto
+public record ConfigurationDto
 {
   public long Version { get; set; }
 

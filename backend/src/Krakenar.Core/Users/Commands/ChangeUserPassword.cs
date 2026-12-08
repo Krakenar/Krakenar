@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using Krakenar.Contracts.Users;
 using Krakenar.Core.Passwords;
 using Krakenar.Core.Permissions;
@@ -7,15 +7,15 @@ using Logitar.CQRS;
 
 namespace Krakenar.Core.Users.Commands;
 
-public record ChangeUserPasswordCommand(Guid Id, ChangeUserPasswordPayload Payload) : ICommand<UserDto>;
+public sealed record ChangeUserPasswordCommand(Guid Id, ChangeUserPasswordPayload Payload) : ICommand<UserDto>;
 
-public class ChangeUserPasswordCommandHandler : ICommandHandler<ChangeUserPasswordCommand, UserDto>
+internal sealed class ChangeUserPasswordCommandHandler : ICommandHandler<ChangeUserPasswordCommand, UserDto>
 {
-  protected virtual IApplicationContext ApplicationContext { get; }
-  protected virtual IPasswordManager PasswordManager { get; }
-  protected virtual IPermissionService PermissionService { get; }
-  protected virtual IUserQuerier UserQuerier { get; }
-  protected virtual IUserRepository UserRepository { get; }
+  private readonly IApplicationContext _applicationContext;
+  private readonly IPasswordManager _passwordManager;
+  private readonly IPermissionService _permissionService;
+  private readonly IUserQuerier _userQuerier;
+  private readonly IUserRepository _userRepository;
 
   public ChangeUserPasswordCommandHandler(
     IApplicationContext applicationContext,
@@ -24,44 +24,44 @@ public class ChangeUserPasswordCommandHandler : ICommandHandler<ChangeUserPasswo
     IUserQuerier userQuerier,
     IUserRepository userRepository)
   {
-    ApplicationContext = applicationContext;
-    PasswordManager = passwordManager;
-    PermissionService = permissionService;
-    UserQuerier = userQuerier;
-    UserRepository = userRepository;
+    _applicationContext = applicationContext;
+    _passwordManager = passwordManager;
+    _permissionService = permissionService;
+    _userQuerier = userQuerier;
+    _userRepository = userRepository;
   }
 
-  public virtual async Task<UserDto> HandleAsync(ChangeUserPasswordCommand command, CancellationToken cancellationToken)
+  public async Task<UserDto> HandleAsync(ChangeUserPasswordCommand command, CancellationToken cancellationToken)
   {
     ChangeUserPasswordPayload payload = command.Payload;
-    new ChangeUserPasswordValidator(ApplicationContext.PasswordSettings).ValidateAndThrow(payload);
+    new ChangeUserPasswordValidator(_applicationContext.PasswordSettings).ValidateAndThrow(payload);
 
-    User user = await UserRepository.LoadAsync(command.Id, cancellationToken)
-      ?? throw new EntityNotFoundException(ApplicationContext.Realm?.Id, User.EntityType, command.Id, nameof(command.Id));
-    await PermissionService.CheckAsync(Actions.ChangePassword, user, cancellationToken);
+    User user = await _userRepository.LoadAsync(command.Id, cancellationToken)
+      ?? throw new EntityNotFoundException(_applicationContext.Realm?.Id, User.EntityType, command.Id, nameof(command.Id));
+    await _permissionService.CheckAsync(Actions.ChangePassword, user, cancellationToken);
 
     if (!string.IsNullOrWhiteSpace(payload.Current))
     {
       if (user.PasswordHash is null)
       {
-        throw new UserHasNoPasswordException(ApplicationContext.Realm?.Id, user.Id);
+        throw new UserHasNoPasswordException(_applicationContext.Realm?.Id, user.Id);
       }
 
-      Password current = PasswordManager.Decode(user.PasswordHash);
+      Password current = _passwordManager.Decode(user.PasswordHash);
       if (!current.IsMatch(payload.Current))
       {
-        throw new IncorrectUserPasswordException(ApplicationContext.Realm?.Id, user.Id, payload.Current);
+        throw new IncorrectUserPasswordException(_applicationContext.Realm?.Id, user.Id, payload.Current);
       }
     }
 
-    Password password = PasswordManager.ValidateAndHash(payload.Password);
+    Password password = _passwordManager.ValidateAndHash(payload.Password);
 
-    user.ChangePassword(password, changedOn: null, ApplicationContext.Party);
+    user.ChangePassword(password, changedOn: null, _applicationContext.Party);
 
-    UserRepository.Update(user);
+    _userRepository.Update(user);
 
-    await ApplicationContext.SaveChangesAsync(cancellationToken);
+    await _applicationContext.SaveChangesAsync(cancellationToken);
 
-    return await UserQuerier.ReadAsync(user, cancellationToken);
+    return await _userQuerier.ReadAsync(user, cancellationToken);
   }
 }

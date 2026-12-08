@@ -1,4 +1,4 @@
-﻿using Krakenar.Contracts;
+using Krakenar.Contracts;
 using Krakenar.Contracts.Realms;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Realms.Validators;
@@ -6,14 +6,14 @@ using Logitar.CQRS;
 
 namespace Krakenar.Core.Realms.Commands;
 
-public record CreateOrReplaceRealmCommand(CreateOrReplaceRealmPayload Payload, Guid? Id) : ICommand<CreateOrReplaceRealmResult>;
+public sealed record CreateOrReplaceRealmCommand(CreateOrReplaceRealmPayload Payload, Guid? Id) : ICommand<CreateOrReplaceRealmResult>;
 
-public class CreateOrReplaceRealmCommandHandler : ICommandHandler<CreateOrReplaceRealmCommand, CreateOrReplaceRealmResult>
+internal sealed class CreateOrReplaceRealmCommandHandler : ICommandHandler<CreateOrReplaceRealmCommand, CreateOrReplaceRealmResult>
 {
-  protected virtual IApplicationContext ApplicationContext { get; }
-  protected virtual IPermissionService PermissionService { get; }
-  protected virtual IRealmQuerier RealmQuerier { get; }
-  protected virtual IRealmRepository RealmRepository { get; }
+  private readonly IApplicationContext _applicationContext;
+  private readonly IPermissionService _permissionService;
+  private readonly IRealmQuerier _realmQuerier;
+  private readonly IRealmRepository _realmRepository;
 
   public CreateOrReplaceRealmCommandHandler(
     IApplicationContext applicationContext,
@@ -21,25 +21,25 @@ public class CreateOrReplaceRealmCommandHandler : ICommandHandler<CreateOrReplac
     IRealmQuerier realmQuerier,
     IRealmRepository realmRepository)
   {
-    ApplicationContext = applicationContext;
-    PermissionService = permissionService;
-    RealmQuerier = realmQuerier;
-    RealmRepository = realmRepository;
+    _applicationContext = applicationContext;
+    _permissionService = permissionService;
+    _realmQuerier = realmQuerier;
+    _realmRepository = realmRepository;
   }
 
-  public virtual async Task<CreateOrReplaceRealmResult> HandleAsync(CreateOrReplaceRealmCommand command, CancellationToken cancellationToken)
+  public async Task<CreateOrReplaceRealmResult> HandleAsync(CreateOrReplaceRealmCommand command, CancellationToken cancellationToken)
   {
     CreateOrReplaceRealmPayload payload = command.Payload;
     new CreateOrReplaceRealmValidator().ValidateAndThrow(payload);
 
     Realm? realm = command.Id.HasValue
-      ? await RealmRepository.LoadAsync(command.Id.Value, cancellationToken)
+      ? await _realmRepository.LoadAsync(command.Id.Value, cancellationToken)
       : null;
 
     bool created = false;
     if (realm is null)
     {
-      await PermissionService.CheckAsync(Actions.CreateRealm, cancellationToken);
+      await _permissionService.CheckAsync(Actions.CreateRealm, cancellationToken);
 
       string secret = string.Empty; // TODO(fpion): generate and encrypt
       realm = new Realm(payload.UniqueSlug, secret, command.Id);
@@ -47,7 +47,7 @@ public class CreateOrReplaceRealmCommandHandler : ICommandHandler<CreateOrReplac
     }
     else
     {
-      await PermissionService.CheckAsync(Actions.Update, realm, cancellationToken);
+      await _permissionService.CheckAsync(Actions.Update, realm, cancellationToken);
 
       realm.SetUniqueSlug(payload.UniqueSlug);
     }
@@ -58,18 +58,18 @@ public class CreateOrReplaceRealmCommandHandler : ICommandHandler<CreateOrReplac
 
     if (created)
     {
-      RealmRepository.Add(realm);
+      _realmRepository.Add(realm);
     }
     else
     {
-      RealmRepository.Update(realm);
+      _realmRepository.Update(realm);
     }
 
     // TODO(fpion): 409 Conflict
 
-    await ApplicationContext.SaveChangesAsync(cancellationToken);
+    await _applicationContext.SaveChangesAsync(cancellationToken);
 
-    RealmDto dto = await RealmQuerier.ReadAsync(realm, cancellationToken);
+    RealmDto dto = await _realmQuerier.ReadAsync(realm, cancellationToken);
     return new CreateOrReplaceRealmResult(dto, created);
   }
 }

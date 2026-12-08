@@ -1,8 +1,8 @@
-﻿using Krakenar.Core.Realms;
+using Krakenar.Core.Realms;
 
 namespace Krakenar.Core.Users;
 
-public class UserIdentifier
+public sealed class UserIdentifier
 {
   public int UserIdentifierId { get; private set; }
 
@@ -30,7 +30,7 @@ public class UserIdentifier
   {
   }
 
-  public virtual void Update(CustomIdentifier customIdentifier)
+  public void Update(CustomIdentifier customIdentifier)
   {
     Key = customIdentifier.Key.Value;
     Value = customIdentifier.Value;

@@ -1,3 +1,3 @@
-﻿namespace Krakenar.Core;
+namespace Krakenar.Core;
 
-public record Change<T>(T? Old, T? New);
+public sealed record Change<T>(T? Old, T? New);

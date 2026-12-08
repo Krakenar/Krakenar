@@ -3,24 +3,24 @@ using Logitar.CQRS;
 
 namespace Krakenar.Core.Realms.Queries;
 
-public record ReadRealmQuery(Guid? Id, string? UniqueSlug) : IQuery<RealmDto?>;
+public sealed record ReadRealmQuery(Guid? Id, string? UniqueSlug) : IQuery<RealmDto?>;
 
-public class ReadRealmQueryHandler : IQueryHandler<ReadRealmQuery, RealmDto?>
+internal sealed class ReadRealmQueryHandler : IQueryHandler<ReadRealmQuery, RealmDto?>
 {
-  protected virtual IRealmQuerier RealmQuerier { get; }
+  private readonly IRealmQuerier _realmQuerier;
 
   public ReadRealmQueryHandler(IRealmQuerier realmQuerier)
   {
-    RealmQuerier = realmQuerier;
+    _realmQuerier = realmQuerier;
   }
 
-  public virtual async Task<RealmDto?> HandleAsync(ReadRealmQuery query, CancellationToken cancellationToken)
+  public async Task<RealmDto?> HandleAsync(ReadRealmQuery query, CancellationToken cancellationToken)
   {
     Dictionary<Guid, RealmDto> realms = new(capacity: 2);
 
     if (query.Id.HasValue)
     {
-      RealmDto? realm = await RealmQuerier.ReadAsync(query.Id.Value, cancellationToken);
+      RealmDto? realm = await _realmQuerier.ReadAsync(query.Id.Value, cancellationToken);
       if (realm is not null)
       {
         realms[realm.Id] = realm;
@@ -29,7 +29,7 @@ public class ReadRealmQueryHandler : IQueryHandler<ReadRealmQuery, RealmDto?>
 
     if (!string.IsNullOrWhiteSpace(query.UniqueSlug))
     {
-      RealmDto? realm = await RealmQuerier.ReadAsync(query.UniqueSlug, cancellationToken);
+      RealmDto? realm = await _realmQuerier.ReadAsync(query.UniqueSlug, cancellationToken);
       if (realm is not null)
       {
         realms[realm.Id] = realm;

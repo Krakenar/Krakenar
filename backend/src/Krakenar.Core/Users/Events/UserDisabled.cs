@@ -1,3 +1,3 @@
-﻿namespace Krakenar.Core.Users.Events;
+namespace Krakenar.Core.Users.Events;
 
-public class UserDisabled : HistoryEvent;
+public sealed class UserDisabled : HistoryEvent;

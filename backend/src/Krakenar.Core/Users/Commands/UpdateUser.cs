@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Users;
 using Krakenar.Core.Contacts;
@@ -10,15 +10,15 @@ using TimeZone = Krakenar.Core.Localization.TimeZone;
 
 namespace Krakenar.Core.Users.Commands;
 
-public record UpdateUserCommand(Guid Id, UpdateUserPayload Payload) : ICommand<UserDto>;
+public sealed record UpdateUserCommand(Guid Id, UpdateUserPayload Payload) : ICommand<UserDto>;
 
-public class UpdateUserCommandHandler : ICommandHandler<UpdateUserCommand, UserDto>
+internal sealed class UpdateUserCommandHandler : ICommandHandler<UpdateUserCommand, UserDto>
 {
-  protected virtual IApplicationContext ApplicationContext { get; }
-  protected virtual IPermissionService PermissionService { get; }
-  protected virtual IUserManager UserManager { get; }
-  protected virtual IUserQuerier UserQuerier { get; }
-  protected virtual IUserRepository UserRepository { get; }
+  private readonly IApplicationContext _applicationContext;
+  private readonly IPermissionService _permissionService;
+  private readonly IUserManager _userManager;
+  private readonly IUserQuerier _userQuerier;
+  private readonly IUserRepository _userRepository;
 
   public UpdateUserCommandHandler(
     IApplicationContext applicationContext,
@@ -27,38 +27,38 @@ public class UpdateUserCommandHandler : ICommandHandler<UpdateUserCommand, UserD
     IUserQuerier userQuerier,
     IUserRepository userRepository)
   {
-    ApplicationContext = applicationContext;
-    PermissionService = permissionService;
-    UserManager = userManager;
-    UserQuerier = userQuerier;
-    UserRepository = userRepository;
+    _applicationContext = applicationContext;
+    _permissionService = permissionService;
+    _userManager = userManager;
+    _userQuerier = userQuerier;
+    _userRepository = userRepository;
   }
 
-  public virtual async Task<UserDto> HandleAsync(UpdateUserCommand command, CancellationToken cancellationToken)
+  public async Task<UserDto> HandleAsync(UpdateUserCommand command, CancellationToken cancellationToken)
   {
     UpdateUserPayload payload = command.Payload;
-    new UpdateUserValidator(ApplicationContext.UniqueNameSettings).ValidateAndThrow(payload);
+    new UpdateUserValidator(_applicationContext.UniqueNameSettings).ValidateAndThrow(payload);
 
-    User user = await UserRepository.LoadAsync(command.Id, cancellationToken)
-      ?? throw new EntityNotFoundException(ApplicationContext.Realm?.Id, User.EntityType, command.Id, nameof(command.Id));
-    await PermissionService.CheckAsync(Actions.Update, user, cancellationToken);
+    User user = await _userRepository.LoadAsync(command.Id, cancellationToken)
+      ?? throw new EntityNotFoundException(_applicationContext.Realm?.Id, User.EntityType, command.Id, nameof(command.Id));
+    await _permissionService.CheckAsync(Actions.Update, user, cancellationToken);
 
     if (!string.IsNullOrWhiteSpace(payload.UniqueName))
     {
-      UniqueName uniqueName = new(ApplicationContext.UniqueNameSettings, payload.UniqueName);
-      user.SetUniqueName(uniqueName, changedOn: null, ApplicationContext.Party);
+      UniqueName uniqueName = new(_applicationContext.UniqueNameSettings, payload.UniqueName);
+      user.SetUniqueName(uniqueName, changedOn: null, _applicationContext.Party);
     }
     if (payload.Address is not null)
     {
-      user.SetAddress(Address.TryCreate(payload.Address.Value), changedOn: null, ApplicationContext.Party);
+      user.SetAddress(Address.TryCreate(payload.Address.Value), changedOn: null, _applicationContext.Party);
     }
     if (payload.Email is not null)
     {
-      user.SetEmail(Email.TryCreate(payload.Email.Value), changedOn: null, ApplicationContext.Party);
+      user.SetEmail(Email.TryCreate(payload.Email.Value), changedOn: null, _applicationContext.Party);
     }
     if (payload.Phone is not null)
     {
-      user.SetPhone(Phone.TryCreate(payload.Phone.Value), changedOn: null, ApplicationContext.Party);
+      user.SetPhone(Phone.TryCreate(payload.Phone.Value), changedOn: null, _applicationContext.Party);
     }
     user.Update(
       payload.FirstName is null ? null : new Optional<PersonName>(PersonName.TryCreate(payload.FirstName.Value)),
@@ -74,14 +74,14 @@ public class UpdateUserCommandHandler : ICommandHandler<UpdateUserCommand, UserD
       payload.Website is null ? null : new Optional<Url>(Url.TryCreate(payload.Website.Value)),
       payload.CustomAttributes?.ToValueObjects(),
       updatedOn: null,
-      ApplicationContext.Party);
+      _applicationContext.Party);
 
-    await UserManager.EnsureUniqueAsync(user, cancellationToken);
+    await _userManager.EnsureUniqueAsync(user, cancellationToken);
 
-    UserRepository.Update(user);
+    _userRepository.Update(user);
 
-    await ApplicationContext.SaveChangesAsync(cancellationToken);
+    await _applicationContext.SaveChangesAsync(cancellationToken);
 
-    return await UserQuerier.ReadAsync(user, cancellationToken);
+    return await _userQuerier.ReadAsync(user, cancellationToken);
   }
 }

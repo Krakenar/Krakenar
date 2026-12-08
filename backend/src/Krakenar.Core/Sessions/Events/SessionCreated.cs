@@ -1,6 +1,6 @@
-﻿namespace Krakenar.Core.Sessions.Events;
+namespace Krakenar.Core.Sessions.Events;
 
-public class SessionCreated : HistoryEvent
+public sealed class SessionCreated : HistoryEvent
 {
   public Guid UserId { get; }
   public string? SecretHash { get; }

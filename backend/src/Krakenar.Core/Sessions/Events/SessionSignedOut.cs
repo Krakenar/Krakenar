@@ -1,3 +1,3 @@
-﻿namespace Krakenar.Core.Sessions.Events;
+namespace Krakenar.Core.Sessions.Events;
 
-public class SessionSignedOut : HistoryEvent;
+public sealed class SessionSignedOut : HistoryEvent;

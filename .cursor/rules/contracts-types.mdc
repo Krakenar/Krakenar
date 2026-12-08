@@ -1,0 +1,34 @@
+---
+description: Krakenar.Contracts — identity types (with Id) are classes with Equals/GetHashCode/ToString; other objects are records; no sealed/virtual
+globs: backend/src/Krakenar.Contracts/**/*.cs
+alwaysApply: false
+---
+
+# Contracts type conventions
+
+In `Krakenar.Contracts`, object types follow identity:
+
+- If the type is an identity (exposes an `Id` property, typically a DTO that represents a persisted entity), use a public `class` and override `Equals`, `GetHashCode`, and `ToString` based on identity (usually `Id`, plus realm when scoped).
+- Otherwise (payloads, results, settings, search models, contact value DTOs, helpers like `Optional<T>`), use a public `record`.
+
+Do **not** use `sealed` or `virtual` on contract types. Interfaces and enums are allowed as usual.
+
+```csharp
+// ✅ GOOD — identity → class with equality/ToString
+public class UserDto
+{
+  public Guid Id { get; set; }
+  public RealmDto? Realm { get; set; }
+
+  public override bool Equals(object? obj) => obj is UserDto user && user.Realm?.Id == Realm?.Id && user.Id == Id;
+  public override int GetHashCode() => HashCode.Combine(Realm?.Id, Id);
+  public override string ToString() => $"{base.ToString()} (Id={Id})";
+}
+
+// ✅ GOOD — non-identity → record
+public record CreateSessionPayload { }
+
+// ❌ BAD — identity as record, missing equality, or sealed/virtual
+public record UserDto { public Guid Id { get; set; } }
+public sealed class UserDto { public virtual Guid Id { get; set; } }
+```

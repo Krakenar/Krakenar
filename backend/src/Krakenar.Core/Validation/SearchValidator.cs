@@ -28,7 +28,8 @@ public abstract class SearchValidator<T> : AbstractValidator<SearchPayload<T>> w
     RuleFor(x => x.Limit).InclusiveBetween(0, MaximumLimit);
   }
 
-  protected virtual bool HaveUniqueFields(IReadOnlyCollection<SortOption<T>> options)
+
+  private static bool HaveUniqueFields(IReadOnlyCollection<SortOption<T>> options)
   {
     HashSet<T> fields = new(options.Count);
     foreach (SortOption<T> option in options)

@@ -1,17 +1,17 @@
-﻿using Krakenar.Contracts.Roles;
+using Krakenar.Contracts.Roles;
 using Krakenar.Core.Permissions;
 using Logitar.CQRS;
 
 namespace Krakenar.Core.Roles.Commands;
 
-public record DeleteRoleCommand(Guid Id) : ICommand<RoleDto>;
+public sealed record DeleteRoleCommand(Guid Id) : ICommand<RoleDto>;
 
-public class DeleteRoleCommandHandler : ICommandHandler<DeleteRoleCommand, RoleDto>
+internal sealed class DeleteRoleCommandHandler : ICommandHandler<DeleteRoleCommand, RoleDto>
 {
-  protected virtual IApplicationContext ApplicationContext { get; }
-  protected virtual IPermissionService PermissionService { get; }
-  protected virtual IRoleQuerier RoleQuerier { get; }
-  protected virtual IRoleRepository RoleRepository { get; }
+  private readonly IApplicationContext _applicationContext;
+  private readonly IPermissionService _permissionService;
+  private readonly IRoleQuerier _roleQuerier;
+  private readonly IRoleRepository _roleRepository;
 
   public DeleteRoleCommandHandler(
     IApplicationContext applicationContext,
@@ -19,23 +19,23 @@ public class DeleteRoleCommandHandler : ICommandHandler<DeleteRoleCommand, RoleD
     IRoleQuerier roleQuerier,
     IRoleRepository roleRepository)
   {
-    ApplicationContext = applicationContext;
-    PermissionService = permissionService;
-    RoleQuerier = roleQuerier;
-    RoleRepository = roleRepository;
+    _applicationContext = applicationContext;
+    _permissionService = permissionService;
+    _roleQuerier = roleQuerier;
+    _roleRepository = roleRepository;
   }
 
-  public virtual async Task<RoleDto> HandleAsync(DeleteRoleCommand command, CancellationToken cancellationToken)
+  public async Task<RoleDto> HandleAsync(DeleteRoleCommand command, CancellationToken cancellationToken)
   {
-    Role role = await RoleRepository.LoadAsync(command.Id, cancellationToken)
-      ?? throw new EntityNotFoundException(ApplicationContext.Realm?.Id, Role.EntityType, command.Id, nameof(command.Id));
-    await PermissionService.CheckAsync(Actions.Delete, role, cancellationToken);
+    Role role = await _roleRepository.LoadAsync(command.Id, cancellationToken)
+      ?? throw new EntityNotFoundException(_applicationContext.Realm?.Id, Role.EntityType, command.Id, nameof(command.Id));
+    await _permissionService.CheckAsync(Actions.Delete, role, cancellationToken);
 
-    RoleDto dto = await RoleQuerier.ReadAsync(role, cancellationToken);
+    RoleDto dto = await _roleQuerier.ReadAsync(role, cancellationToken);
 
-    RoleRepository.Remove(role);
+    _roleRepository.Remove(role);
 
-    await ApplicationContext.SaveChangesAsync(cancellationToken);
+    await _applicationContext.SaveChangesAsync(cancellationToken);
 
     return dto;
   }

@@ -1,6 +1,6 @@
-﻿namespace Krakenar.Core.Users.Events;
+namespace Krakenar.Core.Users.Events;
 
-public class UserRoleAssigned : HistoryEvent
+public sealed class UserRoleAssigned : HistoryEvent
 {
   public Guid RoleId { get; }
 

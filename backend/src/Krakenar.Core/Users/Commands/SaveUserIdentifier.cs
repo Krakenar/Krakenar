@@ -1,18 +1,18 @@
-﻿using Krakenar.Contracts.Users;
+using Krakenar.Contracts.Users;
 using Krakenar.Core.Permissions;
 using Logitar.CQRS;
 
 namespace Krakenar.Core.Users.Commands;
 
-public record SaveUserIdentifierCommand(Guid Id, string Key, SaveUserIdentifierPayload Payload) : ICommand<UserDto>;
+public sealed record SaveUserIdentifierCommand(Guid Id, string Key, SaveUserIdentifierPayload Payload) : ICommand<UserDto>;
 
-public class SaveUserIdentifierCommandHandler : ICommandHandler<SaveUserIdentifierCommand, UserDto>
+internal sealed class SaveUserIdentifierCommandHandler : ICommandHandler<SaveUserIdentifierCommand, UserDto>
 {
-  protected virtual IApplicationContext ApplicationContext { get; }
-  protected virtual IPermissionService PermissionService { get; }
-  protected virtual IUserManager UserManager { get; }
-  protected virtual IUserQuerier UserQuerier { get; }
-  protected virtual IUserRepository UserRepository { get; }
+  private readonly IApplicationContext _applicationContext;
+  private readonly IPermissionService _permissionService;
+  private readonly IUserManager _userManager;
+  private readonly IUserQuerier _userQuerier;
+  private readonly IUserRepository _userRepository;
 
   public SaveUserIdentifierCommandHandler(
     IApplicationContext applicationContext,
@@ -21,29 +21,29 @@ public class SaveUserIdentifierCommandHandler : ICommandHandler<SaveUserIdentifi
     IUserQuerier userQuerier,
     IUserRepository userRepository)
   {
-    ApplicationContext = applicationContext;
-    PermissionService = permissionService;
-    UserManager = userManager;
-    UserQuerier = userQuerier;
-    UserRepository = userRepository;
+    _applicationContext = applicationContext;
+    _permissionService = permissionService;
+    _userManager = userManager;
+    _userQuerier = userQuerier;
+    _userRepository = userRepository;
   }
 
-  public virtual async Task<UserDto> HandleAsync(SaveUserIdentifierCommand command, CancellationToken cancellationToken)
+  public async Task<UserDto> HandleAsync(SaveUserIdentifierCommand command, CancellationToken cancellationToken)
   {
     CustomIdentifier identifier = new(new Identifier(command.Key), command.Payload.Value);
 
-    User user = await UserRepository.LoadAsync(command.Id, cancellationToken)
-      ?? throw new EntityNotFoundException(ApplicationContext.Realm?.Id, User.EntityType, command.Id, nameof(command.Id));
-    await PermissionService.CheckAsync(Actions.SaveIdentifier, user, cancellationToken);
+    User user = await _userRepository.LoadAsync(command.Id, cancellationToken)
+      ?? throw new EntityNotFoundException(_applicationContext.Realm?.Id, User.EntityType, command.Id, nameof(command.Id));
+    await _permissionService.CheckAsync(Actions.SaveIdentifier, user, cancellationToken);
 
-    user.SetIdentifier(identifier, changedOn: null, ApplicationContext.Party);
+    user.SetIdentifier(identifier, changedOn: null, _applicationContext.Party);
 
-    await UserManager.EnsureUniqueAsync(user, cancellationToken);
+    await _userManager.EnsureUniqueAsync(user, cancellationToken);
 
-    UserRepository.Update(user);
+    _userRepository.Update(user);
 
-    await ApplicationContext.SaveChangesAsync(cancellationToken);
+    await _applicationContext.SaveChangesAsync(cancellationToken);
 
-    return await UserQuerier.ReadAsync(user, cancellationToken);
+    return await _userQuerier.ReadAsync(user, cancellationToken);
   }
 }

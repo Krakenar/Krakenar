@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using Krakenar.Core.Validation;
 
 namespace Krakenar.Core.Users;
@@ -19,7 +19,7 @@ public sealed class Birthdate
   public override int GetHashCode() => Value.GetHashCode();
   public override string ToString() => Value.ToString();
 
-  private class Validator : AbstractValidator<Birthdate>
+  private sealed class Validator : AbstractValidator<Birthdate>
   {
     public Validator()
     {

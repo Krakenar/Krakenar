@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using Krakenar.Core.Validation;
 using NodaTime;
 
@@ -32,7 +32,7 @@ public sealed class TimeZone
   public override int GetHashCode() => Id.GetHashCode();
   public override string ToString() => Id;
 
-  private class Validator : AbstractValidator<TimeZone>
+  private sealed class Validator : AbstractValidator<TimeZone>
   {
     public Validator()
     {

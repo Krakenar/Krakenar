@@ -1,6 +1,6 @@
-﻿namespace Krakenar.Core.Users.Events;
+namespace Krakenar.Core.Users.Events;
 
-public class UserEmailChanged : HistoryEvent
+public sealed class UserEmailChanged : HistoryEvent
 {
   public Change<string> Address { get; }
   public Change<bool> IsVerified { get; }

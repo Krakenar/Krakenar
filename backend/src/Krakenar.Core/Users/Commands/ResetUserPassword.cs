@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using Krakenar.Contracts.Users;
 using Krakenar.Core.Passwords;
 using Krakenar.Core.Permissions;
@@ -7,15 +7,15 @@ using Logitar.CQRS;
 
 namespace Krakenar.Core.Users.Commands;
 
-public record ResetUserPasswordCommand(Guid Id, ResetUserPasswordPayload Payload) : ICommand<UserDto>;
+public sealed record ResetUserPasswordCommand(Guid Id, ResetUserPasswordPayload Payload) : ICommand<UserDto>;
 
-public class ResetUserPasswordCommandHandler : ICommandHandler<ResetUserPasswordCommand, UserDto>
+internal sealed class ResetUserPasswordCommandHandler : ICommandHandler<ResetUserPasswordCommand, UserDto>
 {
-  protected virtual IApplicationContext ApplicationContext { get; }
-  protected virtual IPasswordManager PasswordManager { get; }
-  protected virtual IPermissionService PermissionService { get; }
-  protected virtual IUserQuerier UserQuerier { get; }
-  protected virtual IUserRepository UserRepository { get; }
+  private readonly IApplicationContext _applicationContext;
+  private readonly IPasswordManager _passwordManager;
+  private readonly IPermissionService _permissionService;
+  private readonly IUserQuerier _userQuerier;
+  private readonly IUserRepository _userRepository;
 
   public ResetUserPasswordCommandHandler(
     IApplicationContext applicationContext,
@@ -24,30 +24,30 @@ public class ResetUserPasswordCommandHandler : ICommandHandler<ResetUserPassword
     IUserQuerier userQuerier,
     IUserRepository userRepository)
   {
-    ApplicationContext = applicationContext;
-    PasswordManager = passwordManager;
-    PermissionService = permissionService;
-    UserQuerier = userQuerier;
-    UserRepository = userRepository;
+    _applicationContext = applicationContext;
+    _passwordManager = passwordManager;
+    _permissionService = permissionService;
+    _userQuerier = userQuerier;
+    _userRepository = userRepository;
   }
 
-  public virtual async Task<UserDto> HandleAsync(ResetUserPasswordCommand command, CancellationToken cancellationToken)
+  public async Task<UserDto> HandleAsync(ResetUserPasswordCommand command, CancellationToken cancellationToken)
   {
     ResetUserPasswordPayload payload = command.Payload;
-    new ResetUserPasswordValidator(ApplicationContext.PasswordSettings).ValidateAndThrow(payload);
+    new ResetUserPasswordValidator(_applicationContext.PasswordSettings).ValidateAndThrow(payload);
 
-    User user = await UserRepository.LoadAsync(command.Id, cancellationToken)
-      ?? throw new EntityNotFoundException(ApplicationContext.Realm?.Id, User.EntityType, command.Id, nameof(command.Id));
-    await PermissionService.CheckAsync(Actions.ResetPassword, user, cancellationToken);
+    User user = await _userRepository.LoadAsync(command.Id, cancellationToken)
+      ?? throw new EntityNotFoundException(_applicationContext.Realm?.Id, User.EntityType, command.Id, nameof(command.Id));
+    await _permissionService.CheckAsync(Actions.ResetPassword, user, cancellationToken);
 
-    Password password = PasswordManager.ValidateAndHash(payload.Password);
+    Password password = _passwordManager.ValidateAndHash(payload.Password);
 
-    user.ResetPassword(password, resetOn: null, ApplicationContext.Party);
+    user.ResetPassword(password, resetOn: null, _applicationContext.Party);
 
-    UserRepository.Update(user);
+    _userRepository.Update(user);
 
-    await ApplicationContext.SaveChangesAsync(cancellationToken);
+    await _applicationContext.SaveChangesAsync(cancellationToken);
 
-    return await UserQuerier.ReadAsync(user, cancellationToken);
+    return await _userQuerier.ReadAsync(user, cancellationToken);
   }
 }

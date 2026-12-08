@@ -1,9 +1,9 @@
-﻿using Krakenar.Contracts;
+using Krakenar.Contracts;
 using Logitar;
 
 namespace Krakenar.Core.Realms;
 
-public class Realm
+public sealed class Realm
 {
   public const string EntityType = "Realm";
 
@@ -52,7 +52,7 @@ public class Realm
   {
   }
 
-  public virtual void SetSecret(string secret, DateTime? changedOn = null)
+  public void SetSecret(string secret, DateTime? changedOn = null)
   {
     if (Secret != secret)
     {
@@ -66,7 +66,7 @@ public class Realm
     }
   }
 
-  public virtual void SetUniqueSlug(string uniqueSlug, DateTime? changedOn = null)
+  public void SetUniqueSlug(string uniqueSlug, DateTime? changedOn = null)
   {
     uniqueSlug = SlugHelper.Format(uniqueSlug);
     if (UniqueSlug != uniqueSlug)
@@ -77,7 +77,7 @@ public class Realm
     }
   }
 
-  public virtual void Update(Optional<string>? displayName, Optional<string>? description, Optional<string>? url, DateTime? updatedOn = null)
+  public void Update(Optional<string>? displayName, Optional<string>? description, Optional<string>? url, DateTime? updatedOn = null)
   {
     // TODO(fpion): settings (4)
 

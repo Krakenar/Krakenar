@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using Krakenar.Contracts.Roles;
 using Krakenar.Contracts.Search;
 using Krakenar.Core.Roles.Validators;
@@ -6,22 +6,22 @@ using Logitar.CQRS;
 
 namespace Krakenar.Core.Roles.Queries;
 
-public record SearchRolesQuery(SearchRolesPayload Payload) : IQuery<SearchResults<RoleDto>>;
+public sealed record SearchRolesQuery(SearchRolesPayload Payload) : IQuery<SearchResults<RoleDto>>;
 
-public class SearchRolesQueryHandler : IQueryHandler<SearchRolesQuery, SearchResults<RoleDto>>
+internal sealed class SearchRolesQueryHandler : IQueryHandler<SearchRolesQuery, SearchResults<RoleDto>>
 {
-  protected virtual IRoleQuerier RoleQuerier { get; }
+  private readonly IRoleQuerier _roleQuerier;
 
   public SearchRolesQueryHandler(IRoleQuerier roleQuerier)
   {
-    RoleQuerier = roleQuerier;
+    _roleQuerier = roleQuerier;
   }
 
-  public virtual async Task<SearchResults<RoleDto>> HandleAsync(SearchRolesQuery query, CancellationToken cancellationToken)
+  public async Task<SearchResults<RoleDto>> HandleAsync(SearchRolesQuery query, CancellationToken cancellationToken)
   {
     SearchRolesPayload payload = query.Payload;
     new SearchRolesValidator().ValidateAndThrow(payload);
 
-    return await RoleQuerier.SearchAsync(payload, cancellationToken);
+    return await _roleQuerier.SearchAsync(payload, cancellationToken);
   }
 }

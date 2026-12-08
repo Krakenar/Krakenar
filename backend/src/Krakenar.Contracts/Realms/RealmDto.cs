@@ -28,4 +28,8 @@ public class RealmDto : IAggregateDto
 
   public ActorDto UpdatedBy { get; set; } = new();
   public DateTime UpdatedOn { get; set; }
+
+  public override bool Equals(object? obj) => obj is RealmDto realm && realm.Id == Id;
+  public override int GetHashCode() => Id.GetHashCode();
+  public override string ToString() => $"{DisplayName ?? UniqueSlug} | {base.ToString()} (Id={Id})";
 }
