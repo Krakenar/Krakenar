@@ -523,15 +523,17 @@ public class UserTests
     Assert.Equal("I", user.UniqueNameNormalized);
   }
 
-  [Fact(DisplayName = "GetEntityId: it should throw InvalidOperationException when the realm identifier is set without a realm.")]
-  public void Given_MissingRealm_When_GetEntityId_Then_InvalidOperationException()
+  [Fact(DisplayName = "GetEntityId: it should parse the stored entity identifier even when the realm navigation is missing.")]
+  public void Given_MissingRealmNavigation_When_GetEntityId_Then_ParsedFromEntityId()
   {
     User user = new UserBuilder().WithUniqueName("admin").Build();
     typeof(User).GetProperty(nameof(User.RealmId))!.SetValue(user, 1);
 
-    var exception = Assert.Throws<InvalidOperationException>(() => user.GetEntityId());
+    EntityId entity = user.GetEntityId();
 
-    Assert.Equal("The realm is required.", exception.Message);
+    Assert.Equal(user.EntityId, entity.ToString());
+    Assert.Equal(User.EntityType, entity.Type);
+    Assert.Equal(user.Id, entity.Id);
   }
 
   [Fact(DisplayName = "Equals: it should treat the realm as part of the user identity.")]

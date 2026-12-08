@@ -15,6 +15,7 @@ public class SessionService : ISessionService
     services.AddTransient<ISessionService, SessionService>();
     services.AddTransient<ICommandHandler<CreateSessionCommand, SessionDto>, CreateSessionCommandHandler>();
     services.AddTransient<ICommandHandler<RenewSessionCommand, SessionDto>, RenewSessionCommandHandler>();
+    services.AddTransient<ICommandHandler<SignInSessionCommand, SessionDto>, SignInSessionCommandHandler>();
     services.AddTransient<ICommandHandler<SignOutSessionCommand, SessionDto>, SignOutSessionCommandHandler>();
     services.AddTransient<IQueryHandler<ReadSessionQuery, SessionDto?>, ReadSessionQueryHandler>();
     services.AddTransient<IQueryHandler<SearchSessionsQuery, SearchResults<SessionDto>>, SearchSessionsQueryHandler>();
@@ -55,7 +56,8 @@ public class SessionService : ISessionService
 
   public virtual async Task<SessionDto> SignInAsync(SignInSessionPayload payload, IRequestOptions? options)
   {
-    throw new NotImplementedException(); // TODO(fpion): implement
+    SignInSessionCommand command = new(payload);
+    return await CommandBus.ExecuteAsync(command, options?.CancellationToken ?? default);
   }
 
   public virtual async Task<SessionDto> SignOutAsync(Guid id, IRequestOptions? options)

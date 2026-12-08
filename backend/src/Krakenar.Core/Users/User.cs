@@ -2,6 +2,7 @@
 using Krakenar.Core.Actors;
 using Krakenar.Core.Contacts;
 using Krakenar.Core.Localization;
+using Krakenar.Core.Passwords;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Roles;
 using Krakenar.Core.Users.Events;
@@ -99,7 +100,7 @@ public class User : AggregateRoot, IEntityProvider
     UniqueName = uniqueName.Value;
     UniqueNameNormalized = uniqueName.Normalized;
 
-    EntityId = GetEntityId().ToString();
+    EntityId = new EntityId(EntityType, Id, Realm?.Id).ToString();
     Record(new UserCreated(Realm?.Id, UniqueName), createdOn, party);
   }
 
@@ -119,6 +120,26 @@ public class User : AggregateRoot, IEntityProvider
       Roles.Add(role);
       Record(new UserRoleAssigned(role.Id), assignedOn, party);
     }
+  }
+
+  public virtual void Authenticate(DateTime? authenticatedOn = null)
+  {
+    if (IsDisabled)
+    {
+      throw new UserIsDisabledException(GetEntityId().RealmId, Id);
+    }
+
+    AuthenticatedOn = (authenticatedOn ?? DateTime.Now).AsUniversalTime();
+  }
+
+  public virtual void ChangePassword(Password password, DateTime? changedOn = null, ActingParty? party = null)
+  {
+    UserPasswordChanged @event = new(password.Encode());
+    Record(@event, changedOn, party);
+
+    PasswordHash = @event.PasswordHash;
+    PasswordChangedBy = @event.Subject ?? @event.Principal;
+    PasswordChangedOn = @event.OccurredOn.AsUniversalTime();
   }
 
   public virtual void Disable(DateTime? disabledOn = null, ActingParty? party = null)
@@ -145,14 +166,7 @@ public class User : AggregateRoot, IEntityProvider
     }
   }
 
-  public virtual EntityId GetEntityId()
-  {
-    if (RealmId.HasValue && Realm is null)
-    {
-      throw new InvalidOperationException("The realm is required.");
-    }
-    return new EntityId(EntityType, Id, Realm?.Id);
-  }
+  public virtual EntityId GetEntityId() => Core.EntityId.Parse(EntityId, EntityType);
 
   public virtual void RemoveIdentifier(Identifier key, DateTime? removedOn = null, ActingParty? party = null)
   {
@@ -164,6 +178,16 @@ public class User : AggregateRoot, IEntityProvider
 
       CustomIdentifiers.Remove(identifier);
     }
+  }
+
+  public virtual void ResetPassword(Password password, DateTime? resetOn = null, ActingParty? party = null)
+  {
+    UserPasswordReset @event = new(password.Encode());
+    Record(@event, resetOn, party);
+
+    PasswordHash = @event.PasswordHash;
+    PasswordChangedBy = @event.Subject ?? @event.Principal;
+    PasswordChangedOn = @event.OccurredOn.AsUniversalTime();
   }
 
   public virtual void SetAddress(Address? address, DateTime? changedOn = null, ActingParty? party = null)

@@ -78,18 +78,23 @@ public class PermissionService : IPermissionService
       case Actions.Delete:
       case Actions.Update:
         return true;
+      case Actions.Authenticate:
+      case Actions.ChangePassword:
       case Actions.CreateSession:
       case Actions.Disable:
       case Actions.Enable:
       case Actions.RemoveIdentifier:
+      case Actions.ResetPassword:
       case Actions.SaveIdentifier:
+      case Actions.SignIn:
         return entity.Type == User.EntityType;
       case Actions.AssignRole:
       case Actions.UnassignRole:
         return entity.Type == User.EntityType;
       case Actions.Renew:
-      case Actions.SignOut:
         return entity.Type == Session.EntityType;
+      case Actions.SignOut:
+        return entity.Type == Session.EntityType || entity.Type == User.EntityType;
       default:
         return false;
     }

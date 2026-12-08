@@ -4,6 +4,7 @@ using Krakenar.Contracts;
 using Krakenar.Contracts.Contacts;
 using Krakenar.Contracts.Users;
 using Krakenar.Core.Actors;
+using Krakenar.Core.Passwords;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Realms;
 using Moq;
@@ -258,7 +259,7 @@ public class CreateOrReplaceUserCommandHandlerTests
     CreateOrReplaceUserCommandHandler handler = new(
       _applicationContext.Object,
       _permissionService.Object,
-      new UserManager(_applicationContext.Object, querier.Object),
+      new UserManager(_applicationContext.Object, new Mock<IPasswordManager>().Object, querier.Object, _userRepository.Object),
       _userQuerier.Object,
       _userRepository.Object);
 

@@ -2,6 +2,7 @@
 using Krakenar.Builders;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Contacts;
+using Krakenar.Core.Passwords;
 using Krakenar.Core.Realms;
 using Moq;
 
@@ -14,13 +15,21 @@ public class UserManagerTests
   private readonly Faker _faker = new();
 
   private readonly Mock<IApplicationContext> _applicationContext = new();
+  private readonly Mock<IPasswordManager> _passwordManager = new();
   private readonly Mock<IUserQuerier> _userQuerier = new();
+  private readonly Mock<IUserRepository> _userRepository = new();
   private readonly UserManager _manager;
 
   public UserManagerTests()
   {
-    _manager = new UserManager(_applicationContext.Object, _userQuerier.Object);
+    _manager = new UserManager(
+      _applicationContext.Object,
+      _passwordManager.Object,
+      _userQuerier.Object,
+      _userRepository.Object);
     _applicationContext.SetupGet(x => x.RequireUniqueEmail).Returns(false);
+    _applicationContext.SetupGet(x => x.RequireConfirmedAccount).Returns(false);
+    _applicationContext.SetupGet(x => x.Realm).Returns((Realm?)null);
     _userQuerier.Setup(x => x.FindIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync((Guid?)null);
     _userQuerier.Setup(x => x.FindIdAsync(It.IsAny<CustomIdentifierDto>(), It.IsAny<CancellationToken>())).ReturnsAsync((Guid?)null);
     _userQuerier.Setup(x => x.FindIdsAsync(It.IsAny<IEmail>(), It.IsAny<CancellationToken>())).ReturnsAsync(Array.Empty<Guid>());
@@ -200,6 +209,174 @@ public class UserManagerTests
     await _manager.EnsureUniqueAsync(user, _cancellationToken);
 
     _userQuerier.Verify(x => x.FindIdsAsync(It.IsAny<IEmail>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
+
+  [Fact(DisplayName = "AuthenticateAsync: it should mark the user as authenticated without a password.")]
+  public async Task Given_NoPassword_When_AuthenticateAsync_Then_Authenticated()
+  {
+    User user = new UserBuilder().WithUniqueName(UniqueName()).Build();
+    DateTime before = DateTime.UtcNow.AddSeconds(-1);
+
+    await _manager.AuthenticateAsync(user, _cancellationToken);
+
+    Assert.True(user.HasAuthenticated);
+    Assert.NotNull(user.AuthenticatedOn);
+    Assert.True(user.AuthenticatedOn >= before);
+    Assert.Equal(DateTimeKind.Utc, user.AuthenticatedOn!.Value.Kind);
+  }
+
+  [Fact(DisplayName = "AuthenticateAsync: it should throw UserHasNoPasswordException when a password is required but missing.")]
+  public async Task Given_PasswordWithoutHash_When_AuthenticateAsync_Then_UserHasNoPasswordException()
+  {
+    Realm realm = new RealmBuilder().WithId(_faker.Random.Guid()).Build();
+    _applicationContext.SetupGet(x => x.Realm).Returns(realm);
+    User user = new UserBuilder().WithUniqueName(UniqueName()).WithRealm(realm).Build();
+
+    UserHasNoPasswordException exception = await Assert.ThrowsAsync<UserHasNoPasswordException>(
+      () => _manager.AuthenticateAsync(user, "secret", _cancellationToken));
+
+    Assert.Equal(realm.Id, exception.Data["RealmId"]);
+    Assert.Equal(user.Id, exception.Data["UserId"]);
+    Assert.False(user.HasAuthenticated);
+  }
+
+  [Fact(DisplayName = "AuthenticateAsync: it should throw IncorrectUserPasswordException when the password does not match.")]
+  public async Task Given_WrongPassword_When_AuthenticateAsync_Then_IncorrectUserPasswordException()
+  {
+    User user = new UserBuilder().WithUniqueName(UniqueName()).Build();
+    user.ChangePassword(new FakePassword("hash", "correct"));
+    _passwordManager.Setup(x => x.Decode("hash")).Returns(new FakePassword("hash", "correct"));
+
+    IncorrectUserPasswordException exception = await Assert.ThrowsAsync<IncorrectUserPasswordException>(
+      () => _manager.AuthenticateAsync(user, "wrong", _cancellationToken));
+
+    Assert.Equal(user.Id, exception.Data["UserId"]);
+    Assert.Equal("wrong", exception.Data["AttemptedPassword"]);
+    Assert.False(user.HasAuthenticated);
+  }
+
+  [Fact(DisplayName = "AuthenticateAsync: it should authenticate when the password matches.")]
+  public async Task Given_MatchingPassword_When_AuthenticateAsync_Then_Authenticated()
+  {
+    User user = new UserBuilder().WithUniqueName(UniqueName()).Build();
+    user.ChangePassword(new FakePassword("hash", "correct"));
+    _passwordManager.Setup(x => x.Decode("hash")).Returns(new FakePassword("hash", "correct"));
+
+    await _manager.AuthenticateAsync(user, "correct", _cancellationToken);
+
+    Assert.True(user.HasAuthenticated);
+  }
+
+  [Fact(DisplayName = "AuthenticateAsync: it should throw UserIsNotConfirmedException when confirmation is required.")]
+  public async Task Given_UnconfirmedRequired_When_AuthenticateAsync_Then_UserIsNotConfirmedException()
+  {
+    _applicationContext.SetupGet(x => x.RequireConfirmedAccount).Returns(true);
+    User user = new UserBuilder().WithUniqueName(UniqueName()).Build();
+    Assert.False(user.IsConfirmed);
+
+    UserIsNotConfirmedException exception = await Assert.ThrowsAsync<UserIsNotConfirmedException>(
+      () => _manager.AuthenticateAsync(user, _cancellationToken));
+
+    Assert.Equal(user.Id, exception.Data["UserId"]);
+    Assert.False(user.HasAuthenticated);
+  }
+
+  [Fact(DisplayName = "AuthenticateAsync: it should accept a confirmed user when confirmation is required.")]
+  public async Task Given_ConfirmedRequired_When_AuthenticateAsync_Then_Authenticated()
+  {
+    _applicationContext.SetupGet(x => x.RequireConfirmedAccount).Returns(true);
+    User user = new UserBuilder()
+      .WithUniqueName(UniqueName())
+      .WithEmail(new EmailPayload("ada@example.com", isVerified: true))
+      .Build();
+
+    await _manager.AuthenticateAsync(user, _cancellationToken);
+
+    Assert.True(user.IsConfirmed);
+    Assert.True(user.HasAuthenticated);
+  }
+
+  [Fact(DisplayName = "ResolveAsync: it should resolve by unique name when ids are not included.")]
+  public async Task Given_UniqueName_When_ResolveAsync_Then_User()
+  {
+    User user = new UserBuilder().WithUniqueName("admin").Build();
+    _userRepository.Setup(x => x.LoadAsync("admin", _cancellationToken)).ReturnsAsync(user);
+
+    User? result = await _manager.ResolveAsync("admin", _cancellationToken);
+
+    Assert.Same(user, result);
+    _userRepository.Verify(x => x.LoadAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
+
+  [Fact(DisplayName = "ResolveAsync: it should resolve by id when includeIds is true.")]
+  public async Task Given_GuidAndIncludeIds_When_ResolveAsync_Then_User()
+  {
+    User user = new UserBuilder().WithUniqueName("admin").WithId(_faker.Random.Guid()).Build();
+    _userRepository.Setup(x => x.LoadAsync(user.Id, _cancellationToken)).ReturnsAsync(user);
+
+    User? result = await _manager.ResolveAsync(user.Id.ToString(), includeIds: true, _cancellationToken);
+
+    Assert.Same(user, result);
+  }
+
+  [Fact(DisplayName = "ResolveAsync: it should fall back to unique name when the guid id is not found.")]
+  public async Task Given_MissingGuid_When_ResolveAsync_Then_UniqueNameTried()
+  {
+    string value = _faker.Random.Guid().ToString();
+    User user = new UserBuilder().WithUniqueName(value).Build();
+    _userRepository.Setup(x => x.LoadAsync(Guid.Parse(value), _cancellationToken)).ReturnsAsync((User?)null);
+    _userRepository.Setup(x => x.LoadAsync(value, _cancellationToken)).ReturnsAsync(user);
+
+    User? result = await _manager.ResolveAsync(value, includeIds: true, _cancellationToken);
+
+    Assert.Same(user, result);
+  }
+
+  [Fact(DisplayName = "ResolveAsync: it should resolve by email when a unique email is required and exactly one user matches.")]
+  public async Task Given_UniqueEmail_When_ResolveAsync_Then_User()
+  {
+    _applicationContext.SetupGet(x => x.RequireUniqueEmail).Returns(true);
+    User user = new UserBuilder().WithUniqueName("admin").WithEmail(new EmailPayload("ada@example.com")).Build();
+    _userRepository.Setup(x => x.LoadAsync("ada@example.com", _cancellationToken)).ReturnsAsync((User?)null);
+    _userRepository.Setup(x => x.LoadAsync(It.Is<IEmail>(email => email.Address == "ada@example.com"), _cancellationToken))
+      .ReturnsAsync([user]);
+
+    User? result = await _manager.ResolveAsync("ada@example.com", _cancellationToken);
+
+    Assert.Same(user, result);
+  }
+
+  [Fact(DisplayName = "ResolveAsync: it should not resolve by email when multiple users match.")]
+  public async Task Given_MultipleEmails_When_ResolveAsync_Then_Null()
+  {
+    _applicationContext.SetupGet(x => x.RequireUniqueEmail).Returns(true);
+    User first = new UserBuilder().WithUniqueName("one").Build();
+    User second = new UserBuilder().WithUniqueName("two").Build();
+    _userRepository.Setup(x => x.LoadAsync("shared@example.com", _cancellationToken)).ReturnsAsync((User?)null);
+    _userRepository.Setup(x => x.LoadAsync(It.IsAny<IEmail>(), _cancellationToken)).ReturnsAsync([first, second]);
+
+    Assert.Null(await _manager.ResolveAsync("shared@example.com", _cancellationToken));
+  }
+
+  [Fact(DisplayName = "ResolveAsync: it should resolve a custom identifier when includeIds is true.")]
+  public async Task Given_CustomIdentifier_When_ResolveAsync_Then_User()
+  {
+    User user = new UserBuilder().WithUniqueName("admin").Build();
+    _userRepository.Setup(x => x.LoadAsync("Google:123", _cancellationToken)).ReturnsAsync((User?)null);
+    _userRepository.Setup(x => x.LoadAsync(It.Is<CustomIdentifierDto>(identifier => identifier.Key == "Google" && identifier.Value == "123"), _cancellationToken))
+      .ReturnsAsync(user);
+
+    User? result = await _manager.ResolveAsync("Google:123", includeIds: true, _cancellationToken);
+
+    Assert.Same(user, result);
+  }
+
+  [Fact(DisplayName = "ResolveAsync: it should return null when nothing matches.")]
+  public async Task Given_Unknown_When_ResolveAsync_Then_Null()
+  {
+    _userRepository.Setup(x => x.LoadAsync(It.IsAny<string>(), _cancellationToken)).ReturnsAsync((User?)null);
+
+    Assert.Null(await _manager.ResolveAsync("missing", _cancellationToken));
   }
 
   private string UniqueName() => _faker.Internet.UserName().Replace(" ", string.Empty);

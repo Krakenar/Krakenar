@@ -41,7 +41,7 @@ public class Role : AggregateRoot, IEntityProvider
     UniqueName = uniqueName.Value;
     UniqueNameNormalized = uniqueName.Normalized;
 
-    EntityId = GetEntityId().ToString();
+    EntityId = new EntityId(EntityType, Id, Realm?.Id).ToString();
     Record(new RoleCreated(Realm?.Id, UniqueName), createdOn, party);
   }
 
@@ -49,14 +49,7 @@ public class Role : AggregateRoot, IEntityProvider
   {
   }
 
-  public virtual EntityId GetEntityId()
-  {
-    if (RealmId.HasValue && Realm is null)
-    {
-      throw new InvalidOperationException("The realm is required.");
-    }
-    return new EntityId(EntityType, Id, Realm?.Id);
-  }
+  public virtual EntityId GetEntityId() => Core.EntityId.Parse(EntityId, EntityType);
 
   public virtual void SetUniqueName(UniqueName uniqueName, DateTime? changedOn = null, ActingParty? party = null)
   {

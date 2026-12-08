@@ -59,50 +59,30 @@ public class Session : AggregateRoot, IEntityProvider
     IReadOnlyDictionary<string, string> attributes = CustomAttributesHelper.ToDictionary(customAttributes);
     CustomAttributes = CustomAttributesHelper.Encode(attributes);
 
-    EntityId = GetEntityId().ToString();
-    Record(new SessionCreated(user.Id, secret?.Encode(), attributes), createdOn, party);
+    EntityId = new EntityId(EntityType, Id, Realm?.Id).ToString();
+    Record(new SessionCreated(user.Id, SecretHash, attributes), createdOn, party);
   }
 
   private Session()
   {
   }
 
-  public virtual EntityId GetEntityId()
-  {
-    if (RealmId.HasValue && Realm is null)
-    {
-      throw new InvalidOperationException("The realm is required.");
-    }
-    return new EntityId(EntityType, Id, Realm?.Id);
-  }
+  public virtual EntityId GetEntityId() => Core.EntityId.Parse(EntityId, EntityType);
 
-  public virtual void Renew(
-    string currentSecret,
-    Password newSecret,
-    IEnumerable<CustomAttribute>? customAttributes = null,
-    DateTime? renewedOn = null,
-    ActingParty? party = null)
+  public virtual void Renew(Password secret, IEnumerable<CustomAttribute>? customAttributes = null, DateTime? renewedOn = null, ActingParty? party = null)
   {
     if (!IsActive)
     {
-      // TODO(fpion): SessionIsNotActiveException
+      throw new SessionIsNotActiveException(GetEntityId().RealmId, Id);
     }
-    if (SecretHash is null)
-    {
-      // TODO(fpion): SessionIsNotPersistentException
-    }
-    // TODO(fpion): if (!_secret.IsMatch(currentSecret))
-    // {
-    //   throw new IncorrectSessionSecretException(this, currentSecret);
-    // }
 
-    SecretHash = newSecret.Encode();
+    SecretHash = secret.Encode();
 
     IReadOnlyDictionary<string, string> old = CustomAttributesHelper.Decode(CustomAttributes);
     IReadOnlyDictionary<string, string> @new = CustomAttributesHelper.Merge(old, CustomAttributesHelper.ToDictionary(customAttributes));
     CustomAttributes = CustomAttributesHelper.Encode(@new);
 
-    Record(new SessionRenewed(newSecret.Encode(), new Change<IReadOnlyDictionary<string, string>>(old, @new)), renewedOn, party);
+    Record(new SessionRenewed(SecretHash, new Change<IReadOnlyDictionary<string, string>>(old, @new)), renewedOn, party);
   }
 
   public virtual void SignOut(DateTime? signedOutOn = null, ActingParty? party = null)

@@ -7,4 +7,5 @@ public interface ISessionRepository
   void Update(Session session);
 
   Task<Session?> LoadAsync(Guid id, CancellationToken cancellationToken = default);
+  Task<IReadOnlyCollection<Session>> LoadActiveAsync(Guid userId, CancellationToken cancellationToken = default);
 }
