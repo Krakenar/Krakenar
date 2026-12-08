@@ -25,7 +25,7 @@ public class ActorDto
     {
       value.Append(" <").Append(EmailAddress).Append('>');
     }
-    value.Append(" (").Append(Type).Append(".Id=").Append(Id);
+    value.Append(" (").Append(Type).Append(".Id=").Append(Id).Append(')');
     return value.ToString();
   }
 }
