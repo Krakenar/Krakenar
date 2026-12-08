@@ -1,4 +1,5 @@
 ﻿using Krakenar.Core.Actors;
+using Krakenar.Core.Sessions;
 using Krakenar.Core.Users;
 
 namespace Krakenar.Core.Permissions;
@@ -71,6 +72,7 @@ public class PermissionService : IPermissionService
       case Actions.Delete:
       case Actions.Update:
         return true;
+      case Actions.CreateSession:
       case Actions.Disable:
       case Actions.Enable:
       case Actions.RemoveIdentifier:
@@ -79,6 +81,9 @@ public class PermissionService : IPermissionService
       case Actions.AssignRole:
       case Actions.UnassignRole:
         return entity.Type == User.EntityType;
+      case Actions.Renew:
+      case Actions.SignOut:
+        return entity.Type == Session.EntityType;
       default:
         return false;
     }

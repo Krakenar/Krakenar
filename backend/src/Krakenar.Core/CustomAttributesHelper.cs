@@ -30,8 +30,26 @@ public static class CustomAttributesHelper
     return customAttributes.Count == 0 ? null : JsonSerializer.Serialize(customAttributes);
   }
 
-  public static IReadOnlyDictionary<string, string> ToDictionary(IEnumerable<CustomAttribute> customAttributes)
+  public static IReadOnlyDictionary<string, string> Merge(IReadOnlyDictionary<string, string> old, IReadOnlyDictionary<string, string> @new)
   {
+    Dictionary<string, string> customAttributes = new(capacity: old.Count + @new.Count);
+    foreach (KeyValuePair<string, string> customAttribute in old)
+    {
+      customAttributes[customAttribute.Key] = customAttribute.Value;
+    }
+    foreach (KeyValuePair<string, string> customAttribute in @new)
+    {
+      customAttributes[customAttribute.Key] = customAttribute.Value;
+    }
+    return customAttributes.AsReadOnly();
+  }
+
+  public static IReadOnlyDictionary<string, string> ToDictionary(IEnumerable<CustomAttribute>? customAttributes)
+  {
+    if (customAttributes is null)
+    {
+      return new Dictionary<string, string>().AsReadOnly();
+    }
     Dictionary<string, string> result = new(capacity: customAttributes.Count());
     foreach (CustomAttribute customAttribute in customAttributes)
     {
