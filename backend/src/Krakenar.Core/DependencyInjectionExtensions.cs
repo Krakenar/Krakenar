@@ -1,4 +1,5 @@
-﻿using Krakenar.Core.Permissions;
+﻿using Krakenar.Core.Configuration;
+using Krakenar.Core.Permissions;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Roles;
 using Krakenar.Core.Sessions;
@@ -13,6 +14,7 @@ public static class DependencyInjectionExtensions
 {
   public static IServiceCollection AddKrakenarCore(this IServiceCollection services)
   {
+    ConfigurationService.Register(services);
     PermissionService.Register(services);
     RealmService.Register(services);
     RoleService.Register(services);

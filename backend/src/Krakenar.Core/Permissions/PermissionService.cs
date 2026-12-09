@@ -1,4 +1,5 @@
 ﻿using Krakenar.Core.Actors;
+using Krakenar.Core.Configuration;
 using Krakenar.Core.Sessions;
 using Krakenar.Core.Users;
 using Microsoft.Extensions.DependencyInjection;
@@ -94,6 +95,8 @@ public class PermissionService : IPermissionService
         return entity.Type == User.EntityType;
       case Actions.Renew:
         return entity.Type == Session.EntityType;
+      case Actions.RotateSigningKey:
+        return entity.Type == ConfigurationAggregate.EntityType;
       case Actions.SignOut:
         return entity.Type == Session.EntityType || entity.Type == User.EntityType;
       default:

@@ -4,13 +4,15 @@ on:
   push:
     branches:
       - main
+      - v3
     paths:
-      - "backend/**"
+      - 'backend/**'
   pull_request:
     branches:
       - main
+      - v3
     paths:
-      - "backend/**"
+      - 'backend/**'
   workflow_dispatch:
 
 defaults:
@@ -25,10 +27,10 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Setup .NET9
+      - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 9.x
+          dotnet-version: 10.x
 
       - name: Restore dependencies
         run: dotnet restore
