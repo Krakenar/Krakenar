@@ -13,4 +13,6 @@ public interface IUserRepository
   Task<User?> LoadAsync(string uniqueName, CancellationToken cancellationToken = default);
   Task<User?> LoadAsync(CustomIdentifierDto customIdentifier, CancellationToken cancellationToken = default);
   Task<IReadOnlyCollection<User>> LoadAsync(IEmail email, CancellationToken cancellationToken = default);
+
+  Task SaveAsync(UserAggregate user, CancellationToken cancellationToken = default);
 }
