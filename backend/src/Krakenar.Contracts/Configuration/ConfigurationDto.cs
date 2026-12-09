@@ -3,8 +3,9 @@ using Krakenar.Contracts.Settings;
 
 namespace Krakenar.Contracts.Configuration;
 
-public record ConfigurationDto
+public class ConfigurationDto : IAggregateDto
 {
+  public Guid Id { get; set; }
   public long Version { get; set; }
 
   public ActorDto SecretChangedBy { get; set; } = new();
@@ -18,4 +19,8 @@ public record ConfigurationDto
 
   public ActorDto UpdatedBy { get; set; } = new();
   public DateTime UpdatedOn { get; set; }
+
+  public override bool Equals(object? obj) => obj is ConfigurationDto configuration && configuration.Id == Id;
+  public override int GetHashCode() => Id.GetHashCode();
+  public override string ToString() => $"{base.ToString()} (Id={Id})";
 }

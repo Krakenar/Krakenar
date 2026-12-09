@@ -6,7 +6,9 @@ namespace Krakenar.Core;
 
 public interface IApplicationContext
 {
+  EventSourcing.ActingParty ActingParty { get; }
   ActingParty Party { get; }
+  DateTime Timestamp { get; }
 
   Realm? Realm { get; }
   IUniqueNameSettings UniqueNameSettings { get; }
