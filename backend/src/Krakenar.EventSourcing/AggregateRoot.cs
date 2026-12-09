@@ -66,6 +66,8 @@ public abstract class AggregateRoot
 
     UpdatedBy = change.Subject ?? change.Principal;
     UpdatedOn = change.OccurredOn;
+
+    Dispatch(change);
   }
 
   protected virtual void Dispatch(DomainEvent change)
