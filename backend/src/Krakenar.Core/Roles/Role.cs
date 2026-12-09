@@ -1,4 +1,4 @@
-using Krakenar.Contracts;
+﻿using Krakenar.Contracts;
 using Krakenar.Core.Actors;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Roles.Events;
@@ -56,10 +56,10 @@ public sealed class Role : AggregateRoot, IEntityProvider
     if (UniqueName != uniqueName.Value)
     {
       RoleUniqueNameChanged @event = new(new Change<string>(UniqueName, uniqueName.Value));
+      Record(@event, changedOn, party);
+
       UniqueName = uniqueName.Value;
       UniqueNameNormalized = uniqueName.Normalized;
-
-      Record(@event, changedOn, party);
     }
   }
 
@@ -72,22 +72,16 @@ public sealed class Role : AggregateRoot, IEntityProvider
   {
     RoleUpdated @event = new();
 
-    if (displayName is not null)
+    if (displayName is not null && displayName.Value?.Value != DisplayName)
     {
-      if (DisplayName != displayName.Value?.Value)
-      {
-        @event.DisplayName = new Change<string>(DisplayName, displayName.Value?.Value);
-        DisplayName = displayName.Value?.Value;
-      }
+      @event.DisplayName = new Change<string>(DisplayName, displayName.Value?.Value);
+      DisplayName = displayName.Value?.Value;
     }
 
-    if (description is not null)
+    if (description is not null && description.Value?.Value != Description)
     {
-      if (Description != description.Value?.Value)
-      {
-        @event.Description = new Change<string>(Description, description.Value?.Value);
-        Description = description.Value?.Value;
-      }
+      @event.Description = new Change<string>(Description, description.Value?.Value);
+      Description = description.Value?.Value;
     }
 
     if (customAttributes is not null)

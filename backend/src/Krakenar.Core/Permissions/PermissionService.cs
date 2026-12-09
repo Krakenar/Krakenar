@@ -63,6 +63,7 @@ public class PermissionService : IPermissionService
   {
     switch (action)
     {
+      case Actions.CreateRealm:
       case Actions.CreateRole:
       case Actions.CreateUser:
         return true;
