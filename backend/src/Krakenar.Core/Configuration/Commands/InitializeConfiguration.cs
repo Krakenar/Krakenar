@@ -1,6 +1,7 @@
 ﻿using FluentValidation;
 using Krakenar.Core.Caching;
 using Krakenar.Core.Configuration.Validators;
+using Krakenar.Core.Localization;
 using Krakenar.Core.Settings;
 using Krakenar.Core.Tokens;
 using Logitar.CQRS;
@@ -15,6 +16,7 @@ internal sealed class InitializeConfigurationCommandHandler : ICommandHandler<In
   private readonly ICacheService _cacheService;
   private readonly IConfigurationQuerier _configurationQuerier;
   private readonly IConfigurationRepository _configurationRepository;
+  private readonly ILanguageRepository _languageRepository;
   private readonly ITokenManager _tokenManager;
 
   public InitializeConfigurationCommandHandler(
@@ -22,12 +24,14 @@ internal sealed class InitializeConfigurationCommandHandler : ICommandHandler<In
     ICacheService cacheService,
     IConfigurationQuerier configurationQuerier,
     IConfigurationRepository configurationRepository,
+    ILanguageRepository languageRepository,
     ITokenManager tokenManager)
   {
     _applicationContext = applicationContext;
     _cacheService = cacheService;
     _configurationQuerier = configurationQuerier;
     _configurationRepository = configurationRepository;
+    _languageRepository = languageRepository;
     _tokenManager = tokenManager;
   }
 
@@ -45,11 +49,12 @@ internal sealed class InitializeConfigurationCommandHandler : ICommandHandler<In
       SigningKey signingKey = _tokenManager.GenerateKey();
       configuration = ConfigurationAggregate.Initialize(signingKey, uniqueNameSettings, passwordSettings, _applicationContext.Timestamp, party);
 
-      // TODO(fpion): default language
+      Language defaultLanguage = new(new Locale(command.DefaultLocale), isDefault: true, _applicationContext.Timestamp, party);
 
       // TODO(fpion): user
 
       await _configurationRepository.SaveAsync(configuration, cancellationToken);
+      await _languageRepository.SaveAsync(defaultLanguage, cancellationToken);
     }
     _cacheService.Configuration = await _configurationQuerier.ReadAsync(configuration, cancellationToken);
     return Unit.Value;

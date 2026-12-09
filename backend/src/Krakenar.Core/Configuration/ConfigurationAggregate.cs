@@ -19,10 +19,6 @@ public sealed class ConfigurationAggregate : EventSourcing.AggregateRoot, IEntit
   private PasswordSettings? _passwordSettings = null;
   public PasswordSettings PasswordSettings => _passwordSettings ?? throw new InvalidOperationException("The configuration has not been initialized.");
 
-  public ConfigurationAggregate() : base()
-  {
-  }
-
   public static ConfigurationAggregate Initialize(
     SigningKey signingKey,
     UniqueNameSettings uniqueNameSettings,
