@@ -1,6 +1,6 @@
 ﻿using FluentValidation;
-using FluentValidation.Results;
 using Krakenar.Contracts.Realms;
+using Krakenar.Core.Settings.Validators;
 using Krakenar.Core.Validation;
 
 namespace Krakenar.Core.Realms.Validators;
@@ -12,17 +12,12 @@ public sealed class CreateOrReplaceRealmValidator : AbstractValidator<CreateOrRe
     RuleFor(x => x.UniqueSlug).Slug();
     When(x => !string.IsNullOrWhiteSpace(x.DisplayName), () => RuleFor(x => x.DisplayName!).DisplayName());
     When(x => !string.IsNullOrWhiteSpace(x.Description), () => RuleFor(x => x.Description!).Description());
+    When(x => !string.IsNullOrWhiteSpace(x.Url), () => RuleFor(x => x.Url!).Url());
 
-    RuleFor(x => x.CustomAttributes); // TODO(fpion): implement
+    RuleFor(x => x.UniqueNameSettings).SetValidator(new UniqueNameSettingsValidator());
+    RuleFor(x => x.PasswordSettings).SetValidator(new PasswordSettingsValidator());
+
+    RuleFor(x => x.CustomAttributes).CustomAttributes();
     RuleForEach(x => x.CustomAttributes).SetValidator(new CustomAttributeValidator());
-  }
-
-  public void ValidateAndThrow(CreateOrReplaceRealmPayload payload)
-  {
-    ValidationResult result = Validate(payload);
-    if (!result.IsValid)
-    {
-      // TODO(fpion): implement
-    }
   }
 }

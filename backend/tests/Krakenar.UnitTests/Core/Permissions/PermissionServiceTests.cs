@@ -24,7 +24,8 @@ public class PermissionServiceTests
     _service = new PermissionService(_applicationContext.Object);
   }
 
-  [Theory(DisplayName = "CheckAsync: it should allow creating a role or a user when the party is not realm-scoped.")]
+  [Theory(DisplayName = "CheckAsync: it should allow creating a realm, role or user when the party is not realm-scoped.")]
+  [InlineData(Actions.CreateRealm)]
   [InlineData(Actions.CreateRole)]
   [InlineData(Actions.CreateUser)]
   public async Task Given_CreateAction_When_CheckAsync_Then_Allowed(string action)
@@ -190,7 +191,7 @@ public class PermissionServiceTests
     await Assert.ThrowsAsync<PermissionDeniedException>(() => _service.CheckAsync(Actions.CreateRole, _cancellationToken));
   }
 
-  [Theory(DisplayName = "CheckAsync: it should deny update, delete, status changes, role assignment and realm creation when no resource is supplied.")]
+  [Theory(DisplayName = "CheckAsync: it should deny update, delete, status changes and role assignment when no resource is supplied.")]
   [InlineData(Actions.Update)]
   [InlineData(Actions.Delete)]
   [InlineData(Actions.Disable)]
@@ -199,7 +200,6 @@ public class PermissionServiceTests
   [InlineData(Actions.UnassignRole)]
   [InlineData(Actions.SaveIdentifier)]
   [InlineData(Actions.RemoveIdentifier)]
-  [InlineData(Actions.CreateRealm)]
   public async Task Given_ActionWithoutResource_When_CheckAsync_Then_PermissionDeniedException(string action)
   {
     Setup(SystemParty(), realm: null);

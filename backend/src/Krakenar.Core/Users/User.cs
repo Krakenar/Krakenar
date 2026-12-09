@@ -1,4 +1,4 @@
-using Krakenar.Contracts;
+﻿using Krakenar.Contracts;
 using Krakenar.Core.Actors;
 using Krakenar.Core.Contacts;
 using Krakenar.Core.Localization;
@@ -134,10 +134,10 @@ public sealed class User : AggregateRoot, IEntityProvider
 
   public void ChangePassword(Password password, DateTime? changedOn = null, ActingParty? party = null)
   {
-    UserPasswordChanged @event = new(password.Encode());
+    UserPasswordChanged @event = new();
     Record(@event, changedOn, party);
 
-    PasswordHash = @event.PasswordHash;
+    PasswordHash = password.Encode();
     PasswordChangedBy = @event.Subject ?? @event.Principal;
     PasswordChangedOn = @event.OccurredOn.AsUniversalTime();
   }
@@ -182,10 +182,10 @@ public sealed class User : AggregateRoot, IEntityProvider
 
   public void ResetPassword(Password password, DateTime? resetOn = null, ActingParty? party = null)
   {
-    UserPasswordReset @event = new(password.Encode());
+    UserPasswordReset @event = new();
     Record(@event, resetOn, party);
 
-    PasswordHash = @event.PasswordHash;
+    PasswordHash = password.Encode();
     PasswordChangedBy = @event.Subject ?? @event.Principal;
     PasswordChangedOn = @event.OccurredOn.AsUniversalTime();
   }
@@ -277,10 +277,10 @@ public sealed class User : AggregateRoot, IEntityProvider
     if (UniqueName != uniqueName.Value)
     {
       UserUniqueNameChanged @event = new(new Change<string>(UniqueName, uniqueName.Value));
+      Record(@event, changedOn, party);
+
       UniqueName = uniqueName.Value;
       UniqueNameNormalized = uniqueName.Normalized;
-
-      Record(@event, changedOn, party);
     }
   }
 
@@ -316,44 +316,25 @@ public sealed class User : AggregateRoot, IEntityProvider
     UserUpdated @event = new();
     bool hasFullNameChanged = false;
 
-    if (firstName is not null)
+    if (firstName is not null && firstName.Value?.Value != FirstName)
     {
-      if (FirstName != firstName.Value?.Value)
-      {
-        @event.FirstName = new Change<string>(FirstName, firstName.Value?.Value);
-        FirstName = firstName.Value?.Value;
-        hasFullNameChanged = true;
-      }
+      @event.FirstName = new Change<string>(FirstName, firstName.Value?.Value);
+      FirstName = firstName.Value?.Value;
+      hasFullNameChanged = true;
     }
 
-    if (middleName is not null)
+    if (middleName is not null && middleName.Value?.Value != MiddleName)
     {
-      if (MiddleName != middleName.Value?.Value)
-      {
-        @event.MiddleName = new Change<string>(MiddleName, middleName.Value?.Value);
-        MiddleName = middleName.Value?.Value;
-        hasFullNameChanged = true;
-      }
+      @event.MiddleName = new Change<string>(MiddleName, middleName.Value?.Value);
+      MiddleName = middleName.Value?.Value;
+      hasFullNameChanged = true;
     }
 
-    if (lastName is not null)
+    if (lastName is not null && lastName.Value?.Value != LastName)
     {
-      if (LastName != lastName.Value?.Value)
-      {
-        @event.LastName = new Change<string>(LastName, lastName.Value?.Value);
-        LastName = lastName.Value?.Value;
-        hasFullNameChanged = true;
-      }
-    }
-
-    if (nickname is not null)
-    {
-      if (Nickname != nickname.Value?.Value)
-      {
-        @event.Nickname = new Change<string>(Nickname, nickname.Value?.Value);
-        Nickname = nickname.Value?.Value;
-        hasFullNameChanged = true;
-      }
+      @event.LastName = new Change<string>(LastName, lastName.Value?.Value);
+      LastName = lastName.Value?.Value;
+      hasFullNameChanged = true;
     }
 
     if (hasFullNameChanged)
@@ -361,64 +342,52 @@ public sealed class User : AggregateRoot, IEntityProvider
       FullName = PersonName.BuildFullName(FirstName, MiddleName, LastName);
     }
 
-    if (birthdate is not null && Birthdate != birthdate.Value?.Value)
+    if (nickname is not null && nickname.Value?.Value != Nickname)
+    {
+      @event.Nickname = new Change<string>(Nickname, nickname.Value?.Value);
+      Nickname = nickname.Value?.Value;
+    }
+
+    if (birthdate is not null && birthdate.Value?.Value != Birthdate)
     {
       @event.Birthdate = new Change<DateTime?>(Birthdate, birthdate.Value?.Value);
       Birthdate = birthdate.Value?.Value.AsUniversalTime();
     }
 
-    if (gender is not null)
+    if (gender is not null && gender.Value?.Value != Gender)
     {
-      if (Gender != gender.Value?.Value)
-      {
-        @event.Gender = new Change<string>(Gender, gender.Value?.Value);
-        Gender = gender.Value?.Value;
-      }
+      @event.Gender = new Change<string>(Gender, gender.Value?.Value);
+      Gender = gender.Value?.Value;
     }
 
-    if (locale is not null)
+    if (locale is not null && locale.Value?.Code != Locale)
     {
-      if (Locale != locale.Value?.Code)
-      {
-        @event.Locale = new Change<string>(Locale, locale.Value?.Code);
-        Locale = locale.Value?.Code;
-      }
+      @event.Locale = new Change<string>(Locale, locale.Value?.Code);
+      Locale = locale.Value?.Code;
     }
 
-    if (timeZone is not null)
+    if (timeZone is not null && timeZone.Value?.Id != TimeZone)
     {
-      if (TimeZone != timeZone.Value?.Id)
-      {
-        @event.TimeZone = new Change<string>(TimeZone, timeZone.Value?.Id);
-        TimeZone = timeZone.Value?.Id;
-      }
+      @event.TimeZone = new Change<string>(TimeZone, timeZone.Value?.Id);
+      TimeZone = timeZone.Value?.Id;
     }
 
-    if (picture is not null)
+    if (picture is not null && picture.Value?.Value != Picture)
     {
-      if (Picture != picture.Value?.Value)
-      {
-        @event.Picture = new Change<string>(Picture, picture.Value?.Value);
-        Picture = picture.Value?.Value;
-      }
+      @event.Picture = new Change<string>(Picture, picture.Value?.Value);
+      Picture = picture.Value?.Value;
     }
 
-    if (profile is not null)
+    if (profile is not null && profile.Value?.Value != Profile)
     {
-      if (Profile != profile.Value?.Value)
-      {
-        @event.Profile = new Change<string>(Profile, profile.Value?.Value);
-        Profile = profile.Value?.Value;
-      }
+      @event.Profile = new Change<string>(Profile, profile.Value?.Value);
+      Profile = profile.Value?.Value;
     }
 
-    if (website is not null)
+    if (website is not null && website.Value?.Value != Website)
     {
-      if (Website != website.Value?.Value)
-      {
-        @event.Website = new Change<string>(Website, website.Value?.Value);
-        Website = website.Value?.Value;
-      }
+      @event.Website = new Change<string>(Website, website.Value?.Value);
+      Website = website.Value?.Value;
     }
 
     if (customAttributes is not null)

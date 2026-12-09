@@ -1,5 +1,6 @@
-using Krakenar.Contracts;
+﻿using Krakenar.Contracts;
 using Krakenar.Contracts.Realms;
+using Krakenar.Contracts.Search;
 using Krakenar.Core.Realms.Commands;
 using Krakenar.Core.Realms.Queries;
 using Logitar.CQRS;
@@ -12,8 +13,12 @@ public class RealmService : IRealmService
   public static void Register(IServiceCollection services)
   {
     services.AddTransient<IRealmService, RealmService>();
+    services.AddTransient<IRealmManager, RealmManager>();
     services.AddTransient<ICommandHandler<CreateOrReplaceRealmCommand, CreateOrReplaceRealmResult>, CreateOrReplaceRealmCommandHandler>();
+    services.AddTransient<ICommandHandler<DeleteRealmCommand, RealmDto>, DeleteRealmCommandHandler>();
+    services.AddTransient<ICommandHandler<UpdateRealmCommand, RealmDto>, UpdateRealmCommandHandler>();
     services.AddTransient<IQueryHandler<ReadRealmQuery, RealmDto?>, ReadRealmQueryHandler>();
+    services.AddTransient<IQueryHandler<SearchRealmsQuery, SearchResults<RealmDto>>, SearchRealmsQueryHandler>();
   }
 
   protected virtual ICommandBus CommandBus { get; }
@@ -31,9 +36,27 @@ public class RealmService : IRealmService
     return await CommandBus.ExecuteAsync(command, options?.CancellationToken ?? default);
   }
 
+  public virtual async Task<RealmDto> DeleteAsync(Guid id, IRequestOptions? options)
+  {
+    DeleteRealmCommand command = new(id);
+    return await CommandBus.ExecuteAsync(command, options?.CancellationToken ?? default);
+  }
+
   public virtual async Task<RealmDto?> ReadAsync(Guid? id, string? uniqueSlug, IRequestOptions? options)
   {
     ReadRealmQuery query = new(id, uniqueSlug);
     return await QueryBus.ExecuteAsync(query, options?.CancellationToken ?? default);
+  }
+
+  public virtual async Task<SearchResults<RealmDto>> SearchAsync(SearchRealmsPayload payload, IRequestOptions? options)
+  {
+    SearchRealmsQuery query = new(payload);
+    return await QueryBus.ExecuteAsync(query, options?.CancellationToken ?? default);
+  }
+
+  public virtual async Task<RealmDto> UpdateAsync(Guid id, UpdateRealmPayload payload, IRequestOptions? options)
+  {
+    UpdateRealmCommand command = new(id, payload);
+    return await CommandBus.ExecuteAsync(command, options?.CancellationToken ?? default);
   }
 }

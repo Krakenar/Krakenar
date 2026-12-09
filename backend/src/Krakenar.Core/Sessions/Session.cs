@@ -1,4 +1,4 @@
-using Krakenar.Core.Actors;
+﻿using Krakenar.Core.Actors;
 using Krakenar.Core.Passwords;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Sessions.Events;
@@ -60,7 +60,7 @@ public sealed class Session : AggregateRoot, IEntityProvider
     CustomAttributes = CustomAttributesHelper.Encode(attributes);
 
     EntityId = new EntityId(EntityType, Id, Realm?.Id).ToString();
-    Record(new SessionCreated(user.Id, SecretHash, attributes), createdOn, party);
+    Record(new SessionCreated(user.Id, attributes), createdOn, party);
   }
 
   private Session()
@@ -82,7 +82,7 @@ public sealed class Session : AggregateRoot, IEntityProvider
     IReadOnlyDictionary<string, string> @new = CustomAttributesHelper.Merge(old, CustomAttributesHelper.ToDictionary(customAttributes));
     CustomAttributes = CustomAttributesHelper.Encode(@new);
 
-    Record(new SessionRenewed(SecretHash, new Change<IReadOnlyDictionary<string, string>>(old, @new)), renewedOn, party);
+    Record(new SessionRenewed(new Change<IReadOnlyDictionary<string, string>>(old, @new)), renewedOn, party);
   }
 
   public void SignOut(DateTime? signedOutOn = null, ActingParty? party = null)

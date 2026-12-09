@@ -66,7 +66,6 @@ public class UserAuthenticationTests
     Assert.Equal(party.Principal.GetActorId(), user.PasswordChangedBy);
     Assert.Equal(changedOn.AsUniversalTime(), user.PasswordChangedOn);
     UserPasswordChanged @event = Assert.IsType<UserPasswordChanged>(Assert.Single(user.Changes));
-    Assert.Equal("new-hash", @event.PasswordHash);
     Assert.Equal(changedOn.AsUniversalTime(), @event.OccurredOn);
   }
 

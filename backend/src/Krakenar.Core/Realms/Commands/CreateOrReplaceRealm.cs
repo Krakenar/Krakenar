@@ -1,7 +1,11 @@
+﻿using FluentValidation;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Realms;
+using Krakenar.Core.Encryption;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Realms.Validators;
+using Krakenar.Core.Settings;
+using Krakenar.Core.Tokens;
 using Logitar.CQRS;
 
 namespace Krakenar.Core.Realms.Commands;
@@ -12,19 +16,25 @@ internal sealed class CreateOrReplaceRealmCommandHandler : ICommandHandler<Creat
 {
   private readonly IApplicationContext _applicationContext;
   private readonly IPermissionService _permissionService;
+  private readonly IRealmManager _realmManager;
   private readonly IRealmQuerier _realmQuerier;
   private readonly IRealmRepository _realmRepository;
+  private readonly ISecretManager _secretManager;
 
   public CreateOrReplaceRealmCommandHandler(
     IApplicationContext applicationContext,
     IPermissionService permissionService,
+    IRealmManager realmManager,
     IRealmQuerier realmQuerier,
-    IRealmRepository realmRepository)
+    IRealmRepository realmRepository,
+    ISecretManager secretManager)
   {
     _applicationContext = applicationContext;
     _permissionService = permissionService;
+    _realmManager = realmManager;
     _realmQuerier = realmQuerier;
     _realmRepository = realmRepository;
+    _secretManager = secretManager;
   }
 
   public async Task<CreateOrReplaceRealmResult> HandleAsync(CreateOrReplaceRealmCommand command, CancellationToken cancellationToken)
@@ -35,26 +45,49 @@ internal sealed class CreateOrReplaceRealmCommandHandler : ICommandHandler<Creat
     Realm? realm = command.Id.HasValue
       ? await _realmRepository.LoadAsync(command.Id.Value, cancellationToken)
       : null;
+    Slug uniqueSlug = new(payload.UniqueSlug);
+    UniqueNameSettings uniqueNameSettings = new(payload.UniqueNameSettings);
+    PasswordSettings passwordSettings = new(payload.PasswordSettings);
 
     bool created = false;
     if (realm is null)
     {
       await _permissionService.CheckAsync(Actions.CreateRealm, cancellationToken);
 
-      string secret = string.Empty; // TODO(fpion): generate and encrypt
-      realm = new Realm(payload.UniqueSlug, secret, command.Id);
+      EncryptedString secret = _secretManager.Generate();
+
+      realm = new Realm(
+        uniqueSlug,
+        secret,
+        uniqueNameSettings,
+        passwordSettings,
+        payload.RequireUniqueEmail,
+        payload.RequireConfirmedAccount,
+        command.Id,
+        createdOn: null,
+        _applicationContext.Party);
       created = true;
     }
     else
     {
       await _permissionService.CheckAsync(Actions.Update, realm, cancellationToken);
 
-      realm.SetUniqueSlug(payload.UniqueSlug);
+      realm.SetUniqueSlug(uniqueSlug, changedOn: null, _applicationContext.Party);
     }
 
-    realm.Update(new Optional<string>(payload.DisplayName), new Optional<string>(payload.Description), new Optional<string>(payload.Url));
-    // TODO(fpion): set settings
-    // TODO(fpion): set custom attributes
+    realm.Update(
+      new Optional<DisplayName>(DisplayName.TryCreate(payload.DisplayName)),
+      new Optional<Description>(Description.TryCreate(payload.Description)),
+      new Optional<Url>(Url.TryCreate(payload.Url)),
+      uniqueNameSettings,
+      passwordSettings,
+      payload.RequireUniqueEmail,
+      payload.RequireConfirmedAccount,
+      payload.CustomAttributes.ToValueObjects(),
+      updatedOn: null,
+      _applicationContext.Party);
+
+    await _realmManager.EnsureUniqueAsync(realm, cancellationToken);
 
     if (created)
     {
@@ -64,8 +97,6 @@ internal sealed class CreateOrReplaceRealmCommandHandler : ICommandHandler<Creat
     {
       _realmRepository.Update(realm);
     }
-
-    // TODO(fpion): 409 Conflict
 
     await _applicationContext.SaveChangesAsync(cancellationToken);
 

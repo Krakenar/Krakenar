@@ -50,15 +50,11 @@ public class CreateOrReplaceRealmValidatorTests
     Assert.Contains(result.Errors, error => error.PropertyName.Contains("Key") && error.ErrorCode == "IdentifierValidator");
   }
 
-  [Fact(DisplayName = "ValidateAndThrow: it should validate an invalid payload without throwing.")]
-  public void Given_InvalidPayload_When_ValidateAndThrow_Then_NoException()
+  [Fact(DisplayName = "ValidateAndThrow: it should throw ValidationException when the payload is not valid.")]
+  public void Given_InvalidPayload_When_ValidateAndThrow_Then_ValidationException()
   {
     CreateOrReplaceRealmPayload payload = new(" ");
 
-    _validator.ValidateAndThrow(payload);
-    Assert.False(_validator.Validate(payload).IsValid);
-
-    AbstractValidator<CreateOrReplaceRealmPayload> validator = _validator;
-    Assert.Throws<ValidationException>(() => validator.ValidateAndThrow(payload));
+    Assert.Throws<ValidationException>(() => _validator.ValidateAndThrow(payload));
   }
 }
