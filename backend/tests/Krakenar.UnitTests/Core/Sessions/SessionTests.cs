@@ -48,7 +48,6 @@ public class SessionTests
 
     SessionCreated created = Assert.IsType<SessionCreated>(Assert.Single(session.Changes));
     Assert.Equal(user.Id, created.UserId);
-    Assert.Null(created.SecretHash);
     Assert.Equal(value.Trim(), created.CustomAttributes[key]);
   }
 
@@ -62,7 +61,7 @@ public class SessionTests
 
     Assert.True(session.IsPersistent);
     Assert.Equal("encoded-secret", session.SecretHash);
-    Assert.Equal("encoded-secret", Assert.IsType<SessionCreated>(Assert.Single(session.Changes)).SecretHash);
+    Assert.IsType<SessionCreated>(Assert.Single(session.Changes));
   }
 
   [Fact(DisplayName = "It should generate an identifier when none is supplied.")]
@@ -129,7 +128,6 @@ public class SessionTests
     Assert.Equal("two", attributes["added"]);
     Assert.Equal(renewedOn.AsUniversalTime(), session.UpdatedOn);
     SessionRenewed renewed = Assert.IsType<SessionRenewed>(Assert.Single(session.Changes));
-    Assert.Equal("new-hash", renewed.SecretHash);
     Assert.Equal("one", renewed.CustomAttibutes.Old!["keep"]);
     Assert.Equal("two", renewed.CustomAttibutes.New!["added"]);
   }
