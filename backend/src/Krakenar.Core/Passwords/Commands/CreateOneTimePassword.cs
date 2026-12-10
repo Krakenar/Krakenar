@@ -11,6 +11,8 @@ public sealed record CreateOneTimePasswordCommand(CreateOneTimePasswordPayload P
 
 internal sealed class CreateOneTimePasswordCommandHandler : ICommandHandler<CreateOneTimePasswordCommand, OneTimePasswordDto>
 {
+  private const int DefaultLength = 6;
+
   private readonly IApplicationContext _applicationContext;
   private readonly IOneTimePasswordQuerier _oneTimePasswordQuerier;
   private readonly IOneTimePasswordRepository _oneTimePasswordRepository;
@@ -49,7 +51,10 @@ internal sealed class CreateOneTimePasswordCommandHandler : ICommandHandler<Crea
     }
 
     OneTimePasswordId id = payload.Id.HasValue ? new(_applicationContext.RealmId, payload.Id.Value) : OneTimePasswordId.NewId(_applicationContext.RealmId);
-    Password password = _passwordManager.Generate(payload.Characters, payload.Length, out string passwordString);
+    int length = payload.Length ?? DefaultLength;
+    Password password = string.IsNullOrWhiteSpace(payload.Characters)
+      ? _passwordManager.Generate(length, out string passwordString)
+      : _passwordManager.Generate(payload.Characters, length, out passwordString);
     OneTimePassword oneTimePassword = new(
       id,
       password,

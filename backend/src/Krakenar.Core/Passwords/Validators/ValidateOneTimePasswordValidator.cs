@@ -4,12 +4,13 @@ using Krakenar.Core.Validation;
 
 namespace Krakenar.Core.Passwords.Validators;
 
-internal sealed class ValidateOneTimePasswordValidator : AbstractValidator<ValidateOneTimePasswordPayload>
+public sealed class ValidateOneTimePasswordValidator : AbstractValidator<ValidateOneTimePasswordPayload>
 {
   public ValidateOneTimePasswordValidator()
   {
     RuleFor(x => x.Password).NotEmpty();
 
     RuleFor(x => x.CustomAttributes).CustomAttributes();
+    RuleForEach(x => x.CustomAttributes).SetValidator(new CustomAttributeValidator());
   }
 }
