@@ -2,7 +2,7 @@
 
 public sealed class UserIsNotConfirmedException : Exception
 {
-  public UserIsNotConfirmedException(UserAggregate user)
+  public UserIsNotConfirmedException(User user)
     : base("The specified user is not confirmed.")
   {
     Data["RealmId"] = user.RealmId?.ToGuid();

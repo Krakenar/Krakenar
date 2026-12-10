@@ -124,7 +124,6 @@ public sealed class Realm : AggregateRoot, IEntityProvider
     PasswordSettings? passwordSettings = null,
     bool? requireUniqueEmail = null,
     bool? requireConfirmedAccount = null,
-    IEnumerable<CustomAttribute>? customAttributes = null,
     DateTime? updatedOn = null,
     ActingParty? party = null)
   {
@@ -182,17 +181,6 @@ public sealed class Realm : AggregateRoot, IEntityProvider
     {
       @event.RequireConfirmedAccount = new Change<bool>(RequireConfirmedAccount, requireConfirmedAccount.Value);
       RequireConfirmedAccount = requireConfirmedAccount.Value;
-    }
-
-    if (customAttributes is not null)
-    {
-      IReadOnlyDictionary<string, string> old = CustomAttributesHelper.Decode(CustomAttributes);
-      IReadOnlyDictionary<string, string> @new = CustomAttributesHelper.ToDictionary(customAttributes);
-      if (!CustomAttributesHelper.AreEqual(old, @new))
-      {
-        @event.CustomAttributes = new Change<IReadOnlyDictionary<string, string>>(old, @new);
-        CustomAttributes = CustomAttributesHelper.Encode(@new);
-      }
     }
 
     if (@event.HasChanges)

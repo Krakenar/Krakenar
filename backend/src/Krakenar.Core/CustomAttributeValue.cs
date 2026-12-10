@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using Krakenar.Core.Validation;
 
 namespace Krakenar.Core;
 
@@ -9,6 +10,7 @@ public sealed class CustomAttributeValue
   public CustomAttributeValue(string value)
   {
     Value = value.Trim();
+    new Validator().ValidateAndThrow(this);
   }
 
   public override bool Equals(object? obj) => obj is CustomAttributeValue value && value.Value == Value;
@@ -19,7 +21,7 @@ public sealed class CustomAttributeValue
   {
     public Validator()
     {
-      RuleFor(x => x.Value).NotEmpty();
+      RuleFor(x => x.Value).CustomAttributeValue();
     }
   }
 }

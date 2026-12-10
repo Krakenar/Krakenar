@@ -35,7 +35,7 @@ public class SignOutSessionCommandHandlerTests
   [Fact(DisplayName = "It should sign out an active session.")]
   public async Task Given_ActiveSession_When_HandleAsync_Then_SignedOut()
   {
-    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName(_faker.Internet.UserName()));
+    User user = new(UserId.NewId(realmId: null), TestValues.UniqueName(_faker.Internet.UserName()));
     Session session = new SessionBuilder().WithUser(user).Build();
     SessionDto dto = new() { Id = session.EntityId, IsActive = false };
     _sessionRepository.Setup(x => x.LoadAsync(session.Id, _cancellationToken)).ReturnsAsync(session);

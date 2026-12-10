@@ -27,7 +27,7 @@ public sealed class Session : EventSourcing.AggregateRoot, IEntityProvider2
 
   public Session(
     SessionId sessionId,
-    UserAggregate user,
+    User user,
     Password? secret = null,
     IReadOnlyDictionary<Identifier, CustomAttributeValue>? customAttributes = null,
     DateTime? createdOn = null,

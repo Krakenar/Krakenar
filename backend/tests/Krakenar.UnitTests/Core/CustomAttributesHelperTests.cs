@@ -82,12 +82,12 @@ public class CustomAttributesHelperTests
       new(Key(), _faker.Random.Bool().ToString())
     ];
 
-    IReadOnlyDictionary<string, string> dictionary = CustomAttributesHelper.ToDictionary(customAttributes.ToValueObjects());
+    IReadOnlyDictionary<Identifier, CustomAttributeValue> dictionary = CustomAttributesHelper.ToDictionary(customAttributes);
 
     Assert.Equal(customAttributes.Length, dictionary.Count);
     foreach (CustomAttributeDto customAttribute in customAttributes)
     {
-      Assert.Equal(customAttribute.Value, dictionary[customAttribute.Key]);
+      Assert.Equal(customAttribute.Value, dictionary[new Identifier(customAttribute.Key)].Value);
     }
   }
 
@@ -103,10 +103,10 @@ public class CustomAttributesHelperTests
       new(key, last)
     ];
 
-    IReadOnlyDictionary<string, string> dictionary = CustomAttributesHelper.ToDictionary(customAttributes.ToValueObjects());
+    IReadOnlyDictionary<Identifier, CustomAttributeValue> dictionary = CustomAttributesHelper.ToDictionary(customAttributes);
 
     Assert.Single(dictionary);
-    Assert.Equal(last, dictionary[key]);
+    Assert.Equal(last, dictionary[new Identifier(key)].Value);
   }
 
   [Theory(DisplayName = "Decode: it should throw JsonException when the JSON is not an object.")]
@@ -124,21 +124,9 @@ public class CustomAttributesHelperTests
   {
     CustomAttributeDto spaced = new("  key  ", "  value  ");
 
-    IReadOnlyDictionary<string, string> dictionary = CustomAttributesHelper.ToDictionary([spaced.ToValueObject()]);
+    IReadOnlyDictionary<Identifier, CustomAttributeValue> dictionary = CustomAttributesHelper.ToDictionary([spaced]);
 
-    Assert.Equal("value", dictionary["key"]);
-  }
-
-  [Theory(DisplayName = "ToValueObject: it should reject an empty value.")]
-  [InlineData("")]
-  [InlineData("   ")]
-  public void Given_EmptyValue_When_ToValueObject_Then_ValidationException(string? value)
-  {
-    CustomAttributeDto customAttribute = new("key", value!);
-
-    FluentValidation.ValidationException exception = Assert.Throws<FluentValidation.ValidationException>(() => customAttribute.ToValueObject());
-
-    Assert.Contains(exception.Errors, error => error.ErrorCode == "NotEmptyValidator");
+    Assert.Equal("value", dictionary[new Identifier("key")].Value);
   }
 
   private string Key() => _faker.Random.String2(8, "abcdefghijklmnopqrstuvwxyz");

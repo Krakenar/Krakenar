@@ -40,7 +40,7 @@ internal sealed class SignInSessionCommandHandler : ICommandHandler<SignInSessio
     SignInSessionPayload payload = command.Payload;
     new SignInSessionValidator().ValidateAndThrow(payload);
 
-    UserAggregate user = await _userManager.ResolveAsync(payload.Username, cancellationToken)
+    User user = await _userManager.ResolveAsync(payload.Username, cancellationToken)
       ?? throw new UserNotFoundException(_applicationContext.RealmId, payload.Username, nameof(payload.Username));
     await _permissionService.CheckAsync(Actions.SignIn, user, cancellationToken);
 

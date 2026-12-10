@@ -1,13 +1,5 @@
+﻿using Krakenar.EventSourcing;
+
 namespace Krakenar.Core.Users.Events;
 
-public sealed class UserCreated : HistoryEvent
-{
-  public Guid? RealmId { get; }
-  public string UniqueName { get; }
-
-  public UserCreated(Guid? realmId, string uniqueName)
-  {
-    RealmId = realmId;
-    UniqueName = uniqueName;
-  }
-}
+public sealed record UserCreated(UniqueName UniqueName, string? PasswordHash) : DomainEvent;

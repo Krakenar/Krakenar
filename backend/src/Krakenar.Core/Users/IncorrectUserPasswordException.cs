@@ -2,7 +2,7 @@
 
 public sealed class IncorrectUserPasswordException : Exception
 {
-  public IncorrectUserPasswordException(UserAggregate user)
+  public IncorrectUserPasswordException(User user)
     : base("The specified password did not match the user.")
   {
     Data["RealmId"] = user.RealmId?.ToGuid();

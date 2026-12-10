@@ -8,6 +8,6 @@ public sealed class CustomAttributeValidator : AbstractValidator<CustomAttribute
   public CustomAttributeValidator()
   {
     RuleFor(x => x.Key).Identifier();
-    RuleFor(x => x.Value).NotEmpty();
+    RuleFor(x => x.Value).CustomAttributeValue();
   }
 }

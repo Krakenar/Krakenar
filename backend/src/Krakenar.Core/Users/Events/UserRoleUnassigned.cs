@@ -1,11 +1,6 @@
+﻿using Krakenar.Core.Roles;
+using Krakenar.EventSourcing;
+
 namespace Krakenar.Core.Users.Events;
 
-public sealed class UserRoleUnassigned : HistoryEvent
-{
-  public Guid RoleId { get; }
-
-  public UserRoleUnassigned(Guid roleId)
-  {
-    RoleId = roleId;
-  }
-}
+public sealed record UserRoleUnassigned(RoleId RoleId) : DomainEvent;

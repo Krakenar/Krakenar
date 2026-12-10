@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Contracts.Users;
 using Krakenar.Core.Passwords;
 using Krakenar.Core.Permissions;
@@ -36,17 +36,15 @@ internal sealed class ResetUserPasswordCommandHandler : ICommandHandler<ResetUse
     ResetUserPasswordPayload payload = command.Payload;
     new ResetUserPasswordValidator(_applicationContext.PasswordSettings).ValidateAndThrow(payload);
 
-    User user = await _userRepository.LoadAsync(command.Id, cancellationToken)
-      ?? throw new EntityNotFoundException(_applicationContext.Realm?.Id, User.EntityType, command.Id, nameof(command.Id));
+    UserId userId = new(_applicationContext.RealmId, command.Id);
+    User user = await _userRepository.LoadAsync(userId, cancellationToken)
+      ?? throw new EntityNotFoundException(userId, nameof(command.Id));
     await _permissionService.CheckAsync(Actions.ResetPassword, user, cancellationToken);
 
     Password password = _passwordManager.ValidateAndHash(payload.Password);
+    user.ResetPassword(password, _applicationContext.Timestamp, _applicationContext.ActingParty);
 
-    user.ResetPassword(password, resetOn: null, _applicationContext.Party);
-
-    _userRepository.Update(user);
-
-    await _applicationContext.SaveChangesAsync(cancellationToken);
+    await _userRepository.SaveAsync(user, cancellationToken);
 
     return await _userQuerier.ReadAsync(user, cancellationToken);
   }

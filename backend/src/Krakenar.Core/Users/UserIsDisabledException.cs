@@ -2,7 +2,7 @@
 
 public sealed class UserIsDisabledException : Exception
 {
-  public UserIsDisabledException(UserAggregate user)
+  public UserIsDisabledException(User user)
     : base("The specified user is disabled.")
   {
     Data["RealmId"] = user.RealmId?.ToGuid();

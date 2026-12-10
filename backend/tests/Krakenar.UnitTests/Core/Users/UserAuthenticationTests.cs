@@ -1,82 +1,90 @@
-﻿using Bogus;
-using Krakenar.Builders;
-using Krakenar.Core.Actors;
+﻿using Krakenar.Builders;
+using Krakenar.Core.Passwords;
 using Krakenar.Core.Users.Events;
-using Logitar;
 
 namespace Krakenar.Core.Users;
 
 [Trait(Traits.Category, Categories.Unit)]
 public class UserAuthenticationTests
 {
-  private readonly Faker _faker = new();
-
-  [Fact(DisplayName = "Authenticate: it should store the authentication time in UTC.")]
-  public void Given_EnabledUser_When_Authenticate_Then_AuthenticatedOnUtc()
+  [Fact(DisplayName = "SetPassword: it should set the password and raise UserPasswordSet.")]
+  public void Given_NoPassword_When_SetPassword_Then_PasswordSet()
   {
-    User user = new UserBuilder().WithUniqueName(_faker.Internet.UserName()).Build();
-    DateTime authenticatedOn = new(2026, 6, 7, 8, 9, 10, DateTimeKind.Local);
-
-    user.Authenticate(authenticatedOn);
-
-    Assert.True(user.HasAuthenticated);
-    Assert.Equal(authenticatedOn.AsUniversalTime(), user.AuthenticatedOn);
-    Assert.Equal(DateTimeKind.Utc, user.AuthenticatedOn!.Value.Kind);
-  }
-
-  [Fact(DisplayName = "Authenticate: it should default to now when no time is supplied.")]
-  public void Given_NoMoment_When_Authenticate_Then_UsesNow()
-  {
-    User user = new UserBuilder().WithUniqueName("admin").Build();
-    DateTime before = DateTime.UtcNow.AddSeconds(-1);
-
-    user.Authenticate();
-
-    Assert.True(user.AuthenticatedOn >= before);
-    Assert.Equal(DateTimeKind.Utc, user.AuthenticatedOn!.Value.Kind);
-  }
-
-  [Fact(DisplayName = "ChangePassword: it should store the password hash and audit fields.")]
-  public void Given_Password_When_ChangePassword_Then_Stored()
-  {
-    ActingParty party = new ActingPartyBuilder().WithPrincipal(new ActorDtoBuilder().AsUser().Build()).Build();
-    User user = new UserBuilder().WithUniqueName("admin").WithParty(party).Build();
+    User user = new UserBuilder().WithUniqueName("ada").Build();
     user.ClearChanges();
-    DateTime changedOn = new(2026, 3, 4, 5, 6, 7, DateTimeKind.Unspecified);
+    Password password = new FakePassword("set-hash");
 
-    user.ChangePassword(new FakePassword("new-hash"), changedOn, party);
+    user.SetPassword(password);
 
     Assert.True(user.HasPassword);
-    Assert.Equal("new-hash", user.PasswordHash);
-    Assert.Equal(party.Principal.GetActorId(), user.PasswordChangedBy);
-    Assert.Equal(changedOn.AsUniversalTime(), user.PasswordChangedOn);
-    UserPasswordChanged @event = Assert.IsType<UserPasswordChanged>(Assert.Single(user.Changes));
-    Assert.Equal(changedOn.AsUniversalTime(), @event.OccurredOn);
+    Assert.Equal("set-hash", user.PasswordHash);
+    UserPasswordSet @event = Assert.IsType<UserPasswordSet>(Assert.Single(user.Changes));
+    Assert.Equal("set-hash", @event.PasswordHash);
   }
 
-  [Fact(DisplayName = "ResetPassword: it should replace the password hash.")]
-  public void Given_Password_When_ResetPassword_Then_Replaced()
+  [Fact(DisplayName = "ChangePassword: it should update the password and raise UserPasswordChanged.")]
+  public void Given_Password_When_ChangePassword_Then_PasswordChanged()
   {
-    User user = new UserBuilder().WithUniqueName("admin").Build();
-    user.ChangePassword(new FakePassword("old-hash"));
+    User user = new(UserId.NewId(realmId: null), TestValues.UniqueName("ada"), new FakePassword("old-hash"));
     user.ClearChanges();
-    DateTime resetOn = new(2026, 9, 8, 7, 6, 5, DateTimeKind.Utc);
 
-    user.ResetPassword(new FakePassword("reset-hash"), resetOn);
+    user.ChangePassword(new FakePassword("new-hash"));
+
+    Assert.Equal("new-hash", user.PasswordHash);
+    UserPasswordChanged @event = Assert.IsType<UserPasswordChanged>(Assert.Single(user.Changes));
+    Assert.Equal("new-hash", @event.PasswordHash);
+  }
+
+  [Fact(DisplayName = "ChangePassword: it should throw UserIsDisabledException when the user is disabled.")]
+  public void Given_DisabledUser_When_ChangePassword_Then_UserIsDisabledException()
+  {
+    User user = new(UserId.NewId(realmId: null), TestValues.UniqueName("ada"), new FakePassword("old-hash"));
+    user.Disable();
+    user.ClearChanges();
+
+    Assert.Throws<UserIsDisabledException>(() => user.ChangePassword(new FakePassword("new-hash")));
+  }
+
+  [Fact(DisplayName = "ChangePassword: it should throw UserHasNoPasswordException when the user has no password.")]
+  public void Given_NoPassword_When_ChangePassword_Then_UserHasNoPasswordException()
+  {
+    User user = new UserBuilder().WithUniqueName("ada").Build();
+
+    Assert.Throws<UserHasNoPasswordException>(() => user.ChangePassword(new FakePassword("new-hash")));
+  }
+
+  [Fact(DisplayName = "ResetPassword: it should reset the password and raise UserPasswordReset.")]
+  public void Given_Password_When_ResetPassword_Then_PasswordReset()
+  {
+    User user = new(UserId.NewId(realmId: null), TestValues.UniqueName("ada"), new FakePassword("old-hash"));
+    user.ClearChanges();
+
+    user.ResetPassword(new FakePassword("reset-hash"));
 
     Assert.Equal("reset-hash", user.PasswordHash);
-    Assert.Equal(resetOn, user.PasswordChangedOn);
-    Assert.IsType<UserPasswordReset>(Assert.Single(user.Changes));
+    UserPasswordReset @event = Assert.IsType<UserPasswordReset>(Assert.Single(user.Changes));
+    Assert.Equal("reset-hash", @event.PasswordHash);
   }
 
-  [Fact(DisplayName = "ChangePassword: it should allow setting a password on a user that had none.")]
-  public void Given_NoPassword_When_ChangePassword_Then_HasPassword()
+  [Fact(DisplayName = "ResetPassword: it should throw UserIsDisabledException when the user is disabled.")]
+  public void Given_DisabledUser_When_ResetPassword_Then_UserIsDisabledException()
   {
-    User user = new UserBuilder().WithUniqueName("guest").Build();
+    User user = new(UserId.NewId(realmId: null), TestValues.UniqueName("ada"), new FakePassword("old-hash"));
+    user.Disable();
+
+    Assert.Throws<UserIsDisabledException>(() => user.ResetPassword(new FakePassword("reset-hash")));
+  }
+
+  [Fact(DisplayName = "RemovePassword: it should remove the password and raise UserPasswordRemoved.")]
+  public void Given_Password_When_RemovePassword_Then_PasswordRemoved()
+  {
+    User user = new(UserId.NewId(realmId: null), TestValues.UniqueName("ada"), new FakePassword("old-hash"));
+    user.ClearChanges();
+
+    user.RemovePassword();
+
     Assert.False(user.HasPassword);
-
-    user.ChangePassword(new FakePassword("hash"));
-
-    Assert.True(user.HasPassword);
+    Assert.Null(user.PasswordHash);
+    Assert.IsType<UserPasswordRemoved>(Assert.Single(user.Changes));
   }
 }

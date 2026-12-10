@@ -39,13 +39,13 @@ public class CreateSessionCommandHandlerTests
     _party = new ActingPartyBuilder().WithPrincipal(new ActorDtoBuilder().AsSystem().Build()).Build();
     _applicationContext.SetupGet(x => x.Party).Returns(_party);
     _applicationContext.SetupGet(x => x.Realm).Returns((Realm?)null);
-    _permissionService.Setup(x => x.CheckAsync(Actions.CreateSession, It.IsAny<UserAggregate>(), _cancellationToken)).Returns(Task.CompletedTask);
+    _permissionService.Setup(x => x.CheckAsync(Actions.CreateSession, It.IsAny<User>(), _cancellationToken)).Returns(Task.CompletedTask);
   }
 
   [Fact(DisplayName = "It should create an ephemeral session.")]
   public async Task Given_EphemeralPayload_When_HandleAsync_Then_SessionCreatedWithoutRefreshToken()
   {
-    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName(_faker.Internet.UserName()));
+    User user = new(UserId.NewId(realmId: null), TestValues.UniqueName(_faker.Internet.UserName()));
     _userManager.Setup(x => x.ResolveAsync(user.UniqueName.Value, true, _cancellationToken)).ReturnsAsync(user);
     SessionDto dto = new() { Id = _faker.Random.Guid(), IsPersistent = false, IsActive = true };
     _sessionQuerier.Setup(x => x.ReadAsync(It.IsAny<Session>(), _cancellationToken)).ReturnsAsync(dto);
@@ -61,7 +61,7 @@ public class CreateSessionCommandHandlerTests
   [Fact(DisplayName = "It should create a persistent session and return a refresh token.")]
   public async Task Given_PersistentPayload_When_HandleAsync_Then_RefreshTokenReturned()
   {
-    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName("admin"));
+    User user = new(UserId.NewId(realmId: null), TestValues.UniqueName("admin"));
     _userManager.Setup(x => x.ResolveAsync("admin", true, _cancellationToken)).ReturnsAsync(user);
 
     string secret = Convert.ToBase64String(Enumerable.Repeat((byte)9, RefreshToken.SecretLength).ToArray());
@@ -105,7 +105,7 @@ public class CreateSessionCommandHandlerTests
   {
     Realm realm = new RealmBuilder().WithId(_faker.Random.Guid()).Build();
     _applicationContext.SetupGet(x => x.Realm).Returns(realm);
-    _userManager.Setup(x => x.ResolveAsync("missing", true, _cancellationToken)).ReturnsAsync((UserAggregate?)null);
+    _userManager.Setup(x => x.ResolveAsync("missing", true, _cancellationToken)).ReturnsAsync((User?)null);
 
     EntityNotFoundException exception = await Assert.ThrowsAsync<EntityNotFoundException>(
       () => _handler.HandleAsync(new CreateSessionCommand(new CreateSessionPayload("missing")), _cancellationToken));
@@ -120,7 +120,7 @@ public class CreateSessionCommandHandlerTests
   [Fact(DisplayName = "It should propagate permission failures before creating the session.")]
   public async Task Given_PermissionDenied_When_HandleAsync_Then_NotCreated()
   {
-    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName("admin"));
+    User user = new(UserId.NewId(realmId: null), TestValues.UniqueName("admin"));
     _userManager.Setup(x => x.ResolveAsync("admin", true, _cancellationToken)).ReturnsAsync(user);
     _permissionService
       .Setup(x => x.CheckAsync(Actions.CreateSession, user, _cancellationToken))

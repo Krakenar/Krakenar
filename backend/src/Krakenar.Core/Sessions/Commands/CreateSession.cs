@@ -40,7 +40,7 @@ internal sealed class CreateSessionCommandHandler : ICommandHandler<CreateSessio
     CreateSessionPayload payload = command.Payload;
     new CreateSessionValidator().ValidateAndThrow(payload);
 
-    UserAggregate user = await _userManager.ResolveAsync(payload.User, includeIds: true, cancellationToken)
+    User user = await _userManager.ResolveAsync(payload.User, includeIds: true, cancellationToken)
       ?? throw new EntityNotFoundException(_applicationContext.Realm?.Id, User.EntityType, payload.User, nameof(payload.User));
     await _permissionService.CheckAsync(Actions.CreateSession, user, cancellationToken);
 

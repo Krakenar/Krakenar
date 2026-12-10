@@ -40,7 +40,7 @@ public class RenewSessionCommandHandlerTests
   {
     string oldSecret = Secret(1);
     string newSecret = Secret(2);
-    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName("admin"));
+    User user = new(UserId.NewId(realmId: null), TestValues.UniqueName("admin"));
     Session session = new SessionBuilder().WithUser(user).WithSecret(new FakePassword("old-hash", oldSecret)).Build();
     RefreshToken refreshToken = new(session.EntityId, oldSecret);
 

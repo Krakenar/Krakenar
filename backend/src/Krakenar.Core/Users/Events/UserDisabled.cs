@@ -1,3 +1,5 @@
+﻿using Krakenar.EventSourcing;
+
 namespace Krakenar.Core.Users.Events;
 
-public sealed class UserDisabled : HistoryEvent;
+public sealed record UserDisabled : DomainEvent;

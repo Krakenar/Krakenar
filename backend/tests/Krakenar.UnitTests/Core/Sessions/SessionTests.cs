@@ -1,4 +1,4 @@
-using Krakenar.Builders;
+﻿using Krakenar.Builders;
 using Krakenar.Core.Passwords;
 using Krakenar.Core.Sessions.Events;
 using Krakenar.Core.Users;
@@ -11,7 +11,7 @@ public class SessionTests
   [Fact(DisplayName = "Constructor: it should create an active non-persistent session and raise SessionCreated.")]
   public void Given_NoSecret_When_Constructed_Then_NonPersistentSessionCreated()
   {
-    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName("ada"));
+    User user = new(UserId.NewId(realmId: null), TestValues.UniqueName("ada"));
     DateTime createdOn = new(2026, 12, 9, 12, 0, 0, DateTimeKind.Utc);
 
     Session session = new(SessionId.NewId(user.RealmId), user, secret: null, customAttributes: null, createdOn);
@@ -33,7 +33,7 @@ public class SessionTests
   [Fact(DisplayName = "Constructor: it should create an active persistent session when a secret is provided.")]
   public void Given_Secret_When_Constructed_Then_PersistentSessionCreated()
   {
-    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName("ada"));
+    User user = new(UserId.NewId(realmId: null), TestValues.UniqueName("ada"));
     Password secret = new FakePassword("secret-hash");
 
     Session session = new(SessionId.NewId(user.RealmId), user, secret);

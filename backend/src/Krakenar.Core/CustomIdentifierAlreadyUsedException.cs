@@ -1,15 +1,19 @@
+﻿using Krakenar.Core.Users;
+
 namespace Krakenar.Core;
 
 public sealed class CustomIdentifierAlreadyUsedException : Exception
 {
-  public CustomIdentifierAlreadyUsedException(Guid? realmId, string entityType, Guid entityId, Guid conflictId, string attemptedKey, string attemptedValue)
+  public CustomIdentifierAlreadyUsedException(User user, UserId conflictId, Identifier attemptedKey, CustomIdentifierValue attemptedValue)
     : base("The specified custom identifier is already used.")
   {
-    Data["RealmId"] = realmId;
-    Data["EntityType"] = entityType;
-    Data["EntityId"] = entityId;
-    Data["ConflictId"] = conflictId;
-    Data["AttemptedKey"] = attemptedKey;
-    Data["AttemptedValue"] = attemptedValue;
+    RealmMismatchException.ThrowIfMismatch(user, conflictId);
+
+    Data["RealmId"] = user.RealmId?.ToGuid();
+    Data["EntityType"] = User.EntityType;
+    Data["EntityId"] = user.EntityId;
+    Data["ConflictId"] = conflictId.EntityId;
+    Data["AttemptedKey"] = attemptedKey.Value;
+    Data["AttemptedValue"] = attemptedValue.Value;
   }
 }

@@ -83,7 +83,6 @@ internal sealed class CreateOrReplaceRealmCommandHandler : ICommandHandler<Creat
       passwordSettings,
       payload.RequireUniqueEmail,
       payload.RequireConfirmedAccount,
-      payload.CustomAttributes.ToValueObjects(),
       updatedOn: null,
       _applicationContext.Party);
 
