@@ -68,6 +68,7 @@ public class PermissionService : IPermissionService
     switch (action)
     {
       case Actions.CreateApiKey:
+      case Actions.CreateLanguage:
       case Actions.CreateOneTimePassword:
       case Actions.CreateRealm:
       case Actions.CreateRole:

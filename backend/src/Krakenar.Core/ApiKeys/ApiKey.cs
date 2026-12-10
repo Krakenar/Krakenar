@@ -45,10 +45,7 @@ public sealed class ApiKey : AggregateRoot, IEntityProvider
 
   public void Assign(Role role, DateTime? assignedOn = null, ActingParty? party = null)
   {
-    if (!Equals(role.RealmId, RealmId))
-    {
-      throw new ArgumentException("The role does not belong to the same realm as the API key.", nameof(role));
-    }
+    RealmMismatchException.ThrowIfMismatch(this, role);
 
     if (!HasRole(role))
     {
@@ -77,6 +74,8 @@ public sealed class ApiKey : AggregateRoot, IEntityProvider
 
   public void Unassign(Role role, DateTime? unassignedOn = null, ActingParty? party = null)
   {
+    RealmMismatchException.ThrowIfMismatch(this, role);
+
     if (HasRole(role))
     {
       Raise(new ApiKeyRoleUnassigned(role.Id), unassignedOn, party);

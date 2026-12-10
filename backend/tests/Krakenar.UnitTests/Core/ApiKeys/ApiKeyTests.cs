@@ -126,16 +126,16 @@ public class ApiKeyTests
     Assert.False(apiKey.HasChanges);
   }
 
-  [Fact(DisplayName = "Assign: it should throw ArgumentException when the role belongs to another realm.")]
-  public void Given_DifferentRealmRole_When_Assign_Then_ArgumentException()
+  [Fact(DisplayName = "Assign/Unassign: it should throw RealmMismatchException when the role belongs to another realm.")]
+  public void Given_DifferentRealmRole_When_AssignOrUnassign_Then_RealmMismatchException()
   {
     Realm apiKeyRealm = new RealmBuilder().Build();
     Realm roleRealm = new RealmBuilder().Build();
     ApiKey apiKey = CreateApiKey(apiKeyRealm.Id);
     Role role = new RoleBuilder().WithRealm(roleRealm).WithUniqueName("reader").Build();
 
-    var exception = Assert.Throws<ArgumentException>(() => apiKey.Assign(role));
-    Assert.Equal("role", exception.ParamName);
+    Assert.Throws<RealmMismatchException>(() => apiKey.Assign(role));
+    Assert.Throws<RealmMismatchException>(() => apiKey.Unassign(role));
   }
 
   [Fact(DisplayName = "Delete: it should delete the API key once.")]

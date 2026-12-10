@@ -6,6 +6,7 @@ public static class Actions
   public const string Authenticate = "Authenticate";
   public const string ChangePassword = "ChangePassword";
   public const string CreateApiKey = "CreateApiKey";
+  public const string CreateLanguage = "CreateLanguage";
   public const string CreateOneTimePassword = "CreateOneTimePassword";
   public const string CreateRealm = "CreateRealm";
   public const string CreateRole = "CreateRole";
