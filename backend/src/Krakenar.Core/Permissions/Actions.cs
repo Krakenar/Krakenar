@@ -5,6 +5,7 @@ public static class Actions
   public const string AssignRole = "AssignRole";
   public const string Authenticate = "Authenticate";
   public const string ChangePassword = "ChangePassword";
+  public const string CreateApiKey = "CreateApiKey";
   public const string CreateRealm = "CreateRealm";
   public const string CreateRole = "CreateRole";
   public const string CreateSession = "CreateSession";
