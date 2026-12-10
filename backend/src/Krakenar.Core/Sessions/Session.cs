@@ -1,12 +1,12 @@
-﻿using Krakenar.Core.Passwords;
+﻿using Krakenar.Core.Actors;
+using Krakenar.Core.Passwords;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Sessions.Events;
 using Krakenar.Core.Users;
-using Krakenar.EventSourcing;
 
 namespace Krakenar.Core.Sessions;
 
-public sealed class Session : EventSourcing.AggregateRoot, IEntityProvider2
+public sealed class Session : AggregateRoot, IEntityProvider
 {
   public const string EntityType = "Session";
 

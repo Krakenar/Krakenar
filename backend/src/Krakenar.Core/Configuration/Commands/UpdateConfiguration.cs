@@ -41,7 +41,7 @@ internal sealed class UpdateConfigurationCommandHandler : ICommandHandler<Update
       payload.UniqueNameSettings is null ? null : new UniqueNameSettings(payload.UniqueNameSettings),
       payload.PasswordSettings is null ? null : new PasswordSettings(payload.PasswordSettings),
       _applicationContext.Timestamp,
-      _applicationContext.ActingParty);
+      _applicationContext.Party);
 
     await _configurationRepository.SaveAsync(configuration, cancellationToken);
 

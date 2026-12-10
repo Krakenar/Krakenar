@@ -1,11 +1,11 @@
 ﻿using Krakenar.Contracts;
+using Krakenar.Core.Actors;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Roles.Events;
-using Krakenar.EventSourcing;
 
 namespace Krakenar.Core.Roles;
 
-public sealed class Role : EventSourcing.AggregateRoot, IEntityProvider2
+public sealed class Role : AggregateRoot, IEntityProvider
 {
   public const string EntityType = "Role";
 
@@ -43,7 +43,7 @@ public sealed class Role : EventSourcing.AggregateRoot, IEntityProvider2
 
   public void SetUniqueName(UniqueName uniqueName, DateTime? changedOn = null, ActingParty? party = null)
   {
-    if (!UniqueName.Equals(uniqueName))
+    if (!Equals(UniqueName, uniqueName))
     {
       Raise(new RoleUniqueNameChanged(uniqueName), changedOn, party);
     }

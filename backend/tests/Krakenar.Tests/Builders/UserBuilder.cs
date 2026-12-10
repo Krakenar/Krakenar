@@ -1,11 +1,11 @@
-using Bogus;
+﻿using Bogus;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Contacts;
 using Krakenar.Core;
+using Krakenar.Core.Actors;
 using Krakenar.Core.Contacts;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Users;
-using Krakenar.EventSourcing;
 
 namespace Krakenar.Builders;
 
@@ -106,8 +106,7 @@ public class UserBuilder
   public User Build()
   {
     string uniqueName = _uniqueName ?? _faker.Internet.UserName();
-    RealmId? realmId = _realm is null ? null : new RealmId(_realm.Id);
-    UserId userId = new(realmId, _id ?? Guid.NewGuid());
+    UserId userId = new(_realm?.Id, _id ?? Guid.NewGuid());
     User user = new(userId, TestValues.UniqueName(uniqueName), password: null, _createdOn, _party);
     if (_firstNameSet || _lastNameSet || _customAttributesSet)
     {

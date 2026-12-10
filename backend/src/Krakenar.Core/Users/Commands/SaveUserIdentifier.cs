@@ -43,7 +43,7 @@ internal sealed class SaveUserIdentifierCommandHandler : ICommandHandler<SaveUse
     await _permissionService.CheckAsync(Actions.SaveIdentifier, user, cancellationToken);
 
     CustomIdentifierValue value = new(payload.Value);
-    user.SetIdentifier(identifier, value, _applicationContext.Timestamp, _applicationContext.ActingParty);
+    user.SetIdentifier(identifier, value, _applicationContext.Timestamp, _applicationContext.Party);
 
     await _userManager.SaveAsync(user, cancellationToken);
 

@@ -41,7 +41,7 @@ internal sealed class ReplaceConfigurationCommandHandler : ICommandHandler<Repla
       new UniqueNameSettings(payload.UniqueNameSettings),
       new PasswordSettings(payload.PasswordSettings),
       _applicationContext.Timestamp,
-      _applicationContext.ActingParty);
+      _applicationContext.Party);
 
     await _configurationRepository.SaveAsync(configuration, cancellationToken);
 

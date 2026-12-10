@@ -37,7 +37,7 @@ internal sealed class AssignUserRoleCommandHandler : ICommandHandler<AssignUserR
     await _permissionService.CheckAsync(Actions.AssignRole, user, cancellationToken);
 
     Role role = await _roleManager.FindAsync(command.Role, nameof(command.Role), cancellationToken);
-    user.Assign(role, _applicationContext.Timestamp, _applicationContext.ActingParty);
+    user.Assign(role, _applicationContext.Timestamp, _applicationContext.Party);
 
     await _userRepository.SaveAsync(user, cancellationToken);
 

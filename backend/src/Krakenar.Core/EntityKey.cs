@@ -1,17 +1,16 @@
 ﻿using Krakenar.Core.Realms;
-using Krakenar.EventSourcing;
 
 namespace Krakenar.Core;
 
-public interface IEntityProvider2
+public interface IEntityProvider
 {
   EntityKey GetEntityKey();
 }
 
 public sealed class EntityKey
 {
-  public const char EntitySeparator = ':';
-  public const char ScopeSeparator = '|';
+  private const char EntitySeparator = ':';
+  private const char ScopeSeparator = '|';
 
   public RealmId? RealmId { get; }
   public string Type { get; }

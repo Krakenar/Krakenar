@@ -42,7 +42,7 @@ internal sealed class ResetUserPasswordCommandHandler : ICommandHandler<ResetUse
     await _permissionService.CheckAsync(Actions.ResetPassword, user, cancellationToken);
 
     Password password = _passwordManager.ValidateAndHash(payload.Password);
-    user.ResetPassword(password, _applicationContext.Timestamp, _applicationContext.ActingParty);
+    user.ResetPassword(password, _applicationContext.Timestamp, _applicationContext.Party);
 
     await _userRepository.SaveAsync(user, cancellationToken);
 

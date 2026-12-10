@@ -2,9 +2,9 @@
 
 public interface IRealmRepository
 {
-  void Add(Realm realm);
-  void Remove(Realm realm);
-  void Update(Realm realm);
+  Task<Realm?> LoadAsync(RealmId id, CancellationToken cancellationToken = default);
+  Task<IReadOnlyCollection<Realm>> LoadAsync(IEnumerable<RealmId> ids, CancellationToken cancellationToken = default);
 
-  Task<Realm?> LoadAsync(Guid id, CancellationToken cancellationToken = default);
+  Task SaveAsync(Realm realm, CancellationToken cancellationToken = default);
+  Task SaveAsync(IEnumerable<Realm> realms, CancellationToken cancellationToken = default);
 }

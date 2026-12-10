@@ -1,8 +1,5 @@
-﻿using Bogus;
-using Krakenar.Builders;
-using Krakenar.Contracts.Actors;
-using Krakenar.Contracts.Realms;
-using Krakenar.Contracts.Users;
+﻿using Krakenar.Contracts.Actors;
+using Krakenar.Core.Realms;
 using Krakenar.Core.Users;
 
 namespace Krakenar.Core.Actors;
@@ -10,94 +7,62 @@ namespace Krakenar.Core.Actors;
 [Trait(Traits.Category, Categories.Unit)]
 public class ActorExtensionsTests
 {
-  private readonly Faker _faker = new();
-
-  [Theory(DisplayName = "GetActorId: it should return the API key actor identifier.")]
-  [InlineData(false)]
-  [InlineData(true)]
-  public void Given_ApiKey_When_GetActorId_Then_ActorId(bool hasRealm)
+  [Fact(DisplayName = "ActorId.System: it should represent the system actor.")]
+  public void Given_System_When_ActorId_Then_SystemProperties()
   {
-    ActorDtoBuilder builder = new ActorDtoBuilder()
-      .AsApiKey()
-      .WithId(_faker.Random.Guid())
-      .WithDisplayName(_faker.Person.FullName)
-      .WithEmailAddress(_faker.Person.Email)
-      .WithPictureUrl(_faker.Person.Avatar);
-    if (hasRealm)
-    {
-      builder.WithRealmId(_faker.Random.Guid());
-    }
-    ActorDto actor = builder.Build();
+    ActorId system = ActorId.System;
 
-    Assert.Equal(new EntityId(actor.Type.ToString(), actor.Id, actor.RealmId).ToString(), actor.GetActorId());
-    Assert.Equal(actor.GetActorId(), actor.GetEntityId().ToString());
+    Assert.Null(system.RealmId);
+    Assert.Equal(ActorType.System, system.Type);
+    Assert.Equal(Guid.Empty, system.Id);
+    Assert.Equal(ActorId.System, system);
+    Assert.Equal(ActorId.System.GetHashCode(), system.GetHashCode());
+    Assert.Equal(new EntityKey(ActorType.System.ToString(), Guid.Empty).ToString(), system.ToString());
   }
 
-  [Theory(DisplayName = "GetActorId: it should return the user actor identifier.")]
-  [InlineData(false)]
-  [InlineData(true)]
-  public void Given_UserActor_When_GetActorId_Then_ActorId(bool hasRealm)
+  [Fact(DisplayName = "ActorId: it should construct from a UserId with a realm.")]
+  public void Given_RealmUserId_When_ActorId_Then_Constructed()
   {
-    Guid id = _faker.Random.Guid();
-    Guid? realmId = hasRealm ? _faker.Random.Guid() : null;
-    ActorDto actor = new ActorDtoBuilder().AsUser().WithId(id).WithRealmId(realmId).Build();
-    UserDto user = new UserDtoBuilder().WithId(id).WithRealmId(realmId).WithUniqueName(_faker.Internet.UserName()).Build();
+    RealmId realmId = RealmId.NewId();
+    UserId userId = UserId.NewId(realmId);
+    ActorId actorId = new(userId);
 
-    Assert.Equal(new EntityId(User.EntityType, user.Id, user.Realm?.Id).ToString(), user.GetActorId());
-    Assert.Equal(user.GetActorId(), actor.GetActorId());
+    Assert.Equal(realmId, actorId.RealmId);
+    Assert.Equal(ActorType.User, actorId.Type);
+    Assert.Equal(userId.EntityId, actorId.Id);
+    Assert.Equal(new EntityKey(ActorType.User.ToString(), userId.EntityId, realmId).ToString(), actorId.ToString());
   }
 
-  [Fact(DisplayName = "GetActorId: it should return SYSTEM when the actor type is System.")]
-  public void Given_System_When_GetActorId_Then_System()
+  [Fact(DisplayName = "ActorId: it should construct from a UserId without a realm.")]
+  public void Given_GlobalUserId_When_ActorId_Then_Constructed()
   {
-    ActorDto actor = new ActorDtoBuilder().AsSystem().WithId(_faker.Random.Guid()).WithRealmId(_faker.Random.Guid()).Build();
+    UserId userId = UserId.NewId(realmId: null);
+    ActorId actorId = new(userId);
 
-    Assert.Equal("SYSTEM", actor.GetActorId());
+    Assert.Null(actorId.RealmId);
+    Assert.Equal(ActorType.User, actorId.Type);
+    Assert.Equal(userId.EntityId, actorId.Id);
+    Assert.Equal(new EntityKey(ActorType.User.ToString(), userId.EntityId).ToString(), actorId.ToString());
   }
 
-  [Fact(DisplayName = "GetEntityId: it should throw ArgumentException when the actor type is System.")]
-  public void Given_System_When_GetEntityId_Then_ArgumentException()
+  [Fact(DisplayName = "Equals/GetHashCode: it should compare RealmId, Type, and Id.")]
+  public void Given_ActorIds_When_Equals_Then_Compared()
   {
-    ActorDto actor = new ActorDtoBuilder().AsSystem().Build();
+    RealmId realmId = RealmId.NewId();
+    Guid id = Guid.NewGuid();
+    ActorId left = new(new UserId(realmId, id));
+    ActorId right = new(new UserId(realmId, id));
+    ActorId differentId = new(new UserId(realmId, Guid.NewGuid()));
+    ActorId differentRealm = new(new UserId(RealmId.NewId(), id));
+    ActorId noRealm = new(new UserId(realmId: null, id));
 
-    var exception = Assert.Throws<ArgumentException>(() => actor.GetEntityId());
-    Assert.StartsWith("The type cannot be 'System'.", exception.Message);
-    Assert.Equal("actor", exception.ParamName);
-  }
-
-  [Fact(DisplayName = "GetEntityId: it should accept an actor type that is not a defined enumeration value.")]
-  public void Given_UndefinedType_When_GetEntityId_Then_EntityId()
-  {
-    ActorDto actor = new ActorDtoBuilder().WithId(_faker.Random.Guid()).Build();
-    actor.Type = (ActorType)(-1);
-
-    EntityId entity = actor.GetEntityId();
-
-    Assert.Equal(actor.Type.ToString(), entity.Type);
-    Assert.Equal(actor.Id, entity.Id);
-    Assert.Equal(actor.GetActorId(), entity.ToString());
-  }
-
-  [Fact(DisplayName = "GetActorId: it should include a realm whose identifier is empty.")]
-  public void Given_EmptyRealmId_When_GetActorId_Then_RealmIncluded()
-  {
-    Guid id = _faker.Random.Guid();
-    UserDto user = new UserDtoBuilder().WithId(id).WithRealm(new RealmDto { Id = Guid.Empty, UniqueSlug = "realm" }).Build();
-    ActorDto actor = new ActorDtoBuilder().AsUser().WithId(id).WithRealmId(Guid.Empty).Build();
-
-    Assert.Equal(new EntityId(User.EntityType, id, Guid.Empty).ToString(), user.GetActorId());
-    Assert.Equal(user.GetActorId(), actor.GetActorId());
-    Assert.Contains(EntityId.ScopeSeparator, user.GetActorId());
-  }
-
-  [Fact(DisplayName = "GetActorId: it should ignore deletion and contact details.")]
-  public void Given_DeletedActor_When_GetActorId_Then_IdentityOnly()
-  {
-    Guid id = _faker.Random.Guid();
-    ActorDto actor = new ActorDtoBuilder().AsApiKey().WithId(id).WithEmailAddress(null).WithPictureUrl(null).Build();
-    actor.IsDeleted = true;
-    ActorDto other = new ActorDtoBuilder().AsApiKey().WithId(id).WithDisplayName(_faker.Person.FullName).Build();
-
-    Assert.Equal(other.GetActorId(), actor.GetActorId());
+    Assert.Equal(left, right);
+    Assert.Equal(left.GetHashCode(), right.GetHashCode());
+    Assert.NotEqual(left, differentId);
+    Assert.NotEqual(left, differentRealm);
+    Assert.NotEqual(left, noRealm);
+    Assert.NotEqual(left, ActorId.System);
+    Assert.False(left.Equals(null));
+    Assert.False(left.Equals(left.ToString()));
   }
 }

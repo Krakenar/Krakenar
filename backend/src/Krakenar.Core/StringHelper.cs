@@ -1,4 +1,4 @@
-﻿namespace Krakenar.EventSourcing;
+﻿namespace Krakenar.Core;
 
 public static class StringHelper
 {

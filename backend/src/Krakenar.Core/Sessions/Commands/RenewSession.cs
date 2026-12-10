@@ -61,7 +61,7 @@ internal sealed class RenewSessionCommandHandler : ICommandHandler<RenewSessionC
     }
 
     Password secret = _passwordManager.GenerateBase64(RefreshToken.SecretLength, out string secretString);
-    session.Renew(secret, CustomAttributesHelper.ToDictionary(payload.CustomAttributes), _applicationContext.Timestamp, _applicationContext.ActingParty);
+    session.Renew(secret, CustomAttributesHelper.ToDictionary(payload.CustomAttributes), _applicationContext.Timestamp, _applicationContext.Party);
 
     await _sessionRepository.SaveAsync(session, cancellationToken);
 

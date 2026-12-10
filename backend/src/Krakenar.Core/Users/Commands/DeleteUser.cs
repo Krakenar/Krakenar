@@ -1,5 +1,6 @@
 ﻿using Krakenar.Contracts.Users;
 using Krakenar.Core.Permissions;
+using Krakenar.Core.Sessions;
 using Logitar.CQRS;
 
 namespace Krakenar.Core.Users.Commands;
@@ -10,17 +11,20 @@ internal sealed class DeleteUserCommandHandler : ICommandHandler<DeleteUserComma
 {
   private readonly IApplicationContext _applicationContext;
   private readonly IPermissionService _permissionService;
+  private readonly ISessionRepository _sessionRepository;
   private readonly IUserQuerier _userQuerier;
   private readonly IUserRepository _userRepository;
 
   public DeleteUserCommandHandler(
     IApplicationContext applicationContext,
     IPermissionService permissionService,
+    ISessionRepository sessionRepository,
     IUserQuerier userQuerier,
     IUserRepository userRepository)
   {
     _applicationContext = applicationContext;
     _permissionService = permissionService;
+    _sessionRepository = sessionRepository;
     _userQuerier = userQuerier;
     _userRepository = userRepository;
   }
@@ -34,10 +38,14 @@ internal sealed class DeleteUserCommandHandler : ICommandHandler<DeleteUserComma
 
     UserDto dto = await _userQuerier.ReadAsync(user, cancellationToken);
 
-    // TODO(fpion): delete sessions
+    IReadOnlyCollection<Session> sessions = await _sessionRepository.LoadAsync(user.Id, isActive: null, cancellationToken);
+    foreach (Session session in sessions)
+    {
+      session.Delete(_applicationContext.Timestamp, _applicationContext.Party);
+    }
+    await _sessionRepository.SaveAsync(sessions, cancellationToken);
 
-    user.Delete(_applicationContext.Timestamp, _applicationContext.ActingParty);
-
+    user.Delete(_applicationContext.Timestamp, _applicationContext.Party);
     await _userRepository.SaveAsync(user, cancellationToken);
 
     return dto;

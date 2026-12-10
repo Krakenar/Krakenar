@@ -4,7 +4,6 @@ using Krakenar.Contracts;
 using Krakenar.Contracts.Realms;
 using Krakenar.Contracts.Settings;
 using Krakenar.Core.Actors;
-using Krakenar.Core.Encryption;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Tokens;
 using Moq;
@@ -22,11 +21,11 @@ public class CreateOrReplaceRealmCommandHandlerTests
   private readonly Mock<IRealmManager> _realmManager = new();
   private readonly Mock<IRealmQuerier> _realmQuerier = new();
   private readonly Mock<IRealmRepository> _realmRepository = new();
-  private readonly Mock<ISecretManager> _secretManager = new();
+  private readonly Mock<ITokenManager> _tokenManager = new();
 
   private readonly CreateOrReplaceRealmCommandHandler _handler;
   private readonly ActingParty _party;
-  private readonly EncryptedString _secret = new("generated-secret");
+  private readonly SigningKey _signingKey = new();
 
   public CreateOrReplaceRealmCommandHandlerTests()
   {
@@ -36,17 +35,16 @@ public class CreateOrReplaceRealmCommandHandlerTests
       _realmManager.Object,
       _realmQuerier.Object,
       _realmRepository.Object,
-      _secretManager.Object);
+      _tokenManager.Object);
 
-    _party = new ActingPartyBuilder().WithPrincipal(new ActorDtoBuilder().AsSystem().Build()).Build();
+    _party = new ActingPartyBuilder().Build();
     _applicationContext.SetupGet(x => x.Party).Returns(_party);
-    _applicationContext.SetupGet(x => x.Realm).Returns((Realm?)null);
-    _applicationContext.Setup(x => x.SaveChangesAsync(_cancellationToken)).ReturnsAsync(1);
+    _applicationContext.SetupGet(x => x.RealmId).Returns((RealmId?)null);
     _permissionService.Setup(x => x.CheckAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
     _permissionService.Setup(x => x.CheckAsync(It.IsAny<string>(), It.IsAny<object?>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
-    _realmManager.Setup(x => x.EnsureUniqueAsync(It.IsAny<Realm>(), _cancellationToken)).Returns(Task.CompletedTask);
-    _realmRepository.Setup(x => x.LoadAsync(It.IsAny<Guid>(), _cancellationToken)).ReturnsAsync((Realm?)null);
-    _secretManager.Setup(x => x.Generate()).Returns(_secret);
+    _realmManager.Setup(x => x.SaveAsync(It.IsAny<Realm>(), _cancellationToken)).Returns(Task.CompletedTask);
+    _realmRepository.Setup(x => x.LoadAsync(It.IsAny<RealmId>(), _cancellationToken)).ReturnsAsync((Realm?)null);
+    _tokenManager.Setup(x => x.GenerateKey()).Returns(_signingKey);
   }
 
   [Fact(DisplayName = "It should throw ValidationException when the payload is not valid.")]
@@ -66,20 +64,19 @@ public class CreateOrReplaceRealmCommandHandlerTests
     Assert.Contains(exception.Errors, e => e.ErrorCode == "IdentifierValidator" && e.PropertyName == "CustomAttributes[0].Key");
     Assert.Contains(exception.Errors, e => e.ErrorCode == "NotEmptyValidator" && e.PropertyName == "CustomAttributes[0].Value");
     _permissionService.Verify(x => x.CheckAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
-    _realmRepository.Verify(x => x.Add(It.IsAny<Realm>()), Times.Never);
+    _realmManager.Verify(x => x.SaveAsync(It.IsAny<Realm>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 
   [Fact(DisplayName = "It should not save the realm when the unique slug is already used.")]
   public async Task Given_UniqueSlugConflict_When_HandleAsync_Then_NotSaved()
   {
-    _realmManager.Setup(x => x.EnsureUniqueAsync(It.IsAny<Realm>(), _cancellationToken))
-      .ThrowsAsync(new UniqueSlugAlreadyUsedException(_faker.Random.Guid(), _faker.Random.Guid(), "acme", nameof(Realm.UniqueSlug)));
+    _realmManager.Setup(x => x.SaveAsync(It.IsAny<Realm>(), _cancellationToken))
+      .ThrowsAsync(new UniqueSlugAlreadyUsedException(new RealmBuilder().WithUniqueSlug("acme").Build(), RealmId.NewId()));
 
     await Assert.ThrowsAsync<UniqueSlugAlreadyUsedException>(
       () => _handler.HandleAsync(new CreateOrReplaceRealmCommand(Payload(), Id: null), _cancellationToken));
 
-    _realmRepository.Verify(x => x.Add(It.IsAny<Realm>()), Times.Never);
-    _applicationContext.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    _realmQuerier.Verify(x => x.ReadAsync(It.IsAny<Realm>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 
   [Fact(DisplayName = "It should not create a realm when the permission is denied.")]
@@ -91,9 +88,8 @@ public class CreateOrReplaceRealmCommandHandlerTests
     await Assert.ThrowsAsync<PermissionDeniedException>(
       () => _handler.HandleAsync(new CreateOrReplaceRealmCommand(Payload(), Id: null), _cancellationToken));
 
-    _secretManager.Verify(x => x.Generate(), Times.Never);
-    _realmRepository.Verify(x => x.Add(It.IsAny<Realm>()), Times.Never);
-    _applicationContext.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    _tokenManager.Verify(x => x.GenerateKey(), Times.Never);
+    _realmManager.Verify(x => x.SaveAsync(It.IsAny<Realm>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 
   [Theory(DisplayName = "It should reject an empty or white-space unique slug.")]
@@ -105,7 +101,7 @@ public class CreateOrReplaceRealmCommandHandlerTests
       () => _handler.HandleAsync(new CreateOrReplaceRealmCommand(new CreateOrReplaceRealmPayload(uniqueSlug), Id: null), _cancellationToken));
 
     Assert.Contains(exception.Errors, e => e.ErrorCode == "NotEmptyValidator" && e.PropertyName == "UniqueSlug");
-    _realmRepository.Verify(x => x.Add(It.IsAny<Realm>()), Times.Never);
+    _realmManager.Verify(x => x.SaveAsync(It.IsAny<Realm>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 
   [Fact(DisplayName = "It should accept a unique slug and a display name at the maximum length.")]
@@ -119,14 +115,15 @@ public class CreateOrReplaceRealmCommandHandlerTests
     };
     _realmQuerier.Setup(x => x.ReadAsync(It.IsAny<Realm>(), _cancellationToken)).ReturnsAsync(Dto());
     Realm? created = null;
-    _realmRepository.Setup(x => x.Add(It.IsAny<Realm>())).Callback<Realm>(realm => created = realm);
+    _realmManager.Setup(x => x.SaveAsync(It.IsAny<Realm>(), _cancellationToken)).Callback<Realm, CancellationToken>((realm, _) => created = realm).Returns(Task.CompletedTask);
 
     CreateOrReplaceRealmResult result = await _handler.HandleAsync(new CreateOrReplaceRealmCommand(payload, Id: null), _cancellationToken);
 
     Assert.True(result.Created);
     Assert.NotNull(created);
-    Assert.Equal(uniqueSlug, created.UniqueSlug);
-    Assert.Equal(displayName, created.DisplayName);
+    Assert.Equal(uniqueSlug, created.UniqueSlug.Value);
+    Assert.Equal(displayName, created.DisplayName?.Value);
+    Assert.Equal(_signingKey, created.SigningKey);
   }
 
   [Fact(DisplayName = "It should reject a unique slug that is one character over the maximum length.")]
@@ -152,8 +149,8 @@ public class CreateOrReplaceRealmCommandHandlerTests
       () => _handler.HandleAsync(new CreateOrReplaceRealmCommand(payload, Id: null), _cancellationToken));
 
     Assert.Contains(exception.Errors, e => e.ErrorCode == "CustomAttributesValidator" && e.PropertyName == "CustomAttributes");
-    _realmRepository.Verify(x => x.LoadAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
-    _realmRepository.Verify(x => x.Add(It.IsAny<Realm>()), Times.Never);
+    _realmRepository.Verify(x => x.LoadAsync(It.IsAny<RealmId>(), It.IsAny<CancellationToken>()), Times.Never);
+    _realmManager.Verify(x => x.SaveAsync(It.IsAny<Realm>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 
   [Fact(DisplayName = "It should clear a white-space display name and description.")]
@@ -166,7 +163,7 @@ public class CreateOrReplaceRealmCommandHandlerTests
     };
     _realmQuerier.Setup(x => x.ReadAsync(It.IsAny<Realm>(), _cancellationToken)).ReturnsAsync(Dto());
     Realm? created = null;
-    _realmRepository.Setup(x => x.Add(It.IsAny<Realm>())).Callback<Realm>(realm => created = realm);
+    _realmManager.Setup(x => x.SaveAsync(It.IsAny<Realm>(), _cancellationToken)).Callback<Realm, CancellationToken>((realm, _) => created = realm).Returns(Task.CompletedTask);
 
     await _handler.HandleAsync(new CreateOrReplaceRealmCommand(payload, Id: null), _cancellationToken);
 
@@ -179,7 +176,15 @@ public class CreateOrReplaceRealmCommandHandlerTests
   public async Task Given_SameUniqueSlug_When_HandleAsync_Then_Replaced()
   {
     Realm realm = new RealmBuilder().WithUniqueSlug("acme").Build();
-    realm.Update(new Optional<DisplayName>(new DisplayName("Old")), description: null, url: null);
+    realm.Update(
+      new Optional<DisplayName>(new DisplayName("Old")),
+      description: null,
+      url: null,
+      uniqueNameSettings: null,
+      passwordSettings: null,
+      requireUniqueEmail: null,
+      requireConfirmedAccount: null,
+      customAttributes: null);
     _realmRepository.Setup(x => x.LoadAsync(realm.Id, _cancellationToken)).ReturnsAsync(realm);
     _realmQuerier.Setup(x => x.ReadAsync(realm, _cancellationToken)).ReturnsAsync(Dto());
     CreateOrReplaceRealmPayload payload = new("acme")
@@ -187,33 +192,39 @@ public class CreateOrReplaceRealmCommandHandlerTests
       DisplayName = " Acme "
     };
 
-    CreateOrReplaceRealmResult result = await _handler.HandleAsync(new CreateOrReplaceRealmCommand(payload, realm.Id), _cancellationToken);
+    CreateOrReplaceRealmResult result = await _handler.HandleAsync(new CreateOrReplaceRealmCommand(payload, realm.Id.ToGuid()), _cancellationToken);
 
     Assert.False(result.Created);
-    Assert.Equal("acme", realm.UniqueSlug);
-    Assert.Equal("Acme", realm.DisplayName);
+    Assert.Equal("acme", realm.UniqueSlug.Value);
+    Assert.Equal("Acme", realm.DisplayName?.Value);
     _permissionService.Verify(x => x.CheckAsync(Actions.Update, realm, _cancellationToken), Times.Once);
     _permissionService.Verify(x => x.CheckAsync(Actions.CreateRealm, It.IsAny<CancellationToken>()), Times.Never);
-    _realmRepository.Verify(x => x.Update(realm), Times.Once);
+    _realmManager.Verify(x => x.SaveAsync(realm, _cancellationToken), Times.Once);
   }
 
   [Fact(DisplayName = "It should not change the loaded realm when replacing it is denied.")]
   public async Task Given_ReplacePermissionDenied_When_HandleAsync_Then_RealmUnchanged()
   {
     Realm realm = new RealmBuilder().WithUniqueSlug("acme").Build();
-    realm.Update(new Optional<DisplayName>(new DisplayName("Acme")), description: null, url: null);
+    realm.Update(
+      new Optional<DisplayName>(new DisplayName("Acme")),
+      description: null,
+      url: null,
+      uniqueNameSettings: null,
+      passwordSettings: null,
+      requireUniqueEmail: null,
+      requireConfirmedAccount: null,
+      customAttributes: null);
     _realmRepository.Setup(x => x.LoadAsync(realm.Id, _cancellationToken)).ReturnsAsync(realm);
     _permissionService.Setup(x => x.CheckAsync(Actions.Update, realm, _cancellationToken))
-      .ThrowsAsync(new PermissionDeniedException(_party, Actions.Update, realm.GetEntityId(), realmId: null));
+      .ThrowsAsync(new PermissionDeniedException(_party, Actions.Update, realm.GetEntityKey(), realmId: null));
 
     await Assert.ThrowsAsync<PermissionDeniedException>(
-      () => _handler.HandleAsync(new CreateOrReplaceRealmCommand(new CreateOrReplaceRealmPayload("other"), realm.Id), _cancellationToken));
+      () => _handler.HandleAsync(new CreateOrReplaceRealmCommand(new CreateOrReplaceRealmPayload("other"), realm.Id.ToGuid()), _cancellationToken));
 
-    Assert.Equal("acme", realm.UniqueSlug);
-    Assert.Equal("Acme", realm.DisplayName);
-    _realmManager.Verify(x => x.EnsureUniqueAsync(It.IsAny<Realm>(), It.IsAny<CancellationToken>()), Times.Never);
-    _realmRepository.Verify(x => x.Update(It.IsAny<Realm>()), Times.Never);
-    _applicationContext.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    Assert.Equal("acme", realm.UniqueSlug.Value);
+    Assert.Equal("Acme", realm.DisplayName?.Value);
+    _realmManager.Verify(x => x.SaveAsync(It.IsAny<Realm>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 
   [Fact(DisplayName = "It should reject a null payload.")]

@@ -1,6 +1,5 @@
 ﻿using Krakenar.Contracts;
 using Krakenar.Core.Localization;
-using Krakenar.EventSourcing;
 using TimeZone = Krakenar.Core.Localization.TimeZone;
 
 namespace Krakenar.Core.Users.Events;

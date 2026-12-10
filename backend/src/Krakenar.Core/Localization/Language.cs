@@ -1,9 +1,10 @@
-﻿using Krakenar.Core.Localization.Events;
+﻿using Krakenar.Core.Actors;
+using Krakenar.Core.Localization.Events;
 using Krakenar.Core.Realms;
 
 namespace Krakenar.Core.Localization;
 
-public sealed class Language : EventSourcing.AggregateRoot, IEntityProvider2
+public sealed class Language : AggregateRoot, IEntityProvider
 {
   public const string EntityType = "Language";
 
@@ -16,7 +17,7 @@ public sealed class Language : EventSourcing.AggregateRoot, IEntityProvider2
   private Locale? _locale = null;
   public Locale Locale => _locale ?? throw new InvalidOperationException("The language has not been initialized.");
 
-  public Language(LanguageId languageId, Locale locale, bool isDefault = false, DateTime? createdOn = null, EventSourcing.ActingParty? party = null)
+  public Language(LanguageId languageId, Locale locale, bool isDefault = false, DateTime? createdOn = null, ActingParty? party = null)
     : base(languageId.StreamId)
   {
     Raise(new LanguageCreated(isDefault, locale), createdOn, party);
@@ -28,7 +29,7 @@ public sealed class Language : EventSourcing.AggregateRoot, IEntityProvider2
     _locale = @event.Locale;
   }
 
-  public void Delete(DateTime? deletedOn = null, EventSourcing.ActingParty? party = null)
+  public void Delete(DateTime? deletedOn = null, ActingParty? party = null)
   {
     if (!IsDeleted)
     {
@@ -38,7 +39,7 @@ public sealed class Language : EventSourcing.AggregateRoot, IEntityProvider2
 
   public EntityKey GetEntityKey() => new(EntityType, EntityId, RealmId);
 
-  public void SetDefault(bool isDefault = true, DateTime? changedOn = null, EventSourcing.ActingParty? party = null)
+  public void SetDefault(bool isDefault = true, DateTime? changedOn = null, ActingParty? party = null)
   {
     if (IsDefault != isDefault)
     {
@@ -50,9 +51,9 @@ public sealed class Language : EventSourcing.AggregateRoot, IEntityProvider2
     IsDefault = @event.IsDefault;
   }
 
-  public void SetLocale(Locale locale, DateTime? changedOn = null, EventSourcing.ActingParty? party = null)
+  public void SetLocale(Locale locale, DateTime? changedOn = null, ActingParty? party = null)
   {
-    if (!Locale.Equals(locale))
+    if (!Equals(Locale, locale))
     {
       Raise(new LanguageLocaleChanged(locale), changedOn, party);
     }

@@ -36,7 +36,7 @@ internal sealed class RotateConfigurationSigningKeyCommandHandler : ICommandHand
     await _permissionService.CheckAsync(Actions.RotateSigningKey, configuration, cancellationToken);
 
     SigningKey signingKey = _tokenManager.GenerateKey();
-    configuration.RotateSigningKey(signingKey, _applicationContext.Timestamp, _applicationContext.ActingParty);
+    configuration.RotateSigningKey(signingKey, _applicationContext.Timestamp, _applicationContext.Party);
 
     await _configurationRepository.SaveAsync(configuration, cancellationToken);
 

@@ -41,19 +41,10 @@ internal sealed class CreateSessionCommandHandler : ICommandHandler<CreateSessio
     new CreateSessionValidator().ValidateAndThrow(payload);
 
     User user = await _userManager.ResolveAsync(payload.User, includeIds: true, cancellationToken)
-      ?? throw new EntityNotFoundException(_applicationContext.Realm?.Id, User.EntityType, payload.User, nameof(payload.User));
+      ?? throw new EntityNotFoundException(_applicationContext.RealmId, User.EntityType, payload.User, nameof(payload.User));
     await _permissionService.CheckAsync(Actions.CreateSession, user, cancellationToken);
 
-    #region TODO(fpion): refactor
-    if (user.IsDisabled)
-    {
-      throw new UserIsDisabledException(user);
-    }
-    if (_applicationContext.RequireConfirmedAccount && !user.IsConfirmed)
-    {
-      throw new UserIsNotConfirmedException(user);
-    }
-    #endregion
+    await _userManager.AuthenticateAsync(user, cancellationToken);
 
     Password? secret = null;
     string? secretString = null;
@@ -69,7 +60,7 @@ internal sealed class CreateSessionCommandHandler : ICommandHandler<CreateSessio
       secret,
       CustomAttributesHelper.ToDictionary(payload.CustomAttributes),
       _applicationContext.Timestamp,
-      _applicationContext.ActingParty);
+      _applicationContext.Party);
 
     await _sessionRepository.SaveAsync(session, cancellationToken); // TODO(fpion): user.AuthenticatedOn
 

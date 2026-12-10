@@ -1,9 +1,9 @@
-using Bogus;
+﻿using Bogus;
 using Krakenar.Contracts;
 using Krakenar.Core;
+using Krakenar.Core.Actors;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Roles;
-using Krakenar.EventSourcing;
 
 namespace Krakenar.Builders;
 
@@ -77,8 +77,7 @@ public class RoleBuilder
   public Role Build()
   {
     string uniqueName = _uniqueName ?? _faker.Internet.UserName();
-    RealmId? realmId = _realm is null ? null : new RealmId(_realm.Id);
-    RoleId roleId = new(realmId, _id ?? Guid.NewGuid());
+    RoleId roleId = new(_realm?.Id, _id ?? Guid.NewGuid());
     Role role = new(roleId, TestValues.UniqueName(uniqueName), _createdOn, _party);
     if (_displayNameSet || _descriptionSet || _customAttributesSet)
     {

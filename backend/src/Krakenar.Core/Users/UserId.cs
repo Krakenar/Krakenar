@@ -1,9 +1,8 @@
 ﻿using Krakenar.Core.Realms;
-using Krakenar.EventSourcing;
 
 namespace Krakenar.Core.Users;
 
-public sealed class UserId : IEntityProvider2
+public sealed class UserId : IEntityProvider
 {
   public StreamId StreamId { get; }
   public string Value => StreamId.Value;

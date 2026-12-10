@@ -1,11 +1,11 @@
-﻿using Krakenar.Core.Configuration.Events;
+﻿using Krakenar.Core.Actors;
+using Krakenar.Core.Configuration.Events;
 using Krakenar.Core.Settings;
 using Krakenar.Core.Tokens;
-using Krakenar.EventSourcing;
 
 namespace Krakenar.Core.Configuration;
 
-public sealed class ConfigurationAggregate : EventSourcing.AggregateRoot, IEntityProvider2
+public sealed class ConfigurationAggregate : AggregateRoot, IEntityProvider
 {
   public const string EntityType = "Configuration";
 
@@ -46,7 +46,7 @@ public sealed class ConfigurationAggregate : EventSourcing.AggregateRoot, IEntit
 
   public void RotateSigningKey(SigningKey signingKey, DateTime? rotatedOn = null, ActingParty? party = null)
   {
-    if (SigningKey != signingKey)
+    if (!Equals(SigningKey, signingKey))
     {
       Raise(new ConfigurationSigningKeyRotated(signingKey), rotatedOn, party);
     }
@@ -59,8 +59,8 @@ public sealed class ConfigurationAggregate : EventSourcing.AggregateRoot, IEntit
   public void Update(UniqueNameSettings? uniqueNameSettings, PasswordSettings? passwordSettings, DateTime? updatedOn = null, ActingParty? party = null)
   {
     ConfigurationUpdated @event = new(
-      UniqueNameSettings != uniqueNameSettings ? uniqueNameSettings : null,
-      PasswordSettings != passwordSettings ? passwordSettings : null);
+      Equals(UniqueNameSettings, uniqueNameSettings) ? null : uniqueNameSettings,
+      Equals(PasswordSettings, passwordSettings) ? null : passwordSettings);
 
     if (@event.HasChanges)
     {

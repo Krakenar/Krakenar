@@ -32,7 +32,7 @@ internal sealed class SignOutSessionCommandHandler : ICommandHandler<SignOutSess
       ?? throw new EntityNotFoundException(sessionId, nameof(command.Id));
     await _permissionService.CheckAsync(Actions.SignOut, session, cancellationToken);
 
-    session.SignOut(_applicationContext.Timestamp, _applicationContext.ActingParty);
+    session.SignOut(_applicationContext.Timestamp, _applicationContext.Party);
 
     await _sessionRepository.SaveAsync(session, cancellationToken);
 

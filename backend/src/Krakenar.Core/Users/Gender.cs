@@ -1,7 +1,6 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Core.Validation;
 using Logitar.Security.Claims;
-using System.Collections.Frozen;
 
 namespace Krakenar.Core.Users;
 

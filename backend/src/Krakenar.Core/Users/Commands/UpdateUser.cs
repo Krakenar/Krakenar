@@ -47,19 +47,19 @@ internal sealed class UpdateUserCommandHandler : ICommandHandler<UpdateUserComma
     if (!string.IsNullOrWhiteSpace(payload.UniqueName))
     {
       UniqueName uniqueName = new(_applicationContext.UniqueNameSettings, payload.UniqueName);
-      user.SetUniqueName(uniqueName, _applicationContext.Timestamp, _applicationContext.ActingParty);
+      user.SetUniqueName(uniqueName, _applicationContext.Timestamp, _applicationContext.Party);
     }
     if (payload.Address is not null)
     {
-      user.SetAddress(Address.TryCreate(payload.Address.Value), _applicationContext.Timestamp, _applicationContext.ActingParty);
+      user.SetAddress(Address.TryCreate(payload.Address.Value), _applicationContext.Timestamp, _applicationContext.Party);
     }
     if (payload.Email is not null)
     {
-      user.SetEmail(Email.TryCreate(payload.Email.Value), _applicationContext.Timestamp, _applicationContext.ActingParty);
+      user.SetEmail(Email.TryCreate(payload.Email.Value), _applicationContext.Timestamp, _applicationContext.Party);
     }
     if (payload.Phone is not null)
     {
-      user.SetPhone(Phone.TryCreate(payload.Phone.Value), _applicationContext.Timestamp, _applicationContext.ActingParty);
+      user.SetPhone(Phone.TryCreate(payload.Phone.Value), _applicationContext.Timestamp, _applicationContext.Party);
     }
     user.Update(
       payload.FirstName is null ? null : new Optional<PersonName>(PersonName.TryCreate(payload.FirstName.Value)),
@@ -75,7 +75,7 @@ internal sealed class UpdateUserCommandHandler : ICommandHandler<UpdateUserComma
       payload.Website is null ? null : new Optional<Url>(Url.TryCreate(payload.Website.Value)),
       payload.CustomAttributes is null ? null : CustomAttributesHelper.ToDictionary(payload.CustomAttributes),
       _applicationContext.Timestamp,
-      _applicationContext.ActingParty);
+      _applicationContext.Party);
 
     await _userManager.SaveAsync(user, cancellationToken);
 

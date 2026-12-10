@@ -1,54 +1,92 @@
 ﻿using Krakenar.Core.Actors;
-using Logitar;
 
 namespace Krakenar.Core;
 
 public abstract class AggregateRoot
 {
-  private readonly List<HistoryEvent> _history = [];
-  public bool HasChanges => _history.Count > 0;
-  public IReadOnlyCollection<HistoryEvent> Changes => _history.AsReadOnly();
-  public void ClearChanges() => _history.Clear();
+  public StreamId Id { get; private set; } = StreamId.NewId();
+  public long Version { get; private set; }
+  public bool IsDeleted { get; private set; }
 
-  public abstract string EntityId { get; protected set; }
-  public abstract long Version { get; protected set; }
+  public ActorId? CreatedBy { get; private set; }
+  public DateTime CreatedOn { get; private set; }
 
-  public abstract string? CreatedBy { get; protected set; }
-  public abstract DateTime CreatedOn { get; protected set; }
+  public ActorId? UpdatedBy { get; private set; }
+  public DateTime UpdatedOn { get; private set; }
 
-  public abstract string? UpdatedBy { get; protected set; }
-  public abstract DateTime UpdatedOn { get; protected set; }
-
-  protected void Record(HistoryEvent @event, DateTime? occurredOn = null, ActingParty? party = null)
+  private readonly List<DomainEvent> _changes = [];
+  public bool HasChanges => _changes.Count > 0;
+  public IReadOnlyCollection<DomainEvent> Changes => _changes.AsReadOnly();
+  public void ClearChanges()
   {
-    @event.EntityId = EntityId;
-    @event.Version = Version + 1;
+    _changes.Clear();
+  }
+
+  protected AggregateRoot()
+  {
+  }
+
+  protected AggregateRoot(StreamId id)
+  {
+    Id = id;
+  }
+
+  protected void Raise(DomainEvent change, DateTime? occurredOn = null, ActingParty? party = null)
+  {
+    _changes.Add(change);
+    SetMetadata(change, occurredOn, party);
+    Apply(change);
+  }
+
+  private void SetMetadata(DomainEvent change, DateTime? occurredOn, ActingParty? party)
+  {
+    change.Version = Version + 1;
 
     if (occurredOn.HasValue)
     {
-      @event.OccurredOn = occurredOn.Value;
+      change.OccurredOn = occurredOn.Value;
     }
+
     if (party is not null)
     {
-      @event.Principal = party.Principal.GetActorId();
-      @event.Subject = party.Subject?.GetActorId();
+      change.Principal = party.Principal;
+      change.Subject = party.Subject;
     }
-
-    _history.Add(@event);
-
-    if (Version < 1)
-    {
-      CreatedBy = @event.Subject ?? @event.Principal;
-      CreatedOn = @event.OccurredOn.AsUniversalTime();
-    }
-
-    Version = @event.Version;
-
-    UpdatedBy = @event.Subject ?? @event.Principal;
-    UpdatedOn = @event.OccurredOn.AsUniversalTime();
   }
 
-  public override bool Equals(object? obj) => obj is AggregateRoot aggregate && aggregate.EntityId == EntityId;
-  public override int GetHashCode() => EntityId.GetHashCode();
-  public override string ToString() => $"{base.ToString()} (EntityId={EntityId})";
+  private void Apply(DomainEvent change)
+  {
+    long expectedVersion = Version + 1;
+    if (change.Version != expectedVersion)
+    {
+      throw new ArgumentException($"The event version '{change.Version}' was not expected ({expectedVersion}).", nameof(change));
+    }
+
+    Version = change.Version;
+    if (change is IDeleteEvent)
+    {
+      IsDeleted = true;
+    }
+
+    if (Version == 1)
+    {
+      CreatedBy = change.Subject is null ? change.Principal : new ActorId(change.Subject);
+      CreatedOn = change.OccurredOn;
+    }
+
+    UpdatedBy = change.Subject is null ? change.Principal : new ActorId(change.Subject);
+    UpdatedOn = change.OccurredOn;
+
+    Dispatch(change);
+  }
+
+  protected virtual void Dispatch(DomainEvent change)
+  {
+    MethodInfo? handle = GetType().GetMethod("Handle", BindingFlags.Instance | BindingFlags.NonPublic, Type.DefaultBinder, [change.GetType()], modifiers: []);
+    handle?.Invoke(this, [change]);
+  }
+
+  public override bool Equals(object? obj) => obj is AggregateRoot aggregate && Equals(aggregate.Id, Id);
+  public override int GetHashCode() => Id.GetHashCode();
+  public override string ToString() => $"{base.ToString()} (Id={Id})";
 }

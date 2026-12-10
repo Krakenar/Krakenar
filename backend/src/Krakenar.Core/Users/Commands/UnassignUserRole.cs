@@ -37,7 +37,7 @@ internal sealed class UnassignUserRoleCommandHandler : ICommandHandler<UnassignU
     await _permissionService.CheckAsync(Actions.UnassignRole, user, cancellationToken);
 
     Role role = await _roleManager.FindAsync(command.Role, nameof(command.Role), cancellationToken);
-    user.Unassign(role, _applicationContext.Timestamp, _applicationContext.ActingParty);
+    user.Unassign(role, _applicationContext.Timestamp, _applicationContext.Party);
 
     await _userRepository.SaveAsync(user, cancellationToken);
 

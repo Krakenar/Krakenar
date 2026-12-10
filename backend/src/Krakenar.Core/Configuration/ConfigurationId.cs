@@ -1,8 +1,6 @@
-﻿using Krakenar.EventSourcing;
+﻿namespace Krakenar.Core.Configuration;
 
-namespace Krakenar.Core.Configuration;
-
-public sealed class ConfigurationId : IEntityProvider2
+public sealed class ConfigurationId : IEntityProvider
 {
   public StreamId StreamId { get; }
   public string Value => StreamId.Value;

@@ -1,6 +1,5 @@
 ﻿using FluentValidation;
 using FluentValidation.Validators;
-using System.Collections.Frozen;
 
 namespace Krakenar.Core.Validation;
 

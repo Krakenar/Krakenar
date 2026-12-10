@@ -51,14 +51,14 @@ internal sealed class CreateOrReplaceRoleCommandHandler : ICommandHandler<Create
     {
       await _permissionService.CheckAsync(Actions.CreateRole, cancellationToken);
 
-      role = new Role(roleId, uniqueName, _applicationContext.Timestamp, _applicationContext.ActingParty);
+      role = new Role(roleId, uniqueName, _applicationContext.Timestamp, _applicationContext.Party);
       created = true;
     }
     else
     {
       await _permissionService.CheckAsync(Actions.Update, role, cancellationToken);
 
-      role.SetUniqueName(uniqueName, _applicationContext.Timestamp, _applicationContext.ActingParty);
+      role.SetUniqueName(uniqueName, _applicationContext.Timestamp, _applicationContext.Party);
     }
 
     role.Update(
@@ -66,7 +66,7 @@ internal sealed class CreateOrReplaceRoleCommandHandler : ICommandHandler<Create
       new Optional<Description>(Description.TryCreate(payload.Description)),
       CustomAttributesHelper.ToDictionary(payload.CustomAttributes),
       _applicationContext.Timestamp,
-      _applicationContext.ActingParty);
+      _applicationContext.Party);
 
     await _roleManager.SaveAsync(role, cancellationToken);
 

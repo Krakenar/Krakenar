@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using Krakenar.Core.Actors;
 using Krakenar.Core.Caching;
 using Krakenar.Core.Configuration.Validators;
 using Krakenar.Core.Localization;
@@ -52,7 +53,8 @@ internal sealed class InitializeConfigurationCommandHandler : ICommandHandler<In
       PasswordSettings passwordSettings = new();
       new InitializeConfigurationValidator(uniqueNameSettings, passwordSettings).ValidateAndThrow(command);
 
-      EventSourcing.ActingParty party = null!; // TODO(fpion): implement
+      UserId userId = UserId.NewId(realmId: null);
+      ActingParty party = new(new ActorId(userId), Subject: null);
 
       SigningKey signingKey = _tokenManager.GenerateKey();
       configuration = ConfigurationAggregate.Initialize(signingKey, uniqueNameSettings, passwordSettings, _applicationContext.Timestamp, party);
@@ -61,7 +63,6 @@ internal sealed class InitializeConfigurationCommandHandler : ICommandHandler<In
       Locale locale = new(command.DefaultLocale);
       Language defaultLanguage = new(languageId, locale, isDefault: true, _applicationContext.Timestamp, party);
 
-      UserId userId = UserId.NewId(realmId: null);
       UniqueName uniqueName = new(uniqueNameSettings, command.UniqueName);
       Password password = _passwordManager.ValidateAndHash(command.Password, passwordSettings);
       User user = new(userId, uniqueName, password, _applicationContext.Timestamp, party);

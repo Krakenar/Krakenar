@@ -1,4 +1,4 @@
-using Krakenar.Contracts.Realms;
+﻿using Krakenar.Contracts.Realms;
 using Krakenar.Core.Permissions;
 using Logitar.CQRS;
 
@@ -27,15 +27,17 @@ internal sealed class DeleteRealmCommandHandler : ICommandHandler<DeleteRealmCom
 
   public async Task<RealmDto> HandleAsync(DeleteRealmCommand command, CancellationToken cancellationToken)
   {
-    Realm realm = await _realmRepository.LoadAsync(command.Id, cancellationToken)
-      ?? throw new EntityNotFoundException(_applicationContext.Realm?.Id, Realm.EntityType, command.Id, nameof(command.Id));
+    RealmId realmId = new(command.Id);
+    Realm realm = await _realmRepository.LoadAsync(realmId, cancellationToken)
+      ?? throw new EntityNotFoundException(realmId, nameof(command.Id));
     await _permissionService.CheckAsync(Actions.Delete, realm, cancellationToken);
 
     RealmDto dto = await _realmQuerier.ReadAsync(realm, cancellationToken);
 
-    _realmRepository.Remove(realm);
+    // TODO(fpion): delete everything!
 
-    await _applicationContext.SaveChangesAsync(cancellationToken);
+    realm.Delete(_applicationContext.Timestamp, _applicationContext.Party);
+    await _realmRepository.SaveAsync(realm, cancellationToken);
 
     return dto;
   }

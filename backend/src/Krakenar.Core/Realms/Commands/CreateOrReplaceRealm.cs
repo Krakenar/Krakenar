@@ -1,7 +1,6 @@
 ﻿using FluentValidation;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Realms;
-using Krakenar.Core.Encryption;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Realms.Validators;
 using Krakenar.Core.Settings;
@@ -19,7 +18,7 @@ internal sealed class CreateOrReplaceRealmCommandHandler : ICommandHandler<Creat
   private readonly IRealmManager _realmManager;
   private readonly IRealmQuerier _realmQuerier;
   private readonly IRealmRepository _realmRepository;
-  private readonly ISecretManager _secretManager;
+  private readonly ITokenManager _tokenManager;
 
   public CreateOrReplaceRealmCommandHandler(
     IApplicationContext applicationContext,
@@ -27,14 +26,14 @@ internal sealed class CreateOrReplaceRealmCommandHandler : ICommandHandler<Creat
     IRealmManager realmManager,
     IRealmQuerier realmQuerier,
     IRealmRepository realmRepository,
-    ISecretManager secretManager)
+    ITokenManager tokenManager)
   {
     _applicationContext = applicationContext;
     _permissionService = permissionService;
     _realmManager = realmManager;
     _realmQuerier = realmQuerier;
     _realmRepository = realmRepository;
-    _secretManager = secretManager;
+    _tokenManager = tokenManager;
   }
 
   public async Task<CreateOrReplaceRealmResult> HandleAsync(CreateOrReplaceRealmCommand command, CancellationToken cancellationToken)
@@ -42,9 +41,14 @@ internal sealed class CreateOrReplaceRealmCommandHandler : ICommandHandler<Creat
     CreateOrReplaceRealmPayload payload = command.Payload;
     new CreateOrReplaceRealmValidator().ValidateAndThrow(payload);
 
-    Realm? realm = command.Id.HasValue
-      ? await _realmRepository.LoadAsync(command.Id.Value, cancellationToken)
-      : null;
+    RealmId realmId = RealmId.NewId();
+    Realm? realm = null;
+    if (command.Id.HasValue)
+    {
+      realmId = new RealmId(command.Id.Value);
+      realm = await _realmRepository.LoadAsync(realmId, cancellationToken);
+    }
+
     Slug uniqueSlug = new(payload.UniqueSlug);
     UniqueNameSettings uniqueNameSettings = new(payload.UniqueNameSettings);
     PasswordSettings passwordSettings = new(payload.PasswordSettings);
@@ -54,17 +58,16 @@ internal sealed class CreateOrReplaceRealmCommandHandler : ICommandHandler<Creat
     {
       await _permissionService.CheckAsync(Actions.CreateRealm, cancellationToken);
 
-      EncryptedString secret = _secretManager.Generate();
-
+      SigningKey signingKey = _tokenManager.GenerateKey();
       realm = new Realm(
+        realmId,
         uniqueSlug,
-        secret,
+        signingKey,
         uniqueNameSettings,
         passwordSettings,
         payload.RequireUniqueEmail,
         payload.RequireConfirmedAccount,
-        command.Id,
-        createdOn: null,
+        _applicationContext.Timestamp,
         _applicationContext.Party);
       created = true;
     }
@@ -72,7 +75,7 @@ internal sealed class CreateOrReplaceRealmCommandHandler : ICommandHandler<Creat
     {
       await _permissionService.CheckAsync(Actions.Update, realm, cancellationToken);
 
-      realm.SetUniqueSlug(uniqueSlug, changedOn: null, _applicationContext.Party);
+      realm.SetUniqueSlug(uniqueSlug, _applicationContext.Timestamp, _applicationContext.Party);
     }
 
     realm.Update(
@@ -83,21 +86,11 @@ internal sealed class CreateOrReplaceRealmCommandHandler : ICommandHandler<Creat
       passwordSettings,
       payload.RequireUniqueEmail,
       payload.RequireConfirmedAccount,
-      updatedOn: null,
+      CustomAttributesHelper.ToDictionary(payload.CustomAttributes),
+      _applicationContext.Timestamp,
       _applicationContext.Party);
 
-    await _realmManager.EnsureUniqueAsync(realm, cancellationToken);
-
-    if (created)
-    {
-      _realmRepository.Add(realm);
-    }
-    else
-    {
-      _realmRepository.Update(realm);
-    }
-
-    await _applicationContext.SaveChangesAsync(cancellationToken);
+    await _realmManager.SaveAsync(realm, cancellationToken);
 
     RealmDto dto = await _realmQuerier.ReadAsync(realm, cancellationToken);
     return new CreateOrReplaceRealmResult(dto, created);

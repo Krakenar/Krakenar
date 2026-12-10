@@ -1,9 +1,9 @@
 ﻿using Bogus;
 using Krakenar.Core;
+using Krakenar.Core.Actors;
 using Krakenar.Core.Passwords;
 using Krakenar.Core.Sessions;
 using Krakenar.Core.Users;
-using Krakenar.EventSourcing;
 
 namespace Krakenar.Builders;
 

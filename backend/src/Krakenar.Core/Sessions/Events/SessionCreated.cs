@@ -1,5 +1,4 @@
 ﻿using Krakenar.Core.Users;
-using Krakenar.EventSourcing;
 
 namespace Krakenar.Core.Sessions.Events;
 

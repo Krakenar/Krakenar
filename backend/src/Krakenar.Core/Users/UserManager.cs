@@ -2,14 +2,13 @@
 using Krakenar.Contracts.Contacts;
 using Krakenar.Core.Passwords;
 using Krakenar.Core.Users.Events;
-using Krakenar.EventSourcing;
 
 namespace Krakenar.Core.Users;
 
 public interface IUserManager
 {
-  //Task AuthenticateAsync(User user, CancellationToken cancellationToken = default);
-  //Task AuthenticateAsync(User user, string? password, CancellationToken cancellationToken = default);
+  Task AuthenticateAsync(User user, CancellationToken cancellationToken = default);
+  Task AuthenticateAsync(User user, string? password, CancellationToken cancellationToken = default);
   Task<User?> ResolveAsync(string value, CancellationToken cancellationToken = default);
   Task<User?> ResolveAsync(string value, bool includeIds, CancellationToken cancellationToken = default);
   Task SaveAsync(User user, CancellationToken cancellationToken = default);
@@ -34,37 +33,34 @@ public class UserManager : IUserManager
     UserRepository = userRepository;
   }
 
-  #region TODO(fpion): refactor
-  //public virtual async Task AuthenticateAsync(User user, CancellationToken cancellationToken)
-  //{
-  //  await AuthenticateAsync(user, password: null, cancellationToken);
-  //}
-  //public virtual Task AuthenticateAsync(User user, string? password, CancellationToken cancellationToken)
-  //{
-  //  if (password is not null)
-  //  {
-  //    if (user.PasswordHash is null)
-  //    {
-  //      throw new UserHasNoPasswordException(ApplicationContext.Realm?.Id, user.Id);
-  //    }
+  public virtual async Task AuthenticateAsync(User user, CancellationToken cancellationToken)
+  {
+    await AuthenticateAsync(user, password: null, cancellationToken);
+  }
+  public virtual Task AuthenticateAsync(User user, string? password, CancellationToken cancellationToken)
+  {
+    if (password is not null)
+    {
+      if (user.PasswordHash is null)
+      {
+        throw new UserHasNoPasswordException(user);
+      }
+      if (!PasswordManager.Verify(password, user.PasswordHash))
+      {
+        throw new IncorrectUserPasswordException(user);
+      }
+    }
+    if (user.IsDisabled)
+    {
+      throw new UserIsDisabledException(user);
+    }
+    if (ApplicationContext.RequireConfirmedAccount && !user.IsConfirmed)
+    {
+      throw new UserIsNotConfirmedException(user);
+    }
 
-  //    Password storedPassword = PasswordManager.Decode(user.PasswordHash);
-  //    if (!storedPassword.IsMatch(password))
-  //    {
-  //      throw new IncorrectUserPasswordException(ApplicationContext.Realm?.Id, user.Id, password);
-  //    }
-  //  }
-
-  //  if (ApplicationContext.RequireConfirmedAccount && !user.IsConfirmed)
-  //  {
-  //    throw new UserIsNotConfirmedException(ApplicationContext.Realm?.Id, user.Id);
-  //  }
-
-  //  user.Authenticate();
-
-  //  return Task.CompletedTask;
-  //}
-  #endregion
+    return Task.CompletedTask;
+  }
 
   public virtual async Task<User?> ResolveAsync(string value, CancellationToken cancellationToken)
   {
@@ -145,7 +141,7 @@ public class UserManager : IUserManager
     if (hasUniqueNameChanged)
     {
       UserId? conflictId = await UserQuerier.FindIdAsync(user.UniqueName.Value, cancellationToken);
-      if (conflictId is not null && !conflictId.Equals(user.Id))
+      if (conflictId is not null && !Equals(conflictId, user.Id))
       {
         throw new UniqueNameAlreadyUsedException(user, conflictId);
       }
@@ -164,7 +160,7 @@ public class UserManager : IUserManager
     {
       CustomIdentifierDto customIdentifier = new(identifier.Key.Value, identifier.Value.Value);
       UserId? conflictId = await UserQuerier.FindIdAsync(customIdentifier, cancellationToken);
-      if (conflictId is not null && !conflictId.Equals(user.Id))
+      if (conflictId is not null && !Equals(conflictId, user.Id))
       {
         throw new CustomIdentifierAlreadyUsedException(user, conflictId, identifier.Key, identifier.Value);
       }

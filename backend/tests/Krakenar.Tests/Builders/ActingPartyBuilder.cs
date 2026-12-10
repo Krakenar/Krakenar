@@ -1,31 +1,28 @@
-using Krakenar.Contracts.Actors;
-using Krakenar.Contracts.Users;
-using Krakenar.Core.Actors;
+﻿using Krakenar.Core.Actors;
+using Krakenar.Core.Users;
 
 namespace Krakenar.Builders;
 
 public class ActingPartyBuilder
 {
-  private ActorDto? _principal;
-  private UserDto? _subject;
-  private bool _subjectSet;
+  private ActorId? _principal;
+  private UserId? _subject;
 
-  public ActingPartyBuilder WithPrincipal(ActorDto principal)
+  public ActingPartyBuilder WithPrincipal(ActorId principal)
   {
     _principal = principal;
     return this;
   }
 
-  public ActingPartyBuilder WithSubject(UserDto? subject)
+  public ActingPartyBuilder WithSubject(UserId? subject)
   {
     _subject = subject;
-    _subjectSet = true;
     return this;
   }
 
   public ActingParty Build()
   {
-    ActorDto principal = _principal ?? new ActorDtoBuilder().AsSystem().Build();
-    return new ActingParty(principal, _subjectSet ? _subject : null);
+    ActorId principal = _principal ?? ActorId.System;
+    return new ActingParty(principal, _subject);
   }
 }
