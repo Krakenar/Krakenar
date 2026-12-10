@@ -44,24 +44,7 @@ internal sealed class SignInSessionCommandHandler : ICommandHandler<SignInSessio
       ?? throw new UserNotFoundException(_applicationContext.RealmId, payload.Username, nameof(payload.Username));
     await _permissionService.CheckAsync(Actions.SignIn, user, cancellationToken);
 
-    #region TODO(fpion): refactor
-    if (user.PasswordHash is null)
-    {
-      throw new UserHasNoPasswordException(user);
-    }
-    if (!_passwordManager.Verify(payload.Password, user.PasswordHash))
-    {
-      throw new IncorrectUserPasswordException(user);
-    }
-    if (user.IsDisabled)
-    {
-      throw new UserIsDisabledException(user);
-    }
-    if (_applicationContext.RequireConfirmedAccount && !user.IsConfirmed)
-    {
-      throw new UserIsNotConfirmedException(user);
-    }
-    #endregion
+    await _userManager.AuthenticateAsync(user, payload.Password, cancellationToken);
 
     Password? secret = null;
     string? secretString = null;

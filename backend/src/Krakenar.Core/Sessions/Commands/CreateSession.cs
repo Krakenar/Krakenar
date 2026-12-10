@@ -44,16 +44,7 @@ internal sealed class CreateSessionCommandHandler : ICommandHandler<CreateSessio
       ?? throw new EntityNotFoundException(_applicationContext.RealmId, User.EntityType, payload.User, nameof(payload.User));
     await _permissionService.CheckAsync(Actions.CreateSession, user, cancellationToken);
 
-    #region TODO(fpion): refactor
-    if (user.IsDisabled)
-    {
-      throw new UserIsDisabledException(user);
-    }
-    if (_applicationContext.RequireConfirmedAccount && !user.IsConfirmed)
-    {
-      throw new UserIsNotConfirmedException(user);
-    }
-    #endregion
+    await _userManager.AuthenticateAsync(user, cancellationToken);
 
     Password? secret = null;
     string? secretString = null;

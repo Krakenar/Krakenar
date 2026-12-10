@@ -41,7 +41,6 @@ internal sealed class ChangeUserPasswordCommandHandler : ICommandHandler<ChangeU
       ?? throw new EntityNotFoundException(userId, nameof(command.Id));
     await _permissionService.CheckAsync(Actions.ChangePassword, user, cancellationToken);
 
-    #region TODO(fpion): refactor
     if (user.PasswordHash is null)
     {
       throw new UserHasNoPasswordException(user);
@@ -50,7 +49,6 @@ internal sealed class ChangeUserPasswordCommandHandler : ICommandHandler<ChangeU
     {
       throw new IncorrectUserPasswordException(user);
     }
-    #endregion
 
     Password password = _passwordManager.ValidateAndHash(payload.Password);
 
