@@ -367,7 +367,7 @@ public class PermissionServiceTests
     public EntityKey GetEntityKey() => new(Type, Guid.NewGuid(), RealmId);
   }
 
-  private ActingParty SystemParty() => new ActingPartyBuilder().Build();
+  private ActingParty SystemParty() => new ActingPartyBuilder().WithPrincipal(ActorId.System).Build();
 
   private void Setup(ActingParty party, Realm? realm)
   {

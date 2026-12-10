@@ -2,6 +2,7 @@ using Bogus;
 using Krakenar.Builders;
 using Krakenar.Contracts.Users;
 using Krakenar.Core.Permissions;
+using Krakenar.Core.Sessions;
 using Moq;
 
 namespace Krakenar.Core.Users.Commands;
@@ -14,6 +15,7 @@ public class DeleteUserCommandHandlerTests
 
   private readonly Mock<IApplicationContext> _applicationContext = new();
   private readonly Mock<IPermissionService> _permissionService = new();
+  private readonly Mock<ISessionRepository> _sessionRepository = new();
   private readonly Mock<IUserQuerier> _userQuerier = new();
   private readonly Mock<IUserRepository> _userRepository = new();
 
@@ -24,10 +26,12 @@ public class DeleteUserCommandHandlerTests
     _handler = new DeleteUserCommandHandler(
       _applicationContext.Object,
       _permissionService.Object,
+      _sessionRepository.Object,
       _userQuerier.Object,
       _userRepository.Object);
 
     _permissionService.Setup(x => x.CheckAsync(It.IsAny<string>(), It.IsAny<object?>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+    _sessionRepository.Setup(x => x.LoadAsync(It.IsAny<UserId>(), It.IsAny<bool?>(), _cancellationToken)).ReturnsAsync([]);
     _userRepository.Setup(x => x.LoadAsync(It.IsAny<UserId>(), _cancellationToken)).ReturnsAsync((User?)null);
   }
 

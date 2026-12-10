@@ -2,6 +2,7 @@ using Bogus;
 using Krakenar.Builders;
 using Krakenar.Contracts.Roles;
 using Krakenar.Core.Permissions;
+using Krakenar.Core.Users;
 using Moq;
 
 namespace Krakenar.Core.Roles.Commands;
@@ -16,6 +17,7 @@ public class DeleteRoleCommandHandlerTests
   private readonly Mock<IPermissionService> _permissionService = new();
   private readonly Mock<IRoleQuerier> _roleQuerier = new();
   private readonly Mock<IRoleRepository> _roleRepository = new();
+  private readonly Mock<IUserRepository> _userRepository = new();
 
   private readonly DeleteRoleCommandHandler _handler;
 
@@ -25,10 +27,12 @@ public class DeleteRoleCommandHandlerTests
       _applicationContext.Object,
       _permissionService.Object,
       _roleQuerier.Object,
-      _roleRepository.Object);
+      _roleRepository.Object,
+      _userRepository.Object);
 
     _permissionService.Setup(x => x.CheckAsync(It.IsAny<string>(), It.IsAny<object?>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
     _roleRepository.Setup(x => x.LoadAsync(It.IsAny<RoleId>(), _cancellationToken)).ReturnsAsync((Role?)null);
+    _userRepository.Setup(x => x.LoadAsync(It.IsAny<RoleId>(), _cancellationToken)).ReturnsAsync([]);
   }
 
   [Fact(DisplayName = "It should delete the role and return the DTO.")]

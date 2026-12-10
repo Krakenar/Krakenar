@@ -36,7 +36,7 @@ internal sealed class SignOutUserCommandHandler : ICommandHandler<SignOutUserCom
       ?? throw new EntityNotFoundException(userId, nameof(command.Id));
     await _permissionService.CheckAsync(Actions.SignOut, user, cancellationToken);
 
-    IReadOnlyCollection<Session> sessions = await _sessionRepository.LoadActiveAsync(user.Id, cancellationToken);
+    IReadOnlyCollection<Session> sessions = await _sessionRepository.LoadAsync(user.Id, isActive: true, cancellationToken);
     foreach (Session session in sessions)
     {
       session.SignOut(_applicationContext.Timestamp, _applicationContext.Party);
