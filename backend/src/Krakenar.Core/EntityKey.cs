@@ -9,8 +9,8 @@ public interface IEntityProvider
 
 public sealed class EntityKey
 {
-  public const char EntitySeparator = ':';
-  public const char ScopeSeparator = '|';
+  private const char EntitySeparator = ':';
+  private const char ScopeSeparator = '|';
 
   public RealmId? RealmId { get; }
   public string Type { get; }

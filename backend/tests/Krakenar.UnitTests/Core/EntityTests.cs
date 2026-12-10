@@ -59,11 +59,11 @@ public class EntityKeyTests
     EntityKey entity = builder.Build();
 
     string reference = string.Join(
-      EntityKey.EntitySeparator,
+      ':',
       type,
       Convert.ToBase64String(id.ToByteArray()).ToUriSafeBase64());
     string expected = realmId is not null
-      ? string.Join(EntityKey.ScopeSeparator, realmId, reference)
+      ? string.Join('|', realmId, reference)
       : reference;
 
     Assert.Equal(expected, entity.ToString());
@@ -90,9 +90,9 @@ public class EntityKeyTests
   public void Given_TypeWithSeparators_When_ToString_Then_NotEscaped()
   {
     Guid id = _faker.Random.Guid();
-    EntityKey entity = new EntityKeyBuilder().WithType($"Role{EntityKey.EntitySeparator}Extra").WithId(id).Build();
+    EntityKey entity = new EntityKeyBuilder().WithType("Role:Extra").WithId(id).Build();
 
-    Assert.StartsWith($"Role{EntityKey.EntitySeparator}Extra{EntityKey.EntitySeparator}", entity.ToString());
-    Assert.StartsWith(EntityKey.EntitySeparator.ToString(), new EntityKeyBuilder().WithType(string.Empty).WithId(id).Build().ToString());
+    Assert.StartsWith("Role:Extra:", entity.ToString());
+    Assert.StartsWith(":", new EntityKeyBuilder().WithType(string.Empty).WithId(id).Build().ToString());
   }
 }

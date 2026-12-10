@@ -1,4 +1,4 @@
-using Krakenar.Core.Actors;
+﻿using Krakenar.Core.Actors;
 using Krakenar.Core.Users;
 
 namespace Krakenar.Builders;
@@ -22,7 +22,7 @@ public class ActingPartyBuilder
 
   public ActingParty Build()
   {
-    ActorId principal = _principal ?? new ActorId(UserId.NewId(null));
+    ActorId principal = _principal ?? ActorId.System;
     return new ActingParty(principal, _subject);
   }
 }

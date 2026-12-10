@@ -56,9 +56,10 @@ public abstract class AggregateRoot
 
   private void Apply(DomainEvent change)
   {
-    if (change.Version != (Version + 1))
+    long expectedVersion = Version + 1;
+    if (change.Version != expectedVersion)
     {
-      throw new NotImplementedException(); // TODO(fpion): implement
+      throw new ArgumentException($"The event version '{change.Version}' was not expected ({expectedVersion}).", nameof(change));
     }
 
     Version = change.Version;

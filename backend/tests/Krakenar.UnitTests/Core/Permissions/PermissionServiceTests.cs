@@ -1,7 +1,5 @@
-using Bogus;
+﻿using Bogus;
 using Krakenar.Builders;
-using Krakenar.Contracts.Actors;
-using Krakenar.Contracts.Users;
 using Krakenar.Core.Actors;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Roles;
@@ -95,7 +93,7 @@ public class PermissionServiceTests
       () => _service.CheckAsync(action, _cancellationToken));
 
     Assert.Equal("The specified permission was denied.", exception.Message);
-    Assert.Equal("SYSTEM", exception.Data["Principal"]);
+    Assert.Equal(ActorId.System.ToString(), exception.Data["Principal"]);
     Assert.Null(exception.Data["Subject"]);
     Assert.Equal(action, exception.Data["Action"]);
     Assert.Null(exception.Data["Resource"]);

@@ -50,7 +50,7 @@ public class PermissionService : IPermissionService
     }
 
     ActingParty party = ApplicationContext.Party;
-    // TODO(fpion): if (party.Principal.RealmId.HasValue ||(party.Subject is not null && party.Subject.Realm?.Id != ApplicationContext.Realm?.Id))
+    if (party.Principal.RealmId is not null || (party.Subject is not null && !Equals(party.Subject.RealmId, ApplicationContext.RealmId)))
     {
       isAllowed = false;
     }
