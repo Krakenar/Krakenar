@@ -19,20 +19,12 @@ public class LanguageCommandHandlerTests
   private readonly Mock<IPermissionService> _permissionService = new();
 
   private readonly CreateOrReplaceLanguageCommandHandler _createOrReplaceHandler;
-  private readonly UpdateLanguageCommandHandler _updateHandler;
   private readonly DeleteLanguageCommandHandler _deleteHandler;
   private readonly ActingParty _party;
 
   public LanguageCommandHandlerTests()
   {
     _createOrReplaceHandler = new CreateOrReplaceLanguageCommandHandler(
-      _applicationContext.Object,
-      _languageManager.Object,
-      _languageQuerier.Object,
-      _languageRepository.Object,
-      _permissionService.Object);
-
-    _updateHandler = new UpdateLanguageCommandHandler(
       _applicationContext.Object,
       _languageManager.Object,
       _languageQuerier.Object,
@@ -97,29 +89,6 @@ public class LanguageCommandHandlerTests
       () => _createOrReplaceHandler.HandleAsync(new CreateOrReplaceLanguageCommand(new CreateOrReplaceLanguagePayload("   "), Id: null), _cancellationToken));
 
     _languageManager.Verify(x => x.SaveAsync(It.IsAny<Language>(), It.IsAny<CancellationToken>()), Times.Never);
-  }
-
-  [Fact(DisplayName = "Update: it should update the locale when provided.")]
-  public async Task Given_NewLocale_When_Update_Then_Updated()
-  {
-    Language language = new(LanguageId.NewId(null), new Locale("en"));
-    LanguageDto dto = new() { Id = language.EntityId };
-    _languageRepository.Setup(x => x.LoadAsync(language.Id, _cancellationToken)).ReturnsAsync(language);
-    _languageQuerier.Setup(x => x.ReadAsync(language, _cancellationToken)).ReturnsAsync(dto);
-
-    LanguageDto result = await _updateHandler.HandleAsync(
-      new UpdateLanguageCommand(language.EntityId, new UpdateLanguagePayload { Locale = "es" }), _cancellationToken);
-
-    Assert.Same(dto, result);
-    Assert.Equal("es", language.Locale.Code);
-    _languageManager.Verify(x => x.SaveAsync(language, _cancellationToken), Times.Once);
-  }
-
-  [Fact(DisplayName = "Update: it should throw EntityNotFoundException when the language is not found.")]
-  public async Task Given_MissingLanguage_When_Update_Then_EntityNotFoundException()
-  {
-    await Assert.ThrowsAsync<EntityNotFoundException>(
-      () => _updateHandler.HandleAsync(new UpdateLanguageCommand(Guid.NewGuid(), new UpdateLanguagePayload { Locale = "fr" }), _cancellationToken));
   }
 
   [Fact(DisplayName = "Delete: it should delete a non-default language.")]

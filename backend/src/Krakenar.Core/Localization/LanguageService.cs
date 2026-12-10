@@ -16,7 +16,6 @@ public class LanguageService : ILanguageService
     services.AddTransient<ILanguageManager, LanguageManager>();
     services.AddTransient<ICommandHandler<CreateOrReplaceLanguageCommand, CreateOrReplaceLanguageResult>, CreateOrReplaceLanguageCommandHandler>();
     services.AddTransient<ICommandHandler<DeleteLanguageCommand, LanguageDto>, DeleteLanguageCommandHandler>();
-    services.AddTransient<ICommandHandler<UpdateLanguageCommand, LanguageDto>, UpdateLanguageCommandHandler>();
     services.AddTransient<IQueryHandler<ReadLanguageQuery, LanguageDto?>, ReadLanguageQueryHandler>();
     services.AddTransient<IQueryHandler<SearchLanguagesQuery, SearchResults<LanguageDto>>, SearchLanguagesQueryHandler>();
   }
@@ -52,11 +51,5 @@ public class LanguageService : ILanguageService
   {
     SearchLanguagesQuery query = new(payload);
     return await QueryBus.ExecuteAsync(query, options?.CancellationToken ?? default);
-  }
-
-  public virtual async Task<LanguageDto> UpdateAsync(Guid id, UpdateLanguagePayload payload, IRequestOptions? options)
-  {
-    UpdateLanguageCommand command = new(id, payload);
-    return await CommandBus.ExecuteAsync(command, options?.CancellationToken ?? default);
   }
 }
