@@ -16,6 +16,7 @@ public class RealmService : IRealmService
     services.AddTransient<IRealmManager, RealmManager>();
     services.AddTransient<ICommandHandler<CreateOrReplaceRealmCommand, CreateOrReplaceRealmResult>, CreateOrReplaceRealmCommandHandler>();
     services.AddTransient<ICommandHandler<DeleteRealmCommand, RealmDto>, DeleteRealmCommandHandler>();
+    services.AddTransient<ICommandHandler<RotateRealmSigningKeyCommand, RealmDto>, RotateRealmSigningKeyCommandHandler>();
     services.AddTransient<ICommandHandler<UpdateRealmCommand, RealmDto>, UpdateRealmCommandHandler>();
     services.AddTransient<IQueryHandler<ReadRealmQuery, RealmDto?>, ReadRealmQueryHandler>();
     services.AddTransient<IQueryHandler<SearchRealmsQuery, SearchResults<RealmDto>>, SearchRealmsQueryHandler>();
@@ -46,6 +47,12 @@ public class RealmService : IRealmService
   {
     ReadRealmQuery query = new(id, uniqueSlug);
     return await QueryBus.ExecuteAsync(query, options?.CancellationToken ?? default);
+  }
+
+  public virtual async Task<RealmDto> RotateSigningKeyAsync(Guid id, IRequestOptions? options)
+  {
+    RotateRealmSigningKeyCommand command = new(id);
+    return await CommandBus.ExecuteAsync(command, options?.CancellationToken ?? default);
   }
 
   public virtual async Task<SearchResults<RealmDto>> SearchAsync(SearchRealmsPayload payload, IRequestOptions? options)
