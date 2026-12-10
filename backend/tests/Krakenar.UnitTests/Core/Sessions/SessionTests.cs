@@ -1,179 +1,156 @@
-using Bogus;
 using Krakenar.Builders;
-using Krakenar.Core.Actors;
-using Krakenar.Core.Realms;
+using Krakenar.Core.Passwords;
 using Krakenar.Core.Sessions.Events;
 using Krakenar.Core.Users;
-using Logitar;
 
 namespace Krakenar.Core.Sessions;
 
 [Trait(Traits.Category, Categories.Unit)]
 public class SessionTests
 {
-  private readonly Faker _faker = new();
-
-  [Fact(DisplayName = "It should construct an ephemeral session for a user.")]
-  public void Given_UserWithoutSecret_When_ctor_Then_EphemeralSession()
+  [Fact(DisplayName = "Constructor: it should create an active non-persistent session and raise SessionCreated.")]
+  public void Given_NoSecret_When_Constructed_Then_NonPersistentSessionCreated()
   {
-    ActingParty party = new ActingPartyBuilder().WithPrincipal(new ActorDtoBuilder().AsSystem().Build()).Build();
-    Realm realm = new RealmBuilder().WithId(_faker.Random.Guid()).Build();
-    User user = new UserBuilder().WithUniqueName("admin").WithRealm(realm).WithParty(party).Build();
-    Guid id = _faker.Random.Guid();
-    DateTime createdOn = new(2026, 3, 4, 5, 6, 7, DateTimeKind.Local);
-    string key = Key();
-    string value = $"  {_faker.Commerce.Product()}  ";
+    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName("ada"));
+    DateTime createdOn = new(2026, 12, 9, 12, 0, 0, DateTimeKind.Utc);
 
-    Session session = new SessionBuilder()
-      .WithUser(user)
-      .WithId(id)
-      .WithCreatedOn(createdOn)
-      .WithParty(party)
-      .WithCustomAttribute(key, value)
-      .Build();
+    Session session = new(SessionId.NewId(user.RealmId), user, secret: null, customAttributes: null, createdOn);
 
-    Assert.Equal(id, session.Id);
-    Assert.Same(user, session.User);
-    Assert.Equal(user.UserId, session.UserId);
-    Assert.Same(realm, session.Realm);
-    Assert.Equal(realm.RealmId, session.RealmId);
+    Assert.Equal(user.Id, session.UserId);
     Assert.Null(session.SecretHash);
     Assert.False(session.IsPersistent);
     Assert.True(session.IsActive);
-    Assert.Null(session.SignedOutOn);
-    Assert.Equal(createdOn.AsUniversalTime(), session.CreatedOn);
-    Assert.Equal(DateTimeKind.Utc, session.CreatedOn.Kind);
-    Assert.Equal(party.Principal.GetActorId(), session.CreatedBy);
-    Assert.Equal(value.Trim(), CustomAttributesHelper.Decode(session.CustomAttributes)[key]);
+    Assert.False(session.IsDeleted);
+    Assert.Equal(1, session.Version);
+    Assert.Equal(createdOn, session.CreatedOn);
+    Assert.Equal(createdOn, session.UpdatedOn);
 
-    SessionCreated created = Assert.IsType<SessionCreated>(Assert.Single(session.Changes));
-    Assert.Equal(user.Id, created.UserId);
-    Assert.Equal(value.Trim(), created.CustomAttributes[key]);
+    SessionCreated @event = Assert.IsType<SessionCreated>(Assert.Single(session.Changes));
+    Assert.Equal(user.Id, @event.UserId);
+    Assert.Null(@event.SecretHash);
   }
 
-  [Fact(DisplayName = "It should construct a persistent session when a secret is supplied.")]
-  public void Given_Secret_When_ctor_Then_PersistentSession()
+  [Fact(DisplayName = "Constructor: it should create an active persistent session when a secret is provided.")]
+  public void Given_Secret_When_Constructed_Then_PersistentSessionCreated()
   {
-    User user = new UserBuilder().WithUniqueName(_faker.Internet.UserName()).Build();
-    FakePassword secret = new("encoded-secret", "plain");
+    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName("ada"));
+    Password secret = new FakePassword("secret-hash");
 
-    Session session = new SessionBuilder().WithUser(user).WithSecret(secret).Build();
+    Session session = new(SessionId.NewId(user.RealmId), user, secret);
 
+    Assert.Equal("secret-hash", session.SecretHash);
     Assert.True(session.IsPersistent);
-    Assert.Equal("encoded-secret", session.SecretHash);
-    Assert.IsType<SessionCreated>(Assert.Single(session.Changes));
+    Assert.True(session.IsActive);
+
+    SessionCreated @event = Assert.IsType<SessionCreated>(Assert.Single(session.Changes));
+    Assert.Equal("secret-hash", @event.SecretHash);
   }
 
-  [Fact(DisplayName = "It should generate an identifier when none is supplied.")]
-  public void Given_NoId_When_ctor_Then_IdGenerated()
+  [Fact(DisplayName = "Delete: it should delete the session and raise SessionDeleted.")]
+  public void Given_NotDeleted_When_Delete_Then_Deleted()
   {
     Session session = new SessionBuilder().Build();
+    session.ClearChanges();
+    DateTime deletedOn = new(2026, 12, 9, 13, 0, 0, DateTimeKind.Utc);
 
-    Assert.NotEqual(Guid.Empty, session.Id);
-    Assert.Equal(1, session.Version);
-    Assert.Contains(Session.EntityType, session.EntityId);
+    session.Delete(deletedOn);
+
+    Assert.True(session.IsDeleted);
+    Assert.Equal(2, session.Version);
+    Assert.Equal(deletedOn, session.UpdatedOn);
+    Assert.IsType<SessionDeleted>(Assert.Single(session.Changes));
   }
 
-  [Fact(DisplayName = "SignOut: it should sign out an active session and store UTC.")]
+  [Fact(DisplayName = "Delete: it should be a no-op when the session is already deleted.")]
+  public void Given_AlreadyDeleted_When_Delete_Then_NoChanges()
+  {
+    Session session = new SessionBuilder().Build();
+    session.Delete();
+    session.ClearChanges();
+
+    session.Delete();
+
+    Assert.True(session.IsDeleted);
+    Assert.Equal(2, session.Version);
+    Assert.Empty(session.Changes);
+  }
+
+  [Fact(DisplayName = "SignOut: it should sign out an active session and raise SessionSignedOut.")]
   public void Given_ActiveSession_When_SignOut_Then_SignedOut()
   {
-    ActingParty party = new ActingPartyBuilder()
-      .WithPrincipal(new ActorDtoBuilder().AsApiKey().Build())
-      .WithSubject(new UserDtoBuilder().WithUniqueName(_faker.Internet.UserName()).Build())
-      .Build();
-    Session session = new SessionBuilder().WithParty(party).Build();
+    Session session = new SessionBuilder().Build();
     session.ClearChanges();
-    DateTime signedOutOn = new(2026, 4, 5, 6, 7, 8, DateTimeKind.Unspecified);
+    DateTime signedOutOn = new(2026, 12, 9, 14, 0, 0, DateTimeKind.Utc);
 
-    session.SignOut(signedOutOn, party);
+    session.SignOut(signedOutOn);
 
     Assert.False(session.IsActive);
-    Assert.Equal(party.Subject!.GetActorId(), session.SignedOutBy);
-    Assert.Equal(signedOutOn.AsUniversalTime(), session.SignedOutOn);
-    Assert.Equal(DateTimeKind.Utc, session.SignedOutOn!.Value.Kind);
-    SessionSignedOut @event = Assert.IsType<SessionSignedOut>(Assert.Single(session.Changes));
-    Assert.Equal(signedOutOn.AsUniversalTime(), @event.OccurredOn);
+    Assert.Equal(2, session.Version);
+    Assert.Equal(signedOutOn, session.UpdatedOn);
+    Assert.IsType<SessionSignedOut>(Assert.Single(session.Changes));
   }
 
-  [Fact(DisplayName = "SignOut: it should ignore a session that is already signed out.")]
-  public void Given_SignedOutSession_When_SignOut_Then_Ignored()
+  [Fact(DisplayName = "SignOut: it should be a no-op when the session is already signed out.")]
+  public void Given_SignedOutSession_When_SignOut_Then_NoChanges()
   {
     Session session = new SessionBuilder().Build();
-    DateTime first = new(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
-    session.SignOut(first);
+    session.SignOut();
     session.ClearChanges();
 
-    session.SignOut(new DateTime(2026, 8, 9, 10, 11, 12, DateTimeKind.Utc));
+    session.SignOut();
 
-    Assert.False(session.HasChanges);
-    Assert.Equal(first, session.SignedOutOn);
+    Assert.False(session.IsActive);
+    Assert.Equal(2, session.Version);
+    Assert.Empty(session.Changes);
   }
 
-  [Fact(DisplayName = "Renew: it should replace the secret and merge custom attributes.")]
-  public void Given_ActiveSession_When_Renew_Then_SecretAndAttributesUpdated()
+  [Fact(DisplayName = "Renew: it should update the secret hash and raise SessionRenewed.")]
+  public void Given_ActivePersistentSession_When_Renew_Then_Renewed()
   {
-    Session session = new SessionBuilder()
-      .WithSecret(new FakePassword("old-hash"))
-      .WithCustomAttribute("keep", "one")
-      .Build();
+    Session session = new SessionBuilder().WithSecret(new FakePassword("old-secret")).Build();
     session.ClearChanges();
-    FakePassword next = new("new-hash");
-    DateTime renewedOn = new(2026, 5, 6, 7, 8, 9, DateTimeKind.Local);
+    DateTime renewedOn = new(2026, 12, 9, 15, 0, 0, DateTimeKind.Utc);
 
-    session.Renew(next, [new CustomAttribute(new Identifier("added"), "two")], renewedOn);
+    session.Renew(new FakePassword("new-secret"), customAttributes: null, renewedOn);
 
-    Assert.Equal("new-hash", session.SecretHash);
-    IReadOnlyDictionary<string, string> attributes = CustomAttributesHelper.Decode(session.CustomAttributes);
-    Assert.Equal("one", attributes["keep"]);
-    Assert.Equal("two", attributes["added"]);
-    Assert.Equal(renewedOn.AsUniversalTime(), session.UpdatedOn);
-    SessionRenewed renewed = Assert.IsType<SessionRenewed>(Assert.Single(session.Changes));
-    Assert.Equal("one", renewed.CustomAttibutes.Old!["keep"]);
-    Assert.Equal("two", renewed.CustomAttibutes.New!["added"]);
+    Assert.Equal("new-secret", session.SecretHash);
+    Assert.Equal(2, session.Version);
+    Assert.Equal(renewedOn, session.UpdatedOn);
+
+    SessionRenewed @event = Assert.IsType<SessionRenewed>(Assert.Single(session.Changes));
+    Assert.Equal("new-secret", @event.SecretHash);
+  }
+
+  [Fact(DisplayName = "Renew: it should be a no-op when the secret hash is unchanged.")]
+  public void Given_SameSecret_When_Renew_Then_NoChanges()
+  {
+    Session session = new SessionBuilder().WithSecret(new FakePassword("same-secret")).Build();
+    session.ClearChanges();
+
+    session.Renew(new FakePassword("same-secret"));
+
+    Assert.Equal(1, session.Version);
+    Assert.Empty(session.Changes);
   }
 
   [Fact(DisplayName = "Renew: it should throw SessionIsNotActiveException when the session is signed out.")]
   public void Given_SignedOutSession_When_Renew_Then_SessionIsNotActiveException()
   {
-    Realm realm = new RealmBuilder().WithId(_faker.Random.Guid()).Build();
-    User user = new UserBuilder().WithUniqueName("admin").WithRealm(realm).Build();
-    Session session = new SessionBuilder().WithUser(user).WithId(_faker.Random.Guid()).Build();
-    session.SignOut(new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
-
-    SessionIsNotActiveException exception = Assert.Throws<SessionIsNotActiveException>(
-      () => session.Renew(new FakePassword("hash")));
-
-    Assert.Equal(realm.Id, exception.Data["RealmId"]);
-    Assert.Equal(session.Id, exception.Data["SessionId"]);
-    Assert.Equal("The specified session is not active.", exception.Message);
-  }
-
-  [Fact(DisplayName = "Renew: it should allow renewing an ephemeral session at the aggregate level.")]
-  public void Given_EphemeralSession_When_Renew_Then_BecomesPersistent()
-  {
-    Session session = new SessionBuilder().Build();
-    Assert.False(session.IsPersistent);
+    Session session = new SessionBuilder().WithSecret(new FakePassword("old-secret")).Build();
+    session.SignOut();
     session.ClearChanges();
 
-    session.Renew(new FakePassword("now-persistent"));
-
-    Assert.True(session.IsPersistent);
-    Assert.Equal("now-persistent", session.SecretHash);
+    Assert.Throws<SessionIsNotActiveException>(() => session.Renew(new FakePassword("new-secret")));
+    Assert.Empty(session.Changes);
   }
 
-  [Fact(DisplayName = "Equals: it should compare sessions by entity identifier.")]
-  public void Given_SameEntityId_When_Equals_Then_Equal()
+  [Fact(DisplayName = "Renew: it should throw SessionIsNotPersistentException when the session is not persistent.")]
+  public void Given_NonPersistentSession_When_Renew_Then_SessionIsNotPersistentException()
   {
-    Guid id = _faker.Random.Guid();
-    User user = new UserBuilder().WithUniqueName("admin").Build();
-    Session left = new SessionBuilder().WithUser(user).WithId(id).Build();
-    Session right = new SessionBuilder().WithUser(user).WithId(id).Build();
-    Session other = new SessionBuilder().WithUser(user).WithId(_faker.Random.Guid()).Build();
+    Session session = new SessionBuilder().Build();
+    session.ClearChanges();
 
-    Assert.Equal(left, right);
-    Assert.Equal(left.GetHashCode(), right.GetHashCode());
-    Assert.NotEqual(left, other);
+    Assert.Throws<SessionIsNotPersistentException>(() => session.Renew(new FakePassword("new-secret")));
+    Assert.Empty(session.Changes);
   }
-
-  private string Key() => _faker.Random.String2(8, "abcdefghijklmnopqrstuvwxyz");
 }

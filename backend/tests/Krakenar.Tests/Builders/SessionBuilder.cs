@@ -1,24 +1,24 @@
 using Bogus;
 using Krakenar.Core;
-using Krakenar.Core.Actors;
 using Krakenar.Core.Passwords;
 using Krakenar.Core.Sessions;
 using Krakenar.Core.Users;
+using Krakenar.EventSourcing;
 
 namespace Krakenar.Builders;
 
 public class SessionBuilder
 {
   private readonly Faker _faker = new();
-  private readonly List<CustomAttribute> _customAttributes = [];
+  private readonly Dictionary<Identifier, CustomAttributeValue> _customAttributes = [];
 
-  private User? _user;
+  private UserAggregate? _user;
   private Password? _secret;
   private Guid? _id;
   private DateTime? _createdOn;
   private ActingParty? _party;
 
-  public SessionBuilder WithUser(User user)
+  public SessionBuilder WithUser(UserAggregate user)
   {
     _user = user;
     return this;
@@ -50,18 +50,19 @@ public class SessionBuilder
 
   public SessionBuilder WithCustomAttribute(string key, string value)
   {
-    _customAttributes.Add(new CustomAttribute(new Identifier(key), value));
+    _customAttributes[new Identifier(key)] = new CustomAttributeValue(value);
     return this;
   }
 
   public Session Build()
   {
-    User user = _user ?? new UserBuilder().WithUniqueName(_faker.Internet.UserName()).WithParty(_party).Build();
+    UserAggregate user = _user ?? new UserAggregate(UserId.NewId(realmId: null), TestValues.UniqueName(_faker.Internet.UserName()), createdOn: _createdOn, party: _party);
+    SessionId sessionId = new(user.RealmId, _id ?? Guid.NewGuid());
     return new Session(
+      sessionId,
       user,
       _secret,
       _customAttributes.Count == 0 ? null : _customAttributes,
-      _id,
       _createdOn,
       _party);
   }

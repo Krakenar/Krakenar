@@ -298,7 +298,7 @@ public class CreateOrReplaceUserCommandHandlerTests
   public async Task Given_UniqueNameConflict_When_HandleAsync_Then_NotSaved()
   {
     _userManager.Setup(x => x.EnsureUniqueAsync(It.IsAny<User>(), _cancellationToken))
-      .ThrowsAsync(new UniqueNameAlreadyUsedException(_realm.Id, User.EntityType, _faker.Random.Guid(), _faker.Random.Guid(), "admin", nameof(User.UniqueName)));
+      .ThrowsAsync(new UniqueNameAlreadyUsedException(new RoleBuilder().WithUniqueName("admin").Build(), Roles.RoleId.NewId(null)));
 
     await Assert.ThrowsAsync<UniqueNameAlreadyUsedException>(
       () => _handler.HandleAsync(new CreateOrReplaceUserCommand(Payload(), Id: null), _cancellationToken));
@@ -381,7 +381,7 @@ public class CreateOrReplaceUserCommandHandlerTests
     User user = new UserBuilder().WithUniqueName("guest").WithFirstName("Guest").Build();
     _userRepository.Setup(x => x.LoadAsync(user.Id, _cancellationToken)).ReturnsAsync(user);
     _userManager.Setup(x => x.EnsureUniqueAsync(user, _cancellationToken))
-      .ThrowsAsync(new UniqueNameAlreadyUsedException(realmId: null, User.EntityType, user.Id, _faker.Random.Guid(), "admin", nameof(User.UniqueName)));
+      .ThrowsAsync(new UniqueNameAlreadyUsedException(new RoleBuilder().WithUniqueName("admin").Build(), Roles.RoleId.NewId(null)));
 
     await Assert.ThrowsAsync<UniqueNameAlreadyUsedException>(
       () => _handler.HandleAsync(new CreateOrReplaceUserCommand(new CreateOrReplaceUserPayload("admin"), user.Id), _cancellationToken));

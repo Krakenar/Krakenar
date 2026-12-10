@@ -13,7 +13,7 @@ public class UserAggregateTests
     UniqueName uniqueName = TestValues.UniqueName("ada");
     DateTime createdOn = new(2026, 12, 9, 12, 0, 0, DateTimeKind.Utc);
 
-    UserAggregate user = new(uniqueName, password: null, createdOn);
+    UserAggregate user = new(UserId.NewId(realmId: null), uniqueName, password: null, createdOn);
 
     Assert.Equal(uniqueName, user.UniqueName);
     Assert.False(user.HasPassword);
@@ -25,7 +25,7 @@ public class UserAggregateTests
 
     UserCreated2 @event = Assert.IsType<UserCreated2>(Assert.Single(user.Changes));
     Assert.Equal(uniqueName, @event.UniqueName);
-    Assert.Null(@event.Password);
+    Assert.Null(@event.PasswordHash);
   }
 
   [Fact(DisplayName = "Constructor: it should create a user with a password and raise UserCreated2.")]
@@ -34,19 +34,19 @@ public class UserAggregateTests
     UniqueName uniqueName = TestValues.UniqueName("ada");
     Password password = new FakePassword("initial-hash");
 
-    UserAggregate user = new(uniqueName, password);
+    UserAggregate user = new(UserId.NewId(realmId: null), uniqueName, password);
 
     Assert.Equal(uniqueName, user.UniqueName);
     Assert.True(user.HasPassword);
 
     UserCreated2 @event = Assert.IsType<UserCreated2>(Assert.Single(user.Changes));
-    Assert.Same(password, @event.Password);
+    Assert.Equal("initial-hash", @event.PasswordHash);
   }
 
   [Fact(DisplayName = "Delete: it should delete the user and raise UserDeleted.")]
   public void Given_NotDeleted_When_Delete_Then_Deleted()
   {
-    UserAggregate user = new(TestValues.UniqueName("ada"));
+    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName("ada"));
     user.ClearChanges();
     DateTime deletedOn = new(2026, 12, 9, 13, 0, 0, DateTimeKind.Utc);
 
@@ -61,7 +61,7 @@ public class UserAggregateTests
   [Fact(DisplayName = "Delete: it should be a no-op when the user is already deleted.")]
   public void Given_AlreadyDeleted_When_Delete_Then_NoChanges()
   {
-    UserAggregate user = new(TestValues.UniqueName("ada"));
+    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName("ada"));
     user.Delete();
     user.ClearChanges();
 
@@ -75,7 +75,7 @@ public class UserAggregateTests
   [Fact(DisplayName = "Disable: it should disable the user and raise UserDisabled2.")]
   public void Given_EnabledUser_When_Disable_Then_Disabled()
   {
-    UserAggregate user = new(TestValues.UniqueName("ada"));
+    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName("ada"));
     user.ClearChanges();
     DateTime disabledOn = new(2026, 12, 9, 14, 0, 0, DateTimeKind.Utc);
 
@@ -90,7 +90,7 @@ public class UserAggregateTests
   [Fact(DisplayName = "Disable: it should be a no-op when the user is already disabled.")]
   public void Given_AlreadyDisabled_When_Disable_Then_NoChanges()
   {
-    UserAggregate user = new(TestValues.UniqueName("ada"));
+    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName("ada"));
     user.Disable();
     user.ClearChanges();
 
@@ -104,7 +104,7 @@ public class UserAggregateTests
   [Fact(DisplayName = "Enable: it should enable a disabled user and raise UserEnabled2.")]
   public void Given_DisabledUser_When_Enable_Then_Enabled()
   {
-    UserAggregate user = new(TestValues.UniqueName("ada"));
+    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName("ada"));
     user.Disable();
     user.ClearChanges();
     DateTime enabledOn = new(2026, 12, 9, 15, 0, 0, DateTimeKind.Utc);
@@ -120,7 +120,7 @@ public class UserAggregateTests
   [Fact(DisplayName = "Enable: it should be a no-op when the user is already enabled.")]
   public void Given_AlreadyEnabled_When_Enable_Then_NoChanges()
   {
-    UserAggregate user = new(TestValues.UniqueName("ada"));
+    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName("ada"));
     user.ClearChanges();
 
     user.Enable();
@@ -133,7 +133,7 @@ public class UserAggregateTests
   [Fact(DisplayName = "SetPassword: it should set the password and raise UserPasswordSet.")]
   public void Given_NoPassword_When_SetPassword_Then_PasswordSet()
   {
-    UserAggregate user = new(TestValues.UniqueName("ada"));
+    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName("ada"));
     user.ClearChanges();
     Password password = new FakePassword("set-hash");
 
@@ -142,14 +142,14 @@ public class UserAggregateTests
     Assert.True(user.HasPassword);
     Assert.Equal(2, user.Version);
     UserPasswordSet @event = Assert.IsType<UserPasswordSet>(Assert.Single(user.Changes));
-    Assert.Same(password, @event.Password);
+    Assert.Equal("set-hash", @event.PasswordHash);
   }
 
   [Fact(DisplayName = "SetPassword: it should be a no-op when the password is unchanged.")]
   public void Given_SamePassword_When_SetPassword_Then_NoChanges()
   {
     Password password = new FakePassword("same-hash");
-    UserAggregate user = new(TestValues.UniqueName("ada"), password);
+    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName("ada"), password);
     user.ClearChanges();
 
     user.SetPassword(password);
@@ -161,7 +161,7 @@ public class UserAggregateTests
   [Fact(DisplayName = "ChangePassword: it should update the password and raise UserPasswordChanged2.")]
   public void Given_Password_When_ChangePassword_Then_PasswordChanged()
   {
-    UserAggregate user = new(TestValues.UniqueName("ada"), new FakePassword("old-hash"));
+    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName("ada"), new FakePassword("old-hash"));
     user.ClearChanges();
     Password nextPassword = new FakePassword("new-hash");
 
@@ -170,13 +170,13 @@ public class UserAggregateTests
     Assert.True(user.HasPassword);
     Assert.Equal(2, user.Version);
     UserPasswordChanged2 @event = Assert.IsType<UserPasswordChanged2>(Assert.Single(user.Changes));
-    Assert.Same(nextPassword, @event.Password);
+    Assert.Equal("new-hash", @event.PasswordHash);
   }
 
   [Fact(DisplayName = "ChangePassword: it should throw UserIsDisabledException when the user is disabled.")]
   public void Given_DisabledUser_When_ChangePassword_Then_UserIsDisabledException()
   {
-    UserAggregate user = new(TestValues.UniqueName("ada"), new FakePassword("old-hash"));
+    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName("ada"), new FakePassword("old-hash"));
     user.Disable();
     user.ClearChanges();
 
@@ -187,7 +187,7 @@ public class UserAggregateTests
   [Fact(DisplayName = "ChangePassword: it should throw UserHasNoPasswordException when the user has no password.")]
   public void Given_NoPassword_When_ChangePassword_Then_UserHasNoPasswordException()
   {
-    UserAggregate user = new(TestValues.UniqueName("ada"));
+    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName("ada"));
     user.ClearChanges();
 
     Assert.Throws<UserHasNoPasswordException>(() => user.ChangePassword(new FakePassword("new-hash")));
@@ -198,7 +198,7 @@ public class UserAggregateTests
   public void Given_SamePassword_When_ChangePassword_Then_NoChanges()
   {
     Password password = new FakePassword("same-hash");
-    UserAggregate user = new(TestValues.UniqueName("ada"), password);
+    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName("ada"), password);
     user.ClearChanges();
 
     user.ChangePassword(password);
@@ -210,7 +210,7 @@ public class UserAggregateTests
   [Fact(DisplayName = "ResetPassword: it should reset the password and raise UserPasswordReset2.")]
   public void Given_Password_When_ResetPassword_Then_PasswordReset()
   {
-    UserAggregate user = new(TestValues.UniqueName("ada"), new FakePassword("old-hash"));
+    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName("ada"), new FakePassword("old-hash"));
     user.ClearChanges();
     Password resetPassword = new FakePassword("reset-hash");
 
@@ -219,13 +219,13 @@ public class UserAggregateTests
     Assert.True(user.HasPassword);
     Assert.Equal(2, user.Version);
     UserPasswordReset2 @event = Assert.IsType<UserPasswordReset2>(Assert.Single(user.Changes));
-    Assert.Same(resetPassword, @event.Password);
+    Assert.Equal("reset-hash", @event.PasswordHash);
   }
 
   [Fact(DisplayName = "ResetPassword: it should throw UserIsDisabledException when the user is disabled.")]
   public void Given_DisabledUser_When_ResetPassword_Then_UserIsDisabledException()
   {
-    UserAggregate user = new(TestValues.UniqueName("ada"), new FakePassword("old-hash"));
+    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName("ada"), new FakePassword("old-hash"));
     user.Disable();
     user.ClearChanges();
 
@@ -237,7 +237,7 @@ public class UserAggregateTests
   public void Given_SamePassword_When_ResetPassword_Then_NoChanges()
   {
     Password password = new FakePassword("same-hash");
-    UserAggregate user = new(TestValues.UniqueName("ada"), password);
+    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName("ada"), password);
     user.ClearChanges();
 
     user.ResetPassword(password);
@@ -249,7 +249,7 @@ public class UserAggregateTests
   [Fact(DisplayName = "RemovePassword: it should remove the password and raise UserPasswordRemoved.")]
   public void Given_Password_When_RemovePassword_Then_PasswordRemoved()
   {
-    UserAggregate user = new(TestValues.UniqueName("ada"), new FakePassword("old-hash"));
+    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName("ada"), new FakePassword("old-hash"));
     user.ClearChanges();
 
     user.RemovePassword();
@@ -262,7 +262,7 @@ public class UserAggregateTests
   [Fact(DisplayName = "RemovePassword: it should be a no-op when the user has no password.")]
   public void Given_NoPassword_When_RemovePassword_Then_NoChanges()
   {
-    UserAggregate user = new(TestValues.UniqueName("ada"));
+    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName("ada"));
     user.ClearChanges();
 
     user.RemovePassword();
@@ -275,7 +275,7 @@ public class UserAggregateTests
   [Fact(DisplayName = "SetUniqueName: it should update the unique name and raise UserUniqueNameChanged2.")]
   public void Given_DifferentUniqueName_When_SetUniqueName_Then_Updated()
   {
-    UserAggregate user = new(TestValues.UniqueName("ada"));
+    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName("ada"));
     user.ClearChanges();
     UniqueName nextName = TestValues.UniqueName("grace");
 
@@ -290,7 +290,7 @@ public class UserAggregateTests
   [Fact(DisplayName = "SetUniqueName: it should not raise an event when the unique name is equal.")]
   public void Given_EqualUniqueName_When_SetUniqueName_Then_NoChanges()
   {
-    UserAggregate user = new(TestValues.UniqueName("ada"));
+    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName("ada"));
     user.ClearChanges();
 
     user.SetUniqueName(TestValues.UniqueName("ada"));
@@ -302,7 +302,7 @@ public class UserAggregateTests
   [Fact(DisplayName = "ToString: it should include the unique name and type name.")]
   public void Given_User_When_ToString_Then_FormattedString()
   {
-    UserAggregate user = new(TestValues.UniqueName("ada"));
+    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName("ada"));
 
     string result = user.ToString();
 

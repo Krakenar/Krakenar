@@ -113,7 +113,7 @@ public class PermissionServiceTests
     PermissionDeniedException exception = await Assert.ThrowsAsync<PermissionDeniedException>(
       () => _service.CheckAsync(Actions.CreateRole, role, _cancellationToken));
 
-    Assert.Equal(role.GetEntityId().ToString(), exception.Data["Resource"]);
+    Assert.Equal(role.GetEntityKey().ToString(), exception.Data["Resource"]);
     Assert.Equal(realm.Id, exception.Data["RealmId"]);
   }
 
@@ -129,7 +129,7 @@ public class PermissionServiceTests
       () => _service.CheckAsync(Actions.Delete, role, _cancellationToken));
 
     Assert.Equal(Actions.Delete, exception.Data["Action"]);
-    Assert.Equal(role.GetEntityId().ToString(), exception.Data["Resource"]);
+    Assert.Equal(role.GetEntityKey().ToString(), exception.Data["Resource"]);
     Assert.Equal(realm.Id, exception.Data["RealmId"]);
   }
 
@@ -254,7 +254,7 @@ public class PermissionServiceTests
       () => _service.CheckAsync(action, role, _cancellationToken));
 
     Assert.Equal(action, exception.Data["Action"]);
-    Assert.Equal(role.GetEntityId().ToString(), exception.Data["Resource"]);
+    Assert.Equal(role.GetEntityKey().ToString(), exception.Data["Resource"]);
   }
 
   [Theory(DisplayName = "CheckAsync: it should allow saving or removing an identifier on a user in the application realm.")]
@@ -282,7 +282,7 @@ public class PermissionServiceTests
       () => _service.CheckAsync(action, role, _cancellationToken));
 
     Assert.Equal(action, exception.Data["Action"]);
-    Assert.Equal(role.GetEntityId().ToString(), exception.Data["Resource"]);
+    Assert.Equal(role.GetEntityKey().ToString(), exception.Data["Resource"]);
   }
 
   [Theory(DisplayName = "CheckAsync: it should allow disabling or enabling a user in the application realm.")]
@@ -310,7 +310,7 @@ public class PermissionServiceTests
       () => _service.CheckAsync(action, role, _cancellationToken));
 
     Assert.Equal(action, exception.Data["Action"]);
-    Assert.Equal(role.GetEntityId().ToString(), exception.Data["Resource"]);
+    Assert.Equal(role.GetEntityKey().ToString(), exception.Data["Resource"]);
   }
 
   [Fact(DisplayName = "CheckAsync: it should allow disabling an entity whose type is User, even on another instance.")]
@@ -374,6 +374,7 @@ public class PermissionServiceTests
   {
     _applicationContext.SetupGet(x => x.Party).Returns(party);
     _applicationContext.SetupGet(x => x.Realm).Returns(realm);
+    _applicationContext.SetupGet(x => x.RealmId).Returns(realm is null ? null : new RealmId(realm.Id));
   }
 
   private string UniqueName() => _faker.Internet.UserName().Replace(" ", string.Empty);

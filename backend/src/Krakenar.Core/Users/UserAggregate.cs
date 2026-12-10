@@ -25,7 +25,8 @@ public sealed class UserAggregate : EventSourcing.AggregateRoot, IEntityProvider
 
   public string? FullName { get; private set; }
 
-  public UserAggregate(UniqueName uniqueName, Password? password = null, DateTime? createdOn = null, ActingParty? party = null) // TODO(fpion): ID
+  public UserAggregate(UserId userId, UniqueName uniqueName, Password? password = null, DateTime? createdOn = null, ActingParty? party = null)
+    : base(userId.StreamId)
   {
     Raise(new UserCreated2(uniqueName, password?.Encode()), createdOn, party);
   }

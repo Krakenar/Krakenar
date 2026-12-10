@@ -285,7 +285,7 @@ public class UpdateUserCommandHandlerTests
     User user = new UserBuilder().WithUniqueName("guest").Build();
     _userRepository.Setup(x => x.LoadAsync(user.Id, _cancellationToken)).ReturnsAsync(user);
     _userManager.Setup(x => x.EnsureUniqueAsync(user, _cancellationToken))
-      .ThrowsAsync(new UniqueNameAlreadyUsedException(realmId: null, User.EntityType, user.Id, _faker.Random.Guid(), "admin", nameof(User.UniqueName)));
+      .ThrowsAsync(new UniqueNameAlreadyUsedException(new RoleBuilder().WithUniqueName("admin").Build(), Roles.RoleId.NewId(null)));
 
     await Assert.ThrowsAsync<UniqueNameAlreadyUsedException>(
       () => _handler.HandleAsync(new UpdateUserCommand(user.Id, new UpdateUserPayload { UniqueName = "admin" }), _cancellationToken));

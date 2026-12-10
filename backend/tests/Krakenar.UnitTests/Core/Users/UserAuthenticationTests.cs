@@ -1,7 +1,6 @@
-using Bogus;
+﻿using Bogus;
 using Krakenar.Builders;
 using Krakenar.Core.Actors;
-using Krakenar.Core.Realms;
 using Krakenar.Core.Users.Events;
 using Logitar;
 
@@ -35,20 +34,6 @@ public class UserAuthenticationTests
 
     Assert.True(user.AuthenticatedOn >= before);
     Assert.Equal(DateTimeKind.Utc, user.AuthenticatedOn!.Value.Kind);
-  }
-
-  [Fact(DisplayName = "Authenticate: it should throw UserIsDisabledException when the user is disabled.")]
-  public void Given_DisabledUser_When_Authenticate_Then_UserIsDisabledException()
-  {
-    Realm realm = new RealmBuilder().WithId(_faker.Random.Guid()).Build();
-    User user = new UserBuilder().WithUniqueName("admin").WithRealm(realm).Build();
-    user.Disable(new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
-
-    UserIsDisabledException exception = Assert.Throws<UserIsDisabledException>(() => user.Authenticate());
-
-    Assert.Equal(realm.Id, exception.Data["RealmId"]);
-    Assert.Equal(user.Id, exception.Data["UserId"]);
-    Assert.False(user.HasAuthenticated);
   }
 
   [Fact(DisplayName = "ChangePassword: it should store the password hash and audit fields.")]

@@ -1,16 +1,16 @@
 using Bogus;
 using Krakenar.Contracts;
 using Krakenar.Core;
-using Krakenar.Core.Actors;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Roles;
+using Krakenar.EventSourcing;
 
 namespace Krakenar.Builders;
 
 public class RoleBuilder
 {
   private readonly Faker _faker = new();
-  private readonly List<CustomAttributeDto> _customAttributes = [];
+  private readonly Dictionary<Identifier, CustomAttributeValue> _customAttributes = [];
 
   private string? _uniqueName;
   private Realm? _realm;
@@ -69,7 +69,7 @@ public class RoleBuilder
 
   public RoleBuilder WithCustomAttribute(string key, string value)
   {
-    _customAttributes.Add(new CustomAttributeDto(key, value));
+    _customAttributes[new Identifier(key)] = new CustomAttributeValue(value);
     _customAttributesSet = true;
     return this;
   }
@@ -77,13 +77,15 @@ public class RoleBuilder
   public Role Build()
   {
     string uniqueName = _uniqueName ?? _faker.Internet.UserName();
-    Role role = new(TestValues.UniqueName(uniqueName), _realm, _id, _createdOn, _party);
+    RealmId? realmId = _realm is null ? null : new RealmId(_realm.Id);
+    RoleId roleId = new(realmId, _id ?? Guid.NewGuid());
+    Role role = new(roleId, TestValues.UniqueName(uniqueName), _createdOn, _party);
     if (_displayNameSet || _descriptionSet || _customAttributesSet)
     {
       role.Update(
         _displayNameSet ? new Optional<DisplayName>(DisplayName.TryCreate(_displayName)) : null,
         _descriptionSet ? new Optional<Description>(Description.TryCreate(_description)) : null,
-        _customAttributesSet ? _customAttributes.ToValueObjects() : null,
+        _customAttributesSet ? _customAttributes : null,
         updatedOn: null,
         _party);
     }

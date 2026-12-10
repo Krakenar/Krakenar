@@ -55,7 +55,7 @@ public class AssignUserRoleCommandHandlerTests
 
     Assert.Same(dto, result);
     Assert.Same(role, Assert.Single(user.Roles));
-    Assert.Equal(role.Id, Assert.IsType<Events.UserRoleAssigned>(Assert.Single(user.Changes.Skip(1))).RoleId);
+    Assert.Equal(role.EntityId, Assert.IsType<Events.UserRoleAssigned>(Assert.Single(user.Changes.Skip(1))).RoleId);
     _permissionService.Verify(x => x.CheckAsync(Actions.AssignRole, user, _cancellationToken), Times.Once);
     _userRepository.Verify(x => x.Update(user), Times.Once);
     _applicationContext.Verify(x => x.SaveChangesAsync(_cancellationToken), Times.Once);
