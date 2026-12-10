@@ -1,6 +1,7 @@
 ﻿using Krakenar.Core.Actors;
 using Krakenar.Core.ApiKeys;
 using Krakenar.Core.Configuration;
+using Krakenar.Core.Localization;
 using Krakenar.Core.Passwords;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Sessions;
@@ -104,6 +105,8 @@ public class PermissionService : IPermissionService
         return entity.Type == Session.EntityType;
       case Actions.RotateSigningKey:
         return entity.Type == ConfigurationAggregate.EntityType || entity.Type == Realm.EntityType;
+      case Actions.SetDefault:
+        return entity.Type == Language.EntityType;
       case Actions.SignOut:
         return entity.Type == Session.EntityType || entity.Type == User.EntityType;
       case Actions.Validate:

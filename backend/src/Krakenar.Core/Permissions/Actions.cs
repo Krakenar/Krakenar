@@ -20,6 +20,7 @@ public static class Actions
   public const string ResetPassword = "ResetPassword";
   public const string RotateSigningKey = "RotateSigningKey";
   public const string SaveIdentifier = "SaveIdentifier";
+  public const string SetDefault = "SetDefault";
   public const string SignIn = "SignIn";
   public const string SignOut = "SignOut";
   public const string UnassignRole = "UnassignRole";

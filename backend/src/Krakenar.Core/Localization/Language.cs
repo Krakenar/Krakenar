@@ -31,6 +31,11 @@ public sealed class Language : AggregateRoot, IEntityProvider
 
   public void Delete(DateTime? deletedOn = null, ActingParty? party = null)
   {
+    if (IsDefault)
+    {
+      throw new CannotDeleteDefaultLanguageException(this);
+    }
+
     if (!IsDeleted)
     {
       Raise(new LanguageDeleted(), deletedOn, party);

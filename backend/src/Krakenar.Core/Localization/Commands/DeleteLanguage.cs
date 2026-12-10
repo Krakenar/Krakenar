@@ -32,11 +32,6 @@ internal sealed class DeleteLanguageCommandHandler : ICommandHandler<DeleteLangu
       ?? throw new EntityNotFoundException(languageId, nameof(command.Id));
     await _permissionService.CheckAsync(Actions.Delete, language, cancellationToken);
 
-    if (language.IsDefault)
-    {
-      throw new CannotDeleteDefaultLanguageException(language);
-    }
-
     LanguageDto dto = await _languageQuerier.ReadAsync(language, cancellationToken);
 
     language.Delete(_applicationContext.Timestamp, _applicationContext.Party);

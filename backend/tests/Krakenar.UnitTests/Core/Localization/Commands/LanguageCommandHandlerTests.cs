@@ -20,6 +20,7 @@ public class LanguageCommandHandlerTests
 
   private readonly CreateOrReplaceLanguageCommandHandler _createOrReplaceHandler;
   private readonly DeleteLanguageCommandHandler _deleteHandler;
+  private readonly SetDefaultLanguageCommandHandler _setDefaultHandler;
   private readonly ActingParty _party;
 
   public LanguageCommandHandlerTests()
@@ -32,6 +33,12 @@ public class LanguageCommandHandlerTests
       _permissionService.Object);
 
     _deleteHandler = new DeleteLanguageCommandHandler(
+      _applicationContext.Object,
+      _languageQuerier.Object,
+      _languageRepository.Object,
+      _permissionService.Object);
+
+    _setDefaultHandler = new SetDefaultLanguageCommandHandler(
       _applicationContext.Object,
       _languageQuerier.Object,
       _languageRepository.Object,
@@ -124,5 +131,50 @@ public class LanguageCommandHandlerTests
   {
     await Assert.ThrowsAsync<EntityNotFoundException>(
       () => _deleteHandler.HandleAsync(new DeleteLanguageCommand(Guid.NewGuid()), _cancellationToken));
+  }
+
+  [Fact(DisplayName = "SetDefault: it should switch the default language and save both.")]
+  public async Task Given_NonDefaultLanguage_When_SetDefault_Then_Switched()
+  {
+    Language currentDefault = new(LanguageId.NewId(null), new Locale("en"), isDefault: true);
+    Language target = new(LanguageId.NewId(null), new Locale("fr"), isDefault: false);
+    LanguageDto dto = new() { Id = target.EntityId, IsDefault = true };
+
+    _languageRepository.Setup(x => x.LoadAsync(target.Id, _cancellationToken)).ReturnsAsync(target);
+    _languageRepository.Setup(x => x.LoadDefaultAsync(_cancellationToken)).ReturnsAsync(currentDefault);
+    _languageQuerier.Setup(x => x.ReadAsync(target, _cancellationToken)).ReturnsAsync(dto);
+
+    LanguageDto result = await _setDefaultHandler.HandleAsync(new SetDefaultLanguageCommand(target.EntityId), _cancellationToken);
+
+    Assert.Same(dto, result);
+    Assert.False(currentDefault.IsDefault);
+    Assert.True(target.IsDefault);
+    _permissionService.Verify(x => x.CheckAsync(Actions.SetDefault, target, _cancellationToken), Times.Once);
+    _languageRepository.Verify(
+      x => x.SaveAsync(It.Is<IEnumerable<Language>>(languages => languages.SequenceEqual(new[] { currentDefault, target })), _cancellationToken),
+      Times.Once);
+  }
+
+  [Fact(DisplayName = "SetDefault: it should be a no-op when the language is already default.")]
+  public async Task Given_AlreadyDefaultLanguage_When_SetDefault_Then_NoSave()
+  {
+    Language target = new(LanguageId.NewId(null), new Locale("en"), isDefault: true);
+    LanguageDto dto = new() { Id = target.EntityId, IsDefault = true };
+
+    _languageRepository.Setup(x => x.LoadAsync(target.Id, _cancellationToken)).ReturnsAsync(target);
+    _languageQuerier.Setup(x => x.ReadAsync(target, _cancellationToken)).ReturnsAsync(dto);
+
+    LanguageDto result = await _setDefaultHandler.HandleAsync(new SetDefaultLanguageCommand(target.EntityId), _cancellationToken);
+
+    Assert.Same(dto, result);
+    _languageRepository.Verify(x => x.LoadDefaultAsync(It.IsAny<CancellationToken>()), Times.Never);
+    _languageRepository.Verify(x => x.SaveAsync(It.IsAny<IEnumerable<Language>>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
+
+  [Fact(DisplayName = "SetDefault: it should throw EntityNotFoundException when the language is not found.")]
+  public async Task Given_MissingLanguage_When_SetDefault_Then_EntityNotFoundException()
+  {
+    await Assert.ThrowsAsync<EntityNotFoundException>(
+      () => _setDefaultHandler.HandleAsync(new SetDefaultLanguageCommand(Guid.NewGuid()), _cancellationToken));
   }
 }
