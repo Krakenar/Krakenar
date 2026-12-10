@@ -1,4 +1,5 @@
 ﻿using Krakenar.Core.Actors;
+using Krakenar.Core.ApiKeys;
 using Krakenar.Core.Configuration;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Sessions;
@@ -65,6 +66,7 @@ public class PermissionService : IPermissionService
   {
     switch (action)
     {
+      case Actions.CreateApiKey:
       case Actions.CreateRealm:
       case Actions.CreateRole:
       case Actions.CreateUser:
@@ -82,6 +84,7 @@ public class PermissionService : IPermissionService
       case Actions.Update:
         return true;
       case Actions.Authenticate:
+        return entity.Type == ApiKey.EntityType || entity.Type == User.EntityType;
       case Actions.ChangePassword:
       case Actions.CreateSession:
       case Actions.Disable:
@@ -93,7 +96,7 @@ public class PermissionService : IPermissionService
         return entity.Type == User.EntityType;
       case Actions.AssignRole:
       case Actions.UnassignRole:
-        return entity.Type == User.EntityType;
+        return entity.Type == ApiKey.EntityType || entity.Type == User.EntityType;
       case Actions.Renew:
         return entity.Type == Session.EntityType;
       case Actions.RotateSigningKey:
