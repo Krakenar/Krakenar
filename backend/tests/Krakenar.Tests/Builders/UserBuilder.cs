@@ -2,17 +2,17 @@ using Bogus;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Contacts;
 using Krakenar.Core;
-using Krakenar.Core.Actors;
 using Krakenar.Core.Contacts;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Users;
+using Krakenar.EventSourcing;
 
 namespace Krakenar.Builders;
 
 public class UserBuilder
 {
   private readonly Faker _faker = new();
-  private readonly List<CustomAttributeDto> _customAttributes = [];
+  private readonly Dictionary<Identifier, CustomAttributeValue> _customAttributes = [];
 
   private string? _uniqueName;
   private Realm? _realm;
@@ -98,7 +98,7 @@ public class UserBuilder
 
   public UserBuilder WithCustomAttribute(string key, string value)
   {
-    _customAttributes.Add(new CustomAttributeDto(key, value));
+    _customAttributes[new Identifier(key)] = new CustomAttributeValue(value);
     _customAttributesSet = true;
     return this;
   }
@@ -106,7 +106,9 @@ public class UserBuilder
   public User Build()
   {
     string uniqueName = _uniqueName ?? _faker.Internet.UserName();
-    User user = new(TestValues.UniqueName(uniqueName), _realm, _id, _createdOn, _party);
+    RealmId? realmId = _realm is null ? null : new RealmId(_realm.Id);
+    UserId userId = new(realmId, _id ?? Guid.NewGuid());
+    User user = new(userId, TestValues.UniqueName(uniqueName), password: null, _createdOn, _party);
     if (_firstNameSet || _lastNameSet || _customAttributesSet)
     {
       user.Update(
@@ -121,7 +123,7 @@ public class UserBuilder
         picture: null,
         profile: null,
         website: null,
-        _customAttributesSet ? _customAttributes.ToValueObjects() : null,
+        _customAttributesSet ? _customAttributes : null,
         updatedOn: null,
         _party);
     }

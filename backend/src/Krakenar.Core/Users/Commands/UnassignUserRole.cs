@@ -1,4 +1,4 @@
-using Krakenar.Contracts.Users;
+﻿using Krakenar.Contracts.Users;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Roles;
 using Logitar.CQRS;
@@ -31,16 +31,15 @@ internal sealed class UnassignUserRoleCommandHandler : ICommandHandler<UnassignU
 
   public async Task<UserDto> HandleAsync(UnassignUserRoleCommand command, CancellationToken cancellationToken)
   {
-    User user = await _userRepository.LoadAsync(command.Id, cancellationToken)
-      ?? throw new EntityNotFoundException(_applicationContext.Realm?.Id, User.EntityType, command.Id, nameof(command.Id));
+    UserId userId = new(_applicationContext.RealmId, command.Id);
+    User user = await _userRepository.LoadAsync(userId, cancellationToken)
+      ?? throw new EntityNotFoundException(userId, nameof(command.Id));
     await _permissionService.CheckAsync(Actions.UnassignRole, user, cancellationToken);
 
     Role role = await _roleManager.FindAsync(command.Role, nameof(command.Role), cancellationToken);
-    user.Unassign(role, unassignedOn: null, _applicationContext.Party);
+    user.Unassign(role, _applicationContext.Timestamp, _applicationContext.ActingParty);
 
-    _userRepository.Update(user);
-
-    await _applicationContext.SaveChangesAsync(cancellationToken);
+    await _userRepository.SaveAsync(user, cancellationToken);
 
     return await _userQuerier.ReadAsync(user, cancellationToken);
   }

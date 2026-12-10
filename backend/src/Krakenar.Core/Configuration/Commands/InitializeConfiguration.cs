@@ -64,7 +64,7 @@ internal sealed class InitializeConfigurationCommandHandler : ICommandHandler<In
       UserId userId = UserId.NewId(realmId: null);
       UniqueName uniqueName = new(uniqueNameSettings, command.UniqueName);
       Password password = _passwordManager.ValidateAndHash(command.Password, passwordSettings);
-      UserAggregate user = new(userId, uniqueName, password, _applicationContext.Timestamp, party);
+      User user = new(userId, uniqueName, password, _applicationContext.Timestamp, party);
 
       await _configurationRepository.SaveAsync(configuration, cancellationToken);
       await _languageRepository.SaveAsync(defaultLanguage, cancellationToken);

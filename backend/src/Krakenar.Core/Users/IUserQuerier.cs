@@ -7,12 +7,12 @@ namespace Krakenar.Core.Users;
 
 public interface IUserQuerier
 {
-  Task<Guid?> FindIdAsync(string uniqueName, CancellationToken cancellationToken = default);
-  Task<Guid?> FindIdAsync(CustomIdentifierDto customIdentifier, CancellationToken cancellationToken = default);
-  Task<IReadOnlyCollection<Guid>> FindIdsAsync(IEmail email, CancellationToken cancellationToken = default);
+  Task<UserId?> FindIdAsync(string uniqueName, CancellationToken cancellationToken = default);
+  Task<UserId?> FindIdAsync(CustomIdentifierDto customIdentifier, CancellationToken cancellationToken = default);
+  Task<IReadOnlyCollection<UserId>> FindIdsAsync(IEmail email, CancellationToken cancellationToken = default);
 
-  Task<UserDto> ReadAsync(UserAggregate user, CancellationToken cancellationToken = default);
   Task<UserDto> ReadAsync(User user, CancellationToken cancellationToken = default);
+  Task<UserDto?> ReadAsync(UserId id, CancellationToken cancellationToken = default);
   Task<UserDto?> ReadAsync(Guid id, CancellationToken cancellationToken = default);
   Task<UserDto?> ReadAsync(string uniqueName, CancellationToken cancellationToken = default);
   Task<UserDto?> ReadAsync(CustomIdentifierDto customIdentifier, CancellationToken cancellationToken = default);

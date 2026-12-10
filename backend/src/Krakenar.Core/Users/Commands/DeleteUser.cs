@@ -1,4 +1,4 @@
-using Krakenar.Contracts.Users;
+﻿using Krakenar.Contracts.Users;
 using Krakenar.Core.Permissions;
 using Logitar.CQRS;
 
@@ -27,15 +27,18 @@ internal sealed class DeleteUserCommandHandler : ICommandHandler<DeleteUserComma
 
   public async Task<UserDto> HandleAsync(DeleteUserCommand command, CancellationToken cancellationToken)
   {
-    User user = await _userRepository.LoadAsync(command.Id, cancellationToken)
-      ?? throw new EntityNotFoundException(_applicationContext.Realm?.Id, User.EntityType, command.Id, nameof(command.Id));
+    UserId userId = new(_applicationContext.RealmId, command.Id);
+    User user = await _userRepository.LoadAsync(userId, cancellationToken)
+      ?? throw new EntityNotFoundException(userId, nameof(command.Id));
     await _permissionService.CheckAsync(Actions.Delete, user, cancellationToken);
 
     UserDto dto = await _userQuerier.ReadAsync(user, cancellationToken);
 
-    _userRepository.Remove(user);
+    // TODO(fpion): delete sessions
 
-    await _applicationContext.SaveChangesAsync(cancellationToken);
+    user.Delete(_applicationContext.Timestamp, _applicationContext.ActingParty);
+
+    await _userRepository.SaveAsync(user, cancellationToken);
 
     return dto;
   }

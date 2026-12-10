@@ -8,4 +8,5 @@ public interface ISessionRepository
   Task<IReadOnlyCollection<Session>> LoadActiveAsync(UserId userId, CancellationToken cancellationToken = default);
 
   Task SaveAsync(Session session, CancellationToken cancellationToken = default);
+  Task SaveAsync(IEnumerable<Session> sessions, CancellationToken cancellationToken = default);
 }

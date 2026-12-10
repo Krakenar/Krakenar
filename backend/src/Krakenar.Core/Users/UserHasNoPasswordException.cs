@@ -2,7 +2,7 @@
 
 public sealed class UserHasNoPasswordException : Exception
 {
-  public UserHasNoPasswordException(UserAggregate user)
+  public UserHasNoPasswordException(User user)
     : base("The specified user has no password.")
   {
     Data["RealmId"] = user.RealmId?.ToGuid();

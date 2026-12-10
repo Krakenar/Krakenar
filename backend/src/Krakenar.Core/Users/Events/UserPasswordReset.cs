@@ -1,3 +1,5 @@
-﻿namespace Krakenar.Core.Users.Events;
+﻿using Krakenar.EventSourcing;
 
-public sealed class UserPasswordReset : HistoryEvent;
+namespace Krakenar.Core.Users.Events;
+
+public sealed record UserPasswordReset(string PasswordHash) : DomainEvent;

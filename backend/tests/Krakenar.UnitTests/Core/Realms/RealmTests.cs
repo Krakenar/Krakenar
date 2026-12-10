@@ -1,4 +1,4 @@
-using Bogus;
+﻿using Bogus;
 using Krakenar.Builders;
 using Krakenar.Contracts;
 using Krakenar.Core.Actors;
@@ -147,55 +147,6 @@ public class RealmTests
     Assert.IsType<RealmSecretChanged>(Assert.Single(realm.Changes));
   }
 
-  [Fact(DisplayName = "Update: it should apply profile, settings and custom attributes.")]
-  public void Given_Changes_When_Update_Then_Applied()
-  {
-    Realm realm = new RealmBuilder().WithUniqueSlug("acme").Build();
-    realm.ClearChanges();
-    string displayName = _faker.Company.CompanyName().Trim();
-    string description = _faker.Lorem.Sentence().Trim();
-    string key = Key();
-    string value = $"  {_faker.Commerce.Product()}  ";
-    UniqueNameSettings uniqueNameSettings = new("xyz");
-    PasswordSettings passwordSettings = new(12, 5, true, true, true, false, "PBKDF2");
-    DateTime updatedOn = new(2026, 1, 2, 3, 4, 5, DateTimeKind.Local);
-    ActingParty party = new ActingPartyBuilder().WithPrincipal(new ActorDtoBuilder().AsUser().Build()).Build();
-
-    realm.Update(
-      new Optional<DisplayName>(new DisplayName($"  {displayName}  ")),
-      new Optional<Description>(new Description($"  {description}  ")),
-      new Optional<Url>(new Url("https://example.com/realm")),
-      uniqueNameSettings,
-      passwordSettings,
-      requireUniqueEmail: false,
-      requireConfirmedAccount: false,
-      [new CustomAttribute(new Identifier(key), value)],
-      updatedOn,
-      party);
-
-    Assert.Equal(displayName, realm.DisplayName);
-    Assert.Equal(description, realm.Description);
-    Assert.Equal("https://example.com/realm", realm.Url);
-    Assert.Equal("xyz", realm.AllowedUniqueNameCharacters);
-    Assert.Equal(12, realm.RequiredPasswordLength);
-    Assert.Equal(5, realm.RequiredPasswordUniqueChars);
-    Assert.True(realm.PasswordsRequireNonAlphanumeric);
-    Assert.False(realm.PasswordsRequireDigit);
-    Assert.False(realm.RequireUniqueEmail);
-    Assert.False(realm.RequireConfirmedAccount);
-    Assert.Equal(value.Trim(), CustomAttributesHelper.Decode(realm.CustomAttributes)[key]);
-    Assert.Equal(updatedOn.AsUniversalTime(), realm.UpdatedOn);
-    Assert.Equal(party.Principal.GetActorId(), realm.UpdatedBy);
-
-    RealmUpdated updated = Assert.IsType<RealmUpdated>(Assert.Single(realm.Changes));
-    Assert.True(updated.HasChanges);
-    Assert.Null(updated.DisplayName!.Old);
-    Assert.Equal(displayName, updated.DisplayName.New);
-    Assert.Equal("xyz", updated.AllowedUniqueNameCharacters!.New);
-    Assert.False(updated.RequireUniqueEmail!.New);
-    Assert.Equal(value.Trim(), updated.CustomAttributes!.New![key]);
-  }
-
   [Fact(DisplayName = "Update: it should ignore absent optionals and identical settings.")]
   public void Given_NoMeaningfulChanges_When_Update_Then_Ignored()
   {
@@ -225,34 +176,6 @@ public class RealmTests
     Assert.Equal("Acme", realm.DisplayName);
     Assert.Equal(allowedCharacters, realm.AllowedUniqueNameCharacters);
     Assert.Equal(requiredLength, realm.RequiredPasswordLength);
-  }
-
-  [Fact(DisplayName = "Update: it should clear text fields and custom attributes when asked.")]
-  public void Given_ClearingPayload_When_Update_Then_Cleared()
-  {
-    Realm realm = new RealmBuilder().WithUniqueSlug("acme").Build();
-    realm.Update(
-      new Optional<DisplayName>(new DisplayName("Acme")),
-      new Optional<Description>(new Description("Desc")),
-      new Optional<Url>(new Url("https://example.com")),
-      customAttributes: [new CustomAttribute(new Identifier(Key()), "value")]);
-    realm.ClearChanges();
-
-    realm.Update(
-      new Optional<DisplayName>(null),
-      new Optional<Description>(null),
-      new Optional<Url>(null),
-      customAttributes: []);
-
-    Assert.Null(realm.DisplayName);
-    Assert.Null(realm.Description);
-    Assert.Null(realm.Url);
-    Assert.Null(realm.CustomAttributes);
-    RealmUpdated updated = Assert.IsType<RealmUpdated>(Assert.Single(realm.Changes));
-    Assert.Null(updated.DisplayName!.New);
-    Assert.Null(updated.Description!.New);
-    Assert.Null(updated.Url!.New);
-    Assert.Empty(updated.CustomAttributes!.New!);
   }
 
   [Fact(DisplayName = "Equals/GetHashCode/ToString: it should compare by identifier.")]

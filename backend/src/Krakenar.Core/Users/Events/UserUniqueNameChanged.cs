@@ -1,11 +1,5 @@
+﻿using Krakenar.EventSourcing;
+
 namespace Krakenar.Core.Users.Events;
 
-public sealed class UserUniqueNameChanged : HistoryEvent
-{
-  public Change<string> UniqueName { get; }
-
-  public UserUniqueNameChanged(Change<string> uniqueName)
-  {
-    UniqueName = uniqueName;
-  }
-}
+public sealed record UserUniqueNameChanged(UniqueName UniqueName) : DomainEvent;

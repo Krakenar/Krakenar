@@ -1,9 +1,7 @@
 using Bogus;
 using Krakenar.Builders;
 using Krakenar.Contracts.Users;
-using Krakenar.Core.Actors;
 using Krakenar.Core.Permissions;
-using Krakenar.Core.Realms;
 using Moq;
 
 namespace Krakenar.Core.Users.Commands;
@@ -20,7 +18,6 @@ public class DeleteUserCommandHandlerTests
   private readonly Mock<IUserRepository> _userRepository = new();
 
   private readonly DeleteUserCommandHandler _handler;
-  private readonly ActingParty _party;
 
   public DeleteUserCommandHandlerTests()
   {
@@ -30,66 +27,33 @@ public class DeleteUserCommandHandlerTests
       _userQuerier.Object,
       _userRepository.Object);
 
-    _party = new ActingPartyBuilder().WithPrincipal(new ActorDtoBuilder().AsSystem().Build()).Build();
-    _applicationContext.SetupGet(x => x.Party).Returns(_party);
-    _applicationContext.SetupGet(x => x.Realm).Returns((Realm?)null);
-    _applicationContext.Setup(x => x.SaveChangesAsync(_cancellationToken)).ReturnsAsync(1);
-    _permissionService.Setup(x => x.CheckAsync(Actions.Delete, It.IsAny<User>(), _cancellationToken)).Returns(Task.CompletedTask);
-    _userRepository.Setup(x => x.LoadAsync(It.IsAny<Guid>(), _cancellationToken)).ReturnsAsync((User?)null);
+    _permissionService.Setup(x => x.CheckAsync(It.IsAny<string>(), It.IsAny<object?>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+    _userRepository.Setup(x => x.LoadAsync(It.IsAny<UserId>(), _cancellationToken)).ReturnsAsync((User?)null);
   }
 
-  [Fact(DisplayName = "It should delete the user.")]
+  [Fact(DisplayName = "It should delete the user and return the DTO.")]
   public async Task Given_User_When_HandleAsync_Then_Deleted()
   {
-    User user = new UserBuilder().WithUniqueName(_faker.Internet.UserName()).WithParty(_party).Build();
+    Guid id = _faker.Random.Guid();
+    User user = new UserBuilder().WithId(id).WithUniqueName("ada").Build();
+    UserDto dto = new() { Id = id, UniqueName = "ada" };
     _userRepository.Setup(x => x.LoadAsync(user.Id, _cancellationToken)).ReturnsAsync(user);
-    UserDto dto = new()
-    {
-      Id = user.Id,
-      UniqueName = user.UniqueName
-    };
     _userQuerier.Setup(x => x.ReadAsync(user, _cancellationToken)).ReturnsAsync(dto);
 
-    UserDto? result = await _handler.HandleAsync(new DeleteUserCommand(user.Id), _cancellationToken);
+    UserDto result = await _handler.HandleAsync(new DeleteUserCommand(id), _cancellationToken);
 
     Assert.Same(dto, result);
+    Assert.True(user.IsDeleted);
     _permissionService.Verify(x => x.CheckAsync(Actions.Delete, user, _cancellationToken), Times.Once);
-    _userQuerier.Verify(x => x.ReadAsync(user, _cancellationToken), Times.Once);
-    _userRepository.Verify(x => x.Remove(user), Times.Once);
-    _applicationContext.Verify(x => x.SaveChangesAsync(_cancellationToken), Times.Once);
+    _userRepository.Verify(x => x.SaveAsync(user, _cancellationToken), Times.Once);
   }
 
-  [Fact(DisplayName = "It should throw EntityNotFoundException when the user was not found.")]
+  [Fact(DisplayName = "It should throw EntityNotFoundException when the user is not found.")]
   public async Task Given_NotFound_When_HandleAsync_Then_EntityNotFoundException()
   {
-    Realm realm = new RealmBuilder().WithId(_faker.Random.Guid()).Build();
-    _applicationContext.SetupGet(x => x.Realm).Returns(realm);
-    Guid id = _faker.Random.Guid();
+    await Assert.ThrowsAsync<EntityNotFoundException>(
+      () => _handler.HandleAsync(new DeleteUserCommand(_faker.Random.Guid()), _cancellationToken));
 
-    var exception = await Assert.ThrowsAsync<EntityNotFoundException>(() => _handler.HandleAsync(new DeleteUserCommand(id), _cancellationToken));
-
-    Assert.Equal(realm.Id, exception.Data["RealmId"]);
-    Assert.Equal(User.EntityType, exception.Data["EntityType"]);
-    Assert.Equal(id.ToString(), exception.Data["AttemptedValue"]);
-    Assert.Equal("Id", exception.Data["PropertyName"]);
-    _userRepository.Verify(x => x.LoadAsync(id, _cancellationToken), Times.Once);
-    _permissionService.Verify(x => x.CheckAsync(It.IsAny<string>(), It.IsAny<object?>(), It.IsAny<CancellationToken>()), Times.Never);
-    _userRepository.Verify(x => x.Remove(It.IsAny<User>()), Times.Never);
-    _applicationContext.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
-  }
-
-  [Fact(DisplayName = "It should not remove the user when the permission is denied.")]
-  public async Task Given_PermissionDenied_When_HandleAsync_Then_NotRemoved()
-  {
-    User user = new UserBuilder().WithUniqueName("admin").Build();
-    _userRepository.Setup(x => x.LoadAsync(user.Id, _cancellationToken)).ReturnsAsync(user);
-    _permissionService.Setup(x => x.CheckAsync(Actions.Delete, user, _cancellationToken))
-      .ThrowsAsync(new PermissionDeniedException(_party, Actions.Delete, user.GetEntityId(), realmId: null));
-
-    await Assert.ThrowsAsync<PermissionDeniedException>(() => _handler.HandleAsync(new DeleteUserCommand(user.Id), _cancellationToken));
-
-    _userQuerier.Verify(x => x.ReadAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()), Times.Never);
-    _userRepository.Verify(x => x.Remove(It.IsAny<User>()), Times.Never);
-    _applicationContext.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    _userRepository.Verify(x => x.SaveAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 }

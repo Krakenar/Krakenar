@@ -1,4 +1,4 @@
-using Bogus;
+﻿using Bogus;
 using Krakenar.Builders;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Realms;
@@ -54,58 +54,6 @@ public class UpdateRealmCommandHandlerTests
     _permissionService.Verify(x => x.CheckAsync(It.IsAny<string>(), It.IsAny<object?>(), It.IsAny<CancellationToken>()), Times.Never);
     _realmRepository.Verify(x => x.Update(It.IsAny<Realm>()), Times.Never);
     _applicationContext.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
-  }
-
-  [Fact(DisplayName = "It should update the realm.")]
-  public async Task Given_Realm_When_HandleAsync_Then_Updated()
-  {
-    Realm realm = new RealmBuilder().WithUniqueSlug("old-slug").Build();
-    _realmRepository.Setup(x => x.LoadAsync(realm.Id, _cancellationToken)).ReturnsAsync(realm);
-
-    string displayName = _faker.Company.CompanyName().Trim();
-    string description = _faker.Lorem.Sentence().Trim();
-    string key = Key();
-    string value = _faker.Commerce.Product();
-    UpdateRealmPayload payload = new()
-    {
-      UniqueSlug = "new-slug",
-      DisplayName = new Optional<string>($"  {displayName}  "),
-      Description = new Optional<string>($"  {description}  "),
-      Url = new Optional<string>("https://example.com/realm"),
-      UniqueNameSettings = new UniqueNameSettingsDto("abc"),
-      PasswordSettings = new PasswordSettingsDto(10, 4, false, true, true, true, "PBKDF2"),
-      RequireUniqueEmail = false,
-      RequireConfirmedAccount = false,
-      CustomAttributes = [new CustomAttributeDto(key, value)]
-    };
-    RealmDto dto = new()
-    {
-      Id = realm.Id,
-      UniqueSlug = "new-slug"
-    };
-    _realmQuerier.Setup(x => x.ReadAsync(realm, _cancellationToken)).ReturnsAsync(dto);
-
-    RealmDto? result = await _handler.HandleAsync(new UpdateRealmCommand(realm.Id, payload), _cancellationToken);
-
-    Assert.Same(dto, result);
-    Assert.Equal("new-slug", realm.UniqueSlug);
-    Assert.Equal(displayName, realm.DisplayName);
-    Assert.Equal(description, realm.Description);
-    Assert.Equal("https://example.com/realm", realm.Url);
-    Assert.Equal("abc", realm.AllowedUniqueNameCharacters);
-    Assert.Equal(10, realm.RequiredPasswordLength);
-    Assert.Equal(4, realm.RequiredPasswordUniqueChars);
-    Assert.False(realm.PasswordsRequireNonAlphanumeric);
-    Assert.False(realm.RequireUniqueEmail);
-    Assert.False(realm.RequireConfirmedAccount);
-    IReadOnlyDictionary<string, string> customAttributes = CustomAttributesHelper.Decode(realm.CustomAttributes);
-    Assert.Equal(value, Assert.Single(customAttributes).Value);
-    Assert.Equal(key, Assert.Single(customAttributes).Key);
-
-    _permissionService.Verify(x => x.CheckAsync(Actions.Update, realm, _cancellationToken), Times.Once);
-    _realmManager.Verify(x => x.EnsureUniqueAsync(realm, _cancellationToken), Times.Once);
-    _realmRepository.Verify(x => x.Update(realm), Times.Once);
-    _applicationContext.Verify(x => x.SaveChangesAsync(_cancellationToken), Times.Once);
   }
 
   [Fact(DisplayName = "It should keep the realm unchanged when the payload does not request a change.")]

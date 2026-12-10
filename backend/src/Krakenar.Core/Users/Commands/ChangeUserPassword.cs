@@ -36,33 +36,27 @@ internal sealed class ChangeUserPasswordCommandHandler : ICommandHandler<ChangeU
     ChangeUserPasswordPayload payload = command.Payload;
     new ChangeUserPasswordValidator(_applicationContext.PasswordSettings).ValidateAndThrow(payload);
 
-    User user = await _userRepository.LoadAsync(command.Id, cancellationToken)
+    UserId userId = new(_applicationContext.RealmId, command.Id);
+    User user = await _userRepository.LoadAsync(userId, cancellationToken)
       ?? throw new EntityNotFoundException(_applicationContext.Realm?.Id, User.EntityType, command.Id, nameof(command.Id));
     await _permissionService.CheckAsync(Actions.ChangePassword, user, cancellationToken);
 
     #region TODO(fpion): refactor
-    //if (!string.IsNullOrWhiteSpace(payload.Current))
-    //{
-    //  if (user.PasswordHash is null)
-    //  {
-    //    throw new UserHasNoPasswordException(_applicationContext.Realm?.Id, user.Id);
-    //  }
-
-    //  Password current = _passwordManager.Decode(user.PasswordHash);
-    //  if (!current.IsMatch(payload.Current))
-    //  {
-    //    throw new IncorrectUserPasswordException(_applicationContext.Realm?.Id, user.Id, payload.Current);
-    //  }
-    //}
+    if (user.PasswordHash is null)
+    {
+      throw new UserHasNoPasswordException(user);
+    }
+    if (!_passwordManager.Verify(payload.Password, user.PasswordHash))
+    {
+      throw new IncorrectUserPasswordException(user);
+    }
     #endregion
 
     Password password = _passwordManager.ValidateAndHash(payload.Password);
 
-    user.ChangePassword(password, changedOn: null, _applicationContext.Party);
+    user.ChangePassword(password, _applicationContext.Timestamp, _applicationContext.ActingParty);
 
-    _userRepository.Update(user);
-
-    await _applicationContext.SaveChangesAsync(cancellationToken);
+    await _userRepository.SaveAsync(user, cancellationToken);
 
     return await _userQuerier.ReadAsync(user, cancellationToken);
   }

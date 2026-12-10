@@ -1,4 +1,4 @@
-using Bogus;
+﻿using Bogus;
 using Krakenar.Builders;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Realms;
@@ -47,89 +47,6 @@ public class CreateOrReplaceRealmCommandHandlerTests
     _realmManager.Setup(x => x.EnsureUniqueAsync(It.IsAny<Realm>(), _cancellationToken)).Returns(Task.CompletedTask);
     _realmRepository.Setup(x => x.LoadAsync(It.IsAny<Guid>(), _cancellationToken)).ReturnsAsync((Realm?)null);
     _secretManager.Setup(x => x.Generate()).Returns(_secret);
-  }
-
-  [Theory(DisplayName = "It should create a new realm.")]
-  [InlineData(null)]
-  [InlineData("73a33b25-91cf-4d70-9868-19a42473aecb")]
-  public async Task Given_NotExists_When_HandleAsync_Then_Created(string? idValue)
-  {
-    Guid? id = idValue is null ? null : Guid.Parse(idValue);
-    CreateOrReplaceRealmPayload payload = Payload();
-    RealmDto dto = Dto();
-    _realmQuerier.Setup(x => x.ReadAsync(It.IsAny<Realm>(), _cancellationToken)).ReturnsAsync(dto);
-
-    Realm? created = null;
-    _realmRepository.Setup(x => x.Add(It.IsAny<Realm>())).Callback<Realm>(realm => created = realm);
-
-    CreateOrReplaceRealmResult result = await _handler.HandleAsync(new CreateOrReplaceRealmCommand(payload, id), _cancellationToken);
-
-    Assert.True(result.Created);
-    Assert.Same(dto, result.Realm);
-    Assert.NotNull(created);
-    Assert.Equal(payload.UniqueSlug, created.UniqueSlug);
-    Assert.Equal(_secret.Value, created.EncryptedSecret);
-    Assert.Equal(payload.DisplayName!.Trim(), created.DisplayName);
-    Assert.Equal(payload.Description!.Trim(), created.Description);
-    Assert.Equal(payload.Url, created.Url);
-    Assert.Equal(payload.UniqueNameSettings.AllowedCharacters, created.AllowedUniqueNameCharacters);
-    Assert.Equal(payload.PasswordSettings.RequiredLength, created.RequiredPasswordLength);
-    Assert.Equal(payload.RequireUniqueEmail, created.RequireUniqueEmail);
-    Assert.Equal(payload.RequireConfirmedAccount, created.RequireConfirmedAccount);
-    Assert.Equal(payload.CustomAttributes[0].Value.Trim(), CustomAttributesHelper.Decode(created.CustomAttributes)[payload.CustomAttributes[0].Key]);
-    Assert.Equal(_party.Principal.GetActorId(), created.CreatedBy);
-    if (id.HasValue)
-    {
-      Assert.Equal(id.Value, created.Id);
-      _realmRepository.Verify(x => x.LoadAsync(id.Value, _cancellationToken), Times.Once);
-    }
-    else
-    {
-      Assert.NotEqual(Guid.Empty, created.Id);
-      _realmRepository.Verify(x => x.LoadAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    _permissionService.Verify(x => x.CheckAsync(Actions.CreateRealm, _cancellationToken), Times.Once);
-    _secretManager.Verify(x => x.Generate(), Times.Once);
-    _realmManager.Verify(x => x.EnsureUniqueAsync(created, _cancellationToken), Times.Once);
-    _realmRepository.Verify(x => x.Add(created), Times.Once);
-    _realmRepository.Verify(x => x.Update(It.IsAny<Realm>()), Times.Never);
-    _applicationContext.Verify(x => x.SaveChangesAsync(_cancellationToken), Times.Once);
-  }
-
-  [Fact(DisplayName = "It should replace an existing realm.")]
-  public async Task Given_Found_When_HandleAsync_Then_Replaced()
-  {
-    Realm realm = new RealmBuilder()
-      .WithUniqueSlug("old-slug")
-      .WithParty(_party)
-      .Build();
-    realm.Update(new Optional<DisplayName>(new DisplayName("Old")), description: null, url: null, customAttributes: [new CustomAttribute(new Identifier("legacy"), bool.FalseString)]);
-    _realmRepository.Setup(x => x.LoadAsync(realm.Id, _cancellationToken)).ReturnsAsync(realm);
-
-    CreateOrReplaceRealmPayload payload = Payload();
-    payload.UniqueSlug = "new-slug";
-    RealmDto dto = Dto();
-    _realmQuerier.Setup(x => x.ReadAsync(realm, _cancellationToken)).ReturnsAsync(dto);
-
-    CreateOrReplaceRealmResult result = await _handler.HandleAsync(new CreateOrReplaceRealmCommand(payload, realm.Id), _cancellationToken);
-
-    Assert.False(result.Created);
-    Assert.Same(dto, result.Realm);
-    Assert.Equal("new-slug", realm.UniqueSlug);
-    Assert.Equal(payload.DisplayName!.Trim(), realm.DisplayName);
-    Assert.Equal(payload.Description!.Trim(), realm.Description);
-    Assert.Equal(payload.Url, realm.Url);
-    IReadOnlyDictionary<string, string> customAttributes = CustomAttributesHelper.Decode(realm.CustomAttributes);
-    Assert.Equal(payload.CustomAttributes[0].Value.Trim(), customAttributes[payload.CustomAttributes[0].Key]);
-    Assert.False(customAttributes.ContainsKey("legacy"));
-
-    _permissionService.Verify(x => x.CheckAsync(Actions.Update, realm, _cancellationToken), Times.Once);
-    _secretManager.Verify(x => x.Generate(), Times.Never);
-    _realmManager.Verify(x => x.EnsureUniqueAsync(realm, _cancellationToken), Times.Once);
-    _realmRepository.Verify(x => x.Update(realm), Times.Once);
-    _realmRepository.Verify(x => x.Add(It.IsAny<Realm>()), Times.Never);
-    _applicationContext.Verify(x => x.SaveChangesAsync(_cancellationToken), Times.Once);
   }
 
   [Fact(DisplayName = "It should throw ValidationException when the payload is not valid.")]

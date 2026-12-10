@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Realms;
 using Krakenar.Core.Permissions;
@@ -53,7 +53,6 @@ internal sealed class UpdateRealmCommandHandler : ICommandHandler<UpdateRealmCom
       payload.PasswordSettings is null ? null : new PasswordSettings(payload.PasswordSettings),
       payload.RequireUniqueEmail,
       payload.RequireConfirmedAccount,
-      payload.CustomAttributes?.ToValueObjects(),
       updatedOn: null,
       _applicationContext.Party);
 

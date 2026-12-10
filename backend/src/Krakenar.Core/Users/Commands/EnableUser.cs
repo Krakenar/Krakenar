@@ -1,4 +1,4 @@
-using Krakenar.Contracts.Users;
+﻿using Krakenar.Contracts.Users;
 using Krakenar.Core.Permissions;
 using Logitar.CQRS;
 
@@ -27,15 +27,14 @@ internal sealed class EnableUserCommandHandler : ICommandHandler<EnableUserComma
 
   public async Task<UserDto> HandleAsync(EnableUserCommand command, CancellationToken cancellationToken)
   {
-    User user = await _userRepository.LoadAsync(command.Id, cancellationToken)
-      ?? throw new EntityNotFoundException(_applicationContext.Realm?.Id, User.EntityType, command.Id, nameof(command.Id));
+    UserId userId = new(_applicationContext.RealmId, command.Id);
+    User user = await _userRepository.LoadAsync(userId, cancellationToken)
+      ?? throw new EntityNotFoundException(userId, nameof(command.Id));
     await _permissionService.CheckAsync(Actions.Enable, user, cancellationToken);
 
-    user.Enable(enabledOn: null, _applicationContext.Party);
+    user.Enable(_applicationContext.Timestamp, _applicationContext.ActingParty);
 
-    _userRepository.Update(user);
-
-    await _applicationContext.SaveChangesAsync(cancellationToken);
+    await _userRepository.SaveAsync(user, cancellationToken);
 
     return await _userQuerier.ReadAsync(user, cancellationToken);
   }

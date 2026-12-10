@@ -32,7 +32,7 @@ internal sealed class SignOutUserCommandHandler : ICommandHandler<SignOutUserCom
   public async Task<UserDto> HandleAsync(SignOutUserCommand command, CancellationToken cancellationToken)
   {
     UserId userId = new(_applicationContext.RealmId, command.Id);
-    UserAggregate user = await _userRepository.LoadAsync(userId, cancellationToken)
+    User user = await _userRepository.LoadAsync(userId, cancellationToken)
       ?? throw new EntityNotFoundException(userId, nameof(command.Id));
     await _permissionService.CheckAsync(Actions.SignOut, user, cancellationToken);
 
@@ -41,7 +41,7 @@ internal sealed class SignOutUserCommandHandler : ICommandHandler<SignOutUserCom
     {
       session.SignOut(_applicationContext.Timestamp, _applicationContext.ActingParty);
     }
-    // TODO(fpion): SaveAsync
+    await _sessionRepository.SaveAsync(sessions, cancellationToken);
 
     return await _userQuerier.ReadAsync(user, cancellationToken);
   }

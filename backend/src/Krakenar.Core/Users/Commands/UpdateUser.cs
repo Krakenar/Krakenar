@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Users;
 using Krakenar.Core.Contacts;
@@ -39,26 +39,27 @@ internal sealed class UpdateUserCommandHandler : ICommandHandler<UpdateUserComma
     UpdateUserPayload payload = command.Payload;
     new UpdateUserValidator(_applicationContext.UniqueNameSettings).ValidateAndThrow(payload);
 
-    User user = await _userRepository.LoadAsync(command.Id, cancellationToken)
-      ?? throw new EntityNotFoundException(_applicationContext.Realm?.Id, User.EntityType, command.Id, nameof(command.Id));
+    UserId userId = new(_applicationContext.RealmId, command.Id);
+    User user = await _userRepository.LoadAsync(userId, cancellationToken)
+      ?? throw new EntityNotFoundException(userId, nameof(command.Id));
     await _permissionService.CheckAsync(Actions.Update, user, cancellationToken);
 
     if (!string.IsNullOrWhiteSpace(payload.UniqueName))
     {
       UniqueName uniqueName = new(_applicationContext.UniqueNameSettings, payload.UniqueName);
-      user.SetUniqueName(uniqueName, changedOn: null, _applicationContext.Party);
+      user.SetUniqueName(uniqueName, _applicationContext.Timestamp, _applicationContext.ActingParty);
     }
     if (payload.Address is not null)
     {
-      user.SetAddress(Address.TryCreate(payload.Address.Value), changedOn: null, _applicationContext.Party);
+      user.SetAddress(Address.TryCreate(payload.Address.Value), _applicationContext.Timestamp, _applicationContext.ActingParty);
     }
     if (payload.Email is not null)
     {
-      user.SetEmail(Email.TryCreate(payload.Email.Value), changedOn: null, _applicationContext.Party);
+      user.SetEmail(Email.TryCreate(payload.Email.Value), _applicationContext.Timestamp, _applicationContext.ActingParty);
     }
     if (payload.Phone is not null)
     {
-      user.SetPhone(Phone.TryCreate(payload.Phone.Value), changedOn: null, _applicationContext.Party);
+      user.SetPhone(Phone.TryCreate(payload.Phone.Value), _applicationContext.Timestamp, _applicationContext.ActingParty);
     }
     user.Update(
       payload.FirstName is null ? null : new Optional<PersonName>(PersonName.TryCreate(payload.FirstName.Value)),
@@ -72,15 +73,11 @@ internal sealed class UpdateUserCommandHandler : ICommandHandler<UpdateUserComma
       payload.Picture is null ? null : new Optional<Url>(Url.TryCreate(payload.Picture.Value)),
       payload.Profile is null ? null : new Optional<Url>(Url.TryCreate(payload.Profile.Value)),
       payload.Website is null ? null : new Optional<Url>(Url.TryCreate(payload.Website.Value)),
-      payload.CustomAttributes?.ToValueObjects(),
-      updatedOn: null,
-      _applicationContext.Party);
+      payload.CustomAttributes is null ? null : CustomAttributesHelper.ToDictionary(payload.CustomAttributes),
+      _applicationContext.Timestamp,
+      _applicationContext.ActingParty);
 
-    await _userManager.EnsureUniqueAsync(user, cancellationToken);
-
-    _userRepository.Update(user);
-
-    await _applicationContext.SaveChangesAsync(cancellationToken);
+    await _userManager.SaveAsync(user, cancellationToken);
 
     return await _userQuerier.ReadAsync(user, cancellationToken);
   }

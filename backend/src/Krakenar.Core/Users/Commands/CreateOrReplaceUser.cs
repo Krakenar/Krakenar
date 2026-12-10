@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Users;
 using Krakenar.Core.Contacts;
@@ -39,9 +39,14 @@ internal sealed class CreateOrReplaceUserCommandHandler : ICommandHandler<Create
     CreateOrReplaceUserPayload payload = command.Payload;
     new CreateOrReplaceUserValidator(_applicationContext.UniqueNameSettings).ValidateAndThrow(payload);
 
-    User? user = command.Id.HasValue
-      ? await _userRepository.LoadAsync(command.Id.Value, cancellationToken)
-      : null;
+    UserId userId = UserId.NewId(_applicationContext.RealmId);
+    User? user = null;
+    if (command.Id.HasValue)
+    {
+      userId = new UserId(_applicationContext.RealmId, command.Id.Value);
+      user = await _userRepository.LoadAsync(userId, cancellationToken);
+    }
+
     UniqueName uniqueName = new(_applicationContext.UniqueNameSettings, payload.UniqueName);
 
     bool created = false;
@@ -49,19 +54,19 @@ internal sealed class CreateOrReplaceUserCommandHandler : ICommandHandler<Create
     {
       await _permissionService.CheckAsync(Actions.CreateUser, cancellationToken);
 
-      user = new User(uniqueName, _applicationContext.Realm, command.Id, createdOn: null, _applicationContext.Party);
+      user = new User(userId, uniqueName, password: null, _applicationContext.Timestamp, _applicationContext.ActingParty);
       created = true;
     }
     else
     {
       await _permissionService.CheckAsync(Actions.Update, user, cancellationToken);
 
-      user.SetUniqueName(uniqueName, changedOn: null, _applicationContext.Party);
+      user.SetUniqueName(uniqueName, _applicationContext.Timestamp, _applicationContext.ActingParty);
     }
 
-    user.SetAddress(Address.TryCreate(payload.Address), changedOn: null, _applicationContext.Party);
-    user.SetEmail(Email.TryCreate(payload.Email), changedOn: null, _applicationContext.Party);
-    user.SetPhone(Phone.TryCreate(payload.Phone), changedOn: null, _applicationContext.Party);
+    user.SetAddress(Address.TryCreate(payload.Address), _applicationContext.Timestamp, _applicationContext.ActingParty);
+    user.SetEmail(Email.TryCreate(payload.Email), _applicationContext.Timestamp, _applicationContext.ActingParty);
+    user.SetPhone(Phone.TryCreate(payload.Phone), _applicationContext.Timestamp, _applicationContext.ActingParty);
 
     user.Update(
       new Optional<PersonName>(PersonName.TryCreate(payload.FirstName)),
@@ -75,22 +80,11 @@ internal sealed class CreateOrReplaceUserCommandHandler : ICommandHandler<Create
       new Optional<Url>(Url.TryCreate(payload.Picture)),
       new Optional<Url>(Url.TryCreate(payload.Profile)),
       new Optional<Url>(Url.TryCreate(payload.Website)),
-      payload.CustomAttributes.ToValueObjects(),
-      updatedOn: null,
-      _applicationContext.Party);
+      CustomAttributesHelper.ToDictionary(payload.CustomAttributes),
+      _applicationContext.Timestamp,
+      _applicationContext.ActingParty);
 
-    await _userManager.EnsureUniqueAsync(user, cancellationToken);
-
-    if (created)
-    {
-      _userRepository.Add(user);
-    }
-    else
-    {
-      _userRepository.Update(user);
-    }
-
-    await _applicationContext.SaveChangesAsync(cancellationToken);
+    await _userManager.SaveAsync(user, cancellationToken);
 
     UserDto dto = await _userQuerier.ReadAsync(user, cancellationToken);
     return new CreateOrReplaceUserResult(dto, created);

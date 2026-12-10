@@ -2,6 +2,7 @@
 using Krakenar.Contracts.Contacts;
 using Krakenar.Core.Passwords;
 using Krakenar.Core.Users.Events;
+using Krakenar.EventSourcing;
 
 namespace Krakenar.Core.Users;
 
@@ -9,9 +10,9 @@ public interface IUserManager
 {
   //Task AuthenticateAsync(User user, CancellationToken cancellationToken = default);
   //Task AuthenticateAsync(User user, string? password, CancellationToken cancellationToken = default);
-  Task EnsureUniqueAsync(User user, CancellationToken cancellationToken = default);
-  Task<UserAggregate?> ResolveAsync(string value, CancellationToken cancellationToken = default);
-  Task<UserAggregate?> ResolveAsync(string value, bool includeIds, CancellationToken cancellationToken = default);
+  Task<User?> ResolveAsync(string value, CancellationToken cancellationToken = default);
+  Task<User?> ResolveAsync(string value, bool includeIds, CancellationToken cancellationToken = default);
+  Task SaveAsync(User user, CancellationToken cancellationToken = default);
 }
 
 public class UserManager : IUserManager
@@ -65,67 +66,13 @@ public class UserManager : IUserManager
   //}
   #endregion
 
-  public virtual async Task EnsureUniqueAsync(User user, CancellationToken cancellationToken)
-  {
-    string? uniqueName = null;
-    EmailDto? email = null;
-    Dictionary<string, string> identifiers = [];
-    foreach (HistoryEvent change in user.Changes)
-    {
-      if (change is UserCreated created)
-      {
-        uniqueName = created.UniqueName;
-      }
-      else if (change is UserUniqueNameChanged changed)
-      {
-        uniqueName = changed.UniqueName.New;
-      }
-      else if (change is UserEmailChanged emailChanged && emailChanged.Address.New is not null)
-      {
-        email = new EmailDto(emailChanged.Address.New);
-      }
-      else if (change is UserIdentifierChanged identifierChanged && identifierChanged.Value.New is not null)
-      {
-        identifiers[identifierChanged.Key] = identifierChanged.Value.New;
-      }
-    }
-
-    if (uniqueName is not null)
-    {
-      Guid? id = await UserQuerier.FindIdAsync(user.UniqueName, cancellationToken);
-      if (id.HasValue && id.Value != user.Id)
-      {
-        // TODO(fpion): throw new UniqueNameAlreadyUsedException(user.Realm?.Id, User.EntityType, user.Id, id.Value, uniqueName, nameof(User.UniqueName));
-      }
-    }
-
-    if (ApplicationContext.RequireUniqueEmail && email is not null)
-    {
-      IEnumerable<Guid> conflictIds = (await UserQuerier.FindIdsAsync(email, cancellationToken)).Except([user.Id]);
-      if (conflictIds.Any())
-      {
-        throw new EmailAddressAlreadyUsedException(ApplicationContext.Realm?.Id, user.Id, conflictIds, email.Address, nameof(User.EmailAddress));
-      }
-    }
-
-    foreach (KeyValuePair<string, string> identifier in identifiers)
-    {
-      CustomIdentifierDto dto = new(identifier);
-      Guid? id = await UserQuerier.FindIdAsync(dto, cancellationToken);
-      if (id.HasValue && id.Value != user.Id)
-      {
-        throw new CustomIdentifierAlreadyUsedException(ApplicationContext.Realm?.Id, User.EntityType, user.Id, id.Value, identifier.Key, identifier.Value);
-      }
-    }
-  }
-
-  public virtual async Task<UserAggregate?> ResolveAsync(string value, CancellationToken cancellationToken)
+  public virtual async Task<User?> ResolveAsync(string value, CancellationToken cancellationToken)
   {
     return await ResolveAsync(value, includeIds: false, cancellationToken);
   }
-  public virtual async Task<UserAggregate?> ResolveAsync(string value, bool includeIds, CancellationToken cancellationToken)
+  public virtual async Task<User?> ResolveAsync(string value, bool includeIds, CancellationToken cancellationToken)
   {
-    UserAggregate? user;
+    User? user;
 
     if (includeIds && Guid.TryParse(value, out Guid entityId))
     {
@@ -146,7 +93,7 @@ public class UserManager : IUserManager
     if (ApplicationContext.RequireUniqueEmail)
     {
       EmailDto email = new(value);
-      IReadOnlyCollection<UserAggregate> users = await UserRepository.LoadAsync(email, cancellationToken);
+      IReadOnlyCollection<User> users = await UserRepository.LoadAsync(email, cancellationToken);
       if (users.Count == 1)
       {
         return users.Single();
@@ -168,5 +115,61 @@ public class UserManager : IUserManager
     }
 
     return null;
+  }
+
+  public virtual async Task SaveAsync(User user, CancellationToken cancellationToken)
+  {
+    bool hasUniqueNameChanged = false;
+    bool hasEmailChanged = false;
+    Dictionary<Identifier, CustomIdentifierValue> identifiers = [];
+    foreach (DomainEvent change in user.Changes)
+    {
+      switch (change)
+      {
+        case UserCreated:
+        case UserUniqueNameChanged:
+          hasUniqueNameChanged = true;
+          break;
+        case UserEmailChanged:
+          hasEmailChanged = true;
+          break;
+        case UserIdentifierChanged identifierChanged:
+          identifiers[identifierChanged.Key] = identifierChanged.Value;
+          break;
+        case UserIdentifierRemoved identifierRemoved:
+          identifiers.Remove(identifierRemoved.Key);
+          break;
+      }
+    }
+
+    if (hasUniqueNameChanged)
+    {
+      UserId? conflictId = await UserQuerier.FindIdAsync(user.UniqueName.Value, cancellationToken);
+      if (conflictId is not null && !conflictId.Equals(user.Id))
+      {
+        throw new UniqueNameAlreadyUsedException(user, conflictId);
+      }
+    }
+
+    if (hasEmailChanged && user.Email is not null && ApplicationContext.RequireUniqueEmail)
+    {
+      IEnumerable<UserId> conflictIds = (await UserQuerier.FindIdsAsync(user.Email, cancellationToken)).Except([user.Id]);
+      if (conflictIds.Any())
+      {
+        throw new EmailAddressAlreadyUsedException(user, conflictIds);
+      }
+    }
+
+    foreach (KeyValuePair<Identifier, CustomIdentifierValue> identifier in identifiers)
+    {
+      CustomIdentifierDto customIdentifier = new(identifier.Key.Value, identifier.Value.Value);
+      UserId? conflictId = await UserQuerier.FindIdAsync(customIdentifier, cancellationToken);
+      if (conflictId is not null && !conflictId.Equals(user.Id))
+      {
+        throw new CustomIdentifierAlreadyUsedException(user, conflictId, identifier.Key, identifier.Value);
+      }
+    }
+
+    await UserRepository.SaveAsync(user, cancellationToken);
   }
 }
