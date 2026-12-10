@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Contracts.Sessions;
 using Krakenar.Core.Passwords;
 using Krakenar.Core.Permissions;
@@ -43,33 +43,30 @@ internal sealed class RenewSessionCommandHandler : ICommandHandler<RenewSessionC
     }
     catch (Exception innerException)
     {
-      throw new InvalidRefreshTokenException(payload.RefreshToken, nameof(payload.RefreshToken), innerException);
+      throw new InvalidRefreshTokenException(innerException);
     }
 
-    Session session = await _sessionRepository.LoadAsync(refreshToken.SessionId, cancellationToken)
-      ?? throw new SessionNotFoundException(_applicationContext.Realm?.Id, refreshToken.SessionId, nameof(payload.RefreshToken));
+    SessionId sessionId = new(_applicationContext.RealmId, refreshToken.SessionId);
+    Session session = await _sessionRepository.LoadAsync(sessionId, cancellationToken)
+      ?? throw new SessionNotFoundException(sessionId);
     await _permissionService.CheckAsync(Actions.Renew, session, cancellationToken);
 
     if (session.SecretHash is null)
     {
-      throw new SessionIsNotPersistentException(_applicationContext.Realm?.Id, session.Id);
+      throw new SessionIsNotPersistentException(session);
     }
-
-    Password oldSecret = _passwordManager.Decode(session.SecretHash);
-    if (!oldSecret.IsMatch(refreshToken.Secret))
+    if (!_passwordManager.Verify(refreshToken.Secret, session.SecretHash))
     {
-      throw new IncorrectSessionSecretException(_applicationContext.Realm?.Id, session.Id, refreshToken.Secret);
+      throw new IncorrectSessionSecretException(session);
     }
 
-    Password newSecret = _passwordManager.GenerateBase64(RefreshToken.SecretLength, out string secretString);
-    session.Renew(newSecret, payload.CustomAttributes.ToValueObjects(), renewedOn: null, _applicationContext.Party);
+    Password secret = _passwordManager.GenerateBase64(RefreshToken.SecretLength, out string secretString);
+    session.Renew(secret, CustomAttributesHelper.ToDictionary(payload.CustomAttributes), _applicationContext.Timestamp, _applicationContext.ActingParty);
 
-    _sessionRepository.Update(session);
-
-    await _applicationContext.SaveChangesAsync(cancellationToken);
+    await _sessionRepository.SaveAsync(session, cancellationToken);
 
     SessionDto dto = await _sessionQuerier.ReadAsync(session, cancellationToken);
-    dto.RefreshToken = new RefreshToken(session.Id, secretString).ToString();
+    dto.RefreshToken = new RefreshToken(session.EntityId, secretString).ToString();
     return dto;
   }
 }

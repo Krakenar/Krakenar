@@ -57,11 +57,14 @@ internal sealed class InitializeConfigurationCommandHandler : ICommandHandler<In
       SigningKey signingKey = _tokenManager.GenerateKey();
       configuration = ConfigurationAggregate.Initialize(signingKey, uniqueNameSettings, passwordSettings, _applicationContext.Timestamp, party);
 
-      Language defaultLanguage = new(new Locale(command.DefaultLocale), isDefault: true, _applicationContext.Timestamp, party);
+      LanguageId languageId = LanguageId.NewId(realmId: null);
+      Locale locale = new(command.DefaultLocale);
+      Language defaultLanguage = new(languageId, locale, isDefault: true, _applicationContext.Timestamp, party);
 
+      UserId userId = UserId.NewId(realmId: null);
       UniqueName uniqueName = new(uniqueNameSettings, command.UniqueName);
       Password password = _passwordManager.ValidateAndHash(command.Password, passwordSettings);
-      UserAggregate user = new(uniqueName, password, _applicationContext.Timestamp, party);
+      UserAggregate user = new(userId, uniqueName, password, _applicationContext.Timestamp, party);
 
       await _configurationRepository.SaveAsync(configuration, cancellationToken);
       await _languageRepository.SaveAsync(defaultLanguage, cancellationToken);

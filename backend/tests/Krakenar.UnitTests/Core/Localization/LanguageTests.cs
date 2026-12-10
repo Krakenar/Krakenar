@@ -13,7 +13,7 @@ public class LanguageTests
     Locale locale = new("en");
     DateTime createdOn = new(2026, 12, 9, 12, 0, 0, DateTimeKind.Utc);
 
-    Language language = new(locale, isDefault, createdOn);
+    Language language = new(LanguageId.NewId(realmId: null), locale, isDefault, createdOn);
 
     Assert.Equal(locale, language.Locale);
     Assert.Equal(isDefault, language.IsDefault);
@@ -30,7 +30,7 @@ public class LanguageTests
   [Fact(DisplayName = "Delete: it should delete the language and raise LanguageDeleted.")]
   public void Given_NotDeleted_When_Delete_Then_Deleted()
   {
-    Language language = new(new Locale("fr"));
+    Language language = new(LanguageId.NewId(realmId: null), new Locale("fr"));
     language.ClearChanges();
     DateTime deletedOn = new(2026, 12, 9, 13, 0, 0, DateTimeKind.Utc);
 
@@ -45,7 +45,7 @@ public class LanguageTests
   [Fact(DisplayName = "Delete: it should be a no-op when the language is already deleted.")]
   public void Given_AlreadyDeleted_When_Delete_Then_NoChanges()
   {
-    Language language = new(new Locale("fr"));
+    Language language = new(LanguageId.NewId(realmId: null), new Locale("fr"));
     language.Delete();
     language.ClearChanges();
 
@@ -61,7 +61,7 @@ public class LanguageTests
   [InlineData(true, false)]
   public void Given_DifferentDefault_When_SetDefault_Then_Updated(bool initial, bool next)
   {
-    Language language = new(new Locale("en-CA"), initial);
+    Language language = new(LanguageId.NewId(realmId: null), new Locale("en-CA"), initial);
     language.ClearChanges();
     DateTime changedOn = new(2026, 12, 9, 14, 0, 0, DateTimeKind.Utc);
 
@@ -80,7 +80,7 @@ public class LanguageTests
   [InlineData(true)]
   public void Given_SameDefault_When_SetDefault_Then_NoChanges(bool isDefault)
   {
-    Language language = new(new Locale("en-CA"), isDefault);
+    Language language = new(LanguageId.NewId(realmId: null), new Locale("en-CA"), isDefault);
     language.ClearChanges();
 
     language.SetDefault(isDefault);
@@ -93,7 +93,7 @@ public class LanguageTests
   [Fact(DisplayName = "SetLocale: it should update the locale and raise LanguageLocaleChanged.")]
   public void Given_DifferentLocale_When_SetLocale_Then_Updated()
   {
-    Language language = new(new Locale("en"));
+    Language language = new(LanguageId.NewId(realmId: null), new Locale("en"));
     language.ClearChanges();
     Locale nextLocale = new("fr-CA");
     DateTime changedOn = new(2026, 12, 9, 15, 0, 0, DateTimeKind.Utc);
@@ -111,7 +111,7 @@ public class LanguageTests
   [Fact(DisplayName = "SetLocale: it should not raise an event when the locale is equal.")]
   public void Given_EqualLocale_When_SetLocale_Then_NoChanges()
   {
-    Language language = new(new Locale("fr-CA"));
+    Language language = new(LanguageId.NewId(realmId: null), new Locale("fr-CA"));
     language.ClearChanges();
 
     language.SetLocale(new Locale("fr-CA"));
@@ -124,7 +124,7 @@ public class LanguageTests
   public void Given_Language_When_ToString_Then_FormattedString()
   {
     Locale locale = new("en-US");
-    Language language = new(locale);
+    Language language = new(LanguageId.NewId(realmId: null), locale);
 
     string result = language.ToString();
 

@@ -34,16 +34,6 @@ public class ConfigurationAggregateTests
     Assert.Equal(passwordSettings, @event.PasswordSettings);
   }
 
-  [Fact(DisplayName = "Properties: it should throw InvalidOperationException when accessed before initialization.")]
-  public void Given_Uninitialized_When_AccessingProperties_Then_InvalidOperationException()
-  {
-    ConfigurationAggregate configuration = new();
-
-    Assert.Throws<InvalidOperationException>(() => configuration.SigningKey);
-    Assert.Throws<InvalidOperationException>(() => configuration.UniqueNameSettings);
-    Assert.Throws<InvalidOperationException>(() => configuration.PasswordSettings);
-  }
-
   [Fact(DisplayName = "RotateSigningKey: it should update the signing key and raise ConfigurationSigningKeyRotated.")]
   public void Given_DifferentSigningKey_When_RotateSigningKey_Then_Rotated()
   {

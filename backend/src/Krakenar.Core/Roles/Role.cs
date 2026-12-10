@@ -1,105 +1,95 @@
 ﻿using Krakenar.Contracts;
-using Krakenar.Core.Actors;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Roles.Events;
+using Krakenar.EventSourcing;
 
 namespace Krakenar.Core.Roles;
 
-public sealed class Role : AggregateRoot, IEntityProvider
+public sealed class Role : EventSourcing.AggregateRoot, IEntityProvider2
 {
   public const string EntityType = "Role";
 
-  public int RoleId { get; private set; }
-  public override string EntityId { get; protected set; } = string.Empty;
+  public new RoleId Id => new(base.Id);
+  public RealmId? RealmId => Id.RealmId;
+  public Guid EntityId => Id.EntityId;
 
-  public Realm? Realm { get; private set; }
-  public int? RealmId { get; private set; }
+  private UniqueName? _uniqueName = null;
+  public UniqueName UniqueName => _uniqueName ?? throw new InvalidOperationException("The role has not been initialized.");
+  public DisplayName? DisplayName { get; private set; }
+  public Description? Description { get; private set; }
 
-  public Guid Id { get; private set; }
-  public override long Version { get; protected set; }
+  private readonly Dictionary<Identifier, CustomAttributeValue> _customAttributes = [];
+  public IReadOnlyDictionary<Identifier, CustomAttributeValue> CustomAttributes => _customAttributes.AsReadOnly();
 
-  public string UniqueName { get; private set; } = string.Empty;
-  public string UniqueNameNormalized { get; private set; } = string.Empty;
-  public string? DisplayName { get; private set; }
-  public string? Description { get; private set; }
-
-  public string? CustomAttributes { get; private set; }
-
-  public override string? CreatedBy { get; protected set; }
-  public override DateTime CreatedOn { get; protected set; }
-
-  public override string? UpdatedBy { get; protected set; }
-  public override DateTime UpdatedOn { get; protected set; }
-
-  public Role(UniqueName uniqueName, Realm? realm = null, Guid? id = null, DateTime? createdOn = null, ActingParty? party = null)
+  public Role(RoleId id, UniqueName uniqueName, DateTime? createdOn = null, ActingParty? party = null)
+    : base(id.StreamId)
   {
-    Realm = realm;
-    RealmId = realm?.RealmId;
-
-    Id = id ?? Guid.NewGuid();
-
-    UniqueName = uniqueName.Value;
-    UniqueNameNormalized = uniqueName.Normalized;
-
-    EntityId = new EntityId(EntityType, Id, Realm?.Id).ToString();
-    Record(new RoleCreated(Realm?.Id, UniqueName), createdOn, party);
+    Raise(new RoleCreated(uniqueName), createdOn, party);
+  }
+  private void Handle(RoleCreated @event)
+  {
+    _uniqueName = @event.UniqueName;
   }
 
-  private Role()
+  public void Delete(DateTime? deletedOn = null, ActingParty? party = null)
   {
+    if (!IsDeleted)
+    {
+      Raise(new RoleDeleted(), deletedOn, party);
+    }
   }
 
-  public EntityId GetEntityId() => Core.EntityId.Parse(EntityId, EntityType);
+  public EntityKey GetEntityKey() => new(EntityType, EntityId, RealmId);
 
   public void SetUniqueName(UniqueName uniqueName, DateTime? changedOn = null, ActingParty? party = null)
   {
-    if (UniqueName != uniqueName.Value)
+    if (!UniqueName.Equals(uniqueName))
     {
-      RoleUniqueNameChanged @event = new(new Change<string>(UniqueName, uniqueName.Value));
-      Record(@event, changedOn, party);
-
-      UniqueName = uniqueName.Value;
-      UniqueNameNormalized = uniqueName.Normalized;
+      Raise(new RoleUniqueNameChanged(uniqueName), changedOn, party);
     }
+  }
+  private void Handle(RoleUniqueNameChanged @event)
+  {
+    _uniqueName = @event.UniqueName;
   }
 
   public void Update(
     Optional<DisplayName>? displayName,
     Optional<Description>? description,
-    IEnumerable<CustomAttribute>? customAttributes,
+    IReadOnlyDictionary<Identifier, CustomAttributeValue>? customAttributes,
     DateTime? updatedOn = null,
     ActingParty? party = null)
   {
-    RoleUpdated @event = new();
-
-    if (displayName is not null && displayName.Value?.Value != DisplayName)
-    {
-      @event.DisplayName = new Change<string>(DisplayName, displayName.Value?.Value);
-      DisplayName = displayName.Value?.Value;
-    }
-
-    if (description is not null && description.Value?.Value != Description)
-    {
-      @event.Description = new Change<string>(Description, description.Value?.Value);
-      Description = description.Value?.Value;
-    }
-
-    if (customAttributes is not null)
-    {
-      IReadOnlyDictionary<string, string> old = CustomAttributesHelper.Decode(CustomAttributes);
-      IReadOnlyDictionary<string, string> @new = CustomAttributesHelper.ToDictionary(customAttributes);
-      if (!CustomAttributesHelper.AreEqual(old, @new))
-      {
-        @event.CustomAttributes = new Change<IReadOnlyDictionary<string, string>>(old, @new);
-        CustomAttributes = CustomAttributesHelper.Encode(@new);
-      }
-    }
+    RoleUpdated @event = new(
+      displayName is null || Equals(DisplayName, displayName.Value) ? null : displayName,
+      description is null || Equals(Description, description.Value) ? null : description,
+      customAttributes is null || CustomAttributesHelper.AreEqual(CustomAttributes, customAttributes) ? null : customAttributes);
 
     if (@event.HasChanges)
     {
-      Record(@event, updatedOn, party);
+      Raise(@event, updatedOn, party);
+    }
+  }
+  private void Handle(RoleUpdated @event)
+  {
+    if (@event.DisplayName is not null)
+    {
+      DisplayName = @event.DisplayName.Value;
+    }
+    if (@event.Description is not null)
+    {
+      Description = @event.Description.Value;
+    }
+
+    if (@event.CustomAttributes is not null)
+    {
+      _customAttributes.Clear();
+      foreach (KeyValuePair<Identifier, CustomAttributeValue> customAttribute in @event.CustomAttributes)
+      {
+        _customAttributes[customAttribute.Key] = customAttribute.Value;
+      }
     }
   }
 
-  public override string ToString() => $"{DisplayName ?? UniqueName} | {base.ToString()}";
+  public override string ToString() => $"{DisplayName?.Value ?? UniqueName.Value} | {base.ToString()}";
 }

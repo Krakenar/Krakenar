@@ -1,8 +1,17 @@
+﻿using Krakenar.Core.Realms;
+using Krakenar.Core.Roles;
+
 namespace Krakenar.Core;
 
 public sealed class UniqueNameAlreadyUsedException : Exception
 {
-  public UniqueNameAlreadyUsedException(Guid? realmId, string entityType, Guid entityId, Guid conflictId, string attemptedValue, string propertyName)
+  public UniqueNameAlreadyUsedException(Role role, RoleId conflictId)
+    : this(role.RealmId, Role.EntityType, role.EntityId, conflictId.EntityId, role.UniqueName.Value, nameof(Role.UniqueName))
+  {
+    RealmMismatchException.ThrowIfMismatch(role, conflictId);
+  }
+
+  private UniqueNameAlreadyUsedException(RealmId? realmId, string entityType, Guid entityId, Guid conflictId, string attemptedValue, string propertyName)
     : base("The specified unique name is already used.")
   {
     Data["RealmId"] = realmId;

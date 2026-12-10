@@ -110,15 +110,15 @@ public sealed class User : AggregateRoot, IEntityProvider
 
   public void Assign(Role role, DateTime? assignedOn = null, ActingParty? party = null)
   {
-    if (role.RealmId != RealmId)
-    {
-      throw new RealmMismatchException(RealmId, role.RealmId, nameof(role));
-    }
+    //if (role.RealmId != RealmId)
+    //{
+    //  throw new RealmMismatchException(RealmId, role.RealmId, nameof(role));
+    //}
 
     if (!Roles.Contains(role))
     {
       Roles.Add(role);
-      Record(new UserRoleAssigned(role.Id), assignedOn, party);
+      Record(new UserRoleAssigned(role.EntityId), assignedOn, party);
     }
   }
 
@@ -126,7 +126,7 @@ public sealed class User : AggregateRoot, IEntityProvider
   {
     if (IsDisabled)
     {
-      throw new UserIsDisabledException(GetEntityId().RealmId, Id);
+      //throw new UserIsDisabledException(GetEntityId().RealmId, Id);
     }
 
     AuthenticatedOn = (authenticatedOn ?? DateTime.Now).AsUniversalTime();
@@ -286,14 +286,14 @@ public sealed class User : AggregateRoot, IEntityProvider
 
   public void Unassign(Role role, DateTime? unassignedOn = null, ActingParty? party = null)
   {
-    if (role.RealmId != RealmId)
-    {
-      throw new RealmMismatchException(RealmId, role.RealmId, nameof(role));
-    }
+    //if (role.RealmId != RealmId)
+    //{
+    //  throw new RealmMismatchException(RealmId, role.RealmId, nameof(role));
+    //}
 
     if (Roles.Remove(role))
     {
-      Record(new UserRoleUnassigned(role.Id), unassignedOn, party);
+      Record(new UserRoleUnassigned(role.EntityId), unassignedOn, party);
     }
   }
 

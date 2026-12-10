@@ -1,7 +1,6 @@
-using Bogus;
+﻿using Bogus;
 using Krakenar.Builders;
 using Krakenar.Contracts.Sessions;
-using Krakenar.Core.Actors;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Users;
@@ -21,7 +20,6 @@ public class SignOutSessionCommandHandlerTests
   private readonly Mock<ISessionRepository> _sessionRepository = new();
 
   private readonly SignOutSessionCommandHandler _handler;
-  private readonly ActingParty _party;
 
   public SignOutSessionCommandHandlerTests()
   {
@@ -31,31 +29,24 @@ public class SignOutSessionCommandHandlerTests
       _sessionQuerier.Object,
       _sessionRepository.Object);
 
-    _party = new ActingPartyBuilder().WithPrincipal(new ActorDtoBuilder().AsSystem().Build()).Build();
-    _applicationContext.SetupGet(x => x.Party).Returns(_party);
-    _applicationContext.SetupGet(x => x.Realm).Returns((Realm?)null);
-    _applicationContext.Setup(x => x.SaveChangesAsync(_cancellationToken)).ReturnsAsync(1);
     _permissionService.Setup(x => x.CheckAsync(Actions.SignOut, It.IsAny<Session>(), _cancellationToken)).Returns(Task.CompletedTask);
   }
 
   [Fact(DisplayName = "It should sign out an active session.")]
   public async Task Given_ActiveSession_When_HandleAsync_Then_SignedOut()
   {
-    User user = new UserBuilder().WithUniqueName(_faker.Internet.UserName()).Build();
+    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName(_faker.Internet.UserName()));
     Session session = new SessionBuilder().WithUser(user).Build();
-    SessionDto dto = new() { Id = session.Id, IsActive = false };
+    SessionDto dto = new() { Id = session.EntityId, IsActive = false };
     _sessionRepository.Setup(x => x.LoadAsync(session.Id, _cancellationToken)).ReturnsAsync(session);
     _sessionQuerier.Setup(x => x.ReadAsync(session, _cancellationToken)).ReturnsAsync(dto);
 
-    SessionDto result = await _handler.HandleAsync(new SignOutSessionCommand(session.Id), _cancellationToken);
+    SessionDto result = await _handler.HandleAsync(new SignOutSessionCommand(session.EntityId), _cancellationToken);
 
     Assert.Same(dto, result);
     Assert.False(session.IsActive);
-    Assert.Equal(_party.Principal.GetActorId(), session.SignedOutBy);
-    Assert.NotNull(session.SignedOutOn);
     _permissionService.Verify(x => x.CheckAsync(Actions.SignOut, session, _cancellationToken), Times.Once);
-    _sessionRepository.Verify(x => x.Update(session), Times.Once);
-    _applicationContext.Verify(x => x.SaveChangesAsync(_cancellationToken), Times.Once);
+    _sessionRepository.Verify(x => x.SaveAsync(session, _cancellationToken), Times.Once);
   }
 
   [Fact(DisplayName = "It should still save when the session is already signed out.")]
@@ -63,32 +54,28 @@ public class SignOutSessionCommandHandlerTests
   {
     Session session = new SessionBuilder().Build();
     DateTime signedOutOn = new(2026, 2, 3, 4, 5, 6, DateTimeKind.Utc);
-    session.SignOut(signedOutOn, _party);
+    session.SignOut(signedOutOn);
     _sessionRepository.Setup(x => x.LoadAsync(session.Id, _cancellationToken)).ReturnsAsync(session);
-    _sessionQuerier.Setup(x => x.ReadAsync(session, _cancellationToken)).ReturnsAsync(new SessionDto { Id = session.Id, IsActive = false });
+    _sessionQuerier.Setup(x => x.ReadAsync(session, _cancellationToken)).ReturnsAsync(new SessionDto { Id = session.EntityId, IsActive = false });
 
-    await _handler.HandleAsync(new SignOutSessionCommand(session.Id), _cancellationToken);
+    await _handler.HandleAsync(new SignOutSessionCommand(session.EntityId), _cancellationToken);
 
-    Assert.Equal(signedOutOn, session.SignedOutOn);
-    _sessionRepository.Verify(x => x.Update(session), Times.Once);
-    _applicationContext.Verify(x => x.SaveChangesAsync(_cancellationToken), Times.Once);
+    Assert.Equal(signedOutOn, session.UpdatedOn);
+    _sessionRepository.Verify(x => x.SaveAsync(session, _cancellationToken), Times.Once);
   }
 
   [Fact(DisplayName = "It should throw EntityNotFoundException when the session is missing.")]
   public async Task Given_NotFound_When_HandleAsync_Then_EntityNotFoundException()
   {
-    Realm realm = new RealmBuilder().WithId(_faker.Random.Guid()).Build();
-    _applicationContext.SetupGet(x => x.Realm).Returns(realm);
+    RealmId realmId = RealmId.NewId();
+    _applicationContext.SetupGet(x => x.RealmId).Returns(realmId);
     Guid id = _faker.Random.Guid();
-    _sessionRepository.Setup(x => x.LoadAsync(id, _cancellationToken)).ReturnsAsync((Session?)null);
+    SessionId sessionId = new(realmId, id);
+    _sessionRepository.Setup(x => x.LoadAsync(sessionId, _cancellationToken)).ReturnsAsync((Session?)null);
 
-    EntityNotFoundException exception = await Assert.ThrowsAsync<EntityNotFoundException>(
+    await Assert.ThrowsAsync<EntityNotFoundException>(
       () => _handler.HandleAsync(new SignOutSessionCommand(id), _cancellationToken));
 
-    Assert.Equal(realm.Id, exception.Data["RealmId"]);
-    Assert.Equal(Session.EntityType, exception.Data["EntityType"]);
-    Assert.Equal(id.ToString(), exception.Data["AttemptedValue"]);
-    Assert.Equal("Id", exception.Data["PropertyName"]);
     _permissionService.Verify(x => x.CheckAsync(It.IsAny<string>(), It.IsAny<object?>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 }

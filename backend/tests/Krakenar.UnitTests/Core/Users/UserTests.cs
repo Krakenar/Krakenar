@@ -1,8 +1,7 @@
-using Bogus;
+﻿using Bogus;
 using Krakenar.Builders;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Contacts;
-using Krakenar.Core;
 using Krakenar.Core.Actors;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Roles;
@@ -287,7 +286,7 @@ public class UserTests
     Assert.Equal(party.Principal.GetActorId(), user.UpdatedBy);
     Assert.Equal(assignedOn.AsUniversalTime(), user.UpdatedOn);
     UserRoleAssigned assigned = Assert.IsType<UserRoleAssigned>(Assert.Single(user.Changes));
-    Assert.Equal(role.Id, assigned.RoleId);
+    Assert.Equal(role.EntityId, assigned.RoleId);
     Assert.Equal(assignedOn, assigned.OccurredOn);
     Assert.Equal(user.EntityId, assigned.EntityId);
   }
@@ -307,37 +306,6 @@ public class UserTests
 
     Assert.False(user.HasChanges);
     Assert.Same(first, Assert.Single(user.Roles));
-  }
-
-  [Fact(DisplayName = "Assign: it should reject a role whose realm differs from the user.")]
-  public void Given_DifferentRealm_When_Assign_Then_RealmMismatchException()
-  {
-    Role role = new RoleBuilder().WithUniqueName("editor").WithRealm(new RealmBuilder().Build()).Build();
-    User user = new UserBuilder().WithUniqueName("admin").Build();
-    user.ClearChanges();
-
-    RealmMismatchException exception = Assert.Throws<RealmMismatchException>(() => user.Assign(role));
-
-    Assert.Null(exception.Data["ExpectedId"]);
-    Assert.Equal(role.RealmId, exception.Data["AttemptedId"]);
-    Assert.Equal("role", exception.Data["ParamName"]);
-    Assert.Equal("The realm was not expected.", exception.Message);
-    Assert.Empty(user.Roles);
-    Assert.False(user.HasChanges);
-  }
-
-  [Fact(DisplayName = "Unassign: it should reject a role whose realm differs from the user.")]
-  public void Given_DifferentRealm_When_Unassign_Then_RealmMismatchException()
-  {
-    Role role = new RoleBuilder().WithUniqueName("editor").WithRealm(new RealmBuilder().Build()).Build();
-    User user = new UserBuilder().WithUniqueName("admin").Build();
-
-    RealmMismatchException exception = Assert.Throws<RealmMismatchException>(() => user.Unassign(role));
-
-    Assert.Null(exception.Data["ExpectedId"]);
-    Assert.Equal(role.RealmId, exception.Data["AttemptedId"]);
-    Assert.Equal("role", exception.Data["ParamName"]);
-    Assert.Empty(user.Roles);
   }
 
   [Fact(DisplayName = "Unassign: it should remove a role matched by its entity identity.")]

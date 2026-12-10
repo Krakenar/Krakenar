@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Contracts.Users;
 using Krakenar.Core.Passwords;
 using Krakenar.Core.Permissions;
@@ -40,19 +40,21 @@ internal sealed class ChangeUserPasswordCommandHandler : ICommandHandler<ChangeU
       ?? throw new EntityNotFoundException(_applicationContext.Realm?.Id, User.EntityType, command.Id, nameof(command.Id));
     await _permissionService.CheckAsync(Actions.ChangePassword, user, cancellationToken);
 
-    if (!string.IsNullOrWhiteSpace(payload.Current))
-    {
-      if (user.PasswordHash is null)
-      {
-        throw new UserHasNoPasswordException(_applicationContext.Realm?.Id, user.Id);
-      }
+    #region TODO(fpion): refactor
+    //if (!string.IsNullOrWhiteSpace(payload.Current))
+    //{
+    //  if (user.PasswordHash is null)
+    //  {
+    //    throw new UserHasNoPasswordException(_applicationContext.Realm?.Id, user.Id);
+    //  }
 
-      Password current = _passwordManager.Decode(user.PasswordHash);
-      if (!current.IsMatch(payload.Current))
-      {
-        throw new IncorrectUserPasswordException(_applicationContext.Realm?.Id, user.Id, payload.Current);
-      }
-    }
+    //  Password current = _passwordManager.Decode(user.PasswordHash);
+    //  if (!current.IsMatch(payload.Current))
+    //  {
+    //    throw new IncorrectUserPasswordException(_applicationContext.Realm?.Id, user.Id, payload.Current);
+    //  }
+    //}
+    #endregion
 
     Password password = _passwordManager.ValidateAndHash(payload.Password);
 

@@ -1,26 +1,32 @@
+using Krakenar.Core.Realms;
+using Krakenar.Core.Roles;
+
 namespace Krakenar.Core;
 
 [Trait(Traits.Category, Categories.Unit)]
 public class RealmMismatchExceptionTests
 {
-  [Fact(DisplayName = "It should store the expected realm, the attempted realm and the parameter name.")]
-  public void Given_Arguments_When_ctor_Then_Exception()
+  [Fact(DisplayName = "ThrowIfMismatch: it should throw when the realms differ.")]
+  public void Given_DifferentRealms_When_ThrowIfMismatch_Then_Throws()
   {
-    RealmMismatchException exception = new(expectedId: 1, attemptedId: 2, paramName: "role");
+    RealmId expectedRealm = RealmId.NewId();
+    RealmId actualRealm = RealmId.NewId();
+    RoleId expected = RoleId.NewId(expectedRealm);
+    RoleId actual = RoleId.NewId(actualRealm);
 
-    Assert.Equal("The realm was not expected.", exception.Message);
-    Assert.Equal(1, exception.Data["ExpectedId"]);
-    Assert.Equal(2, exception.Data["AttemptedId"]);
-    Assert.Equal("role", exception.Data["ParamName"]);
+    RealmMismatchException exception = Assert.Throws<RealmMismatchException>(
+      () => RealmMismatchException.ThrowIfMismatch(expected, actual));
+
+    Assert.Equal(expectedRealm.ToGuid(), exception.Data["Expected"]);
+    Assert.Equal(actualRealm.ToGuid(), exception.Data["Actual"]);
+    Assert.Equal("actual", exception.Data["ParamName"]);
   }
 
-  [Fact(DisplayName = "It should accept null realm identifiers.")]
-  public void Given_NullIds_When_ctor_Then_NullStored()
+  [Fact(DisplayName = "ThrowIfMismatch: it should not throw when the realms match.")]
+  public void Given_SameRealms_When_ThrowIfMismatch_Then_DoesNotThrow()
   {
-    RealmMismatchException exception = new(expectedId: null, attemptedId: null, paramName: "entity");
-
-    Assert.Null(exception.Data["ExpectedId"]);
-    Assert.Null(exception.Data["AttemptedId"]);
-    Assert.Equal("entity", exception.Data["ParamName"]);
+    RealmId realmId = RealmId.NewId();
+    RealmMismatchException.ThrowIfMismatch(RoleId.NewId(realmId), RoleId.NewId(realmId));
+    RealmMismatchException.ThrowIfMismatch(RoleId.NewId(null), RoleId.NewId(null));
   }
 }

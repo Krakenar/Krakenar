@@ -1,13 +1,6 @@
-﻿namespace Krakenar.Core.Sessions.Events;
+﻿using Krakenar.Core.Users;
+using Krakenar.EventSourcing;
 
-public sealed class SessionCreated : HistoryEvent
-{
-  public Guid UserId { get; }
-  public IReadOnlyDictionary<string, string> CustomAttributes { get; }
+namespace Krakenar.Core.Sessions.Events;
 
-  public SessionCreated(Guid userId, IReadOnlyDictionary<string, string> customAttributes)
-  {
-    UserId = userId;
-    CustomAttributes = customAttributes;
-  }
-}
+public sealed record SessionCreated(UserId UserId, string? SecretHash, IReadOnlyDictionary<Identifier, CustomAttributeValue>? CustomAttributes) : DomainEvent;

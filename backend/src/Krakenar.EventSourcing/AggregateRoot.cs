@@ -20,7 +20,14 @@ public abstract class AggregateRoot
     _changes.Clear();
   }
 
-  // TODO(fpion): ctor
+  protected AggregateRoot()
+  {
+  }
+
+  protected AggregateRoot(StreamId id)
+  {
+    Id = id;
+  }
 
   protected void Raise(DomainEvent change, DateTime? occurredOn = null, ActingParty? party = null)
   {

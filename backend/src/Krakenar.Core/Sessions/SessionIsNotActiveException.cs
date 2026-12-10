@@ -2,10 +2,10 @@
 
 public sealed class SessionIsNotActiveException : Exception
 {
-  public SessionIsNotActiveException(Guid? realmId, Guid sessionId)
+  public SessionIsNotActiveException(Session session)
     : base("The specified session is not active.")
   {
-    Data["RealmId"] = realmId;
-    Data["SessionId"] = sessionId;
+    Data["RealmId"] = session.RealmId?.ToGuid();
+    Data["SessionId"] = session.EntityId;
   }
 }

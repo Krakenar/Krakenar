@@ -1,4 +1,4 @@
-using Krakenar.Contracts.Roles;
+﻿using Krakenar.Contracts.Roles;
 using Krakenar.Core.Permissions;
 using Logitar.CQRS;
 
@@ -27,15 +27,16 @@ internal sealed class DeleteRoleCommandHandler : ICommandHandler<DeleteRoleComma
 
   public async Task<RoleDto> HandleAsync(DeleteRoleCommand command, CancellationToken cancellationToken)
   {
-    Role role = await _roleRepository.LoadAsync(command.Id, cancellationToken)
-      ?? throw new EntityNotFoundException(_applicationContext.Realm?.Id, Role.EntityType, command.Id, nameof(command.Id));
+    RoleId roleId = new(_applicationContext.RealmId, command.Id);
+    Role role = await _roleRepository.LoadAsync(roleId, cancellationToken)
+      ?? throw new EntityNotFoundException(roleId, nameof(command.Id));
     await _permissionService.CheckAsync(Actions.Delete, role, cancellationToken);
 
     RoleDto dto = await _roleQuerier.ReadAsync(role, cancellationToken);
 
-    _roleRepository.Remove(role);
+    role.Delete(_applicationContext.Timestamp, _applicationContext.ActingParty);
 
-    await _applicationContext.SaveChangesAsync(cancellationToken);
+    await _roleRepository.SaveAsync(role, cancellationToken);
 
     return dto;
   }

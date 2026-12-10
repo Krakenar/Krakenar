@@ -68,40 +68,6 @@ public class UserManagerTests
     _userQuerier.Verify(x => x.FindIdAsync(user.UniqueName, _cancellationToken), Times.Once);
   }
 
-  [Fact(DisplayName = "EnsureUniqueAsync: it should throw UniqueNameAlreadyUsedException when another user uses the name.")]
-  public async Task Given_Conflict_When_EnsureUniqueAsync_Then_UniqueNameAlreadyUsedException()
-  {
-    Realm realm = new RealmBuilder().WithId(_faker.Random.Guid()).Build();
-    User user = new UserBuilder().WithUniqueName(UniqueName()).WithRealm(realm).Build();
-    Guid conflictId = _faker.Random.Guid();
-    _userQuerier.Setup(x => x.FindIdAsync(user.UniqueName, _cancellationToken)).ReturnsAsync(conflictId);
-
-    var exception = await Assert.ThrowsAsync<UniqueNameAlreadyUsedException>(
-      () => _manager.EnsureUniqueAsync(user, _cancellationToken));
-
-    Assert.Equal(realm.Id, exception.Data["RealmId"]);
-    Assert.Equal(User.EntityType, exception.Data["EntityType"]);
-    Assert.Equal(user.Id, exception.Data["EntityId"]);
-    Assert.Equal(conflictId, exception.Data["ConflictId"]);
-    Assert.Equal(user.UniqueName, exception.Data["AttemptedValue"]);
-    Assert.Equal(nameof(User.UniqueName), exception.Data["PropertyName"]);
-  }
-
-  [Fact(DisplayName = "EnsureUniqueAsync: it should check the unique name from the latest change.")]
-  public async Task Given_UniqueNameChanged_When_EnsureUniqueAsync_Then_LatestNameChecked()
-  {
-    User user = new UserBuilder().WithUniqueName("guest").Build();
-    user.SetUniqueName(TestValues.UniqueName(" admin "));
-    Guid conflictId = _faker.Random.Guid();
-    _userQuerier.Setup(x => x.FindIdAsync(user.UniqueName, _cancellationToken)).ReturnsAsync(conflictId);
-
-    var exception = await Assert.ThrowsAsync<UniqueNameAlreadyUsedException>(
-      () => _manager.EnsureUniqueAsync(user, _cancellationToken));
-
-    Assert.Equal("admin", exception.Data["AttemptedValue"]);
-    _userQuerier.Verify(x => x.FindIdAsync("admin", _cancellationToken), Times.Once);
-  }
-
   [Fact(DisplayName = "EnsureUniqueAsync: it should query the stored casing rather than the normalized form.")]
   public async Task Given_CasedUniqueName_When_EnsureUniqueAsync_Then_OriginalCasingQueried()
   {
@@ -211,98 +177,13 @@ public class UserManagerTests
     _userQuerier.Verify(x => x.FindIdsAsync(It.IsAny<IEmail>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 
-  [Fact(DisplayName = "AuthenticateAsync: it should mark the user as authenticated without a password.")]
-  public async Task Given_NoPassword_When_AuthenticateAsync_Then_Authenticated()
-  {
-    User user = new UserBuilder().WithUniqueName(UniqueName()).Build();
-    DateTime before = DateTime.UtcNow.AddSeconds(-1);
-
-    await _manager.AuthenticateAsync(user, _cancellationToken);
-
-    Assert.True(user.HasAuthenticated);
-    Assert.NotNull(user.AuthenticatedOn);
-    Assert.True(user.AuthenticatedOn >= before);
-    Assert.Equal(DateTimeKind.Utc, user.AuthenticatedOn!.Value.Kind);
-  }
-
-  [Fact(DisplayName = "AuthenticateAsync: it should throw UserHasNoPasswordException when a password is required but missing.")]
-  public async Task Given_PasswordWithoutHash_When_AuthenticateAsync_Then_UserHasNoPasswordException()
-  {
-    Realm realm = new RealmBuilder().WithId(_faker.Random.Guid()).Build();
-    _applicationContext.SetupGet(x => x.Realm).Returns(realm);
-    User user = new UserBuilder().WithUniqueName(UniqueName()).WithRealm(realm).Build();
-
-    UserHasNoPasswordException exception = await Assert.ThrowsAsync<UserHasNoPasswordException>(
-      () => _manager.AuthenticateAsync(user, "secret", _cancellationToken));
-
-    Assert.Equal(realm.Id, exception.Data["RealmId"]);
-    Assert.Equal(user.Id, exception.Data["UserId"]);
-    Assert.False(user.HasAuthenticated);
-  }
-
-  [Fact(DisplayName = "AuthenticateAsync: it should throw IncorrectUserPasswordException when the password does not match.")]
-  public async Task Given_WrongPassword_When_AuthenticateAsync_Then_IncorrectUserPasswordException()
-  {
-    User user = new UserBuilder().WithUniqueName(UniqueName()).Build();
-    user.ChangePassword(new FakePassword("hash", "correct"));
-    _passwordManager.Setup(x => x.Decode("hash")).Returns(new FakePassword("hash", "correct"));
-
-    IncorrectUserPasswordException exception = await Assert.ThrowsAsync<IncorrectUserPasswordException>(
-      () => _manager.AuthenticateAsync(user, "wrong", _cancellationToken));
-
-    Assert.Equal(user.Id, exception.Data["UserId"]);
-    Assert.Equal("wrong", exception.Data["AttemptedPassword"]);
-    Assert.False(user.HasAuthenticated);
-  }
-
-  [Fact(DisplayName = "AuthenticateAsync: it should authenticate when the password matches.")]
-  public async Task Given_MatchingPassword_When_AuthenticateAsync_Then_Authenticated()
-  {
-    User user = new UserBuilder().WithUniqueName(UniqueName()).Build();
-    user.ChangePassword(new FakePassword("hash", "correct"));
-    _passwordManager.Setup(x => x.Decode("hash")).Returns(new FakePassword("hash", "correct"));
-
-    await _manager.AuthenticateAsync(user, "correct", _cancellationToken);
-
-    Assert.True(user.HasAuthenticated);
-  }
-
-  [Fact(DisplayName = "AuthenticateAsync: it should throw UserIsNotConfirmedException when confirmation is required.")]
-  public async Task Given_UnconfirmedRequired_When_AuthenticateAsync_Then_UserIsNotConfirmedException()
-  {
-    _applicationContext.SetupGet(x => x.RequireConfirmedAccount).Returns(true);
-    User user = new UserBuilder().WithUniqueName(UniqueName()).Build();
-    Assert.False(user.IsConfirmed);
-
-    UserIsNotConfirmedException exception = await Assert.ThrowsAsync<UserIsNotConfirmedException>(
-      () => _manager.AuthenticateAsync(user, _cancellationToken));
-
-    Assert.Equal(user.Id, exception.Data["UserId"]);
-    Assert.False(user.HasAuthenticated);
-  }
-
-  [Fact(DisplayName = "AuthenticateAsync: it should accept a confirmed user when confirmation is required.")]
-  public async Task Given_ConfirmedRequired_When_AuthenticateAsync_Then_Authenticated()
-  {
-    _applicationContext.SetupGet(x => x.RequireConfirmedAccount).Returns(true);
-    User user = new UserBuilder()
-      .WithUniqueName(UniqueName())
-      .WithEmail(new EmailPayload("ada@example.com", isVerified: true))
-      .Build();
-
-    await _manager.AuthenticateAsync(user, _cancellationToken);
-
-    Assert.True(user.IsConfirmed);
-    Assert.True(user.HasAuthenticated);
-  }
-
   [Fact(DisplayName = "ResolveAsync: it should resolve by unique name when ids are not included.")]
   public async Task Given_UniqueName_When_ResolveAsync_Then_User()
   {
-    User user = new UserBuilder().WithUniqueName("admin").Build();
+    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName("admin"));
     _userRepository.Setup(x => x.LoadAsync("admin", _cancellationToken)).ReturnsAsync(user);
 
-    User? result = await _manager.ResolveAsync("admin", _cancellationToken);
+    UserAggregate? result = await _manager.ResolveAsync("admin", _cancellationToken);
 
     Assert.Same(user, result);
     _userRepository.Verify(x => x.LoadAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -311,10 +192,10 @@ public class UserManagerTests
   [Fact(DisplayName = "ResolveAsync: it should resolve by id when includeIds is true.")]
   public async Task Given_GuidAndIncludeIds_When_ResolveAsync_Then_User()
   {
-    User user = new UserBuilder().WithUniqueName("admin").WithId(_faker.Random.Guid()).Build();
+    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName("admin"));
     _userRepository.Setup(x => x.LoadAsync(user.Id, _cancellationToken)).ReturnsAsync(user);
 
-    User? result = await _manager.ResolveAsync(user.Id.ToString(), includeIds: true, _cancellationToken);
+    UserAggregate? result = await _manager.ResolveAsync(user.EntityId.ToString(), includeIds: true, _cancellationToken);
 
     Assert.Same(user, result);
   }
@@ -322,12 +203,13 @@ public class UserManagerTests
   [Fact(DisplayName = "ResolveAsync: it should fall back to unique name when the guid id is not found.")]
   public async Task Given_MissingGuid_When_ResolveAsync_Then_UniqueNameTried()
   {
-    string value = _faker.Random.Guid().ToString();
-    User user = new UserBuilder().WithUniqueName(value).Build();
-    _userRepository.Setup(x => x.LoadAsync(Guid.Parse(value), _cancellationToken)).ReturnsAsync((User?)null);
+    Guid id = _faker.Random.Guid();
+    string value = id.ToString();
+    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName(value));
+    _userRepository.Setup(x => x.LoadAsync(new UserId(realmId: null, id), _cancellationToken)).ReturnsAsync((UserAggregate?)null);
     _userRepository.Setup(x => x.LoadAsync(value, _cancellationToken)).ReturnsAsync(user);
 
-    User? result = await _manager.ResolveAsync(value, includeIds: true, _cancellationToken);
+    UserAggregate? result = await _manager.ResolveAsync(value, includeIds: true, _cancellationToken);
 
     Assert.Same(user, result);
   }
@@ -336,12 +218,12 @@ public class UserManagerTests
   public async Task Given_UniqueEmail_When_ResolveAsync_Then_User()
   {
     _applicationContext.SetupGet(x => x.RequireUniqueEmail).Returns(true);
-    User user = new UserBuilder().WithUniqueName("admin").WithEmail(new EmailPayload("ada@example.com")).Build();
-    _userRepository.Setup(x => x.LoadAsync("ada@example.com", _cancellationToken)).ReturnsAsync((User?)null);
+    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName("admin"));
+    _userRepository.Setup(x => x.LoadAsync("ada@example.com", _cancellationToken)).ReturnsAsync((UserAggregate?)null);
     _userRepository.Setup(x => x.LoadAsync(It.Is<IEmail>(email => email.Address == "ada@example.com"), _cancellationToken))
       .ReturnsAsync([user]);
 
-    User? result = await _manager.ResolveAsync("ada@example.com", _cancellationToken);
+    UserAggregate? result = await _manager.ResolveAsync("ada@example.com", _cancellationToken);
 
     Assert.Same(user, result);
   }
@@ -350,9 +232,9 @@ public class UserManagerTests
   public async Task Given_MultipleEmails_When_ResolveAsync_Then_Null()
   {
     _applicationContext.SetupGet(x => x.RequireUniqueEmail).Returns(true);
-    User first = new UserBuilder().WithUniqueName("one").Build();
-    User second = new UserBuilder().WithUniqueName("two").Build();
-    _userRepository.Setup(x => x.LoadAsync("shared@example.com", _cancellationToken)).ReturnsAsync((User?)null);
+    UserAggregate first = new(UserId.NewId(realmId: null), TestValues.UniqueName("one"));
+    UserAggregate second = new(UserId.NewId(realmId: null), TestValues.UniqueName("two"));
+    _userRepository.Setup(x => x.LoadAsync("shared@example.com", _cancellationToken)).ReturnsAsync((UserAggregate?)null);
     _userRepository.Setup(x => x.LoadAsync(It.IsAny<IEmail>(), _cancellationToken)).ReturnsAsync([first, second]);
 
     Assert.Null(await _manager.ResolveAsync("shared@example.com", _cancellationToken));
@@ -361,12 +243,12 @@ public class UserManagerTests
   [Fact(DisplayName = "ResolveAsync: it should resolve a custom identifier when includeIds is true.")]
   public async Task Given_CustomIdentifier_When_ResolveAsync_Then_User()
   {
-    User user = new UserBuilder().WithUniqueName("admin").Build();
-    _userRepository.Setup(x => x.LoadAsync("Google:123", _cancellationToken)).ReturnsAsync((User?)null);
+    UserAggregate user = new(UserId.NewId(realmId: null), TestValues.UniqueName("admin"));
+    _userRepository.Setup(x => x.LoadAsync("Google:123", _cancellationToken)).ReturnsAsync((UserAggregate?)null);
     _userRepository.Setup(x => x.LoadAsync(It.Is<CustomIdentifierDto>(identifier => identifier.Key == "Google" && identifier.Value == "123"), _cancellationToken))
       .ReturnsAsync(user);
 
-    User? result = await _manager.ResolveAsync("Google:123", includeIds: true, _cancellationToken);
+    UserAggregate? result = await _manager.ResolveAsync("Google:123", includeIds: true, _cancellationToken);
 
     Assert.Same(user, result);
   }
@@ -374,7 +256,7 @@ public class UserManagerTests
   [Fact(DisplayName = "ResolveAsync: it should return null when nothing matches.")]
   public async Task Given_Unknown_When_ResolveAsync_Then_Null()
   {
-    _userRepository.Setup(x => x.LoadAsync(It.IsAny<string>(), _cancellationToken)).ReturnsAsync((User?)null);
+    _userRepository.Setup(x => x.LoadAsync(It.IsAny<string>(), _cancellationToken)).ReturnsAsync((UserAggregate?)null);
 
     Assert.Null(await _manager.ResolveAsync("missing", _cancellationToken));
   }

@@ -11,6 +11,7 @@ public interface IApplicationContext
   DateTime Timestamp { get; }
 
   Realm? Realm { get; }
+  RealmId? RealmId { get; }
   IUniqueNameSettings UniqueNameSettings { get; }
   IPasswordSettings PasswordSettings { get; }
   bool RequireUniqueEmail { get; }

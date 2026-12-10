@@ -1,6 +1,5 @@
-﻿using Krakenar.Core.Passwords;
-using Krakenar.EventSourcing;
+﻿using Krakenar.EventSourcing;
 
 namespace Krakenar.Core.Users.Events;
 
-public sealed record UserPasswordReset2(Password Password) : DomainEvent;
+public sealed record UserPasswordReset2(string PasswordHash) : DomainEvent;

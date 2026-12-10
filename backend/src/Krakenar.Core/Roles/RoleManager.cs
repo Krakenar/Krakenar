@@ -4,8 +4,8 @@ namespace Krakenar.Core.Roles;
 
 public interface IRoleManager
 {
-  Task EnsureUniqueAsync(Role role, CancellationToken cancellationToken = default);
   Task<Role> FindAsync(string idOrUniqueName, string propertyName, CancellationToken cancellationToken = default);
+  Task SaveAsync(Role role, CancellationToken cancellationToken = default);
 }
 
 public class RoleManager : IRoleManager
@@ -21,36 +21,12 @@ public class RoleManager : IRoleManager
     RoleRepository = roleRepository;
   }
 
-  public virtual async Task EnsureUniqueAsync(Role role, CancellationToken cancellationToken)
-  {
-    string? uniqueName = null;
-    foreach (HistoryEvent change in role.Changes)
-    {
-      if (change is RoleCreated created)
-      {
-        uniqueName = created.UniqueName;
-      }
-      else if (change is RoleUniqueNameChanged changed)
-      {
-        uniqueName = changed.UniqueName.New;
-      }
-    }
-
-    if (uniqueName is not null)
-    {
-      Guid? id = await RoleQuerier.FindIdAsync(role.UniqueName, cancellationToken);
-      if (id.HasValue && id.Value != role.Id)
-      {
-        throw new UniqueNameAlreadyUsedException(role.Realm?.Id, Role.EntityType, role.Id, id.Value, uniqueName, nameof(Role.UniqueName));
-      }
-    }
-  }
-
   public virtual async Task<Role> FindAsync(string idOrUniqueName, string propertyName, CancellationToken cancellationToken)
   {
-    if (Guid.TryParse(idOrUniqueName, out Guid id))
+    if (Guid.TryParse(idOrUniqueName, out Guid entityId))
     {
-      Role? role = await RoleRepository.LoadAsync(id, cancellationToken);
+      RoleId roleId = new(ApplicationContext.RealmId, entityId);
+      Role? role = await RoleRepository.LoadAsync(roleId, cancellationToken);
       if (role is not null)
       {
         return role;
@@ -59,5 +35,17 @@ public class RoleManager : IRoleManager
 
     return await RoleRepository.LoadAsync(idOrUniqueName, cancellationToken)
       ?? throw new EntityNotFoundException(ApplicationContext.Realm?.Id, Role.EntityType, idOrUniqueName, propertyName);
+  }
+
+  public virtual async Task SaveAsync(Role role, CancellationToken cancellationToken)
+  {
+    if (role.Changes.Any(change => change is RoleCreated || change is RoleUniqueNameChanged))
+    {
+      RoleId? conflictId = await RoleQuerier.FindIdAsync(role.UniqueName.Value, cancellationToken);
+      if (conflictId is not null && !conflictId.Equals(role.Id))
+      {
+        throw new UniqueNameAlreadyUsedException(role, conflictId);
+      }
+    }
   }
 }

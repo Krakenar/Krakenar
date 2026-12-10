@@ -34,17 +34,26 @@ public class PermissionService : IPermissionService
   {
     bool isAllowed = false;
 
-    EntityId? entity = null;
+    EntityId? legacyEntity = null;
     if (resource is null)
     {
       isAllowed = await IsAllowedAsync(action, cancellationToken);
     }
-    else if (resource is IEntityProvider provider)
+    else if (resource is IEntityProvider legacyProvider)
     {
-      entity = provider.GetEntityId();
-      if (ApplicationContext.Realm?.Id == entity.RealmId)
+      legacyEntity = legacyProvider.GetEntityId();
+      if (ApplicationContext.Realm?.Id == legacyEntity.RealmId)
       {
-        isAllowed = await IsAllowedAsync(action, entity, cancellationToken);
+        isAllowed = await IsAllowedAsync(action, legacyEntity, cancellationToken);
+      }
+    }
+    else if (resource is IEntityProvider2 provider)
+    {
+      EntityKey entity = provider.GetEntityKey();
+      legacyEntity = new EntityId(entity.Type, entity.Id, entity.RealmId?.ToGuid());
+      if (Equals(ApplicationContext.RealmId, entity.RealmId))
+      {
+        isAllowed = await IsAllowedAsync(action, legacyEntity, cancellationToken);
       }
     }
 
@@ -56,7 +65,7 @@ public class PermissionService : IPermissionService
 
     if (!isAllowed)
     {
-      throw new PermissionDeniedException(party, action, entity, ApplicationContext.Realm?.Id);
+      throw new PermissionDeniedException(party, action, legacyEntity, ApplicationContext.Realm?.Id);
     }
   }
 
@@ -74,6 +83,36 @@ public class PermissionService : IPermissionService
   }
 
   protected virtual async Task<bool> IsAllowedAsync(string action, EntityId entity, CancellationToken cancellationToken)
+  {
+    switch (action)
+    {
+      case Actions.Delete:
+      case Actions.Update:
+        return true;
+      case Actions.Authenticate:
+      case Actions.ChangePassword:
+      case Actions.CreateSession:
+      case Actions.Disable:
+      case Actions.Enable:
+      case Actions.RemoveIdentifier:
+      case Actions.ResetPassword:
+      case Actions.SaveIdentifier:
+      case Actions.SignIn:
+        return entity.Type == User.EntityType;
+      case Actions.AssignRole:
+      case Actions.UnassignRole:
+        return entity.Type == User.EntityType;
+      case Actions.Renew:
+        return entity.Type == Session.EntityType;
+      case Actions.RotateSigningKey:
+        return entity.Type == ConfigurationAggregate.EntityType;
+      case Actions.SignOut:
+        return entity.Type == Session.EntityType || entity.Type == User.EntityType;
+      default:
+        return false;
+    }
+  }
+  protected virtual async Task<bool> IsAllowedAsync(string action, EntityKey entity, CancellationToken cancellationToken)
   {
     switch (action)
     {

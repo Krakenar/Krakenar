@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Roles;
 using Krakenar.Core.Permissions;
@@ -36,9 +36,14 @@ internal sealed class CreateOrReplaceRoleCommandHandler : ICommandHandler<Create
     CreateOrReplaceRolePayload payload = command.Payload;
     new CreateOrReplaceRoleValidator(_applicationContext.UniqueNameSettings).ValidateAndThrow(payload);
 
-    Role? role = command.Id.HasValue
-      ? await _roleRepository.LoadAsync(command.Id.Value, cancellationToken)
-      : null;
+    RoleId roleId = RoleId.NewId(_applicationContext.RealmId);
+    Role? role = null;
+    if (command.Id.HasValue)
+    {
+      roleId = new(_applicationContext.RealmId, command.Id.Value);
+      role = await _roleRepository.LoadAsync(roleId, cancellationToken);
+    }
+
     UniqueName uniqueName = new(_applicationContext.UniqueNameSettings, payload.UniqueName);
 
     bool created = false;
@@ -46,35 +51,24 @@ internal sealed class CreateOrReplaceRoleCommandHandler : ICommandHandler<Create
     {
       await _permissionService.CheckAsync(Actions.CreateRole, cancellationToken);
 
-      role = new Role(uniqueName, _applicationContext.Realm, command.Id, createdOn: null, _applicationContext.Party);
+      role = new Role(roleId, uniqueName, _applicationContext.Timestamp, _applicationContext.ActingParty);
       created = true;
     }
     else
     {
       await _permissionService.CheckAsync(Actions.Update, role, cancellationToken);
 
-      role.SetUniqueName(uniqueName, changedOn: null, _applicationContext.Party);
+      role.SetUniqueName(uniqueName, _applicationContext.Timestamp, _applicationContext.ActingParty);
     }
 
     role.Update(
       new Optional<DisplayName>(DisplayName.TryCreate(payload.DisplayName)),
       new Optional<Description>(Description.TryCreate(payload.Description)),
-      payload.CustomAttributes.ToValueObjects(),
-      updatedOn: null,
-      _applicationContext.Party);
+      CustomAttributesHelper.ToDictionary(payload.CustomAttributes),
+      _applicationContext.Timestamp,
+      _applicationContext.ActingParty);
 
-    await _roleManager.EnsureUniqueAsync(role, cancellationToken);
-
-    if (created)
-    {
-      _roleRepository.Add(role);
-    }
-    else
-    {
-      _roleRepository.Update(role);
-    }
-
-    await _applicationContext.SaveChangesAsync(cancellationToken);
+    await _roleManager.SaveAsync(role, cancellationToken);
 
     RoleDto dto = await _roleQuerier.ReadAsync(role, cancellationToken);
     return new CreateOrReplaceRoleResult(dto, created);

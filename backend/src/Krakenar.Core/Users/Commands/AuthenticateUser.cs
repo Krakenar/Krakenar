@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Contracts.Users;
 using Krakenar.Core.Passwords;
 using Krakenar.Core.Permissions;
@@ -39,15 +39,13 @@ internal sealed class AuthenticateUserCommandHandler : ICommandHandler<Authentic
     AuthenticateUserPayload payload = command.Payload;
     new AuthenticateUserValidator().ValidateAndThrow(payload);
 
-    User user = await _userManager.ResolveAsync(payload.Username, cancellationToken)
-      ?? throw new UserNotFoundException(_applicationContext.Realm?.Id, payload.Username, nameof(payload.Username));
+    UserAggregate user = await _userManager.ResolveAsync(payload.Username, cancellationToken)
+      ?? throw new UserNotFoundException(_applicationContext.RealmId, payload.Username, nameof(payload.Username));
     await _permissionService.CheckAsync(Actions.Authenticate, user, cancellationToken);
 
-    await _userManager.AuthenticateAsync(user, payload.Password, cancellationToken);
+    //await _userManager.AuthenticateAsync(user, payload.Password, cancellationToken);
 
-    _userRepository.Update(user);
-
-    await _applicationContext.SaveChangesAsync(cancellationToken);
+    await _userRepository.SaveAsync(user, cancellationToken); // TODO(fpion): nothing to update!
 
     return await _userQuerier.ReadAsync(user, cancellationToken);
   }

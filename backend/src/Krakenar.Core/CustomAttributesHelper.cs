@@ -19,6 +19,21 @@ public static class CustomAttributesHelper
     }
     return true;
   }
+  public static bool AreEqual(IReadOnlyDictionary<Identifier, CustomAttributeValue> left, IReadOnlyDictionary<Identifier, CustomAttributeValue> right)
+  {
+    if (left.Count != right.Count)
+    {
+      return false;
+    }
+    foreach (Identifier key in left.Keys)
+    {
+      if (!right.TryGetValue(key, out CustomAttributeValue? value) || !left[key].Equals(value))
+      {
+        return false;
+      }
+    }
+    return true;
+  }
 
   public static IReadOnlyDictionary<string, string> Decode(string? value)
   {
@@ -44,6 +59,17 @@ public static class CustomAttributesHelper
     return customAttributes.AsReadOnly();
   }
 
+  public static IReadOnlyDictionary<Identifier, CustomAttributeValue> ToDictionary(IEnumerable<CustomAttributeDto> customAttributes)
+  {
+    Dictionary<Identifier, CustomAttributeValue> attributes = new(capacity: customAttributes.Count());
+    foreach (CustomAttributeDto customAttribute in customAttributes)
+    {
+      Identifier key = new(customAttribute.Key);
+      CustomAttributeValue value = new(customAttribute.Value);
+      attributes[key] = value;
+    }
+    return attributes.AsReadOnly();
+  }
   public static IReadOnlyDictionary<string, string> ToDictionary(IEnumerable<CustomAttribute>? customAttributes)
   {
     if (customAttributes is null)

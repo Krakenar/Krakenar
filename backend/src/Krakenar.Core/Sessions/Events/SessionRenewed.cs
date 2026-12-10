@@ -1,11 +1,5 @@
-﻿namespace Krakenar.Core.Sessions.Events;
+﻿using Krakenar.EventSourcing;
 
-public sealed class SessionRenewed : HistoryEvent
-{
-  public Change<IReadOnlyDictionary<string, string>> CustomAttibutes { get; }
+namespace Krakenar.Core.Sessions.Events;
 
-  public SessionRenewed(Change<IReadOnlyDictionary<string, string>> customAttributes)
-  {
-    CustomAttibutes = customAttributes;
-  }
-}
+public sealed record SessionRenewed(string SecretHash, IReadOnlyDictionary<Identifier, CustomAttributeValue>? CustomAttributes) : DomainEvent;

@@ -1,6 +1,5 @@
-﻿using Krakenar.Core.Passwords;
-using Krakenar.EventSourcing;
+﻿using Krakenar.EventSourcing;
 
 namespace Krakenar.Core.Users.Events;
 
-public sealed record UserPasswordSet(Password Password) : DomainEvent;
+public sealed record UserPasswordSet(string PasswordHash) : DomainEvent;

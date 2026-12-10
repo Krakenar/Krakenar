@@ -1,3 +1,5 @@
+﻿using Krakenar.EventSourcing;
+
 namespace Krakenar.Core.Sessions.Events;
 
-public sealed class SessionSignedOut : HistoryEvent;
+public sealed record SessionSignedOut : DomainEvent;
