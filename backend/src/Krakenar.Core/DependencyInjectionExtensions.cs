@@ -1,5 +1,6 @@
 ﻿using Krakenar.Core.ApiKeys;
 using Krakenar.Core.Configuration;
+using Krakenar.Core.Passwords;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Roles;
@@ -17,6 +18,7 @@ public static class DependencyInjectionExtensions
   {
     ApiKeyService.Register(services);
     ConfigurationService.Register(services);
+    OneTimePasswordService.Register(services);
     PermissionService.Register(services);
     RealmService.Register(services);
     RoleService.Register(services);

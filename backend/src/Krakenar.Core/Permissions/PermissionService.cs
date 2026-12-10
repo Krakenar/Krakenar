@@ -1,6 +1,7 @@
 ﻿using Krakenar.Core.Actors;
 using Krakenar.Core.ApiKeys;
 using Krakenar.Core.Configuration;
+using Krakenar.Core.Passwords;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Sessions;
 using Krakenar.Core.Users;
@@ -67,6 +68,7 @@ public class PermissionService : IPermissionService
     switch (action)
     {
       case Actions.CreateApiKey:
+      case Actions.CreateOneTimePassword:
       case Actions.CreateRealm:
       case Actions.CreateRole:
       case Actions.CreateUser:
@@ -103,6 +105,8 @@ public class PermissionService : IPermissionService
         return entity.Type == ConfigurationAggregate.EntityType || entity.Type == Realm.EntityType;
       case Actions.SignOut:
         return entity.Type == Session.EntityType || entity.Type == User.EntityType;
+      case Actions.Validate:
+        return entity.Type == OneTimePassword.EntityType;
       default:
         return false;
     }
