@@ -26,7 +26,7 @@ public class RoleTests
 
     Assert.Equal("editor", role.UniqueName.Value);
     Assert.Equal(id, role.EntityId);
-    Assert.Equal(new RealmId(realm.Id), role.RealmId);
+    Assert.Equal(realm.Id, role.RealmId);
     Assert.Equal(1, role.Version);
     Assert.False(role.IsDeleted);
     Assert.Equal(createdOn, role.CreatedOn);
@@ -35,7 +35,7 @@ public class RoleTests
     EntityKey entityKey = role.GetEntityKey();
     Assert.Equal(Role.EntityType, entityKey.Type);
     Assert.Equal(id, entityKey.Id);
-    Assert.Equal(new RealmId(realm.Id), entityKey.RealmId);
+    Assert.Equal(realm.Id, entityKey.RealmId);
 
     RoleCreated @event = Assert.IsType<RoleCreated>(Assert.Single(role.Changes));
     Assert.Equal("editor", @event.UniqueName.Value);

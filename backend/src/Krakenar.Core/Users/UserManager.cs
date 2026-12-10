@@ -2,7 +2,6 @@
 using Krakenar.Contracts.Contacts;
 using Krakenar.Core.Passwords;
 using Krakenar.Core.Users.Events;
-using Krakenar.EventSourcing;
 
 namespace Krakenar.Core.Users;
 

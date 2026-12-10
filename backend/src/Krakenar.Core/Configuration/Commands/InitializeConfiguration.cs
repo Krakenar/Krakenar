@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using Krakenar.Core.Actors;
 using Krakenar.Core.Caching;
 using Krakenar.Core.Configuration.Validators;
 using Krakenar.Core.Localization;
@@ -52,7 +53,7 @@ internal sealed class InitializeConfigurationCommandHandler : ICommandHandler<In
       PasswordSettings passwordSettings = new();
       new InitializeConfigurationValidator(uniqueNameSettings, passwordSettings).ValidateAndThrow(command);
 
-      EventSourcing.ActingParty party = null!; // TODO(fpion): implement
+      ActingParty party = null!; // TODO(fpion): implement
 
       SigningKey signingKey = _tokenManager.GenerateKey();
       configuration = ConfigurationAggregate.Initialize(signingKey, uniqueNameSettings, passwordSettings, _applicationContext.Timestamp, party);

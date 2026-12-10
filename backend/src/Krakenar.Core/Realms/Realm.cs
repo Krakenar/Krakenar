@@ -1,12 +1,12 @@
 ﻿using Krakenar.Contracts;
+using Krakenar.Core.Actors;
 using Krakenar.Core.Realms.Events;
 using Krakenar.Core.Settings;
 using Krakenar.Core.Tokens;
-using Krakenar.EventSourcing;
 
 namespace Krakenar.Core.Realms;
 
-public sealed class Realm : EventSourcing.AggregateRoot, IEntityProvider
+public sealed class Realm : AggregateRoot, IEntityProvider
 {
   public const string EntityType = "Realm";
 

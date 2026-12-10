@@ -1,11 +1,11 @@
-﻿using Krakenar.Core.Configuration.Events;
+﻿using Krakenar.Core.Actors;
+using Krakenar.Core.Configuration.Events;
 using Krakenar.Core.Settings;
 using Krakenar.Core.Tokens;
-using Krakenar.EventSourcing;
 
 namespace Krakenar.Core.Configuration;
 
-public sealed class ConfigurationAggregate : EventSourcing.AggregateRoot, IEntityProvider
+public sealed class ConfigurationAggregate : AggregateRoot, IEntityProvider
 {
   public const string EntityType = "Configuration";
 

@@ -1,40 +1,41 @@
 using Bogus;
 using Krakenar.Core;
+using Krakenar.Core.Realms;
 
 namespace Krakenar.Builders;
 
-public class EntityIdBuilder
+public class EntityKeyBuilder
 {
   private readonly Faker _faker = new();
 
   private string? _type;
   private Guid? _id;
-  private Guid? _realmId;
+  private RealmId? _realmId;
   private bool _realmIdSet;
 
-  public EntityIdBuilder WithType(string type)
+  public EntityKeyBuilder WithType(string type)
   {
     _type = type;
     return this;
   }
 
-  public EntityIdBuilder WithId(Guid id)
+  public EntityKeyBuilder WithId(Guid id)
   {
     _id = id;
     return this;
   }
 
-  public EntityIdBuilder WithRealmId(Guid? realmId)
+  public EntityKeyBuilder WithRealmId(RealmId? realmId)
   {
     _realmId = realmId;
     _realmIdSet = true;
     return this;
   }
 
-  public EntityId Build()
+  public EntityKey Build()
   {
     string type = _type ?? _faker.Random.String2(8, "abcdefghijklmnopqrstuvwxyz");
     Guid id = _id ?? Guid.NewGuid();
-    return new EntityId(type, id, _realmIdSet ? _realmId : null);
+    return new EntityKey(type, id, _realmIdSet ? _realmId : null);
   }
 }

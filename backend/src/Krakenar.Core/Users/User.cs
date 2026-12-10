@@ -1,16 +1,16 @@
 ﻿using Krakenar.Contracts;
+using Krakenar.Core.Actors;
 using Krakenar.Core.Contacts;
 using Krakenar.Core.Localization;
 using Krakenar.Core.Passwords;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Roles;
 using Krakenar.Core.Users.Events;
-using Krakenar.EventSourcing;
 using TimeZone = Krakenar.Core.Localization.TimeZone;
 
 namespace Krakenar.Core.Users;
 
-public sealed class User : EventSourcing.AggregateRoot, IEntityProvider
+public sealed class User : AggregateRoot, IEntityProvider
 {
   public const string EntityType = "User";
 

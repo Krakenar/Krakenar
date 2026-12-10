@@ -1,6 +1,4 @@
-﻿using Krakenar.EventSourcing;
-
-namespace Krakenar.Core.Sessions;
+﻿namespace Krakenar.Core.Sessions;
 
 public sealed class RefreshToken
 {

@@ -1,4 +1,5 @@
-﻿using Krakenar.Core.Configuration;
+﻿using Krakenar.Core.Actors;
+using Krakenar.Core.Configuration;
 using Krakenar.Core.Sessions;
 using Krakenar.Core.Users;
 using Microsoft.Extensions.DependencyInjection;
@@ -47,7 +48,7 @@ public class PermissionService : IPermissionService
       }
     }
 
-    EventSourcing.ActingParty party = ApplicationContext.Party;
+    ActingParty party = ApplicationContext.Party;
     // TODO(fpion): if (party.Principal.RealmId.HasValue ||(party.Subject is not null && party.Subject.Realm?.Id != ApplicationContext.Realm?.Id))
     {
       isAllowed = false;

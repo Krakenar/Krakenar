@@ -1,4 +1,6 @@
-﻿namespace Krakenar.EventSourcing;
+﻿using Krakenar.Core.Actors;
+
+namespace Krakenar.Core;
 
 public abstract class AggregateRoot
 {
@@ -67,11 +69,11 @@ public abstract class AggregateRoot
 
     if (Version == 1)
     {
-      CreatedBy = change.Subject ?? change.Principal;
+      CreatedBy = change.Subject is null ? change.Principal : new ActorId(change.Subject);
       CreatedOn = change.OccurredOn;
     }
 
-    UpdatedBy = change.Subject ?? change.Principal;
+    UpdatedBy = change.Subject is null ? change.Principal : new ActorId(change.Subject);
     UpdatedOn = change.OccurredOn;
 
     Dispatch(change);

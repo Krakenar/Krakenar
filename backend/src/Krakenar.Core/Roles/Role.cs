@@ -1,11 +1,11 @@
 ﻿using Krakenar.Contracts;
+using Krakenar.Core.Actors;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Roles.Events;
-using Krakenar.EventSourcing;
 
 namespace Krakenar.Core.Roles;
 
-public sealed class Role : EventSourcing.AggregateRoot, IEntityProvider
+public sealed class Role : AggregateRoot, IEntityProvider
 {
   public const string EntityType = "Role";
 

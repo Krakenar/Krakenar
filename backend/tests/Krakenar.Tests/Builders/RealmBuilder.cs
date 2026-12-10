@@ -1,8 +1,8 @@
 using Bogus;
 using Krakenar.Core.Actors;
-using Krakenar.Core.Encryption;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Settings;
+using Krakenar.Core.Tokens;
 
 namespace Krakenar.Builders;
 
@@ -11,7 +11,7 @@ public class RealmBuilder
   private readonly Faker _faker = new();
 
   private string? _uniqueSlug;
-  private string? _secret;
+  private SigningKey? _signingKey;
   private UniqueNameSettings? _uniqueNameSettings;
   private PasswordSettings? _passwordSettings;
   private bool? _requireUniqueEmail;
@@ -26,9 +26,9 @@ public class RealmBuilder
     return this;
   }
 
-  public RealmBuilder WithSecret(string secret)
+  public RealmBuilder WithSigningKey(SigningKey signingKey)
   {
-    _secret = secret;
+    _signingKey = signingKey;
     return this;
   }
 
@@ -76,16 +76,17 @@ public class RealmBuilder
 
   public Realm Build()
   {
+    RealmId realmId = new(_id ?? Guid.NewGuid());
     Slug uniqueSlug = new(_uniqueSlug ?? _faker.Internet.DomainWord());
-    EncryptedString secret = new(_secret ?? _faker.Random.AlphaNumeric(32));
+    SigningKey signingKey = _signingKey ?? new SigningKey();
     return new Realm(
+      realmId,
       uniqueSlug,
-      secret,
+      signingKey,
       _uniqueNameSettings,
       _passwordSettings,
       _requireUniqueEmail ?? true,
       _requireConfirmedAccount ?? true,
-      _id,
       _createdOn,
       _party);
   }

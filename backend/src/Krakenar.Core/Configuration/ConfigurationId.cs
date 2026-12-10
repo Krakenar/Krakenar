@@ -1,6 +1,4 @@
-﻿using Krakenar.EventSourcing;
-
-namespace Krakenar.Core.Configuration;
+﻿namespace Krakenar.Core.Configuration;
 
 public sealed class ConfigurationId : IEntityProvider
 {

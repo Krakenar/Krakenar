@@ -1,5 +1,4 @@
 ﻿using Krakenar.Core.Contacts;
-using Krakenar.EventSourcing;
 
 namespace Krakenar.Core.Users.Events;
 

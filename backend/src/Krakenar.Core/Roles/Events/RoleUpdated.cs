@@ -1,5 +1,4 @@
 ﻿using Krakenar.Contracts;
-using Krakenar.EventSourcing;
 
 namespace Krakenar.Core.Roles.Events;
 

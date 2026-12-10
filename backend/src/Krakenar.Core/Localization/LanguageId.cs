@@ -1,5 +1,4 @@
 ﻿using Krakenar.Core.Realms;
-using Krakenar.EventSourcing;
 
 namespace Krakenar.Core.Localization;
 

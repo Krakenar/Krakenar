@@ -1,6 +1,4 @@
-﻿using Krakenar.EventSourcing;
-
-namespace Krakenar.Core.Realms;
+﻿namespace Krakenar.Core.Realms;
 
 public sealed class RealmId : IEntityProvider
 {

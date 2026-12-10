@@ -1,6 +1,5 @@
 ﻿using Krakenar.Contracts;
 using Krakenar.Core.Settings;
-using Krakenar.EventSourcing;
 
 namespace Krakenar.Core.Realms.Events;
 

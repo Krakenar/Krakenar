@@ -36,9 +36,9 @@ public class CreateSessionCommandHandlerTests
       _sessionRepository.Object,
       _userManager.Object);
 
-    _party = new ActingPartyBuilder().WithPrincipal(new ActorDtoBuilder().AsSystem().Build()).Build();
+    _party = new ActingPartyBuilder().Build();
     _applicationContext.SetupGet(x => x.Party).Returns(_party);
-    _applicationContext.SetupGet(x => x.Realm).Returns((Realm?)null);
+    _applicationContext.SetupGet(x => x.RealmId).Returns((RealmId?)null);
     _permissionService.Setup(x => x.CheckAsync(Actions.CreateSession, It.IsAny<User>(), _cancellationToken)).Returns(Task.CompletedTask);
   }
 
@@ -104,13 +104,13 @@ public class CreateSessionCommandHandlerTests
   public async Task Given_UnknownUser_When_HandleAsync_Then_EntityNotFoundException()
   {
     Realm realm = new RealmBuilder().WithId(_faker.Random.Guid()).Build();
-    _applicationContext.SetupGet(x => x.Realm).Returns(realm);
+    _applicationContext.SetupGet(x => x.RealmId).Returns(realm.Id);
     _userManager.Setup(x => x.ResolveAsync("missing", true, _cancellationToken)).ReturnsAsync((User?)null);
 
     EntityNotFoundException exception = await Assert.ThrowsAsync<EntityNotFoundException>(
       () => _handler.HandleAsync(new CreateSessionCommand(new CreateSessionPayload("missing")), _cancellationToken));
 
-    Assert.Equal(realm.Id, exception.Data["RealmId"]);
+    Assert.Equal(realm.Id.ToGuid(), exception.Data["RealmId"]);
     Assert.Equal(User.EntityType, exception.Data["EntityType"]);
     Assert.Equal("missing", exception.Data["AttemptedValue"]);
     Assert.Equal("User", exception.Data["PropertyName"]);
@@ -124,7 +124,7 @@ public class CreateSessionCommandHandlerTests
     _userManager.Setup(x => x.ResolveAsync("admin", true, _cancellationToken)).ReturnsAsync(user);
     _permissionService
       .Setup(x => x.CheckAsync(Actions.CreateSession, user, _cancellationToken))
-      .ThrowsAsync(new PermissionDeniedException(_party, Actions.CreateSession, new EntityId(User.EntityType, user.EntityId, null), null));
+      .ThrowsAsync(new PermissionDeniedException(_party, Actions.CreateSession, user.GetEntityKey(), null));
 
     await Assert.ThrowsAsync<PermissionDeniedException>(
       () => _handler.HandleAsync(new CreateSessionCommand(new CreateSessionPayload("admin")), _cancellationToken));

@@ -1,5 +1,4 @@
 ﻿using Krakenar.Core.Settings;
-using Krakenar.EventSourcing;
 
 namespace Krakenar.Core.Configuration.Events;
 

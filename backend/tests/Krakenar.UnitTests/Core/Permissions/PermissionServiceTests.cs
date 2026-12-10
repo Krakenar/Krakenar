@@ -40,14 +40,14 @@ public class PermissionServiceTests
   public async Task Given_CreateUserOnEntity_When_CheckAsync_Then_PermissionDeniedException()
   {
     Realm realm = new RealmBuilder().Build();
-    User user = new(UserId.NewId(new RealmId(realm.Id)), TestValues.UniqueName(UniqueName()));
+    User user = new(UserId.NewId(realm.Id), TestValues.UniqueName(UniqueName()));
     Setup(SystemParty(), realm);
 
     PermissionDeniedException exception = await Assert.ThrowsAsync<PermissionDeniedException>(
       () => _service.CheckAsync(Actions.CreateUser, user, _cancellationToken));
 
     Assert.Equal(user.GetEntityKey().ToString(), exception.Data["Resource"]);
-    Assert.Equal(realm.Id, exception.Data["RealmId"]);
+    Assert.Equal(realm.Id.ToGuid(), exception.Data["RealmId"]);
   }
 
   [Fact(DisplayName = "CheckAsync: it should allow a subject that belongs to the application realm.")]
@@ -55,8 +55,8 @@ public class PermissionServiceTests
   {
     Realm realm = new RealmBuilder().WithUniqueSlug(_faker.Internet.DomainWord()).Build();
     ActingParty party = new ActingPartyBuilder()
-      .WithPrincipal(new ActorDtoBuilder().AsUser().WithDisplayName(_faker.Person.FullName).Build())
-      .WithSubject(new UserDtoBuilder().WithRealmId(realm.Id).WithUniqueName(_faker.Internet.UserName()).Build())
+      .WithPrincipal(new ActorId(UserId.NewId(null)))
+      .WithSubject(UserId.NewId(realm.Id))
       .Build();
     Setup(party, realm);
 
@@ -114,7 +114,7 @@ public class PermissionServiceTests
       () => _service.CheckAsync(Actions.CreateRole, role, _cancellationToken));
 
     Assert.Equal(role.GetEntityKey().ToString(), exception.Data["Resource"]);
-    Assert.Equal(realm.Id, exception.Data["RealmId"]);
+    Assert.Equal(realm.Id.ToGuid(), exception.Data["RealmId"]);
   }
 
   [Fact(DisplayName = "CheckAsync: it should deny an entity that belongs to another realm.")]
@@ -130,7 +130,7 @@ public class PermissionServiceTests
 
     Assert.Equal(Actions.Delete, exception.Data["Action"]);
     Assert.Equal(role.GetEntityKey().ToString(), exception.Data["Resource"]);
-    Assert.Equal(realm.Id, exception.Data["RealmId"]);
+    Assert.Equal(realm.Id.ToGuid(), exception.Data["RealmId"]);
   }
 
   [Fact(DisplayName = "CheckAsync: it should deny a resource that does not expose an entity.")]
@@ -147,15 +147,15 @@ public class PermissionServiceTests
   [Fact(DisplayName = "CheckAsync: it should deny a principal that belongs to a realm.")]
   public async Task Given_RealmPrincipal_When_CheckAsync_Then_PermissionDeniedException()
   {
-    Guid realmId = _faker.Random.Guid();
-    ActorDto principal = new ActorDtoBuilder().AsUser().WithRealmId(realmId).WithDisplayName(_faker.Person.FullName).Build();
+    RealmId realmId = RealmId.NewId();
+    ActorId principal = new(UserId.NewId(realmId));
     ActingParty party = new ActingPartyBuilder().WithPrincipal(principal).Build();
     Setup(party, realm: null);
 
     PermissionDeniedException exception = await Assert.ThrowsAsync<PermissionDeniedException>(
       () => _service.CheckAsync(Actions.CreateRole, _cancellationToken));
 
-    Assert.Equal(principal.GetActorId(), exception.Data["Principal"]);
+    Assert.Equal(principal.ToString(), exception.Data["Principal"]);
     Assert.Null(exception.Data["Subject"]);
   }
 
@@ -163,9 +163,10 @@ public class PermissionServiceTests
   public async Task Given_SubjectOutsideRealm_When_CheckAsync_Then_PermissionDeniedException()
   {
     Realm realm = new RealmBuilder().Build();
-    UserDto subject = new UserDtoBuilder().WithRealmId(_faker.Random.Guid()).WithUniqueName(_faker.Internet.UserName()).Build();
+    ActorId principal = new(UserId.NewId(null));
+    UserId subject = UserId.NewId(RealmId.NewId());
     ActingParty party = new ActingPartyBuilder()
-      .WithPrincipal(new ActorDtoBuilder().AsSystem().Build())
+      .WithPrincipal(principal)
       .WithSubject(subject)
       .Build();
     Setup(party, realm);
@@ -173,9 +174,9 @@ public class PermissionServiceTests
     PermissionDeniedException exception = await Assert.ThrowsAsync<PermissionDeniedException>(
       () => _service.CheckAsync(Actions.CreateRole, _cancellationToken));
 
-    Assert.Equal("SYSTEM", exception.Data["Principal"]);
-    Assert.Equal(subject.GetActorId(), exception.Data["Subject"]);
-    Assert.Equal(realm.Id, exception.Data["RealmId"]);
+    Assert.Equal(principal.ToString(), exception.Data["Principal"]);
+    Assert.Equal(subject.ToString(), exception.Data["Subject"]);
+    Assert.Equal(realm.Id.ToGuid(), exception.Data["RealmId"]);
   }
 
   [Fact(DisplayName = "CheckAsync: it should deny a subject without a realm when the application has one.")]
@@ -183,8 +184,8 @@ public class PermissionServiceTests
   {
     Realm realm = new RealmBuilder().Build();
     ActingParty party = new ActingPartyBuilder()
-      .WithPrincipal(new ActorDtoBuilder().AsSystem().Build())
-      .WithSubject(new UserDtoBuilder().WithUniqueName(_faker.Internet.UserName()).Build())
+      .WithPrincipal(new ActorId(UserId.NewId(null)))
+      .WithSubject(UserId.NewId(null))
       .Build();
     Setup(party, realm);
 
@@ -221,8 +222,8 @@ public class PermissionServiceTests
   {
     Realm realm = new RealmBuilder().Build();
     ActingParty party = new ActingPartyBuilder()
-      .WithPrincipal(new ActorDtoBuilder().AsUser().WithRealmId(realm.Id).Build())
-      .WithSubject(new UserDtoBuilder().WithRealmId(realm.Id).WithUniqueName(_faker.Internet.UserName()).Build())
+      .WithPrincipal(new ActorId(UserId.NewId(realm.Id)))
+      .WithSubject(UserId.NewId(realm.Id))
       .Build();
     Setup(party, realm);
 
@@ -235,7 +236,7 @@ public class PermissionServiceTests
   public async Task Given_User_When_CheckAsync_Then_RoleChangeAllowed(string action)
   {
     Realm realm = new RealmBuilder().Build();
-    User user = new(UserId.NewId(new RealmId(realm.Id)), TestValues.UniqueName(UniqueName()));
+    User user = new(UserId.NewId(realm.Id), TestValues.UniqueName(UniqueName()));
     Setup(SystemParty(), realm);
 
     await _service.CheckAsync(action, user, _cancellationToken);
@@ -263,7 +264,7 @@ public class PermissionServiceTests
   public async Task Given_User_When_CheckAsync_Then_IdentifierChangeAllowed(string action)
   {
     Realm realm = new RealmBuilder().Build();
-    User user = new(UserId.NewId(new RealmId(realm.Id)), TestValues.UniqueName(UniqueName()));
+    User user = new(UserId.NewId(realm.Id), TestValues.UniqueName(UniqueName()));
     Setup(SystemParty(), realm);
 
     await _service.CheckAsync(action, user, _cancellationToken);
@@ -291,7 +292,7 @@ public class PermissionServiceTests
   public async Task Given_User_When_CheckAsync_Then_StatusChangeAllowed(string action)
   {
     Realm realm = new RealmBuilder().Build();
-    User user = new(UserId.NewId(new RealmId(realm.Id)), TestValues.UniqueName(UniqueName()));
+    User user = new(UserId.NewId(realm.Id), TestValues.UniqueName(UniqueName()));
     Setup(SystemParty(), realm);
 
     await _service.CheckAsync(action, user, _cancellationToken);
@@ -358,23 +359,22 @@ public class PermissionServiceTests
   {
     public NamedEntity(Guid? realmId, string type = "Widget")
     {
-      RealmId = realmId;
+      RealmId = realmId.HasValue ? new RealmId(realmId.Value) : null;
       Type = type;
     }
 
-    public Guid? RealmId { get; }
+    public RealmId? RealmId { get; }
     public string Type { get; }
 
-    public EntityId GetEntityId() => new(Type, Guid.NewGuid(), RealmId);
+    public EntityKey GetEntityKey() => new(Type, Guid.NewGuid(), RealmId);
   }
 
-  private ActingParty SystemParty() => new ActingPartyBuilder().WithPrincipal(new ActorDtoBuilder().AsSystem().Build()).Build();
+  private ActingParty SystemParty() => new ActingPartyBuilder().Build();
 
   private void Setup(ActingParty party, Realm? realm)
   {
     _applicationContext.SetupGet(x => x.Party).Returns(party);
-    _applicationContext.SetupGet(x => x.Realm).Returns(realm);
-    _applicationContext.SetupGet(x => x.RealmId).Returns(realm is null ? null : new RealmId(realm.Id));
+    _applicationContext.SetupGet(x => x.RealmId).Returns(realm?.Id);
   }
 
   private string UniqueName() => _faker.Internet.UserName().Replace(" ", string.Empty);
