@@ -34,7 +34,7 @@ public class RoleManager : IRoleManager
     }
 
     return await RoleRepository.LoadAsync(idOrUniqueName, cancellationToken)
-      ?? throw new EntityNotFoundException(ApplicationContext.Realm?.Id, Role.EntityType, idOrUniqueName, propertyName);
+      ?? throw new EntityNotFoundException(ApplicationContext.RealmId, Role.EntityType, idOrUniqueName, propertyName);
   }
 
   public virtual async Task SaveAsync(Role role, CancellationToken cancellationToken)
@@ -42,7 +42,7 @@ public class RoleManager : IRoleManager
     if (role.Changes.Any(change => change is RoleCreated || change is RoleUniqueNameChanged))
     {
       RoleId? conflictId = await RoleQuerier.FindIdAsync(role.UniqueName.Value, cancellationToken);
-      if (conflictId is not null && !conflictId.Equals(role.Id))
+      if (conflictId is not null && !Equals(conflictId, role.Id))
       {
         throw new UniqueNameAlreadyUsedException(role, conflictId);
       }

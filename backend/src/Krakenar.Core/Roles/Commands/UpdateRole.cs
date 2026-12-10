@@ -44,14 +44,14 @@ internal sealed class UpdateRoleCommandHandler : ICommandHandler<UpdateRoleComma
     if (!string.IsNullOrWhiteSpace(payload.UniqueName))
     {
       UniqueName uniqueName = new(_applicationContext.UniqueNameSettings, payload.UniqueName);
-      role.SetUniqueName(uniqueName, _applicationContext.Timestamp, _applicationContext.ActingParty);
+      role.SetUniqueName(uniqueName, _applicationContext.Timestamp, _applicationContext.Party);
     }
     role.Update(
       payload.DisplayName is null ? null : new Optional<DisplayName>(DisplayName.TryCreate(payload.DisplayName.Value)),
       payload.Description is null ? null : new Optional<Description>(Description.TryCreate(payload.Description.Value)),
       payload.CustomAttributes is null ? null : CustomAttributesHelper.ToDictionary(payload.CustomAttributes),
       _applicationContext.Timestamp,
-      _applicationContext.ActingParty);
+      _applicationContext.Party);
 
     await _roleManager.SaveAsync(role, cancellationToken);
 

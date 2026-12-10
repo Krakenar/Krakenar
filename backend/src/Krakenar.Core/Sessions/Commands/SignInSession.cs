@@ -77,7 +77,7 @@ internal sealed class SignInSessionCommandHandler : ICommandHandler<SignInSessio
       secret,
       CustomAttributesHelper.ToDictionary(payload.CustomAttributes),
       _applicationContext.Timestamp,
-      _applicationContext.ActingParty);
+      _applicationContext.Party);
 
     await _sessionRepository.SaveAsync(session, cancellationToken); // TODO(fpion): user.AuthenticatedOn
 

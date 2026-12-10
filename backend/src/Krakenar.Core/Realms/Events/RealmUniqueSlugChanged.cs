@@ -1,11 +1,5 @@
-﻿namespace Krakenar.Core.Realms.Events;
+﻿using Krakenar.EventSourcing;
 
-public sealed class RealmUniqueSlugChanged : HistoryEvent
-{
-  public Change<string> UniqueSlug { get; }
+namespace Krakenar.Core.Realms.Events;
 
-  public RealmUniqueSlugChanged(Change<string> uniqueSlug)
-  {
-    UniqueSlug = uniqueSlug;
-  }
-}
+public sealed record RealmUniqueSlugChanged(Slug UniqueSlug) : DomainEvent;

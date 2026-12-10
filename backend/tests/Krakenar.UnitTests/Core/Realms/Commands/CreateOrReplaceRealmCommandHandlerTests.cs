@@ -44,7 +44,7 @@ public class CreateOrReplaceRealmCommandHandlerTests
     _applicationContext.Setup(x => x.SaveChangesAsync(_cancellationToken)).ReturnsAsync(1);
     _permissionService.Setup(x => x.CheckAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
     _permissionService.Setup(x => x.CheckAsync(It.IsAny<string>(), It.IsAny<object?>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
-    _realmManager.Setup(x => x.EnsureUniqueAsync(It.IsAny<Realm>(), _cancellationToken)).Returns(Task.CompletedTask);
+    _realmManager.Setup(x => x.SaveAsync(It.IsAny<Realm>(), _cancellationToken)).Returns(Task.CompletedTask);
     _realmRepository.Setup(x => x.LoadAsync(It.IsAny<Guid>(), _cancellationToken)).ReturnsAsync((Realm?)null);
     _secretManager.Setup(x => x.Generate()).Returns(_secret);
   }
@@ -72,7 +72,7 @@ public class CreateOrReplaceRealmCommandHandlerTests
   [Fact(DisplayName = "It should not save the realm when the unique slug is already used.")]
   public async Task Given_UniqueSlugConflict_When_HandleAsync_Then_NotSaved()
   {
-    _realmManager.Setup(x => x.EnsureUniqueAsync(It.IsAny<Realm>(), _cancellationToken))
+    _realmManager.Setup(x => x.SaveAsync(It.IsAny<Realm>(), _cancellationToken))
       .ThrowsAsync(new UniqueSlugAlreadyUsedException(_faker.Random.Guid(), _faker.Random.Guid(), "acme", nameof(Realm.UniqueSlug)));
 
     await Assert.ThrowsAsync<UniqueSlugAlreadyUsedException>(
@@ -211,7 +211,7 @@ public class CreateOrReplaceRealmCommandHandlerTests
 
     Assert.Equal("acme", realm.UniqueSlug);
     Assert.Equal("Acme", realm.DisplayName);
-    _realmManager.Verify(x => x.EnsureUniqueAsync(It.IsAny<Realm>(), It.IsAny<CancellationToken>()), Times.Never);
+    _realmManager.Verify(x => x.SaveAsync(It.IsAny<Realm>(), It.IsAny<CancellationToken>()), Times.Never);
     _realmRepository.Verify(x => x.Update(It.IsAny<Realm>()), Times.Never);
     _applicationContext.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
   }

@@ -32,7 +32,7 @@ internal sealed class EnableUserCommandHandler : ICommandHandler<EnableUserComma
       ?? throw new EntityNotFoundException(userId, nameof(command.Id));
     await _permissionService.CheckAsync(Actions.Enable, user, cancellationToken);
 
-    user.Enable(_applicationContext.Timestamp, _applicationContext.ActingParty);
+    user.Enable(_applicationContext.Timestamp, _applicationContext.Party);
 
     await _userRepository.SaveAsync(user, cancellationToken);
 

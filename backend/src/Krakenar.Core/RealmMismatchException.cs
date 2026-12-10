@@ -12,7 +12,7 @@ public sealed class RealmMismatchException : Exception
     Data["ParamName"] = paramName;
   }
 
-  public static void ThrowIfMismatch(IEntityProvider2 expected, IEntityProvider2 actual, [CallerArgumentExpression(nameof(actual))] string? paramName = null)
+  public static void ThrowIfMismatch(IEntityProvider expected, IEntityProvider actual, [CallerArgumentExpression(nameof(actual))] string? paramName = null)
   {
     RealmId? expectedRealm = expected.GetEntityKey().RealmId;
     RealmId? actualRealm = actual.GetEntityKey().RealmId;

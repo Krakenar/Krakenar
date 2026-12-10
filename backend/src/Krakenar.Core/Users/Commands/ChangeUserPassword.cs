@@ -38,7 +38,7 @@ internal sealed class ChangeUserPasswordCommandHandler : ICommandHandler<ChangeU
 
     UserId userId = new(_applicationContext.RealmId, command.Id);
     User user = await _userRepository.LoadAsync(userId, cancellationToken)
-      ?? throw new EntityNotFoundException(_applicationContext.Realm?.Id, User.EntityType, command.Id, nameof(command.Id));
+      ?? throw new EntityNotFoundException(userId, nameof(command.Id));
     await _permissionService.CheckAsync(Actions.ChangePassword, user, cancellationToken);
 
     #region TODO(fpion): refactor
@@ -54,7 +54,7 @@ internal sealed class ChangeUserPasswordCommandHandler : ICommandHandler<ChangeU
 
     Password password = _passwordManager.ValidateAndHash(payload.Password);
 
-    user.ChangePassword(password, _applicationContext.Timestamp, _applicationContext.ActingParty);
+    user.ChangePassword(password, _applicationContext.Timestamp, _applicationContext.Party);
 
     await _userRepository.SaveAsync(user, cancellationToken);
 

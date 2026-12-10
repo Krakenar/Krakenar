@@ -83,7 +83,7 @@ public abstract class AggregateRoot
     handle?.Invoke(this, [change]);
   }
 
-  public override bool Equals(object? obj) => obj is AggregateRoot aggregate && aggregate.Id.Equals(Id);
+  public override bool Equals(object? obj) => obj is AggregateRoot aggregate && Equals(aggregate.Id, Id);
   public override int GetHashCode() => Id.GetHashCode();
   public override string ToString() => $"{base.ToString()} (Id={Id})";
 }

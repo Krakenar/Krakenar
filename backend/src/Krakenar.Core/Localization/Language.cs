@@ -3,7 +3,7 @@ using Krakenar.Core.Realms;
 
 namespace Krakenar.Core.Localization;
 
-public sealed class Language : EventSourcing.AggregateRoot, IEntityProvider2
+public sealed class Language : EventSourcing.AggregateRoot, IEntityProvider
 {
   public const string EntityType = "Language";
 
@@ -52,7 +52,7 @@ public sealed class Language : EventSourcing.AggregateRoot, IEntityProvider2
 
   public void SetLocale(Locale locale, DateTime? changedOn = null, EventSourcing.ActingParty? party = null)
   {
-    if (!Locale.Equals(locale))
+    if (!Equals(Locale, locale))
     {
       Raise(new LanguageLocaleChanged(locale), changedOn, party);
     }

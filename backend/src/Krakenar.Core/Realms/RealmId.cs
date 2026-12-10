@@ -2,7 +2,7 @@
 
 namespace Krakenar.Core.Realms;
 
-public sealed class RealmId
+public sealed class RealmId : IEntityProvider
 {
   public StreamId StreamId { get; }
   public string Value => StreamId.Value;
@@ -27,6 +27,8 @@ public sealed class RealmId
 
   public static RealmId NewId() => new(Guid.NewGuid());
   public Guid ToGuid() => EntityKey.Parse(Value).Id;
+
+  public EntityKey GetEntityKey() => new(Realm.EntityType, ToGuid());
 
   public override bool Equals(object? obj) => obj is RealmId id && id.Value == Value;
   public override int GetHashCode() => Value.GetHashCode();

@@ -37,13 +37,14 @@ internal sealed class UpdateRealmCommandHandler : ICommandHandler<UpdateRealmCom
     UpdateRealmPayload payload = command.Payload;
     new UpdateRealmValidator().ValidateAndThrow(payload);
 
-    Realm realm = await _realmRepository.LoadAsync(command.Id, cancellationToken)
-      ?? throw new EntityNotFoundException(_applicationContext.Realm?.Id, Realm.EntityType, command.Id, nameof(command.Id));
+    RealmId realmId = new(command.Id);
+    Realm realm = await _realmRepository.LoadAsync(realmId, cancellationToken)
+      ?? throw new EntityNotFoundException(realmId, nameof(command.Id));
     await _permissionService.CheckAsync(Actions.Update, realm, cancellationToken);
 
     if (!string.IsNullOrWhiteSpace(payload.UniqueSlug))
     {
-      realm.SetUniqueSlug(new Slug(payload.UniqueSlug), changedOn: null, _applicationContext.Party);
+      realm.SetUniqueSlug(new Slug(payload.UniqueSlug), _applicationContext.Timestamp, _applicationContext.Party);
     }
     realm.Update(
       payload.DisplayName is null ? null : new Optional<DisplayName>(DisplayName.TryCreate(payload.DisplayName.Value)),
@@ -53,14 +54,11 @@ internal sealed class UpdateRealmCommandHandler : ICommandHandler<UpdateRealmCom
       payload.PasswordSettings is null ? null : new PasswordSettings(payload.PasswordSettings),
       payload.RequireUniqueEmail,
       payload.RequireConfirmedAccount,
-      updatedOn: null,
+      payload.CustomAttributes is null ? null : CustomAttributesHelper.ToDictionary(payload.CustomAttributes),
+      _applicationContext.Timestamp,
       _applicationContext.Party);
 
-    await _realmManager.EnsureUniqueAsync(realm, cancellationToken);
-
-    _realmRepository.Update(realm);
-
-    await _applicationContext.SaveChangesAsync(cancellationToken);
+    await _realmManager.SaveAsync(realm, cancellationToken);
 
     return await _realmQuerier.ReadAsync(realm, cancellationToken);
   }

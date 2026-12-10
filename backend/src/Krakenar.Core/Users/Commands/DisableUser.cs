@@ -32,7 +32,7 @@ internal sealed class DisableUserCommandHandler : ICommandHandler<DisableUserCom
       ?? throw new EntityNotFoundException(userId, nameof(command.Id));
     await _permissionService.CheckAsync(Actions.Disable, user, cancellationToken);
 
-    user.Disable(_applicationContext.Timestamp, _applicationContext.ActingParty);
+    user.Disable(_applicationContext.Timestamp, _applicationContext.Party);
 
     await _userRepository.SaveAsync(user, cancellationToken);
 

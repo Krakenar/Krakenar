@@ -145,7 +145,7 @@ public class UserManager : IUserManager
     if (hasUniqueNameChanged)
     {
       UserId? conflictId = await UserQuerier.FindIdAsync(user.UniqueName.Value, cancellationToken);
-      if (conflictId is not null && !conflictId.Equals(user.Id))
+      if (conflictId is not null && !Equals(conflictId, user.Id))
       {
         throw new UniqueNameAlreadyUsedException(user, conflictId);
       }
@@ -164,7 +164,7 @@ public class UserManager : IUserManager
     {
       CustomIdentifierDto customIdentifier = new(identifier.Key.Value, identifier.Value.Value);
       UserId? conflictId = await UserQuerier.FindIdAsync(customIdentifier, cancellationToken);
-      if (conflictId is not null && !conflictId.Equals(user.Id))
+      if (conflictId is not null && !Equals(conflictId, user.Id))
       {
         throw new CustomIdentifierAlreadyUsedException(user, conflictId, identifier.Key, identifier.Value);
       }

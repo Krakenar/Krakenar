@@ -37,7 +37,7 @@ public class UpdateRealmCommandHandlerTests
     _applicationContext.SetupGet(x => x.Party).Returns(_party);
     _applicationContext.Setup(x => x.SaveChangesAsync(_cancellationToken)).ReturnsAsync(1);
     _permissionService.Setup(x => x.CheckAsync(It.IsAny<string>(), It.IsAny<object?>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
-    _realmManager.Setup(x => x.EnsureUniqueAsync(It.IsAny<Realm>(), _cancellationToken)).Returns(Task.CompletedTask);
+    _realmManager.Setup(x => x.SaveAsync(It.IsAny<Realm>(), _cancellationToken)).Returns(Task.CompletedTask);
     _realmRepository.Setup(x => x.LoadAsync(It.IsAny<Guid>(), _cancellationToken)).ReturnsAsync((Realm?)null);
   }
 
@@ -131,7 +131,7 @@ public class UpdateRealmCommandHandlerTests
       () => _handler.HandleAsync(new UpdateRealmCommand(realm.Id, new UpdateRealmPayload { UniqueSlug = "other" }), _cancellationToken));
 
     Assert.Equal("acme", realm.UniqueSlug);
-    _realmManager.Verify(x => x.EnsureUniqueAsync(It.IsAny<Realm>(), It.IsAny<CancellationToken>()), Times.Never);
+    _realmManager.Verify(x => x.SaveAsync(It.IsAny<Realm>(), It.IsAny<CancellationToken>()), Times.Never);
     _realmRepository.Verify(x => x.Update(It.IsAny<Realm>()), Times.Never);
     _applicationContext.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
   }
@@ -141,7 +141,7 @@ public class UpdateRealmCommandHandlerTests
   {
     Realm realm = new RealmBuilder().WithUniqueSlug("acme").Build();
     _realmRepository.Setup(x => x.LoadAsync(realm.Id, _cancellationToken)).ReturnsAsync(realm);
-    _realmManager.Setup(x => x.EnsureUniqueAsync(realm, _cancellationToken))
+    _realmManager.Setup(x => x.SaveAsync(realm, _cancellationToken))
       .ThrowsAsync(new UniqueSlugAlreadyUsedException(realm.Id, _faker.Random.Guid(), "other", nameof(Realm.UniqueSlug)));
 
     await Assert.ThrowsAsync<UniqueSlugAlreadyUsedException>(

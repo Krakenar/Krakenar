@@ -4,40 +4,31 @@ namespace Krakenar.Core.Realms;
 
 public interface IRealmManager
 {
-  Task EnsureUniqueAsync(Realm realm, CancellationToken cancellationToken = default);
+  Task SaveAsync(Realm realm, CancellationToken cancellationToken = default);
 }
 
 public class RealmManager : IRealmManager
 {
   protected virtual IRealmQuerier RealmQuerier { get; }
+  protected virtual IRealmRepository RealmRepository { get; }
 
-  public RealmManager(IRealmQuerier realmQuerier)
+  public RealmManager(IRealmQuerier realmQuerier, IRealmRepository realmRepository)
   {
     RealmQuerier = realmQuerier;
+    RealmRepository = realmRepository;
   }
 
-  public async Task EnsureUniqueAsync(Realm realm, CancellationToken cancellationToken)
+  public async Task SaveAsync(Realm realm, CancellationToken cancellationToken)
   {
-    string? uniqueSlug = null;
-    foreach (HistoryEvent change in realm.Changes)
+    if (realm.Changes.Any(change => change is RealmCreated || change is RealmUniqueSlugChanged))
     {
-      if (change is RealmCreated created)
+      RealmId? conflictId = await RealmQuerier.FindIdAsync(realm.UniqueSlug.Value, cancellationToken);
+      if (conflictId is not null && !Equals(conflictId, realm.Id))
       {
-        uniqueSlug = created.UniqueSlug;
-      }
-      else if (change is RealmUniqueSlugChanged changed)
-      {
-        uniqueSlug = changed.UniqueSlug.New;
+        throw new UniqueSlugAlreadyUsedException(realm, conflictId);
       }
     }
 
-    if (uniqueSlug is not null)
-    {
-      Guid? id = await RealmQuerier.FindIdAsync(uniqueSlug, cancellationToken);
-      if (id.HasValue && id.Value != realm.Id)
-      {
-        throw new UniqueSlugAlreadyUsedException(realm.Id, id.Value, uniqueSlug, nameof(Realm.UniqueSlug));
-      }
-    }
+    await RealmRepository.SaveAsync(realm, cancellationToken);
   }
 }

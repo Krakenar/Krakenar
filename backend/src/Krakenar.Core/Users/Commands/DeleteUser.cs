@@ -36,8 +36,7 @@ internal sealed class DeleteUserCommandHandler : ICommandHandler<DeleteUserComma
 
     // TODO(fpion): delete sessions
 
-    user.Delete(_applicationContext.Timestamp, _applicationContext.ActingParty);
-
+    user.Delete(_applicationContext.Timestamp, _applicationContext.Party);
     await _userRepository.SaveAsync(user, cancellationToken);
 
     return dto;

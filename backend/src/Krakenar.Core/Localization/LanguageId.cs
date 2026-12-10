@@ -3,7 +3,7 @@ using Krakenar.EventSourcing;
 
 namespace Krakenar.Core.Localization;
 
-public sealed class LanguageId : IEntityProvider2
+public sealed class LanguageId : IEntityProvider
 {
   public StreamId StreamId { get; }
   public string Value => StreamId.Value;

@@ -2,12 +2,12 @@
 
 public sealed class UniqueSlugAlreadyUsedException : Exception
 {
-  public UniqueSlugAlreadyUsedException(Guid realmId, Guid conflictId, string attemptedValue, string propertyName)
+  public UniqueSlugAlreadyUsedException(Realm realm, RealmId conflictId)
     : base("The specified unique slug is already used.")
   {
-    Data["RealmId"] = realmId;
-    Data["ConflictId"] = conflictId;
-    Data["AttemptedValue"] = attemptedValue;
-    Data["PropertyName"] = propertyName;
+    Data["RealmId"] = realm.Id.ToGuid();
+    Data["ConflictId"] = conflictId.ToGuid();
+    Data["AttemptedValue"] = realm.UniqueSlug.Value;
+    Data["PropertyName"] = nameof(Realm.UniqueSlug);
   }
 }

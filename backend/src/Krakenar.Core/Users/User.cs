@@ -10,7 +10,7 @@ using TimeZone = Krakenar.Core.Localization.TimeZone;
 
 namespace Krakenar.Core.Users;
 
-public sealed class User : EventSourcing.AggregateRoot, IEntityProvider2
+public sealed class User : EventSourcing.AggregateRoot, IEntityProvider
 {
   public const string EntityType = "User";
 
@@ -208,7 +208,7 @@ public sealed class User : EventSourcing.AggregateRoot, IEntityProvider2
 
   public void SetIdentifier(Identifier key, CustomIdentifierValue value, DateTime? changedOn = null, ActingParty? party = null)
   {
-    if (!_customIdentifiers.TryGetValue(key, out CustomIdentifierValue? existingValue) || !existingValue.Equals(value))
+    if (!_customIdentifiers.TryGetValue(key, out CustomIdentifierValue? existingValue) || !Equals(existingValue, value))
     {
       Raise(new UserIdentifierChanged(key, value), changedOn, party);
     }
@@ -245,7 +245,7 @@ public sealed class User : EventSourcing.AggregateRoot, IEntityProvider2
 
   public void SetUniqueName(UniqueName uniqueName, DateTime? changedOn = null, ActingParty? party = null)
   {
-    if (!UniqueName.Equals(uniqueName))
+    if (!Equals(UniqueName, uniqueName))
     {
       Raise(new UserUniqueNameChanged(uniqueName), changedOn, party);
     }

@@ -1,4 +1,4 @@
-using Bogus;
+﻿using Bogus;
 using Krakenar.Builders;
 using Krakenar.Contracts;
 using Moq;
@@ -26,7 +26,7 @@ public class RealmManagerTests
     realm.ClearChanges();
     realm.Update(new Optional<DisplayName>(DisplayName.TryCreate(_faker.Company.CompanyName())), description: null, url: null);
 
-    await _manager.EnsureUniqueAsync(realm, _cancellationToken);
+    await _manager.SaveAsync(realm, _cancellationToken);
 
     _realmQuerier.Verify(x => x.FindIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
   }
@@ -37,7 +37,7 @@ public class RealmManagerTests
     Realm realm = new RealmBuilder().WithUniqueSlug(Slug()).Build();
     _realmQuerier.Setup(x => x.FindIdAsync(realm.UniqueSlug, _cancellationToken)).ReturnsAsync((Guid?)null);
 
-    await _manager.EnsureUniqueAsync(realm, _cancellationToken);
+    await _manager.SaveAsync(realm, _cancellationToken);
 
     _realmQuerier.Verify(x => x.FindIdAsync(realm.UniqueSlug, _cancellationToken), Times.Once);
   }
@@ -48,7 +48,7 @@ public class RealmManagerTests
     Realm realm = new RealmBuilder().WithUniqueSlug(Slug()).Build();
     _realmQuerier.Setup(x => x.FindIdAsync(realm.UniqueSlug, _cancellationToken)).ReturnsAsync(realm.Id);
 
-    await _manager.EnsureUniqueAsync(realm, _cancellationToken);
+    await _manager.SaveAsync(realm, _cancellationToken);
 
     _realmQuerier.Verify(x => x.FindIdAsync(realm.UniqueSlug, _cancellationToken), Times.Once);
   }
@@ -61,7 +61,7 @@ public class RealmManagerTests
     _realmQuerier.Setup(x => x.FindIdAsync(realm.UniqueSlug, _cancellationToken)).ReturnsAsync(conflictId);
 
     var exception = await Assert.ThrowsAsync<UniqueSlugAlreadyUsedException>(
-      () => _manager.EnsureUniqueAsync(realm, _cancellationToken));
+      () => _manager.SaveAsync(realm, _cancellationToken));
 
     Assert.Equal(realm.Id, exception.Data["RealmId"]);
     Assert.Equal(conflictId, exception.Data["ConflictId"]);
@@ -78,7 +78,7 @@ public class RealmManagerTests
     _realmQuerier.Setup(x => x.FindIdAsync("new-slug", _cancellationToken)).ReturnsAsync(conflictId);
 
     var exception = await Assert.ThrowsAsync<UniqueSlugAlreadyUsedException>(
-      () => _manager.EnsureUniqueAsync(realm, _cancellationToken));
+      () => _manager.SaveAsync(realm, _cancellationToken));
 
     Assert.Equal("new-slug", exception.Data["AttemptedValue"]);
     _realmQuerier.Verify(x => x.FindIdAsync("new-slug", _cancellationToken), Times.Once);

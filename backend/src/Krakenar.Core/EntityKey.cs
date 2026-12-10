@@ -3,7 +3,7 @@ using Krakenar.EventSourcing;
 
 namespace Krakenar.Core;
 
-public interface IEntityProvider2
+public interface IEntityProvider
 {
   EntityKey GetEntityKey();
 }

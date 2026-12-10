@@ -34,8 +34,10 @@ internal sealed class DeleteRoleCommandHandler : ICommandHandler<DeleteRoleComma
 
     RoleDto dto = await _roleQuerier.ReadAsync(role, cancellationToken);
 
-    role.Delete(_applicationContext.Timestamp, _applicationContext.ActingParty);
+    // TODO(fpion): unassign API keys
+    // TODO(fpion): unassign users
 
+    role.Delete(_applicationContext.Timestamp, _applicationContext.Party);
     await _roleRepository.SaveAsync(role, cancellationToken);
 
     return dto;

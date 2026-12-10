@@ -6,7 +6,7 @@ using Krakenar.EventSourcing;
 
 namespace Krakenar.Core.Sessions;
 
-public sealed class Session : EventSourcing.AggregateRoot, IEntityProvider2
+public sealed class Session : EventSourcing.AggregateRoot, IEntityProvider
 {
   public const string EntityType = "Session";
 

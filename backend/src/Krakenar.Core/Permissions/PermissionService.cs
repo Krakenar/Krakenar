@@ -1,5 +1,4 @@
-﻿using Krakenar.Core.Actors;
-using Krakenar.Core.Configuration;
+﻿using Krakenar.Core.Configuration;
 using Krakenar.Core.Sessions;
 using Krakenar.Core.Users;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,38 +33,29 @@ public class PermissionService : IPermissionService
   {
     bool isAllowed = false;
 
-    EntityId? legacyEntity = null;
+    EntityKey? entity = null;
     if (resource is null)
     {
       isAllowed = await IsAllowedAsync(action, cancellationToken);
     }
-    else if (resource is IEntityProvider legacyProvider)
+    else if (resource is IEntityProvider provider)
     {
-      legacyEntity = legacyProvider.GetEntityId();
-      if (ApplicationContext.Realm?.Id == legacyEntity.RealmId)
-      {
-        isAllowed = await IsAllowedAsync(action, legacyEntity, cancellationToken);
-      }
-    }
-    else if (resource is IEntityProvider2 provider)
-    {
-      EntityKey entity = provider.GetEntityKey();
-      legacyEntity = new EntityId(entity.Type, entity.Id, entity.RealmId?.ToGuid());
+      entity = provider.GetEntityKey();
       if (Equals(ApplicationContext.RealmId, entity.RealmId))
       {
-        isAllowed = await IsAllowedAsync(action, legacyEntity, cancellationToken);
+        isAllowed = await IsAllowedAsync(action, entity, cancellationToken);
       }
     }
 
-    ActingParty party = ApplicationContext.Party;
-    if (party.Principal.RealmId.HasValue || (party.Subject is not null && party.Subject.Realm?.Id != ApplicationContext.Realm?.Id))
+    EventSourcing.ActingParty party = ApplicationContext.Party;
+    // TODO(fpion): if (party.Principal.RealmId.HasValue ||(party.Subject is not null && party.Subject.Realm?.Id != ApplicationContext.Realm?.Id))
     {
       isAllowed = false;
     }
 
     if (!isAllowed)
     {
-      throw new PermissionDeniedException(party, action, legacyEntity, ApplicationContext.Realm?.Id);
+      throw new PermissionDeniedException(party, action, entity, ApplicationContext.RealmId);
     }
   }
 
@@ -82,36 +72,6 @@ public class PermissionService : IPermissionService
     }
   }
 
-  protected virtual async Task<bool> IsAllowedAsync(string action, EntityId entity, CancellationToken cancellationToken)
-  {
-    switch (action)
-    {
-      case Actions.Delete:
-      case Actions.Update:
-        return true;
-      case Actions.Authenticate:
-      case Actions.ChangePassword:
-      case Actions.CreateSession:
-      case Actions.Disable:
-      case Actions.Enable:
-      case Actions.RemoveIdentifier:
-      case Actions.ResetPassword:
-      case Actions.SaveIdentifier:
-      case Actions.SignIn:
-        return entity.Type == User.EntityType;
-      case Actions.AssignRole:
-      case Actions.UnassignRole:
-        return entity.Type == User.EntityType;
-      case Actions.Renew:
-        return entity.Type == Session.EntityType;
-      case Actions.RotateSigningKey:
-        return entity.Type == ConfigurationAggregate.EntityType;
-      case Actions.SignOut:
-        return entity.Type == Session.EntityType || entity.Type == User.EntityType;
-      default:
-        return false;
-    }
-  }
   protected virtual async Task<bool> IsAllowedAsync(string action, EntityKey entity, CancellationToken cancellationToken)
   {
     switch (action)

@@ -3,7 +3,7 @@ using Krakenar.EventSourcing;
 
 namespace Krakenar.Core.Roles;
 
-public sealed class RoleId : IEntityProvider2
+public sealed class RoleId : IEntityProvider
 {
   public StreamId StreamId { get; }
   public string Value => StreamId.Value;

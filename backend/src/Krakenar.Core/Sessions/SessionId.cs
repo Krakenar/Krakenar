@@ -3,7 +3,7 @@ using Krakenar.EventSourcing;
 
 namespace Krakenar.Core.Sessions;
 
-public sealed class SessionId : IEntityProvider2
+public sealed class SessionId : IEntityProvider
 {
   public StreamId StreamId { get; }
   public string Value => StreamId.Value;

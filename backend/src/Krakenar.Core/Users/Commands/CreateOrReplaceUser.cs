@@ -54,19 +54,19 @@ internal sealed class CreateOrReplaceUserCommandHandler : ICommandHandler<Create
     {
       await _permissionService.CheckAsync(Actions.CreateUser, cancellationToken);
 
-      user = new User(userId, uniqueName, password: null, _applicationContext.Timestamp, _applicationContext.ActingParty);
+      user = new User(userId, uniqueName, password: null, _applicationContext.Timestamp, _applicationContext.Party);
       created = true;
     }
     else
     {
       await _permissionService.CheckAsync(Actions.Update, user, cancellationToken);
 
-      user.SetUniqueName(uniqueName, _applicationContext.Timestamp, _applicationContext.ActingParty);
+      user.SetUniqueName(uniqueName, _applicationContext.Timestamp, _applicationContext.Party);
     }
 
-    user.SetAddress(Address.TryCreate(payload.Address), _applicationContext.Timestamp, _applicationContext.ActingParty);
-    user.SetEmail(Email.TryCreate(payload.Email), _applicationContext.Timestamp, _applicationContext.ActingParty);
-    user.SetPhone(Phone.TryCreate(payload.Phone), _applicationContext.Timestamp, _applicationContext.ActingParty);
+    user.SetAddress(Address.TryCreate(payload.Address), _applicationContext.Timestamp, _applicationContext.Party);
+    user.SetEmail(Email.TryCreate(payload.Email), _applicationContext.Timestamp, _applicationContext.Party);
+    user.SetPhone(Phone.TryCreate(payload.Phone), _applicationContext.Timestamp, _applicationContext.Party);
 
     user.Update(
       new Optional<PersonName>(PersonName.TryCreate(payload.FirstName)),
@@ -82,7 +82,7 @@ internal sealed class CreateOrReplaceUserCommandHandler : ICommandHandler<Create
       new Optional<Url>(Url.TryCreate(payload.Website)),
       CustomAttributesHelper.ToDictionary(payload.CustomAttributes),
       _applicationContext.Timestamp,
-      _applicationContext.ActingParty);
+      _applicationContext.Party);
 
     await _userManager.SaveAsync(user, cancellationToken);
 
