@@ -4,7 +4,7 @@ using Krakenar.Core.Validation;
 
 namespace Krakenar.Core.ApiKeys.Validators;
 
-internal sealed class CreateOrReplaceApiKeyValidator : AbstractValidator<CreateOrReplaceApiKeyPayload>
+public sealed class CreateOrReplaceApiKeyValidator : AbstractValidator<CreateOrReplaceApiKeyPayload>
 {
   public CreateOrReplaceApiKeyValidator()
   {
@@ -12,5 +12,6 @@ internal sealed class CreateOrReplaceApiKeyValidator : AbstractValidator<CreateO
     When(x => !string.IsNullOrWhiteSpace(x.Description), () => RuleFor(x => x.Description!).Description());
 
     RuleFor(x => x.CustomAttributes).CustomAttributes();
+    RuleForEach(x => x.CustomAttributes).SetValidator(new CustomAttributeValidator());
   }
 }

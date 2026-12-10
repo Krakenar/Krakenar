@@ -31,8 +31,7 @@ public sealed class Session : AggregateRoot, IEntityProvider
     Password? secret = null,
     IReadOnlyDictionary<Identifier, CustomAttributeValue>? customAttributes = null,
     DateTime? createdOn = null,
-    ActingParty? party = null)
-    : base(sessionId.StreamId)
+    ActingParty? party = null) : base(sessionId.StreamId)
   {
     RealmMismatchException.ThrowIfMismatch(this, user);
 

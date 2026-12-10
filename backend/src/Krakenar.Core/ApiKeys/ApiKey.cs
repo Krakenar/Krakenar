@@ -4,6 +4,7 @@ using Krakenar.Core.ApiKeys.Events;
 using Krakenar.Core.Passwords;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Roles;
+using Logitar;
 
 namespace Krakenar.Core.ApiKeys;
 
@@ -72,7 +73,7 @@ public sealed class ApiKey : AggregateRoot, IEntityProvider
   public bool HasRole(Role role) => HasRole(role.Id);
   public bool HasRole(RoleId roleId) => _roleIds.Contains(roleId);
 
-  public bool IsExpired(DateTime? moment = null) => ExpiresOn.HasValue && ExpiresOn.Value <= (moment ?? DateTime.UtcNow);
+  public bool IsExpired(DateTime? moment = null) => ExpiresOn.HasValue && ExpiresOn.Value.AsUniversalTime() <= (moment ?? DateTime.Now).AsUniversalTime();
 
   public void Unassign(Role role, DateTime? unassignedOn = null, ActingParty? party = null)
   {
