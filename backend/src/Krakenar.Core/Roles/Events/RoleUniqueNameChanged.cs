@@ -1,11 +1,5 @@
+﻿using Krakenar.EventSourcing;
+
 namespace Krakenar.Core.Roles.Events;
 
-public sealed class RoleUniqueNameChanged : HistoryEvent
-{
-  public Change<string> UniqueName { get; }
-
-  public RoleUniqueNameChanged(Change<string> uniqueName)
-  {
-    UniqueName = uniqueName;
-  }
-}
+public sealed record RoleUniqueNameChanged(UniqueName UniqueName) : DomainEvent;

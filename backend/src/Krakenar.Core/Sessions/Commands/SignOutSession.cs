@@ -1,4 +1,4 @@
-using Krakenar.Contracts.Sessions;
+﻿using Krakenar.Contracts.Sessions;
 using Krakenar.Core.Permissions;
 using Logitar.CQRS;
 
@@ -27,15 +27,14 @@ internal sealed class SignOutSessionCommandHandler : ICommandHandler<SignOutSess
 
   public async Task<SessionDto> HandleAsync(SignOutSessionCommand command, CancellationToken cancellationToken)
   {
-    Session session = await _sessionRepository.LoadAsync(command.Id, cancellationToken)
-      ?? throw new EntityNotFoundException(_applicationContext.Realm?.Id, Session.EntityType, command.Id, nameof(command.Id));
+    SessionId sessionId = new(_applicationContext.RealmId, command.Id);
+    SessionAggregate session = await _sessionRepository.LoadAsync(sessionId, cancellationToken)
+      ?? throw new EntityNotFoundException(sessionId, nameof(command.Id));
     await _permissionService.CheckAsync(Actions.SignOut, session, cancellationToken);
 
-    session.SignOut(signedOutOn: null, _applicationContext.Party);
+    session.SignOut(_applicationContext.Timestamp, _applicationContext.ActingParty);
 
-    _sessionRepository.Update(session);
-
-    await _applicationContext.SaveChangesAsync(cancellationToken);
+    await _sessionRepository.SaveAsync(session, cancellationToken);
 
     return await _sessionQuerier.ReadAsync(session, cancellationToken);
   }

@@ -2,10 +2,10 @@
 
 public sealed class UserIsNotConfirmedException : Exception
 {
-  public UserIsNotConfirmedException(Guid? realmId, Guid userId)
+  public UserIsNotConfirmedException(UserAggregate user)
     : base("The specified user is not confirmed.")
   {
-    Data["RealmId"] = realmId;
-    Data["UserId"] = userId;
+    Data["RealmId"] = user.RealmId?.ToGuid();
+    Data["UserId"] = user.EntityId;
   }
 }

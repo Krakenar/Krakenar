@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Contracts.Sessions;
 using Krakenar.Core.Passwords;
 using Krakenar.Core.Permissions;
@@ -18,7 +18,6 @@ internal sealed class SignInSessionCommandHandler : ICommandHandler<SignInSessio
   private readonly ISessionQuerier _sessionQuerier;
   private readonly ISessionRepository _sessionRepository;
   private readonly IUserManager _userManager;
-  private readonly IUserRepository _userRepository;
 
   public SignInSessionCommandHandler(
     IApplicationContext applicationContext,
@@ -26,8 +25,7 @@ internal sealed class SignInSessionCommandHandler : ICommandHandler<SignInSessio
     IPermissionService permissionService,
     ISessionQuerier sessionQuerier,
     ISessionRepository sessionRepository,
-    IUserManager userManager,
-    IUserRepository userRepository)
+    IUserManager userManager)
   {
     _applicationContext = applicationContext;
     _passwordManager = passwordManager;
@@ -35,7 +33,6 @@ internal sealed class SignInSessionCommandHandler : ICommandHandler<SignInSessio
     _sessionQuerier = sessionQuerier;
     _sessionRepository = sessionRepository;
     _userManager = userManager;
-    _userRepository = userRepository;
   }
 
   public async Task<SessionDto> HandleAsync(SignInSessionCommand command, CancellationToken cancellationToken)
@@ -43,11 +40,28 @@ internal sealed class SignInSessionCommandHandler : ICommandHandler<SignInSessio
     SignInSessionPayload payload = command.Payload;
     new SignInSessionValidator().ValidateAndThrow(payload);
 
-    User user = await _userManager.ResolveAsync(payload.Username, cancellationToken)
-      ?? throw new UserNotFoundException(_applicationContext.Realm?.Id, payload.Username, nameof(payload.Username));
+    UserAggregate user = await _userManager.ResolveAsync(payload.Username, cancellationToken)
+      ?? throw new UserNotFoundException(_applicationContext.RealmId, payload.Username, nameof(payload.Username));
     await _permissionService.CheckAsync(Actions.SignIn, user, cancellationToken);
 
-    await _userManager.AuthenticateAsync(user, payload.Password, cancellationToken);
+    #region TODO(fpion): refactor
+    if (user.PasswordHash is null)
+    {
+      throw new UserHasNoPasswordException(user);
+    }
+    if (!_passwordManager.Verify(payload.Password, user.PasswordHash))
+    {
+      throw new IncorrectUserPasswordException(user);
+    }
+    if (user.IsDisabled)
+    {
+      throw new UserIsDisabledException(user);
+    }
+    if (_applicationContext.RequireConfirmedAccount && !user.IsConfirmed)
+    {
+      throw new UserIsNotConfirmedException(user);
+    }
+    #endregion
 
     Password? secret = null;
     string? secretString = null;
@@ -56,17 +70,14 @@ internal sealed class SignInSessionCommandHandler : ICommandHandler<SignInSessio
       secret = _passwordManager.GenerateBase64(RefreshToken.SecretLength, out secretString);
     }
 
-    Session session = new(user, secret, payload.CustomAttributes.ToValueObjects(), id: null, user.AuthenticatedOn, _applicationContext.Party);
+    SessionAggregate session = new(user, secret, _applicationContext.Timestamp, _applicationContext.ActingParty);
 
-    _userRepository.Update(user);
-    _sessionRepository.Add(session);
-
-    await _applicationContext.SaveChangesAsync(cancellationToken);
+    await _sessionRepository.SaveAsync(session, cancellationToken); // TODO(fpion): user.AuthenticatedOn
 
     SessionDto dto = await _sessionQuerier.ReadAsync(session, cancellationToken);
     if (secretString is not null)
     {
-      dto.RefreshToken = new RefreshToken(session.Id, secretString).ToString();
+      dto.RefreshToken = new RefreshToken(session.EntityId, secretString).ToString();
     }
     return dto;
   }

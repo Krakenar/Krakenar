@@ -73,7 +73,7 @@ public sealed class Session : AggregateRoot, IEntityProvider
   {
     if (!IsActive)
     {
-      throw new SessionIsNotActiveException(GetEntityId().RealmId, Id);
+      //throw new SessionIsNotActiveException(GetEntityId().RealmId, Id);
     }
 
     SecretHash = secret.Encode();

@@ -1,34 +1,42 @@
 ﻿using Krakenar.Core.Passwords;
+using Krakenar.Core.Realms;
 using Krakenar.Core.Users.Events;
+using Krakenar.EventSourcing;
 
 namespace Krakenar.Core.Users;
 
-public sealed class UserAggregate : EventSourcing.AggregateRoot
+public sealed class UserAggregate : EventSourcing.AggregateRoot, IEntityProvider2
 {
+  public const string EntityType = "User";
+
   public new UserId Id => new(base.Id);
+  public RealmId? RealmId => Id.RealmId;
+  public Guid EntityId => Id.EntityId;
 
   private UniqueName? _uniqueName = null;
   public UniqueName UniqueName => _uniqueName ?? throw new InvalidOperationException("The user has not been initialized.");
 
-  private Password? _password = null;
-  public bool HasPassword => _password is not null;
+  public string? PasswordHash { get; private set; }
+  public bool HasPassword => PasswordHash is not null;
 
   public bool IsDisabled { get; private set; }
 
+  public bool IsConfirmed { get; private set; }
+
   public string? FullName { get; private set; }
 
-  public UserAggregate(UniqueName uniqueName, Password? password = null, DateTime? createdOn = null, EventSourcing.ActingParty? party = null)
+  public UserAggregate(UniqueName uniqueName, Password? password = null, DateTime? createdOn = null, ActingParty? party = null) // TODO(fpion): ID
   {
-    Raise(new UserCreated2(uniqueName, password), createdOn, party);
+    Raise(new UserCreated2(uniqueName, password?.Encode()), createdOn, party);
   }
   private void Handle(UserCreated2 @event)
   {
     _uniqueName = @event.UniqueName;
 
-    _password = @event.Password;
+    PasswordHash = @event.PasswordHash;
   }
 
-  public void ChangePassword(Password password, DateTime? changedOn = null, EventSourcing.ActingParty? party = null)
+  public void ChangePassword(Password password, DateTime? changedOn = null, ActingParty? party = null)
   {
     if (IsDisabled)
     {
@@ -39,17 +47,18 @@ public sealed class UserAggregate : EventSourcing.AggregateRoot
       throw new UserHasNoPasswordException(this);
     }
 
-    if (!password.Equals(_password)) // TODO(fpion): refactor
+    string passwordHash = password.Encode();
+    if (PasswordHash != passwordHash)
     {
-      Raise(new UserPasswordChanged2(password), changedOn, party);
+      Raise(new UserPasswordChanged2(passwordHash), changedOn, party);
     }
   }
   private void Handle(UserPasswordChanged2 @event)
   {
-    _password = @event.Password;
+    PasswordHash = @event.PasswordHash;
   }
 
-  public void Delete(DateTime? deletedOn = null, EventSourcing.ActingParty? party = null)
+  public void Delete(DateTime? deletedOn = null, ActingParty? party = null)
   {
     if (!IsDeleted)
     {
@@ -57,7 +66,7 @@ public sealed class UserAggregate : EventSourcing.AggregateRoot
     }
   }
 
-  public void Disable(DateTime? disabledOn = null, EventSourcing.ActingParty? party = null)
+  public void Disable(DateTime? disabledOn = null, ActingParty? party = null)
   {
     if (!IsDisabled)
     {
@@ -69,7 +78,7 @@ public sealed class UserAggregate : EventSourcing.AggregateRoot
     IsDisabled = true;
   }
 
-  public void Enable(DateTime? disabledOn = null, EventSourcing.ActingParty? party = null)
+  public void Enable(DateTime? disabledOn = null, ActingParty? party = null)
   {
     if (IsDisabled)
     {
@@ -81,7 +90,9 @@ public sealed class UserAggregate : EventSourcing.AggregateRoot
     IsDisabled = false;
   }
 
-  public void RemovePassword(DateTime? removedOn = null, EventSourcing.ActingParty? party = null)
+  public EntityKey GetEntityKey() => new(EntityType, EntityId, RealmId);
+
+  public void RemovePassword(DateTime? removedOn = null, ActingParty? party = null)
   {
     if (HasPassword)
     {
@@ -90,39 +101,41 @@ public sealed class UserAggregate : EventSourcing.AggregateRoot
   }
   private void Handle(UserPasswordRemoved _)
   {
-    _password = null;
+    PasswordHash = null;
   }
 
-  public void ResetPassword(Password password, DateTime? resetOn = null, EventSourcing.ActingParty? party = null)
+  public void ResetPassword(Password password, DateTime? resetOn = null, ActingParty? party = null)
   {
     if (IsDisabled)
     {
       throw new UserIsDisabledException(this);
     }
 
-    if (!password.Equals(_password)) // TODO(fpion): refactor
+    string passwordHash = password.Encode();
+    if (PasswordHash != passwordHash)
     {
-      Raise(new UserPasswordReset2(password), resetOn, party);
+      Raise(new UserPasswordReset2(passwordHash), resetOn, party);
     }
   }
   private void Handle(UserPasswordReset2 @event)
   {
-    _password = @event.Password;
+    PasswordHash = @event.PasswordHash;
   }
 
-  public void SetPassword(Password password, DateTime? setOn = null, EventSourcing.ActingParty? party = null)
+  public void SetPassword(Password password, DateTime? setOn = null, ActingParty? party = null)
   {
-    if (!password.Equals(_password)) // TODO(fpion): refactor
+    string passwordHash = password.Encode();
+    if (PasswordHash != passwordHash)
     {
-      Raise(new UserPasswordSet(password), setOn, party);
+      Raise(new UserPasswordSet(passwordHash), setOn, party);
     }
   }
   private void Handle(UserPasswordSet @event)
   {
-    _password = @event.Password;
+    PasswordHash = @event.PasswordHash;
   }
 
-  public void SetUniqueName(UniqueName uniqueName, DateTime? changedOn = null, EventSourcing.ActingParty? party = null)
+  public void SetUniqueName(UniqueName uniqueName, DateTime? changedOn = null, ActingParty? party = null)
   {
     if (!UniqueName.Equals(uniqueName))
     {

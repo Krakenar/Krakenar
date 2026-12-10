@@ -1,12 +1,11 @@
-namespace Krakenar.Core.Sessions;
+﻿namespace Krakenar.Core.Sessions;
 
 public sealed class IncorrectSessionSecretException : Exception
 {
-  public IncorrectSessionSecretException(Guid? realmId, Guid sessionId, string attemptedSecret)
+  public IncorrectSessionSecretException(SessionAggregate session)
     : base("The specified secret did not match the session.")
   {
-    Data["RealmId"] = realmId;
-    Data["SessionId"] = sessionId;
-    Data["AttemptedSecret"] = attemptedSecret;
+    Data["RealmId"] = session.RealmId?.ToGuid();
+    Data["SessionId"] = session.EntityId;
   }
 }

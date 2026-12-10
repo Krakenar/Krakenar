@@ -16,4 +16,6 @@ public interface IPasswordManager
   void Validate(string password, IPasswordSettings? settings = null);
 
   Password ValidateAndHash(string password, IPasswordSettings? settings = null);
+
+  bool Verify(string password, string passwordHash);
 }

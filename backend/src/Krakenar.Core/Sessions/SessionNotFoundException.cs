@@ -2,11 +2,10 @@
 
 public sealed class SessionNotFoundException : Exception
 {
-  public SessionNotFoundException(Guid? realmId, Guid sessionId, string propertyName)
-    : base("The specified session could not be found.")
+  public SessionNotFoundException(SessionId sessionId)
+    : base("The specified session was not found.")
   {
-    Data["RealmId"] = realmId;
-    Data["SessionId"] = sessionId;
-    Data["PropertyName"] = propertyName;
+    Data["RealmId"] = sessionId.RealmId?.ToGuid();
+    Data["SessionId"] = sessionId.EntityId;
   }
 }

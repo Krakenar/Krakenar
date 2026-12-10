@@ -11,6 +11,7 @@ public interface IUserQuerier
   Task<Guid?> FindIdAsync(CustomIdentifierDto customIdentifier, CancellationToken cancellationToken = default);
   Task<IReadOnlyCollection<Guid>> FindIdsAsync(IEmail email, CancellationToken cancellationToken = default);
 
+  Task<UserDto> ReadAsync(UserAggregate user, CancellationToken cancellationToken = default);
   Task<UserDto> ReadAsync(User user, CancellationToken cancellationToken = default);
   Task<UserDto?> ReadAsync(Guid id, CancellationToken cancellationToken = default);
   Task<UserDto?> ReadAsync(string uniqueName, CancellationToken cancellationToken = default);

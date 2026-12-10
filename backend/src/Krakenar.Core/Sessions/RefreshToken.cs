@@ -1,4 +1,4 @@
-﻿using Logitar;
+﻿using Krakenar.EventSourcing;
 
 namespace Krakenar.Core.Sessions;
 
@@ -31,16 +31,12 @@ public sealed class RefreshToken
       throw new ArgumentException("The value is not a valid refresh token.", nameof(value));
     }
 
-    Guid sessionId = new(Convert.FromBase64String(values[1].FromUriSafeBase64()));
-    string secret = values[2].FromUriSafeBase64();
+    Guid sessionId = StringHelper.Base64UrlToGuid(values[1]);
+    string secret = StringHelper.Base64UrlToBase64(values[2]);
     return new RefreshToken(sessionId, secret);
   }
 
   public override bool Equals(object? obj) => obj is RefreshToken token && token.SessionId == SessionId && token.Secret == Secret;
   public override int GetHashCode() => HashCode.Combine(SessionId, Secret);
-  public override string ToString() => string.Join(
-    Separator,
-    Prefix,
-    Convert.ToBase64String(SessionId.ToByteArray()).ToUriSafeBase64(),
-    Secret.ToUriSafeBase64());
+  public override string ToString() => string.Join(Separator, Prefix, StringHelper.ToBase64Url(SessionId), StringHelper.ToBase64Url(Secret));
 }

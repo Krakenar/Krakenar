@@ -1,10 +1,15 @@
 ﻿using Krakenar.Core.Localization.Events;
+using Krakenar.Core.Realms;
 
 namespace Krakenar.Core.Localization;
 
-public sealed class Language : EventSourcing.AggregateRoot
+public sealed class Language : EventSourcing.AggregateRoot, IEntityProvider2
 {
+  public const string EntityType = "Language";
+
   public new LanguageId Id => new(base.Id);
+  public RealmId? RealmId => Id.RealmId;
+  public Guid EntityId => Id.EntityId;
 
   public bool IsDefault { get; private set; }
 
@@ -29,6 +34,8 @@ public sealed class Language : EventSourcing.AggregateRoot
       Raise(new LanguageDeleted(), deletedOn, party);
     }
   }
+
+  public EntityKey GetEntityKey() => new(EntityType, EntityId, RealmId);
 
   public void SetDefault(bool isDefault = true, DateTime? changedOn = null, EventSourcing.ActingParty? party = null)
   {

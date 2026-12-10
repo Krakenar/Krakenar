@@ -5,11 +5,11 @@ using Krakenar.EventSourcing;
 
 namespace Krakenar.Core.Configuration;
 
-public sealed class ConfigurationAggregate : EventSourcing.AggregateRoot, IEntityProvider
+public sealed class ConfigurationAggregate : EventSourcing.AggregateRoot, IEntityProvider2
 {
   public const string EntityType = "Configuration";
 
-  public new ConfigurationId Id => new(base.Id);
+  public new ConfigurationId Id { get; } = new();
 
   private SigningKey? _signingKey = null;
   public SigningKey SigningKey => _signingKey ?? throw new InvalidOperationException("The configuration has not been initialized.");
@@ -38,7 +38,7 @@ public sealed class ConfigurationAggregate : EventSourcing.AggregateRoot, IEntit
     _passwordSettings = @event.PasswordSettings;
   }
 
-  public EntityId GetEntityId() => throw new NotImplementedException(); // TODO(fpion): implement
+  public EntityKey GetEntityKey() => new(EntityType, Guid.Empty);
 
   public void RotateSigningKey(SigningKey signingKey, DateTime? rotatedOn = null, ActingParty? party = null)
   {
