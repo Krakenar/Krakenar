@@ -21,7 +21,8 @@ public sealed class Role : EventSourcing.AggregateRoot, IEntityProvider2
   private readonly Dictionary<Identifier, CustomAttributeValue> _customAttributes = [];
   public IReadOnlyDictionary<Identifier, CustomAttributeValue> CustomAttributes => _customAttributes.AsReadOnly();
 
-  public Role(RoleId id, UniqueName uniqueName, DateTime? createdOn = null, ActingParty? party = null) : base(id.StreamId)
+  public Role(RoleId id, UniqueName uniqueName, DateTime? createdOn = null, ActingParty? party = null)
+    : base(id.StreamId)
   {
     Raise(new RoleCreated(uniqueName), createdOn, party);
   }
@@ -63,6 +64,7 @@ public sealed class Role : EventSourcing.AggregateRoot, IEntityProvider2
       displayName is null || Equals(DisplayName, displayName.Value) ? null : displayName,
       description is null || Equals(Description, description.Value) ? null : description,
       customAttributes is null || CustomAttributesHelper.AreEqual(CustomAttributes, customAttributes) ? null : customAttributes);
+
     if (@event.HasChanges)
     {
       Raise(@event, updatedOn, party);

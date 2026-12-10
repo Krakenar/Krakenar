@@ -1,99 +1,114 @@
-﻿using Krakenar.Core.Actors;
-using Krakenar.Core.Passwords;
+﻿using Krakenar.Core.Passwords;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Sessions.Events;
 using Krakenar.Core.Users;
-using Logitar;
+using Krakenar.EventSourcing;
 
 namespace Krakenar.Core.Sessions;
 
-public sealed class Session : AggregateRoot, IEntityProvider
+public sealed class Session : EventSourcing.AggregateRoot, IEntityProvider2
 {
   public const string EntityType = "Session";
 
-  public int SessionId { get; private set; }
-  public override string EntityId { get; protected set; } = string.Empty;
+  public new SessionId Id => new(base.Id);
+  public RealmId? RealmId => Id.RealmId;
+  public Guid EntityId => Id.EntityId;
 
-  public Realm? Realm { get; private set; }
-  public int? RealmId { get; private set; }
-
-  public Guid Id { get; private set; }
-  public override long Version { get; protected set; }
-
-  public User? User { get; private set; }
-  public int UserId { get; private set; }
+  private UserId? _userId = null;
+  public UserId UserId => _userId ?? throw new InvalidOperationException("The session has not been initialized.");
 
   public string? SecretHash { get; private set; }
   public bool IsPersistent => SecretHash is not null;
 
-  public string? SignedOutBy { get; private set; }
-  public DateTime? SignedOutOn { get; private set; }
-  public bool IsActive => !SignedOutOn.HasValue;
+  public bool IsActive { get; private set; }
 
-  public string? CustomAttributes { get; private set; }
-
-  public override string? CreatedBy { get; protected set; }
-  public override DateTime CreatedOn { get; protected set; }
-
-  public override string? UpdatedBy { get; protected set; }
-  public override DateTime UpdatedOn { get; protected set; }
+  private readonly Dictionary<Identifier, CustomAttributeValue> _customAttributes = [];
+  public IReadOnlyDictionary<Identifier, CustomAttributeValue> CustomAttributes => _customAttributes.AsReadOnly();
 
   public Session(
-    User user,
+    SessionId sessionId,
+    UserAggregate user,
     Password? secret = null,
-    IEnumerable<CustomAttribute>? customAttributes = null,
-    Guid? id = null,
+    IReadOnlyDictionary<Identifier, CustomAttributeValue>? customAttributes = null,
     DateTime? createdOn = null,
     ActingParty? party = null)
+    : base(sessionId.StreamId)
   {
-    Realm = user.Realm;
-    RealmId = user.RealmId;
+    RealmMismatchException.ThrowIfMismatch(this, user);
 
-    Id = id ?? Guid.NewGuid();
+    Raise(new SessionCreated(user.Id, secret?.Encode(), customAttributes), createdOn, party);
+  }
+  private void Handle(SessionCreated @event)
+  {
+    _userId = @event.UserId;
 
-    User = user;
-    UserId = user.UserId;
+    SecretHash = @event.SecretHash;
 
-    SecretHash = secret?.Encode();
+    IsActive = true;
 
-    IReadOnlyDictionary<string, string> attributes = CustomAttributesHelper.ToDictionary(customAttributes);
-    CustomAttributes = CustomAttributesHelper.Encode(attributes);
-
-    EntityId = new EntityId(EntityType, Id, Realm?.Id).ToString();
-    Record(new SessionCreated(user.Id, attributes), createdOn, party);
+    if (@event.CustomAttributes is not null)
+    {
+      _customAttributes.Clear();
+      foreach (KeyValuePair<Identifier, CustomAttributeValue> customAttribute in @event.CustomAttributes)
+      {
+        _customAttributes[customAttribute.Key] = customAttribute.Value;
+      }
+    }
   }
 
-  private Session()
+  public void Delete(DateTime? deletedOn = null, ActingParty? party = null)
   {
+    if (!IsDeleted)
+    {
+      Raise(new SessionDeleted(), deletedOn, party);
+    }
   }
 
-  public EntityId GetEntityId() => Core.EntityId.Parse(EntityId, EntityType);
+  public EntityKey GetEntityKey() => new(EntityType, EntityId, RealmId);
 
-  public void Renew(Password secret, IEnumerable<CustomAttribute>? customAttributes = null, DateTime? renewedOn = null, ActingParty? party = null)
+  public void Renew(
+    Password secret,
+    IReadOnlyDictionary<Identifier, CustomAttributeValue>? customAttributes = null,
+    DateTime? renewedOn = null,
+    ActingParty? party = null)
   {
     if (!IsActive)
     {
-      //throw new SessionIsNotActiveException(GetEntityId().RealmId, Id);
+      throw new SessionIsNotActiveException(this);
+    }
+    if (!IsPersistent)
+    {
+      throw new SessionIsNotPersistentException(this);
     }
 
-    SecretHash = secret.Encode();
+    string secretHash = secret.Encode();
+    if (SecretHash != secretHash)
+    {
+      Raise(new SessionRenewed(secretHash, customAttributes), renewedOn, party);
+    }
+  }
+  private void Handle(SessionRenewed @event)
+  {
+    SecretHash = @event.SecretHash;
 
-    IReadOnlyDictionary<string, string> old = CustomAttributesHelper.Decode(CustomAttributes);
-    IReadOnlyDictionary<string, string> @new = CustomAttributesHelper.Merge(old, CustomAttributesHelper.ToDictionary(customAttributes));
-    CustomAttributes = CustomAttributesHelper.Encode(@new);
-
-    Record(new SessionRenewed(new Change<IReadOnlyDictionary<string, string>>(old, @new)), renewedOn, party);
+    if (@event.CustomAttributes is not null)
+    {
+      foreach (KeyValuePair<Identifier, CustomAttributeValue> customAttribute in @event.CustomAttributes)
+      {
+        _customAttributes[customAttribute.Key] = customAttribute.Value;
+      }
+    }
   }
 
   public void SignOut(DateTime? signedOutOn = null, ActingParty? party = null)
   {
     if (IsActive)
     {
-      SessionSignedOut @event = new();
-      Record(@event, signedOutOn, party);
-
-      SignedOutBy = @event.Subject ?? @event.Principal;
-      SignedOutOn = @event.OccurredOn.AsUniversalTime();
+      Raise(new SessionSignedOut(), signedOutOn, party);
     }
+  }
+  private void Handle(SessionSignedOut _)
+  {
+    IsActive = false;
   }
 }

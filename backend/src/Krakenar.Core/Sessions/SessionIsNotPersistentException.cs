@@ -2,7 +2,7 @@
 
 public sealed class SessionIsNotPersistentException : Exception
 {
-  public SessionIsNotPersistentException(SessionAggregate session)
+  public SessionIsNotPersistentException(Session session)
     : base("The specified session is not persistent.")
   {
     Data["RealmId"] = session.RealmId?.ToGuid();

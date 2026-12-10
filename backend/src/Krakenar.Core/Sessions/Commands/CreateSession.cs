@@ -62,7 +62,14 @@ internal sealed class CreateSessionCommandHandler : ICommandHandler<CreateSessio
       secret = _passwordManager.GenerateBase64(RefreshToken.SecretLength, out secretString);
     }
 
-    SessionAggregate session = new(user, secret, _applicationContext.Timestamp, _applicationContext.ActingParty);
+    SessionId sessionId = SessionId.NewId(_applicationContext.RealmId);
+    Session session = new(
+      sessionId,
+      user,
+      secret,
+      CustomAttributesHelper.ToDictionary(payload.CustomAttributes),
+      _applicationContext.Timestamp,
+      _applicationContext.ActingParty);
 
     await _sessionRepository.SaveAsync(session, cancellationToken); // TODO(fpion): user.AuthenticatedOn
 

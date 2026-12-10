@@ -16,7 +16,8 @@ public sealed class Language : EventSourcing.AggregateRoot, IEntityProvider2
   private Locale? _locale = null;
   public Locale Locale => _locale ?? throw new InvalidOperationException("The language has not been initialized.");
 
-  public Language(Locale locale, bool isDefault = false, DateTime? createdOn = null, EventSourcing.ActingParty? party = null)
+  public Language(LanguageId languageId, Locale locale, bool isDefault = false, DateTime? createdOn = null, EventSourcing.ActingParty? party = null)
+    : base(languageId.StreamId)
   {
     Raise(new LanguageCreated(isDefault, locale), createdOn, party);
   }

@@ -28,7 +28,7 @@ internal sealed class SignOutSessionCommandHandler : ICommandHandler<SignOutSess
   public async Task<SessionDto> HandleAsync(SignOutSessionCommand command, CancellationToken cancellationToken)
   {
     SessionId sessionId = new(_applicationContext.RealmId, command.Id);
-    SessionAggregate session = await _sessionRepository.LoadAsync(sessionId, cancellationToken)
+    Session session = await _sessionRepository.LoadAsync(sessionId, cancellationToken)
       ?? throw new EntityNotFoundException(sessionId, nameof(command.Id));
     await _permissionService.CheckAsync(Actions.SignOut, session, cancellationToken);
 

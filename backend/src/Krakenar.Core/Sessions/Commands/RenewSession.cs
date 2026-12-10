@@ -47,7 +47,7 @@ internal sealed class RenewSessionCommandHandler : ICommandHandler<RenewSessionC
     }
 
     SessionId sessionId = new(_applicationContext.RealmId, refreshToken.SessionId);
-    SessionAggregate session = await _sessionRepository.LoadAsync(sessionId, cancellationToken)
+    Session session = await _sessionRepository.LoadAsync(sessionId, cancellationToken)
       ?? throw new SessionNotFoundException(sessionId);
     await _permissionService.CheckAsync(Actions.Renew, session, cancellationToken);
 
@@ -61,7 +61,7 @@ internal sealed class RenewSessionCommandHandler : ICommandHandler<RenewSessionC
     }
 
     Password secret = _passwordManager.GenerateBase64(RefreshToken.SecretLength, out string secretString);
-    session.Renew(secret, _applicationContext.Timestamp, _applicationContext.ActingParty);
+    session.Renew(secret, CustomAttributesHelper.ToDictionary(payload.CustomAttributes), _applicationContext.Timestamp, _applicationContext.ActingParty);
 
     await _sessionRepository.SaveAsync(session, cancellationToken);
 
