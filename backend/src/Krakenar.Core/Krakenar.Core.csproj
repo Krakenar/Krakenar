@@ -33,7 +33,9 @@
 
   <ItemGroup>
     <Using Include="System.Buffers.Text" />
+    <Using Include="System.Collections.Frozen" />
     <Using Include="System.Globalization" />
+    <Using Include="System.Runtime.CompilerServices" />
     <Using Include="System.Text" />
     <Using Include="System.Text.Json" />
     <Using Include="System.Text.Json.Serialization" />

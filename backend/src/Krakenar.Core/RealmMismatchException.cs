@@ -1,5 +1,4 @@
 ﻿using Krakenar.Core.Realms;
-using System.Runtime.CompilerServices;
 
 namespace Krakenar.Core;
 
