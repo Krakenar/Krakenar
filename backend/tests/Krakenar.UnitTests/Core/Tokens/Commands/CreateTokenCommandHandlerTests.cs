@@ -1,5 +1,4 @@
-using System.Security.Claims;
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Contracts.Contacts;
 using Krakenar.Contracts.Tokens;
 using Krakenar.Core.Actors;

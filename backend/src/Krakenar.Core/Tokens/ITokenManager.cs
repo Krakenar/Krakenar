@@ -1,6 +1,4 @@
-﻿using System.Security.Claims;
-
-namespace Krakenar.Core.Tokens;
+﻿namespace Krakenar.Core.Tokens;
 
 public interface ITokenManager
 {

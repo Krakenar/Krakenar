@@ -5,7 +5,6 @@ using Krakenar.Core.Permissions;
 using Krakenar.Core.Tokens.Validators;
 using Logitar.CQRS;
 using Logitar.Security.Claims;
-using System.Security.Claims;
 
 namespace Krakenar.Core.Tokens.Commands;
 
