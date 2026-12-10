@@ -10,7 +10,7 @@ public class ConfigurationAggregateTests
   [Fact(DisplayName = "Initialize: it should initialize the configuration and raise ConfigurationInitialized.")]
   public void Given_ValidArguments_When_Initialize_Then_Initialized()
   {
-    SigningKey signingKey = new();
+    SigningKey signingKey = new(Guid.NewGuid().ToString("N"));
     UniqueNameSettings uniqueNameSettings = new("abcdefghijklmnopqrstuvwxyz");
     PasswordSettings passwordSettings = new(10, 4, true, true, true, true, "PBKDF2");
     DateTime initializedOn = new(2026, 12, 9, 12, 0, 0, DateTimeKind.Utc);
@@ -37,10 +37,10 @@ public class ConfigurationAggregateTests
   [Fact(DisplayName = "RotateSigningKey: it should update the signing key and raise ConfigurationSigningKeyRotated.")]
   public void Given_DifferentSigningKey_When_RotateSigningKey_Then_Rotated()
   {
-    ConfigurationAggregate configuration = ConfigurationAggregate.Initialize(new SigningKey(), new UniqueNameSettings(), new PasswordSettings());
+    ConfigurationAggregate configuration = ConfigurationAggregate.Initialize(new SigningKey(Guid.NewGuid().ToString("N")), new UniqueNameSettings(), new PasswordSettings());
     configuration.ClearChanges();
 
-    SigningKey nextKey = new();
+    SigningKey nextKey = new(Guid.NewGuid().ToString("N"));
     DateTime rotatedOn = new(2026, 12, 9, 13, 0, 0, DateTimeKind.Utc);
 
     configuration.RotateSigningKey(nextKey, rotatedOn);
@@ -56,7 +56,7 @@ public class ConfigurationAggregateTests
   [Fact(DisplayName = "RotateSigningKey: it should not raise an event when the signing key is unchanged.")]
   public void Given_SameSigningKey_When_RotateSigningKey_Then_NoChanges()
   {
-    SigningKey signingKey = new();
+    SigningKey signingKey = new(Guid.NewGuid().ToString("N"));
     ConfigurationAggregate configuration = ConfigurationAggregate.Initialize(signingKey, new UniqueNameSettings(), new PasswordSettings());
     configuration.ClearChanges();
 
@@ -70,7 +70,7 @@ public class ConfigurationAggregateTests
   [Fact(DisplayName = "Update: it should update changed settings and raise ConfigurationUpdated.")]
   public void Given_ChangedSettings_When_Update_Then_Updated()
   {
-    ConfigurationAggregate configuration = ConfigurationAggregate.Initialize(new SigningKey(), new UniqueNameSettings(), new PasswordSettings());
+    ConfigurationAggregate configuration = ConfigurationAggregate.Initialize(new SigningKey(Guid.NewGuid().ToString("N")), new UniqueNameSettings(), new PasswordSettings());
     configuration.ClearChanges();
 
     UniqueNameSettings uniqueNameSettings = new("abc123");
@@ -94,7 +94,7 @@ public class ConfigurationAggregateTests
   {
     UniqueNameSettings uniqueNameSettings = new("abc");
     PasswordSettings passwordSettings = new();
-    ConfigurationAggregate configuration = ConfigurationAggregate.Initialize(new SigningKey(), uniqueNameSettings, passwordSettings);
+    ConfigurationAggregate configuration = ConfigurationAggregate.Initialize(new SigningKey(Guid.NewGuid().ToString("N")), uniqueNameSettings, passwordSettings);
     configuration.ClearChanges();
 
     configuration.Update(null, null);

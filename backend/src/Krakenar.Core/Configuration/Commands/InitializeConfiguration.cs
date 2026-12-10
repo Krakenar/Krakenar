@@ -56,7 +56,7 @@ internal sealed class InitializeConfigurationCommandHandler : ICommandHandler<In
       UserId userId = UserId.NewId(realmId: null);
       ActingParty party = new(new ActorId(userId), Subject: null);
 
-      SigningKey signingKey = _tokenManager.GenerateKey();
+      SigningKey signingKey = _tokenManager.GenerateSigningKey();
       configuration = ConfigurationAggregate.Initialize(signingKey, uniqueNameSettings, passwordSettings, _applicationContext.Timestamp, party);
 
       LanguageId languageId = LanguageId.NewId(realmId: null);

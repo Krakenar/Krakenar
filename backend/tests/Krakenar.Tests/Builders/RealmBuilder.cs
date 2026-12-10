@@ -78,7 +78,7 @@ public class RealmBuilder
   {
     RealmId realmId = new(_id ?? Guid.NewGuid());
     Slug uniqueSlug = new(_uniqueSlug ?? _faker.Internet.DomainWord());
-    SigningKey signingKey = _signingKey ?? new SigningKey();
+    SigningKey signingKey = _signingKey ?? new SigningKey(Guid.NewGuid().ToString("N"));
     return new Realm(
       realmId,
       uniqueSlug,

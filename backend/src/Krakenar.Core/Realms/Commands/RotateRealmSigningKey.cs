@@ -1,4 +1,4 @@
-using Krakenar.Contracts.Realms;
+﻿using Krakenar.Contracts.Realms;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Tokens;
 using Logitar.CQRS;
@@ -36,7 +36,7 @@ internal sealed class RotateRealmSigningKeyCommandHandler : ICommandHandler<Rota
       ?? throw new EntityNotFoundException(realmId, nameof(command.Id));
     await _permissionService.CheckAsync(Actions.RotateSigningKey, realm, cancellationToken);
 
-    SigningKey signingKey = _tokenManager.GenerateKey();
+    SigningKey signingKey = _tokenManager.GenerateSigningKey();
     realm.RotateSigningKey(signingKey, _applicationContext.Timestamp, _applicationContext.Party);
 
     await _realmRepository.SaveAsync(realm, cancellationToken);

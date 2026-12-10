@@ -35,7 +35,7 @@ internal sealed class RotateConfigurationSigningKeyCommandHandler : ICommandHand
       ?? throw new InvalidOperationException("The configuration was not loaded");
     await _permissionService.CheckAsync(Actions.RotateSigningKey, configuration, cancellationToken);
 
-    SigningKey signingKey = _tokenManager.GenerateKey();
+    SigningKey signingKey = _tokenManager.GenerateSigningKey();
     configuration.RotateSigningKey(signingKey, _applicationContext.Timestamp, _applicationContext.Party);
 
     await _configurationRepository.SaveAsync(configuration, cancellationToken);

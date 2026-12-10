@@ -32,7 +32,7 @@ public class UpdateConfigurationCommandHandlerTests
   public async Task Given_PartialPayload_When_HandleAsync_Then_Updated()
   {
     PasswordSettings initialPasswordSettings = new(10, 4, true, true, true, true, "PBKDF2");
-    ConfigurationAggregate configuration = ConfigurationAggregate.Initialize(new SigningKey(), new UniqueNameSettings("abc"), initialPasswordSettings);
+    ConfigurationAggregate configuration = ConfigurationAggregate.Initialize(new SigningKey(Guid.NewGuid().ToString("N")), new UniqueNameSettings("abc"), initialPasswordSettings);
     configuration.ClearChanges();
 
     UpdateConfigurationPayload payload = new()
@@ -59,7 +59,7 @@ public class UpdateConfigurationCommandHandlerTests
   {
     UniqueNameSettings initialUniqueName = new("abc");
     PasswordSettings initialPassword = new();
-    ConfigurationAggregate configuration = ConfigurationAggregate.Initialize(new SigningKey(), initialUniqueName, initialPassword);
+    ConfigurationAggregate configuration = ConfigurationAggregate.Initialize(new SigningKey(Guid.NewGuid().ToString("N")), initialUniqueName, initialPassword);
     configuration.ClearChanges();
 
     ConfigurationDto expected = new();

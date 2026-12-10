@@ -23,7 +23,7 @@ public class RealmTests
     ActingParty party = new ActingPartyBuilder().WithPrincipal(principal).Build();
     UniqueNameSettings uniqueNameSettings = new("abc");
     PasswordSettings passwordSettings = new(10, 3, false, true, false, true, "PBKDF2");
-    SigningKey signingKey = new();
+    SigningKey signingKey = new(Guid.NewGuid().ToString("N"));
 
     Realm realm = new(
       id,
@@ -111,7 +111,7 @@ public class RealmTests
   [Fact(DisplayName = "RotateSigningKey: it should ignore an identical signing key.")]
   public void Given_SameSigningKey_When_RotateSigningKey_Then_Ignored()
   {
-    SigningKey signingKey = new();
+    SigningKey signingKey = new(Guid.NewGuid().ToString("N"));
     Realm realm = new RealmBuilder().WithSigningKey(signingKey).Build();
     realm.ClearChanges();
 
@@ -124,12 +124,12 @@ public class RealmTests
   [Fact(DisplayName = "RotateSigningKey: it should replace the signing key and record an event.")]
   public void Given_NewSigningKey_When_RotateSigningKey_Then_Changed()
   {
-    Realm realm = new RealmBuilder().WithSigningKey(new SigningKey()).Build();
+    Realm realm = new RealmBuilder().WithSigningKey(new SigningKey(Guid.NewGuid().ToString("N"))).Build();
     realm.ClearChanges();
     DateTime rotatedOn = new(2026, 8, 7, 6, 5, 4, DateTimeKind.Utc);
     ActorId principal = new(UserId.NewId(null));
     ActingParty party = new ActingPartyBuilder().WithPrincipal(principal).Build();
-    SigningKey newKey = new();
+    SigningKey newKey = new(Guid.NewGuid().ToString("N"));
 
     realm.RotateSigningKey(newKey, rotatedOn, party);
 

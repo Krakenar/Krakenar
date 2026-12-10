@@ -31,7 +31,7 @@ public class ReplaceConfigurationCommandHandlerTests
   [Fact(DisplayName = "It should replace the configuration settings, save and return the DTO.")]
   public async Task Given_ValidPayload_When_HandleAsync_Then_Replaced()
   {
-    ConfigurationAggregate configuration = ConfigurationAggregate.Initialize(new SigningKey(), new UniqueNameSettings(), new PasswordSettings());
+    ConfigurationAggregate configuration = ConfigurationAggregate.Initialize(new SigningKey(Guid.NewGuid().ToString("N")), new UniqueNameSettings(), new PasswordSettings());
     configuration.ClearChanges();
 
     ReplaceConfigurationPayload payload = new()

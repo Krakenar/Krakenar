@@ -58,7 +58,7 @@ internal sealed class CreateOrReplaceRealmCommandHandler : ICommandHandler<Creat
     {
       await _permissionService.CheckAsync(Actions.CreateRealm, cancellationToken);
 
-      SigningKey signingKey = _tokenManager.GenerateKey();
+      SigningKey signingKey = _tokenManager.GenerateSigningKey();
       realm = new Realm(
         realmId,
         uniqueSlug,

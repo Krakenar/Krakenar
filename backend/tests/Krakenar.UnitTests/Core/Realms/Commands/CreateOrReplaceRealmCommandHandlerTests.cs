@@ -25,7 +25,7 @@ public class CreateOrReplaceRealmCommandHandlerTests
 
   private readonly CreateOrReplaceRealmCommandHandler _handler;
   private readonly ActingParty _party;
-  private readonly SigningKey _signingKey = new();
+  private readonly SigningKey _signingKey = new(Guid.NewGuid().ToString("N"));
 
   public CreateOrReplaceRealmCommandHandlerTests()
   {
@@ -44,7 +44,7 @@ public class CreateOrReplaceRealmCommandHandlerTests
     _permissionService.Setup(x => x.CheckAsync(It.IsAny<string>(), It.IsAny<object?>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
     _realmManager.Setup(x => x.SaveAsync(It.IsAny<Realm>(), _cancellationToken)).Returns(Task.CompletedTask);
     _realmRepository.Setup(x => x.LoadAsync(It.IsAny<RealmId>(), _cancellationToken)).ReturnsAsync((Realm?)null);
-    _tokenManager.Setup(x => x.GenerateKey()).Returns(_signingKey);
+    _tokenManager.Setup(x => x.GenerateSigningKey()).Returns(_signingKey);
   }
 
   [Fact(DisplayName = "It should throw ValidationException when the payload is not valid.")]
@@ -88,7 +88,7 @@ public class CreateOrReplaceRealmCommandHandlerTests
     await Assert.ThrowsAsync<PermissionDeniedException>(
       () => _handler.HandleAsync(new CreateOrReplaceRealmCommand(Payload(), Id: null), _cancellationToken));
 
-    _tokenManager.Verify(x => x.GenerateKey(), Times.Never);
+    _tokenManager.Verify(x => x.GenerateSigningKey(), Times.Never);
     _realmManager.Verify(x => x.SaveAsync(It.IsAny<Realm>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 
