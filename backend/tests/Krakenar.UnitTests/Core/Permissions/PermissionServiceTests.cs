@@ -22,10 +22,15 @@ public class PermissionServiceTests
     _service = new PermissionService(_applicationContext.Object);
   }
 
-  [Theory(DisplayName = "CheckAsync: it should allow creating a realm, role or user when the party is not realm-scoped.")]
+  [Theory(DisplayName = "CheckAsync: it should allow resource-less create and token actions when the party is not realm-scoped.")]
+  [InlineData(Actions.CreateApiKey)]
+  [InlineData(Actions.CreateOneTimePassword)]
   [InlineData(Actions.CreateRealm)]
   [InlineData(Actions.CreateRole)]
+  [InlineData(Actions.CreateTemplate)]
+  [InlineData(Actions.CreateToken)]
   [InlineData(Actions.CreateUser)]
+  [InlineData(Actions.ValidateToken)]
   public async Task Given_CreateAction_When_CheckAsync_Then_Allowed(string action)
   {
     ActingParty party = SystemParty();
@@ -351,6 +356,17 @@ public class PermissionServiceTests
 
     await _service.CheckAsync(Actions.Delete, role, _cancellationToken);
     await _service.CheckAsync(Actions.Update, new NamedEntity(realmId), _cancellationToken);
+  }
+
+  [Fact(DisplayName = "CheckAsync: it should allow Validate on OneTimePassword and deny it on other entity types.")]
+  public async Task Given_ValidateAction_When_CheckAsync_Then_AllowedOnlyOnOneTimePassword()
+  {
+    Guid realmId = _faker.Random.Guid();
+    Setup(SystemParty(), new RealmBuilder().WithId(realmId).Build());
+
+    await _service.CheckAsync(Actions.Validate, new NamedEntity(realmId, "OneTimePassword"), _cancellationToken);
+    await Assert.ThrowsAsync<PermissionDeniedException>(
+      () => _service.CheckAsync(Actions.Validate, new NamedEntity(realmId, Role.EntityType), _cancellationToken));
   }
 
   private sealed class NamedEntity : IEntityProvider
