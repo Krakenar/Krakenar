@@ -1,0 +1,70 @@
+using Moq;
+
+namespace Krakenar.Core.Localization;
+
+[Trait(Traits.Category, Categories.Unit)]
+public class LanguageManagerTests
+{
+  private readonly CancellationToken _cancellationToken = default;
+
+  private readonly Mock<ILanguageQuerier> _languageQuerier = new();
+  private readonly Mock<ILanguageRepository> _languageRepository = new();
+  private readonly LanguageManager _manager;
+
+  public LanguageManagerTests()
+  {
+    _manager = new LanguageManager(_languageQuerier.Object, _languageRepository.Object);
+  }
+
+  [Fact(DisplayName = "SaveAsync: it should not query when the locale has not changed.")]
+  public async Task Given_LocaleNotChanged_When_SaveAsync_Then_NotQueried()
+  {
+    Language language = new(LanguageId.NewId(null), new Locale("en"));
+    language.ClearChanges();
+    language.SetDefault(true);
+
+    await _manager.SaveAsync(language, _cancellationToken);
+
+    _languageQuerier.Verify(x => x.FindIdAsync(It.IsAny<Locale>(), It.IsAny<CancellationToken>()), Times.Never);
+    _languageRepository.Verify(x => x.SaveAsync(language, _cancellationToken), Times.Once);
+  }
+
+  [Fact(DisplayName = "SaveAsync: it should accept a locale that is not used.")]
+  public async Task Given_UnusedLocale_When_SaveAsync_Then_Saved()
+  {
+    Language language = new(LanguageId.NewId(null), new Locale("fr-CA"));
+    _languageQuerier.Setup(x => x.FindIdAsync(language.Locale, _cancellationToken)).ReturnsAsync((LanguageId?)null);
+
+    await _manager.SaveAsync(language, _cancellationToken);
+
+    _languageQuerier.Verify(x => x.FindIdAsync(language.Locale, _cancellationToken), Times.Once);
+    _languageRepository.Verify(x => x.SaveAsync(language, _cancellationToken), Times.Once);
+  }
+
+  [Fact(DisplayName = "SaveAsync: it should accept a locale that already belongs to the language.")]
+  public async Task Given_SameId_When_SaveAsync_Then_Saved()
+  {
+    Language language = new(LanguageId.NewId(null), new Locale("en"));
+    _languageQuerier.Setup(x => x.FindIdAsync(language.Locale, _cancellationToken)).ReturnsAsync(language.Id);
+
+    await _manager.SaveAsync(language, _cancellationToken);
+
+    _languageRepository.Verify(x => x.SaveAsync(language, _cancellationToken), Times.Once);
+  }
+
+  [Fact(DisplayName = "SaveAsync: it should throw LocaleAlreadyUsedException when another language uses the locale.")]
+  public async Task Given_Conflict_When_SaveAsync_Then_LocaleAlreadyUsedException()
+  {
+    Language language = new(LanguageId.NewId(null), new Locale("en"));
+    LanguageId conflictId = LanguageId.NewId(null);
+    _languageQuerier.Setup(x => x.FindIdAsync(language.Locale, _cancellationToken)).ReturnsAsync(conflictId);
+
+    var exception = await Assert.ThrowsAsync<LocaleAlreadyUsedException>(
+      () => _manager.SaveAsync(language, _cancellationToken));
+
+    Assert.Equal(language.EntityId, exception.Data["LanguageId"]);
+    Assert.Equal(conflictId.EntityId, exception.Data["ConflictId"]);
+    Assert.Equal("en", exception.Data["AttemptedValue"]);
+    _languageRepository.Verify(x => x.SaveAsync(It.IsAny<Language>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
+}

@@ -17,6 +17,9 @@ public sealed class Language : AggregateRoot, IEntityProvider
   private Locale? _locale = null;
   public Locale Locale => _locale ?? throw new InvalidOperationException("The language has not been initialized.");
 
+  private readonly Dictionary<Identifier, TranslationValue> _translations = [];
+  public IReadOnlyDictionary<Identifier, TranslationValue> Translations => _translations.AsReadOnly();
+
   public Language(LanguageId languageId, Locale locale, bool isDefault = false, DateTime? createdOn = null, ActingParty? party = null)
     : base(languageId.StreamId)
   {
@@ -31,6 +34,11 @@ public sealed class Language : AggregateRoot, IEntityProvider
 
   public void Delete(DateTime? deletedOn = null, ActingParty? party = null)
   {
+    if (IsDefault)
+    {
+      throw new CannotDeleteDefaultLanguageException(this);
+    }
+
     if (!IsDeleted)
     {
       Raise(new LanguageDeleted(), deletedOn, party);
@@ -61,6 +69,44 @@ public sealed class Language : AggregateRoot, IEntityProvider
   private void Handle(LanguageLocaleChanged èvent)
   {
     _locale = èvent.Locale;
+  }
+
+  public void UpdateTranslations(IReadOnlyDictionary<Identifier, TranslationValue?> translations, DateTime? updatedOn = null, ActingParty? party = null)
+  {
+    Dictionary<Identifier, TranslationValue?> changes = new(capacity: translations.Count);
+    foreach (KeyValuePair<Identifier, TranslationValue?> translation in translations)
+    {
+      if (translation.Value is null)
+      {
+        if (_translations.ContainsKey(translation.Key))
+        {
+          changes[translation.Key] = translation.Value;
+        }
+      }
+      else if (!_translations.TryGetValue(translation.Key, out TranslationValue? existingValue) || !Equals(existingValue, translation.Value))
+      {
+        changes[translation.Key] = translation.Value;
+      }
+    }
+
+    if (changes.Count > 0)
+    {
+      Raise(new LanguageTranslationsUpdated(changes.AsReadOnly()), updatedOn, party);
+    }
+  }
+  private void Handle(LanguageTranslationsUpdated @event)
+  {
+    foreach (KeyValuePair<Identifier, TranslationValue?> translation in @event.Translations)
+    {
+      if (translation.Value is null)
+      {
+        _translations.Remove(translation.Key);
+      }
+      else
+      {
+        _translations[translation.Key] = translation.Value;
+      }
+    }
   }
 
   public override string ToString() => $"{Locale} | {base.ToString()}";

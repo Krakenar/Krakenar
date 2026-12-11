@@ -6,6 +6,7 @@ public static class Actions
   public const string Authenticate = "Authenticate";
   public const string ChangePassword = "ChangePassword";
   public const string CreateApiKey = "CreateApiKey";
+  public const string CreateLanguage = "CreateLanguage";
   public const string CreateOneTimePassword = "CreateOneTimePassword";
   public const string CreateRealm = "CreateRealm";
   public const string CreateRole = "CreateRole";
@@ -20,6 +21,7 @@ public static class Actions
   public const string ResetPassword = "ResetPassword";
   public const string RotateSigningKey = "RotateSigningKey";
   public const string SaveIdentifier = "SaveIdentifier";
+  public const string SetDefault = "SetDefault";
   public const string SignIn = "SignIn";
   public const string SignOut = "SignOut";
   public const string UnassignRole = "UnassignRole";

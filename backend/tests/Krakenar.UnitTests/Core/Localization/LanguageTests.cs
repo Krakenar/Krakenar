@@ -120,6 +120,70 @@ public class LanguageTests
     Assert.Empty(language.Changes);
   }
 
+  [Fact(DisplayName = "UpdateTranslations: it should add, update, and remove translations and raise LanguageTranslationsUpdated.")]
+  public void Given_TranslationChanges_When_UpdateTranslations_Then_Updated()
+  {
+    Language language = new(LanguageId.NewId(realmId: null), new Locale("en"));
+    Identifier keepKey = new("Keep");
+    Identifier updateKey = new("Update");
+    Identifier removeKey = new("Remove");
+    Identifier addKey = new("Add");
+    Identifier missingRemoveKey = new("Missing");
+
+    language.UpdateTranslations(new Dictionary<Identifier, TranslationValue?>
+    {
+      [keepKey] = new("Same"),
+      [updateKey] = new("Old"),
+      [removeKey] = new("ToDelete")
+    });
+    language.ClearChanges();
+
+    DateTime updatedOn = new(2026, 12, 10, 16, 0, 0, DateTimeKind.Utc);
+    language.UpdateTranslations(new Dictionary<Identifier, TranslationValue?>
+    {
+      [keepKey] = new("Same"),
+      [updateKey] = new("New"),
+      [removeKey] = null,
+      [addKey] = new("Added"),
+      [missingRemoveKey] = null
+    }, updatedOn);
+
+    Assert.Equal(3, language.Version);
+    Assert.Equal(updatedOn, language.UpdatedOn);
+    Assert.Equal(3, language.Translations.Count);
+    Assert.Equal(new TranslationValue("Same"), language.Translations[keepKey]);
+    Assert.Equal(new TranslationValue("New"), language.Translations[updateKey]);
+    Assert.Equal(new TranslationValue("Added"), language.Translations[addKey]);
+    Assert.False(language.Translations.ContainsKey(removeKey));
+
+    LanguageTranslationsUpdated @event = Assert.IsType<LanguageTranslationsUpdated>(Assert.Single(language.Changes));
+    Assert.Equal(3, @event.Translations.Count);
+    Assert.Equal(new TranslationValue("New"), @event.Translations[updateKey]);
+    Assert.Null(@event.Translations[removeKey]);
+    Assert.Equal(new TranslationValue("Added"), @event.Translations[addKey]);
+  }
+
+  [Fact(DisplayName = "UpdateTranslations: it should not raise an event when there are no effective changes.")]
+  public void Given_NoEffectiveChanges_When_UpdateTranslations_Then_NoChanges()
+  {
+    Language language = new(LanguageId.NewId(realmId: null), new Locale("en"));
+    Identifier existingKey = new("Greeting");
+    language.UpdateTranslations(new Dictionary<Identifier, TranslationValue?>
+    {
+      [existingKey] = new("Hello")
+    });
+    language.ClearChanges();
+
+    language.UpdateTranslations(new Dictionary<Identifier, TranslationValue?>
+    {
+      [existingKey] = new("Hello"),
+      [new Identifier("Unknown")] = null
+    });
+
+    Assert.Equal(2, language.Version);
+    Assert.Empty(language.Changes);
+  }
+
   [Fact(DisplayName = "ToString: it should include the locale and stream identifier.")]
   public void Given_Language_When_ToString_Then_FormattedString()
   {
