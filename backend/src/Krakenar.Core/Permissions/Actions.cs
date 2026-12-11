@@ -10,6 +10,7 @@ public static class Actions
   public const string CreateOneTimePassword = "CreateOneTimePassword";
   public const string CreateRealm = "CreateRealm";
   public const string CreateRole = "CreateRole";
+  public const string CreateSender = "CreateSender";
   public const string CreateSession = "CreateSession";
   public const string CreateTemplate = "CreateTemplate";
   public const string CreateToken = "CreateToken";

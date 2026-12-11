@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Contracts.Templates;
 using Krakenar.Core.Validation;
 
@@ -8,10 +8,8 @@ public sealed class SearchTemplatesValidator : AbstractValidator<SearchTemplates
 {
   public SearchTemplatesValidator()
   {
-    Include(new BaseValidator());
+    Include(new SearchValidator<TemplateSort>());
 
     When(x => !string.IsNullOrWhiteSpace(x.ContentType), () => RuleFor(x => x.ContentType!).TemplateContentType());
   }
-
-  private sealed class BaseValidator : SearchValidator<TemplateSort>;
 }

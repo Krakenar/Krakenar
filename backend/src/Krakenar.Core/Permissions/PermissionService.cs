@@ -73,6 +73,7 @@ public class PermissionService : IPermissionService
       case Actions.CreateOneTimePassword:
       case Actions.CreateRealm:
       case Actions.CreateRole:
+      case Actions.CreateSender:
       case Actions.CreateTemplate:
       case Actions.CreateToken:
       case Actions.CreateUser:
