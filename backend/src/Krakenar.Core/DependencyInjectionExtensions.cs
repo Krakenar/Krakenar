@@ -6,6 +6,7 @@ using Krakenar.Core.Permissions;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Roles;
 using Krakenar.Core.Sessions;
+using Krakenar.Core.Templates;
 using Krakenar.Core.Tokens;
 using Krakenar.Core.Users;
 using Logitar.CQRS;
@@ -26,6 +27,7 @@ public static class DependencyInjectionExtensions
     RealmService.Register(services);
     RoleService.Register(services);
     SessionService.Register(services);
+    TemplateService.Register(services);
     TokenService.Register(services);
     UserService.Register(services);
     return services

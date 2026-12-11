@@ -11,6 +11,7 @@ public static class Actions
   public const string CreateRealm = "CreateRealm";
   public const string CreateRole = "CreateRole";
   public const string CreateSession = "CreateSession";
+  public const string CreateTemplate = "CreateTemplate";
   public const string CreateToken = "CreateToken";
   public const string CreateUser = "CreateUser";
   public const string Delete = "Delete";

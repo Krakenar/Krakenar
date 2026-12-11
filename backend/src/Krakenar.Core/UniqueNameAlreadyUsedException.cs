@@ -1,5 +1,6 @@
 ﻿using Krakenar.Core.Realms;
 using Krakenar.Core.Roles;
+using Krakenar.Core.Templates;
 using Krakenar.Core.Users;
 
 namespace Krakenar.Core;
@@ -10,6 +11,12 @@ public sealed class UniqueNameAlreadyUsedException : Exception
     : this(role.RealmId, Role.EntityType, role.EntityId, conflictId.EntityId, role.UniqueName.Value, nameof(Role.UniqueName))
   {
     RealmMismatchException.ThrowIfMismatch(role, conflictId);
+  }
+
+  public UniqueNameAlreadyUsedException(Template template, TemplateId conflictId)
+    : this(template.RealmId, Template.EntityType, template.EntityId, conflictId.EntityId, template.UniqueName.Value, nameof(Template.UniqueName))
+  {
+    RealmMismatchException.ThrowIfMismatch(template, conflictId);
   }
 
   public UniqueNameAlreadyUsedException(User user, UserId conflictId)
