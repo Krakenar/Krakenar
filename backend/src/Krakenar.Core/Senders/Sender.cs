@@ -175,25 +175,25 @@ public sealed class Sender : AggregateRoot, IEntityProvider
     switch (settings)
     {
       case MailgunSettings mailgun:
-        if (!Equals(Settings, settings))
+        if (!Equals(_settings, settings))
         {
           Raise(new SenderMailgunSettingsChanged(mailgun), changedOn, party);
         }
         break;
       case SendGridSettings sendGrid:
-        if (!Equals(Settings, settings))
+        if (!Equals(_settings, settings))
         {
           Raise(new SenderSendGridSettingsChanged(sendGrid), changedOn, party);
         }
         break;
       case SmtpProviderSettings smtpProvider:
-        if (!Equals(Settings, settings))
+        if (!Equals(_settings, settings))
         {
           Raise(new SenderSmtpProviderSettingsChanged(smtpProvider), changedOn, party);
         }
         break;
       case TwilioSettings twilio:
-        if (!Equals(Settings, settings))
+        if (!Equals(_settings, settings))
         {
           Raise(new SenderTwilioSettingsChanged(twilio), changedOn, party);
         }
@@ -222,12 +222,23 @@ public sealed class Sender : AggregateRoot, IEntityProvider
   public void Update(Optional<DisplayName>? displayName, Optional<Description>? description, DateTime? updatedOn = null, ActingParty? party = null)
   {
     SenderUpdated @event = new(
-      displayName is null || Equals(DisplayName, displayName) ? null : displayName,
-      displayName is null || Equals(Description, description) ? null : description);
+      displayName is null || Equals(DisplayName, displayName.Value) ? null : displayName,
+      description is null || Equals(Description, description.Value) ? null : description);
 
     if (@event.HasChanges)
     {
       Raise(@event, updatedOn, party);
+    }
+  }
+  private void Handle(SenderUpdated @event)
+  {
+    if (@event.DisplayName is not null)
+    {
+      DisplayName = @event.DisplayName.Value;
+    }
+    if (@event.Description is not null)
+    {
+      Description = @event.Description.Value;
     }
   }
 

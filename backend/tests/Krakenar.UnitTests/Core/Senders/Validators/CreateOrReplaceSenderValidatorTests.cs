@@ -1,0 +1,129 @@
+using FluentValidation.Results;
+using Krakenar.Contracts.Contacts;
+using Krakenar.Contracts.Senders;
+using Krakenar.Contracts.Senders.Settings;
+using Krakenar.Core.Contacts;
+using Krakenar.Core.Senders.Settings;
+
+namespace Krakenar.Core.Senders.Validators;
+
+[Trait(Traits.Category, Categories.Unit)]
+public class CreateOrReplaceSenderValidatorTests
+{
+  private readonly CreateOrReplaceSenderValidator _validator = new();
+
+  [Fact(DisplayName = "Validate: it should succeed for a valid email sender payload at DisplayName MaximumLength.")]
+  public void Given_ValidEmailPayloadAtMaxLength_When_Validate_Then_Valid()
+  {
+    CreateOrReplaceSenderPayload payload = new()
+    {
+      Email = new EmailPayload("no-reply@example.com"),
+      DisplayName = new string('a', DisplayName.MaximumLength),
+      Description = "Transactional email sender.",
+      SendGrid = new SendGridSettingsDto("sg-api-key")
+    };
+
+    ValidationResult result = _validator.Validate(payload);
+
+    Assert.True(result.IsValid);
+  }
+
+  [Fact(DisplayName = "Validate: it should succeed for a valid phone sender payload.")]
+  public void Given_ValidPhonePayload_When_Validate_Then_Valid()
+  {
+    CreateOrReplaceSenderPayload payload = new()
+    {
+      Phone = new PhonePayload("+15148454636", "CA"),
+      Twilio = new TwilioSettingsDto("AC123", "token")
+    };
+
+    ValidationResult result = _validator.Validate(payload);
+
+    Assert.True(result.IsValid);
+  }
+
+  [Fact(DisplayName = "Validate: it should fail when neither Email nor Phone is specified, or when both are specified.")]
+  public void Given_InvalidKindCount_When_Validate_Then_SenderKindValidatorError()
+  {
+    CreateOrReplaceSenderPayload neither = new() { SendGrid = new SendGridSettingsDto("sg-key") };
+    CreateOrReplaceSenderPayload both = new()
+    {
+      Email = new EmailPayload("no-reply@example.com"),
+      Phone = new PhonePayload("+15148454636", "CA"),
+      SendGrid = new SendGridSettingsDto("sg-key")
+    };
+
+    ValidationResult neitherResult = _validator.Validate(neither);
+    ValidationResult bothResult = _validator.Validate(both);
+
+    Assert.False(neitherResult.IsValid);
+    Assert.Contains(neitherResult.Errors, e => e.ErrorCode == "SenderKindValidator");
+    Assert.False(bothResult.IsValid);
+    Assert.Contains(bothResult.Errors, e => e.ErrorCode == "SenderKindValidator");
+  }
+
+  [Fact(DisplayName = "Validate: it should fail when zero or multiple providers are specified.")]
+  public void Given_InvalidProviderCount_When_Validate_Then_SenderProviderValidatorError()
+  {
+    CreateOrReplaceSenderPayload none = new() { Email = new EmailPayload("no-reply@example.com") };
+    CreateOrReplaceSenderPayload multiple = new()
+    {
+      Email = new EmailPayload("no-reply@example.com"),
+      SendGrid = new SendGridSettingsDto("sg-key"),
+      Mailgun = new MailgunSettingsDto("mg-key", "mg.example.com")
+    };
+
+    ValidationResult noneResult = _validator.Validate(none);
+    ValidationResult multipleResult = _validator.Validate(multiple);
+
+    Assert.False(noneResult.IsValid);
+    Assert.Contains(noneResult.Errors, e => e.ErrorCode == "SenderProviderValidator");
+    Assert.False(multipleResult.IsValid);
+    Assert.Contains(multipleResult.Errors, e => e.ErrorCode == "SenderProviderValidator");
+  }
+
+  [Fact(DisplayName = "Validate: it should fail when DisplayName exceeds MaximumLength or nested settings are invalid.")]
+  public void Given_OverMaxDisplayNameAndInvalidSettings_When_Validate_Then_Invalid()
+  {
+    CreateOrReplaceSenderPayload payload = new()
+    {
+      Email = new EmailPayload("not-an-email"),
+      DisplayName = new string('a', DisplayName.MaximumLength + 1),
+      Mailgun = new MailgunSettingsDto("", "")
+    };
+
+    ValidationResult result = _validator.Validate(payload);
+
+    Assert.False(result.IsValid);
+    Assert.Contains(result.Errors, e => e.PropertyName == nameof(CreateOrReplaceSenderPayload.DisplayName) && e.ErrorCode == "MaximumLengthValidator");
+    Assert.Contains(result.Errors, e => e.PropertyName == "Email.Address");
+    Assert.Contains(result.Errors, e => e.PropertyName == "Mailgun.ApiKey");
+    Assert.Contains(result.Errors, e => e.PropertyName == "Mailgun.DomainName");
+  }
+
+  [Fact(DisplayName = "Validate(Sender): it should require matching kind and provider when replacing an existing sender.")]
+  public void Given_ExistingSender_When_ValidateWithMismatchedKindOrProvider_Then_Invalid()
+  {
+    Sender sender = new(SenderId.NewId(null), new Email("no-reply@example.com"), new SendGridSettings("sg-key"));
+    CreateOrReplaceSenderValidator validator = new(sender);
+
+    CreateOrReplaceSenderPayload matching = new()
+    {
+      Email = new EmailPayload("support@example.com"),
+      SendGrid = new SendGridSettingsDto("new-key")
+    };
+    CreateOrReplaceSenderPayload mismatched = new()
+    {
+      Phone = new PhonePayload("+15148454636", "CA"),
+      Mailgun = new MailgunSettingsDto("mg-key", "mg.example.com")
+    };
+
+    Assert.True(validator.Validate(matching).IsValid);
+
+    ValidationResult mismatchedResult = validator.Validate(mismatched);
+    Assert.False(mismatchedResult.IsValid);
+    Assert.Contains(mismatchedResult.Errors, e => e.PropertyName == nameof(CreateOrReplaceSenderPayload.Email) && e.ErrorCode == "NotNullValidator");
+    Assert.Contains(mismatchedResult.Errors, e => e.PropertyName == nameof(CreateOrReplaceSenderPayload.Phone) && e.ErrorCode == "NullValidator");
+    Assert.Contains(mismatchedResult.Errors, e => e.PropertyName == nameof(CreateOrReplaceSenderPayload.SendGrid) && e.ErrorCode == "NotNullValidator");
+  }
+}
