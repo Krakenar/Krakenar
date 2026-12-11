@@ -1,6 +1,5 @@
 ﻿using FluentValidation;
 using Krakenar.Core.Actors;
-using Krakenar.Core.Caching;
 using Krakenar.Core.Configuration.Validators;
 using Krakenar.Core.Localization;
 using Krakenar.Core.Passwords;
@@ -16,7 +15,6 @@ public sealed record InitializeConfigurationCommand(string DefaultLocale, string
 internal sealed class InitializeConfigurationCommandHandler : ICommandHandler<InitializeConfigurationCommand, Unit>
 {
   private readonly IApplicationContext _applicationContext;
-  private readonly ICacheService _cacheService;
   private readonly IConfigurationQuerier _configurationQuerier;
   private readonly IConfigurationRepository _configurationRepository;
   private readonly ILanguageRepository _languageRepository;
@@ -26,7 +24,6 @@ internal sealed class InitializeConfigurationCommandHandler : ICommandHandler<In
 
   public InitializeConfigurationCommandHandler(
     IApplicationContext applicationContext,
-    ICacheService cacheService,
     IConfigurationQuerier configurationQuerier,
     IConfigurationRepository configurationRepository,
     ILanguageRepository languageRepository,
@@ -35,7 +32,6 @@ internal sealed class InitializeConfigurationCommandHandler : ICommandHandler<In
     IUserRepository userRepository)
   {
     _applicationContext = applicationContext;
-    _cacheService = cacheService;
     _configurationQuerier = configurationQuerier;
     _configurationRepository = configurationRepository;
     _languageRepository = languageRepository;
@@ -71,7 +67,6 @@ internal sealed class InitializeConfigurationCommandHandler : ICommandHandler<In
       await _languageRepository.SaveAsync(defaultLanguage, cancellationToken);
       await _userRepository.SaveAsync(user, cancellationToken);
     }
-    _cacheService.Configuration = await _configurationQuerier.ReadAsync(configuration, cancellationToken);
     return Unit.Value;
   }
 }

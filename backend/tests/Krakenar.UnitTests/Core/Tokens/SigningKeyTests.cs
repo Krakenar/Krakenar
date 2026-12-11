@@ -5,7 +5,7 @@ namespace Krakenar.Core.Tokens;
 [Trait(Traits.Category, Categories.Unit)]
 public class SigningKeyTests
 {
-  [Theory(DisplayName = "ctor: it should throw ValidationException when the value is invalid.")]
+  [Theory(DisplayName = "ctor: it should throw ValidationException when the value is empty, whitespace, or shorter than MinimumLength.")]
   [InlineData("")]
   [InlineData("   ")]
   [InlineData("too-short")]
@@ -15,14 +15,28 @@ public class SigningKeyTests
     Assert.NotEmpty(exception.Errors);
   }
 
-  [Fact(DisplayName = "ctor: it should trim and store a valid signing key.")]
-  public void Given_ValidValue_When_ctor_Then_TrimmedAndStored()
+  [Fact(DisplayName = "ctor: it should throw ValidationException when the trimmed value is one character under MinimumLength.")]
+  public void Given_OneCharBelowMinimumLength_When_ctor_Then_ValidationException()
   {
-    string value = new('a', SigningKey.MinimumLength);
-    SigningKey key = new($"  {value}  ");
+    string value = new('a', SigningKey.MinimumLength - 1);
 
-    Assert.Equal(value, key.Value);
-    Assert.Equal(value, key.ToString());
+    ValidationException exception = Assert.Throws<ValidationException>(() => new SigningKey($"  {value}  "));
+
+    Assert.Contains(exception.Errors, e => e.PropertyName == nameof(SigningKey.Value) && e.ErrorCode == "MinimumLengthValidator");
+  }
+
+  [Fact(DisplayName = "ctor: it should trim and accept values at MinimumLength and longer than MaximumLength (encrypted keys).")]
+  public void Given_ValidAndLongValues_When_ctor_Then_TrimmedAndStored()
+  {
+    string atMin = new('a', SigningKey.MinimumLength);
+    string overMax = new('b', SigningKey.MaximumLength + 32);
+
+    SigningKey minKey = new($"  {atMin}  ");
+    SigningKey longKey = new(overMax);
+
+    Assert.Equal(atMin, minKey.Value);
+    Assert.Equal(atMin, minKey.ToString());
+    Assert.Equal(overMax, longKey.Value);
   }
 
   [Fact(DisplayName = "Equals & GetHashCode: it should compare signing keys by value.")]

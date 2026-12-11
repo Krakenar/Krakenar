@@ -2,6 +2,7 @@
 using Krakenar.Contracts.Contacts;
 using Krakenar.Contracts.Tokens;
 using Krakenar.Core.Actors;
+using Krakenar.Core.Encryption;
 using Krakenar.Core.Permissions;
 using Logitar.Security.Claims;
 using Moq;
@@ -14,8 +15,10 @@ public class CreateTokenCommandHandlerTests
   private readonly CancellationToken _cancellationToken = default;
   private readonly DateTime _now = new(2026, 12, 10, 12, 0, 0, DateTimeKind.Utc);
   private readonly ActingParty _party = new(ActorId.System, Subject: null);
+  private readonly SigningKey _signingKey = new(new string('e', SigningKey.MinimumLength));
 
   private readonly Mock<IApplicationContext> _applicationContext = new();
+  private readonly Mock<IEncryptionManager> _encryptionManager = new();
   private readonly Mock<IPermissionService> _permissionService = new();
   private readonly Mock<ITokenManager> _tokenManager = new();
 
@@ -25,15 +28,17 @@ public class CreateTokenCommandHandlerTests
   {
     _handler = new CreateTokenCommandHandler(
       _applicationContext.Object,
+      _encryptionManager.Object,
       _permissionService.Object,
       _tokenManager.Object);
 
     _applicationContext.SetupGet(x => x.Timestamp).Returns(_now);
+    _applicationContext.SetupGet(x => x.SigningKey).Returns(_signingKey);
     _permissionService.Setup(x => x.CheckAsync(Actions.CreateToken, _cancellationToken)).Returns(Task.CompletedTask);
   }
 
-  [Fact(DisplayName = "HandleAsync: it should create a token with all payload options and claims.")]
-  public async Task Given_ValidPayload_When_HandleAsync_Then_TokenCreated()
+  [Fact(DisplayName = "HandleAsync: it should create a token with an explicit secret, all options, and claims.")]
+  public async Task Given_ExplicitSecret_When_HandleAsync_Then_TokenCreated()
   {
     string secret = new('s', SigningKey.MinimumLength);
     CreateTokenPayload payload = new()
@@ -53,7 +58,6 @@ public class CreateTokenCommandHandlerTests
     ClaimsIdentity? capturedSubject = null;
     CreateTokenOptions? capturedOptions = null;
 
-    _tokenManager.Setup(x => x.ResolveSecretAsync(secret, _cancellationToken)).ReturnsAsync(secret);
     _tokenManager.Setup(x => x.CreateAsync(It.IsAny<ClaimsIdentity>(), secret, It.IsAny<CreateTokenOptions>(), _cancellationToken))
       .Callback<ClaimsIdentity, string, CreateTokenOptions?, CancellationToken>((s, _, o, _) =>
       {
@@ -66,6 +70,7 @@ public class CreateTokenCommandHandlerTests
 
     Assert.Equal("created-jwt", result.Token);
     _permissionService.Verify(x => x.CheckAsync(Actions.CreateToken, _cancellationToken), Times.Once);
+    _encryptionManager.Verify(x => x.Decrypt(It.IsAny<string>()), Times.Never);
 
     Assert.NotNull(capturedOptions);
     Assert.Equal("HS512", capturedOptions.SigningAlgorithm);
@@ -80,6 +85,20 @@ public class CreateTokenCommandHandlerTests
     Assert.Contains(capturedSubject.Claims, c => c.Type == Rfc7519ClaimNames.EmailAddress && c.Value == "user@example.com");
     Assert.Contains(capturedSubject.Claims, c => c.Type == Rfc7519ClaimNames.IsEmailVerified && c.Value == bool.TrueString);
     Assert.Contains(capturedSubject.Claims, c => c.Type == "role" && c.Value == "admin" && c.ValueType == ClaimValueTypes.String);
+  }
+
+  [Fact(DisplayName = "HandleAsync: it should decrypt ApplicationContext.SigningKey when Secret is not provided.")]
+  public async Task Given_NoSecret_When_HandleAsync_Then_DecryptsContextSigningKey()
+  {
+    string decrypted = new('d', SigningKey.MinimumLength);
+    _encryptionManager.Setup(x => x.Decrypt(_signingKey.Value)).Returns(decrypted);
+    _tokenManager.Setup(x => x.CreateAsync(It.IsAny<ClaimsIdentity>(), decrypted, It.IsAny<CreateTokenOptions>(), _cancellationToken))
+      .ReturnsAsync("created-jwt");
+
+    CreatedToken result = await _handler.HandleAsync(new CreateTokenCommand(new CreateTokenPayload()), _cancellationToken);
+
+    Assert.Equal("created-jwt", result.Token);
+    _encryptionManager.Verify(x => x.Decrypt(_signingKey.Value), Times.Once);
   }
 
   [Fact(DisplayName = "HandleAsync: it should throw ValidationException when the payload is invalid.")]

@@ -103,6 +103,11 @@ public static class ValidationExtensions
     return ruleBuilder.NotEmpty().MaximumLength(Users.PersonName.MaximumLength);
   }
 
+  public static IRuleBuilderOptions<T, string> SigningKey<T>(this IRuleBuilder<T, string> ruleBuilder)
+  {
+    return ruleBuilder.NotEmpty().Length(Tokens.SigningKey.MinimumLength, Tokens.SigningKey.MaximumLength);
+  }
+
   public static IRuleBuilderOptions<T, string> Slug<T>(this IRuleBuilder<T, string> ruleBuilder)
   {
     return ruleBuilder.NotEmpty().MaximumLength(Realms.Slug.MaximumLength).SetValidator(new SlugValidator<T>());

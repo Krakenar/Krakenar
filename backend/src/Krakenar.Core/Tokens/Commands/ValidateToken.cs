@@ -1,6 +1,7 @@
 ﻿using FluentValidation;
 using Krakenar.Contracts.Contacts;
 using Krakenar.Contracts.Tokens;
+using Krakenar.Core.Encryption;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Tokens.Validators;
 using Logitar.CQRS;
@@ -12,11 +13,19 @@ public sealed record ValidateTokenCommand(ValidateTokenPayload Payload) : IComma
 
 internal sealed class ValidateTokenCommandHandler : ICommandHandler<ValidateTokenCommand, ValidatedToken>
 {
+  private readonly IApplicationContext _applicationContext;
+  private readonly IEncryptionManager _encryptionManager;
   private readonly IPermissionService _permissionService;
   private readonly ITokenManager _tokenManager;
 
-  public ValidateTokenCommandHandler(IPermissionService permissionService, ITokenManager tokenManager)
+  public ValidateTokenCommandHandler(
+    IApplicationContext applicationContext,
+    IEncryptionManager encryptionManager,
+    IPermissionService permissionService,
+    ITokenManager tokenManager)
   {
+    _applicationContext = applicationContext;
+    _encryptionManager = encryptionManager;
     _permissionService = permissionService;
     _tokenManager = tokenManager;
   }
@@ -28,7 +37,7 @@ internal sealed class ValidateTokenCommandHandler : ICommandHandler<ValidateToke
 
     await _permissionService.CheckAsync(Actions.ValidateToken, cancellationToken);
 
-    string secret = payload.Secret ?? string.Empty; // TODO(fpion): coalesce on the configuration/realm decrypted secret
+    string secret = payload.Secret ?? _encryptionManager.Decrypt(_applicationContext.SigningKey.Value);
     ValidateTokenOptions options = CreateOptions(payload);
 
     ClaimsPrincipal principal = await _tokenManager.ValidateAsync(payload.Token, secret, options, cancellationToken);

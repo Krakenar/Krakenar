@@ -1,5 +1,4 @@
-using Krakenar.Contracts.Configuration;
-using Krakenar.Core.Caching;
+﻿using Krakenar.Contracts.Configuration;
 using Moq;
 
 namespace Krakenar.Core.Configuration.Queries;
@@ -8,33 +7,23 @@ namespace Krakenar.Core.Configuration.Queries;
 public class ReadConfigurationQueryHandlerTests
 {
   private readonly CancellationToken _cancellationToken = default;
-  private readonly Mock<ICacheService> _cacheService = new();
+  private readonly Mock<IConfigurationQuerier> _configurationQuerier = new();
   private readonly ReadConfigurationQueryHandler _handler;
 
   public ReadConfigurationQueryHandlerTests()
   {
-    _handler = new ReadConfigurationQueryHandler(_cacheService.Object);
+    _handler = new ReadConfigurationQueryHandler(_configurationQuerier.Object);
   }
 
-  [Fact(DisplayName = "It should return the cached configuration.")]
-  public async Task Given_CachedConfiguration_When_HandleAsync_Then_Returned()
+  [Fact(DisplayName = "HandleAsync: it should return the configuration from the querier.")]
+  public async Task Given_Configuration_When_HandleAsync_Then_Returned()
   {
     ConfigurationDto expected = new();
-    _cacheService.SetupGet(x => x.Configuration).Returns(expected);
+    _configurationQuerier.Setup(x => x.ReadAsync(_cancellationToken)).ReturnsAsync(expected);
 
     ConfigurationDto result = await _handler.HandleAsync(new ReadConfigurationQuery(), _cancellationToken);
 
     Assert.Same(expected, result);
-  }
-
-  [Fact(DisplayName = "It should throw InvalidOperationException when the configuration is not in the cache.")]
-  public async Task Given_NoCachedConfiguration_When_HandleAsync_Then_InvalidOperationException()
-  {
-    _cacheService.SetupGet(x => x.Configuration).Returns((ConfigurationDto?)null);
-
-    InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
-      () => _handler.HandleAsync(new ReadConfigurationQuery(), _cancellationToken));
-
-    Assert.Equal("The configuration was not found in the cache.", exception.Message);
+    _configurationQuerier.Verify(x => x.ReadAsync(_cancellationToken), Times.Once);
   }
 }

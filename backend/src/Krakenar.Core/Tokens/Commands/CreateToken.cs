@@ -1,6 +1,7 @@
 ﻿using FluentValidation;
 using Krakenar.Contracts.Tokens;
 using Krakenar.Core.Contacts;
+using Krakenar.Core.Encryption;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Tokens.Validators;
 using Logitar.CQRS;
@@ -13,12 +14,18 @@ public sealed record CreateTokenCommand(CreateTokenPayload Payload) : ICommand<C
 internal sealed class CreateTokenCommandHandler : ICommandHandler<CreateTokenCommand, CreatedToken>
 {
   private readonly IApplicationContext _applicationContext;
+  private readonly IEncryptionManager _encryptionManager;
   private readonly IPermissionService _permissionService;
   private readonly ITokenManager _tokenManager;
 
-  public CreateTokenCommandHandler(IApplicationContext applicationContext, IPermissionService permissionService, ITokenManager tokenManager)
+  public CreateTokenCommandHandler(
+    IApplicationContext applicationContext,
+    IEncryptionManager encryptionManager,
+    IPermissionService permissionService,
+    ITokenManager tokenManager)
   {
     _applicationContext = applicationContext;
+    _encryptionManager = encryptionManager;
     _permissionService = permissionService;
     _tokenManager = tokenManager;
   }
@@ -31,7 +38,7 @@ internal sealed class CreateTokenCommandHandler : ICommandHandler<CreateTokenCom
     await _permissionService.CheckAsync(Actions.CreateToken, cancellationToken);
 
     ClaimsIdentity subject = CreateSubject(payload);
-    string secret = payload.Secret ?? string.Empty; // TODO(fpion): coalesce on the configuration/realm decrypted secret
+    string secret = payload.Secret ?? _encryptionManager.Decrypt(_applicationContext.SigningKey.Value);
     CreateTokenOptions options = CreateOptions(payload);
 
     string createdToken = await _tokenManager.CreateAsync(subject, secret, options, cancellationToken);
