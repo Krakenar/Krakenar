@@ -1,4 +1,4 @@
-using Krakenar.Contracts;
+﻿using Krakenar.Contracts;
 using Krakenar.Contracts.Localization;
 using Krakenar.Contracts.Search;
 using Krakenar.Core.Localization.Commands;
@@ -17,6 +17,7 @@ public class LanguageService : ILanguageService
     services.AddTransient<ICommandHandler<CreateOrReplaceLanguageCommand, CreateOrReplaceLanguageResult>, CreateOrReplaceLanguageCommandHandler>();
     services.AddTransient<ICommandHandler<DeleteLanguageCommand, LanguageDto>, DeleteLanguageCommandHandler>();
     services.AddTransient<ICommandHandler<SetDefaultLanguageCommand, LanguageDto>, SetDefaultLanguageCommandHandler>();
+    services.AddTransient<ICommandHandler<UpdateLanguageTranslationsCommand, LanguageDto>, UpdateLanguageTranslationsCommandHandler>();
     services.AddTransient<IQueryHandler<ReadLanguageQuery, LanguageDto?>, ReadLanguageQueryHandler>();
     services.AddTransient<IQueryHandler<SearchLanguagesQuery, SearchResults<LanguageDto>>, SearchLanguagesQueryHandler>();
   }
@@ -57,6 +58,12 @@ public class LanguageService : ILanguageService
   public virtual async Task<LanguageDto> SetDefaultAsync(Guid id, IRequestOptions? options)
   {
     SetDefaultLanguageCommand command = new(id);
+    return await CommandBus.ExecuteAsync(command, options?.CancellationToken ?? default);
+  }
+
+  public virtual async Task<LanguageDto> UpdateTranslationsAsync(Guid id, UpdateLanguageTranslationsPayload payload, IRequestOptions? options)
+  {
+    UpdateLanguageTranslationsCommand command = new(id, payload);
     return await CommandBus.ExecuteAsync(command, options?.CancellationToken ?? default);
   }
 }
