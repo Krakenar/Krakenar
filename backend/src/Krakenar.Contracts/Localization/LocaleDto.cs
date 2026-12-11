@@ -1,6 +1,4 @@
-using System.Globalization;
-
-namespace Krakenar.Contracts.Localization;
+﻿namespace Krakenar.Contracts.Localization;
 
 public record LocaleDto
 {

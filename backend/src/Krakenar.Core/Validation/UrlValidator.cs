@@ -5,9 +5,9 @@ namespace Krakenar.Core.Validation;
 
 public sealed class UrlValidator<T> : IPropertyValidator<T, string>
 {
-  private readonly FrozenSet<string> _schemes;
-
   public string Name { get; } = "UrlValidator";
+
+  private readonly FrozenSet<string> _schemes;
   public IReadOnlyCollection<string> Schemes => [.. _schemes];
 
   public UrlValidator(IEnumerable<string>? schemes = null)
