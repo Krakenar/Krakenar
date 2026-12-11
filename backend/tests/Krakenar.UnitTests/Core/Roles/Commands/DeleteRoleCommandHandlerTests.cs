@@ -1,6 +1,7 @@
 using Bogus;
 using Krakenar.Builders;
 using Krakenar.Contracts.Roles;
+using Krakenar.Core.ApiKeys;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Users;
 using Moq;
@@ -13,6 +14,7 @@ public class DeleteRoleCommandHandlerTests
   private readonly CancellationToken _cancellationToken = default;
   private readonly Faker _faker = new();
 
+  private readonly Mock<IApiKeyRepository> _apiKeyRepository = new();
   private readonly Mock<IApplicationContext> _applicationContext = new();
   private readonly Mock<IPermissionService> _permissionService = new();
   private readonly Mock<IRoleQuerier> _roleQuerier = new();
@@ -24,18 +26,20 @@ public class DeleteRoleCommandHandlerTests
   public DeleteRoleCommandHandlerTests()
   {
     _handler = new DeleteRoleCommandHandler(
+      _apiKeyRepository.Object,
       _applicationContext.Object,
       _permissionService.Object,
       _roleQuerier.Object,
       _roleRepository.Object,
       _userRepository.Object);
 
+    _apiKeyRepository.Setup(x => x.LoadAsync(It.IsAny<RoleId>(), _cancellationToken)).ReturnsAsync([]);
     _permissionService.Setup(x => x.CheckAsync(It.IsAny<string>(), It.IsAny<object?>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
     _roleRepository.Setup(x => x.LoadAsync(It.IsAny<RoleId>(), _cancellationToken)).ReturnsAsync((Role?)null);
     _userRepository.Setup(x => x.LoadAsync(It.IsAny<RoleId>(), _cancellationToken)).ReturnsAsync([]);
   }
 
-  [Fact(DisplayName = "It should delete the role and return the DTO.")]
+  [Fact(DisplayName = "HandleAsync: it should delete the role, unassign it from API keys and users, and return the DTO.")]
   public async Task Given_Role_When_HandleAsync_Then_Deleted()
   {
     Guid id = _faker.Random.Guid();
@@ -51,10 +55,12 @@ public class DeleteRoleCommandHandlerTests
     Assert.Same(dto, result);
     Assert.True(role.IsDeleted);
     _permissionService.Verify(x => x.CheckAsync(Actions.Delete, role, _cancellationToken), Times.Once);
+    _apiKeyRepository.Verify(x => x.SaveAsync(It.IsAny<IEnumerable<ApiKey>>(), _cancellationToken), Times.Once);
+    _userRepository.Verify(x => x.SaveAsync(It.IsAny<IEnumerable<User>>(), _cancellationToken), Times.Once);
     _roleRepository.Verify(x => x.SaveAsync(role, _cancellationToken), Times.Once);
   }
 
-  [Fact(DisplayName = "It should throw EntityNotFoundException when the role is not found.")]
+  [Fact(DisplayName = "HandleAsync: it should throw EntityNotFoundException when the role is not found.")]
   public async Task Given_NotFound_When_HandleAsync_Then_EntityNotFoundException()
   {
     Guid id = _faker.Random.Guid();

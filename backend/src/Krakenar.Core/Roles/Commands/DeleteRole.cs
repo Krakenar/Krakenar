@@ -1,4 +1,5 @@
 ﻿using Krakenar.Contracts.Roles;
+using Krakenar.Core.ApiKeys;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Users;
 using Logitar.CQRS;
@@ -9,6 +10,7 @@ public sealed record DeleteRoleCommand(Guid Id) : ICommand<RoleDto>;
 
 internal sealed class DeleteRoleCommandHandler : ICommandHandler<DeleteRoleCommand, RoleDto>
 {
+  private readonly IApiKeyRepository _apiKeyRepository;
   private readonly IApplicationContext _applicationContext;
   private readonly IPermissionService _permissionService;
   private readonly IRoleQuerier _roleQuerier;
@@ -16,12 +18,14 @@ internal sealed class DeleteRoleCommandHandler : ICommandHandler<DeleteRoleComma
   private readonly IUserRepository _userRepository;
 
   public DeleteRoleCommandHandler(
+    IApiKeyRepository apiKeyRepository,
     IApplicationContext applicationContext,
     IPermissionService permissionService,
     IRoleQuerier roleQuerier,
     IRoleRepository roleRepository,
     IUserRepository userRepository)
   {
+    _apiKeyRepository = apiKeyRepository;
     _applicationContext = applicationContext;
     _permissionService = permissionService;
     _roleQuerier = roleQuerier;
@@ -38,7 +42,12 @@ internal sealed class DeleteRoleCommandHandler : ICommandHandler<DeleteRoleComma
 
     RoleDto dto = await _roleQuerier.ReadAsync(role, cancellationToken);
 
-    // TODO(fpion): unassign API keys
+    IReadOnlyCollection<ApiKey> apiKeys = await _apiKeyRepository.LoadAsync(role.Id, cancellationToken);
+    foreach (ApiKey apiKey in apiKeys)
+    {
+      apiKey.Unassign(role, _applicationContext.Timestamp, _applicationContext.Party);
+    }
+    await _apiKeyRepository.SaveAsync(apiKeys, cancellationToken);
 
     IReadOnlyCollection<User> users = await _userRepository.LoadAsync(role.Id, cancellationToken);
     foreach (User user in users)
