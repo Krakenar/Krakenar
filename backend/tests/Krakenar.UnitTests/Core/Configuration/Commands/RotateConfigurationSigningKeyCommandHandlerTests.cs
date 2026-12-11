@@ -1,4 +1,4 @@
-using Krakenar.Contracts.Configuration;
+﻿using Krakenar.Contracts.Configuration;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Settings;
 using Krakenar.Core.Tokens;
@@ -32,16 +32,16 @@ public class RotateConfigurationSigningKeyCommandHandlerTests
   [Fact(DisplayName = "It should rotate the signing key, save the configuration and return the DTO.")]
   public async Task Given_Configuration_When_HandleAsync_Then_SigningKeyRotated()
   {
-    SigningKey initialKey = new();
+    SigningKey initialKey = new(Guid.NewGuid().ToString("N"));
     ConfigurationAggregate configuration = ConfigurationAggregate.Initialize(initialKey, new UniqueNameSettings(), new PasswordSettings());
     configuration.ClearChanges();
 
-    SigningKey newKey = new();
+    SigningKey newKey = new(Guid.NewGuid().ToString("N"));
     DateTime timestamp = new(2026, 12, 9, 15, 0, 0, DateTimeKind.Utc);
     ConfigurationDto expected = new();
 
     _configurationRepository.Setup(x => x.LoadAsync(_cancellationToken)).ReturnsAsync(configuration);
-    _tokenManager.Setup(x => x.GenerateKey()).Returns(newKey);
+    _tokenManager.Setup(x => x.GenerateSigningKey()).Returns(newKey);
     _applicationContext.SetupGet(x => x.Timestamp).Returns(timestamp);
     _configurationQuerier.Setup(x => x.ReadAsync(configuration, _cancellationToken)).ReturnsAsync(expected);
 
@@ -63,7 +63,7 @@ public class RotateConfigurationSigningKeyCommandHandlerTests
     await Assert.ThrowsAsync<InvalidOperationException>(
       () => _handler.HandleAsync(new RotateConfigurationSigningKeyCommand(), _cancellationToken));
 
-    _tokenManager.Verify(x => x.GenerateKey(), Times.Never);
+    _tokenManager.Verify(x => x.GenerateSigningKey(), Times.Never);
     _configurationRepository.Verify(x => x.SaveAsync(It.IsAny<ConfigurationAggregate>(), It.IsAny<CancellationToken>()), Times.Never);
     _configurationQuerier.Verify(x => x.ReadAsync(It.IsAny<ConfigurationAggregate>(), It.IsAny<CancellationToken>()), Times.Never);
   }

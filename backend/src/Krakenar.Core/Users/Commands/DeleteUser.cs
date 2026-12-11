@@ -1,4 +1,5 @@
 ﻿using Krakenar.Contracts.Users;
+using Krakenar.Core.Passwords;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Sessions;
 using Logitar.CQRS;
@@ -10,6 +11,7 @@ public sealed record DeleteUserCommand(Guid Id) : ICommand<UserDto>;
 internal sealed class DeleteUserCommandHandler : ICommandHandler<DeleteUserCommand, UserDto>
 {
   private readonly IApplicationContext _applicationContext;
+  private readonly IOneTimePasswordRepository _oneTimePasswordRepository;
   private readonly IPermissionService _permissionService;
   private readonly ISessionRepository _sessionRepository;
   private readonly IUserQuerier _userQuerier;
@@ -17,12 +19,14 @@ internal sealed class DeleteUserCommandHandler : ICommandHandler<DeleteUserComma
 
   public DeleteUserCommandHandler(
     IApplicationContext applicationContext,
+    IOneTimePasswordRepository oneTimePasswordRepository,
     IPermissionService permissionService,
     ISessionRepository sessionRepository,
     IUserQuerier userQuerier,
     IUserRepository userRepository)
   {
     _applicationContext = applicationContext;
+    _oneTimePasswordRepository = oneTimePasswordRepository;
     _permissionService = permissionService;
     _sessionRepository = sessionRepository;
     _userQuerier = userQuerier;
@@ -38,14 +42,19 @@ internal sealed class DeleteUserCommandHandler : ICommandHandler<DeleteUserComma
 
     UserDto dto = await _userQuerier.ReadAsync(user, cancellationToken);
 
+    IReadOnlyCollection<OneTimePassword> oneTimePasswords = await _oneTimePasswordRepository.LoadAsync(user.Id, cancellationToken);
+    foreach (OneTimePassword oneTimePassword in oneTimePasswords)
+    {
+      oneTimePassword.Delete(_applicationContext.Timestamp, _applicationContext.Party);
+    }
+    await _oneTimePasswordRepository.SaveAsync(oneTimePasswords, cancellationToken);
+
     IReadOnlyCollection<Session> sessions = await _sessionRepository.LoadAsync(user.Id, isActive: null, cancellationToken);
     foreach (Session session in sessions)
     {
       session.Delete(_applicationContext.Timestamp, _applicationContext.Party);
     }
     await _sessionRepository.SaveAsync(sessions, cancellationToken);
-
-    // TODO(fpion): delete otp
 
     user.Delete(_applicationContext.Timestamp, _applicationContext.Party);
     await _userRepository.SaveAsync(user, cancellationToken);

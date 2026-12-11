@@ -73,7 +73,9 @@ public class PermissionService : IPermissionService
       case Actions.CreateOneTimePassword:
       case Actions.CreateRealm:
       case Actions.CreateRole:
+      case Actions.CreateToken:
       case Actions.CreateUser:
+      case Actions.ValidateToken:
         return true;
       default:
         return false;

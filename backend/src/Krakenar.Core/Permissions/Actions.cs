@@ -11,6 +11,7 @@ public static class Actions
   public const string CreateRealm = "CreateRealm";
   public const string CreateRole = "CreateRole";
   public const string CreateSession = "CreateSession";
+  public const string CreateToken = "CreateToken";
   public const string CreateUser = "CreateUser";
   public const string Delete = "Delete";
   public const string Disable = "Disable";
@@ -26,4 +27,5 @@ public static class Actions
   public const string UnassignRole = "UnassignRole";
   public const string Update = "Update";
   public const string Validate = "Validate";
+  public const string ValidateToken = "ValidateToken";
 }
