@@ -15,13 +15,13 @@ public sealed class RecipientValidator : AbstractValidator<RecipientPayload>
     When(x => x.Phone is not null, () => RuleFor(x => x.Phone!).SetValidator(new PhoneValidator()));
     When(x => !string.IsNullOrWhiteSpace(x.DisplayName), () => RuleFor(x => x.DisplayName!).DisplayName());
 
-    When(x => !string.IsNullOrWhiteSpace(x.User), () =>
+    When(x => x.UserId.HasValue, () =>
     {
       RuleFor(x => x.Email).Null();
       RuleFor(x => x.Phone).Null();
       RuleFor(x => x.DisplayName).Null();
     }).Otherwise(() => RuleFor(x => x).Must(recipient => recipient.Email is not null ^ recipient.Phone is not null)
       .WithErrorCode("RecipientValidator")
-      .WithMessage(r => $"Exactly one of {nameof(r.Email)} or {nameof(r.Phone)} must be specified when {nameof(r.User)} is not specified."));
+      .WithMessage(r => $"Exactly one of {nameof(r.Email)} or {nameof(r.Phone)} must be specified when {nameof(r.UserId)} is not specified."));
   }
 }

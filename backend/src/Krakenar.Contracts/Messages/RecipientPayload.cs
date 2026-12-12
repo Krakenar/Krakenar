@@ -1,4 +1,5 @@
 ﻿using Krakenar.Contracts.Contacts;
+using Krakenar.Contracts.Users;
 
 namespace Krakenar.Contracts.Messages;
 
@@ -10,7 +11,7 @@ public record RecipientPayload
   public PhonePayload? Phone { get; set; }
   public string? DisplayName { get; set; }
 
-  public string? User { get; set; }
+  public Guid? UserId { get; set; }
 
   public RecipientPayload()
   {
@@ -32,10 +33,13 @@ public record RecipientPayload
     DisplayName = displayName;
   }
 
-  public RecipientPayload(string user, RecipientType type = RecipientType.To)
+  public RecipientPayload(UserDto user, RecipientType type = RecipientType.To) : this(user.Id, type)
+  {
+  }
+  public RecipientPayload(Guid userId, RecipientType type = RecipientType.To)
   {
     Type = type;
 
-    User = user;
+    UserId = userId;
   }
 }

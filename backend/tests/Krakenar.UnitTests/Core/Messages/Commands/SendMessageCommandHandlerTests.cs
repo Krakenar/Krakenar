@@ -1,4 +1,5 @@
 using FluentValidation;
+using Krakenar.Builders;
 using Krakenar.Contracts.Contacts;
 using Krakenar.Contracts.Messages;
 using Krakenar.Core.Contacts;
@@ -6,6 +7,7 @@ using Krakenar.Core.Senders;
 using Krakenar.Core.Senders.Settings;
 using Krakenar.Core.Settings;
 using Krakenar.Core.Templates;
+using Krakenar.Core.Users;
 using Moq;
 
 namespace Krakenar.Core.Messages.Commands;
@@ -19,6 +21,7 @@ public class SendMessageCommandHandlerTests
   private readonly Mock<IApplicationContext> _applicationContext = new();
   private readonly Mock<ISenderManager> _senderManager = new();
   private readonly Mock<ITemplateManager> _templateManager = new();
+  private readonly Mock<IUserRepository> _userRepository = new();
 
   private readonly SendMessageCommandHandler _handler;
 
@@ -27,11 +30,14 @@ public class SendMessageCommandHandlerTests
     _handler = new SendMessageCommandHandler(
       _applicationContext.Object,
       _senderManager.Object,
-      _templateManager.Object);
+      _templateManager.Object,
+      _userRepository.Object);
+
+    _applicationContext.SetupGet(x => x.RealmId).Returns((Realms.RealmId?)null);
   }
 
-  [Fact(DisplayName = "HandleAsync: it should resolve sender and template then throw NotImplementedException.")]
-  public async Task Given_ValidPayload_When_HandleAsync_Then_NotImplementedException()
+  [Fact(DisplayName = "HandleAsync: it should resolve email recipients then throw NotImplementedException.")]
+  public async Task Given_EmailRecipient_When_HandleAsync_Then_NotImplementedException()
   {
     Sender sender = CreateEmailSender();
     Template template = CreateTemplate();
@@ -45,6 +51,74 @@ public class SendMessageCommandHandlerTests
 
     _senderManager.Verify(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken), Times.Once);
     _templateManager.Verify(x => x.FindAsync(payload.Template, nameof(payload.Template), _cancellationToken), Times.Once);
+    _userRepository.Verify(x => x.LoadAsync(It.IsAny<IEnumerable<UserId>>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
+
+  [Fact(DisplayName = "HandleAsync: it should resolve a user recipient then throw NotImplementedException.")]
+  public async Task Given_UserRecipient_When_HandleAsync_Then_NotImplementedException()
+  {
+    Sender sender = CreateEmailSender();
+    Template template = CreateTemplate();
+    User user = new UserBuilder()
+      .WithUniqueName("ada")
+      .WithEmail(new EmailPayload("ada@example.com"))
+      .Build();
+    SendMessagePayload payload = CreateValidPayload("Email", template.UniqueName.Value) with
+    {
+      Recipients = [new RecipientPayload(user.EntityId)]
+    };
+
+    _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
+    _userRepository.Setup(x => x.LoadAsync(It.Is<IEnumerable<UserId>>(ids => ids.Single().Equals(user.Id)), _cancellationToken))
+      .ReturnsAsync([user]);
+    _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), _cancellationToken)).ReturnsAsync(template);
+
+    await Assert.ThrowsAsync<NotImplementedException>(
+      () => _handler.HandleAsync(new SendMessageCommand(payload), _cancellationToken));
+
+    _userRepository.Verify(x => x.LoadAsync(It.IsAny<IEnumerable<UserId>>(), _cancellationToken), Times.Once);
+  }
+
+  [Fact(DisplayName = "HandleAsync: it should throw EntityNotFoundException when a user recipient is missing.")]
+  public async Task Given_MissingUserRecipient_When_HandleAsync_Then_EntityNotFoundException()
+  {
+    Sender sender = CreateEmailSender();
+    Guid missingUserId = Guid.NewGuid();
+    SendMessagePayload payload = CreateValidPayload() with
+    {
+      Recipients = [new RecipientPayload(missingUserId)]
+    };
+
+    _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
+    _userRepository.Setup(x => x.LoadAsync(It.IsAny<IEnumerable<UserId>>(), _cancellationToken))
+      .ReturnsAsync([]);
+
+    EntityNotFoundException exception = await Assert.ThrowsAsync<EntityNotFoundException>(
+      () => _handler.HandleAsync(new SendMessageCommand(payload), _cancellationToken));
+
+    Assert.Equal(nameof(payload.Recipients), exception.Data["PropertyName"]);
+    Assert.Equal(missingUserId.ToString(), exception.Data["AttemptedValue"]);
+    _templateManager.Verify(x => x.FindAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
+
+  [Fact(DisplayName = "HandleAsync: it should throw ValidationException when a user recipient has no contact.")]
+  public async Task Given_UserWithoutContact_When_HandleAsync_Then_ValidationException()
+  {
+    Sender sender = CreateEmailSender();
+    User user = new UserBuilder().WithUniqueName("ada").Build();
+    SendMessagePayload payload = CreateValidPayload() with
+    {
+      Recipients = [new RecipientPayload(user.EntityId)]
+    };
+
+    _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
+    _userRepository.Setup(x => x.LoadAsync(It.IsAny<IEnumerable<UserId>>(), _cancellationToken))
+      .ReturnsAsync([user]);
+
+    await Assert.ThrowsAsync<ValidationException>(
+      () => _handler.HandleAsync(new SendMessageCommand(payload), _cancellationToken));
+
+    _templateManager.Verify(x => x.FindAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 
   [Fact(DisplayName = "HandleAsync: it should throw ValidationException when the payload is invalid.")]
