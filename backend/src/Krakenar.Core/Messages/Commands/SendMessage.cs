@@ -28,9 +28,10 @@ internal sealed class SendMessageCommandHandler : ICommandHandler<SendMessageCom
     new SendMessageValidator().ValidateAndThrow(payload);
 
     Sender sender = await _senderManager.FindAsync(payload.Sender, nameof(payload.Sender), cancellationToken);
-    Template template = await _templateManager.FindAsync(payload.Template, nameof(payload.Template), cancellationToken);
 
     // TODO(fpion): recipients
+
+    Template template = await _templateManager.FindAsync(payload.Template, nameof(payload.Template), cancellationToken);
 
     // TODO(fpion): languages
 

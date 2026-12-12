@@ -22,7 +22,13 @@ public sealed class SenderSummary
     Provider = provider;
   }
 
-  public static SenderSummary Create(Sender sender) => new(sender.Id, sender.IsDefault, sender.Email, sender.Phone, sender.DisplayName, sender.Provider);
+  public static SenderSummary Create(Sender sender) => new(
+    sender.Id,
+    sender.IsDefault,
+    sender.Kind == SenderKind.Email ? sender.Email : null,
+    sender.Kind == SenderKind.Phone ? sender.Phone : null,
+    sender.DisplayName,
+    sender.Provider);
 
   public override bool Equals(object? obj) => obj is SenderSummary sender && sender.Id.Equals(Id);
   public override int GetHashCode() => Id.GetHashCode();

@@ -35,13 +35,7 @@ public class SendMessageCommandHandlerTests
   {
     Sender sender = CreateEmailSender();
     Template template = CreateTemplate();
-    SendMessagePayload payload = new(sender.EntityId.ToString(), template.UniqueName.Value)
-    {
-      Recipients = [new RecipientPayload(new EmailPayload("ada@example.com"))],
-      Variables = [new VariableDto("first_name", "Ada")],
-      Locale = "en",
-      IsDemo = true
-    };
+    SendMessagePayload payload = CreateValidPayload(sender.EntityId.ToString(), template.UniqueName.Value);
 
     _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
     _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), _cancellationToken)).ReturnsAsync(template);
@@ -63,6 +57,7 @@ public class SendMessageCommandHandlerTests
 
     Assert.Contains(exception.Errors, e => e.PropertyName == nameof(SendMessagePayload.Sender));
     Assert.Contains(exception.Errors, e => e.PropertyName == nameof(SendMessagePayload.Template));
+    Assert.Contains(exception.Errors, e => e.PropertyName == nameof(SendMessagePayload.Recipients));
     _senderManager.Verify(x => x.FindAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     _templateManager.Verify(x => x.FindAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
   }
@@ -70,7 +65,7 @@ public class SendMessageCommandHandlerTests
   [Fact(DisplayName = "HandleAsync: it should throw ValidationException when a recipient type is invalid.")]
   public async Task Given_InvalidRecipientType_When_HandleAsync_Then_ValidationException()
   {
-    SendMessagePayload payload = new("Email", "Welcome")
+    SendMessagePayload payload = CreateValidPayload() with
     {
       Recipients = [new RecipientPayload(new EmailPayload("ada@example.com")) { Type = (RecipientType)999 }]
     };
@@ -84,7 +79,7 @@ public class SendMessageCommandHandlerTests
   [Fact(DisplayName = "HandleAsync: it should propagate when the sender cannot be found.")]
   public async Task Given_MissingSender_When_HandleAsync_Then_Propagates()
   {
-    SendMessagePayload payload = new(Guid.NewGuid().ToString(), "Welcome");
+    SendMessagePayload payload = CreateValidPayload(Guid.NewGuid().ToString(), "Welcome");
     EntityNotFoundException expected = new(realmId: null, Sender.EntityType, payload.Sender, nameof(payload.Sender));
 
     _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken))
@@ -96,6 +91,32 @@ public class SendMessageCommandHandlerTests
     Assert.Same(expected, exception);
     _templateManager.Verify(x => x.FindAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
   }
+
+  [Fact(DisplayName = "HandleAsync: it should propagate when the template cannot be found.")]
+  public async Task Given_MissingTemplate_When_HandleAsync_Then_Propagates()
+  {
+    Sender sender = CreateEmailSender();
+    SendMessagePayload payload = CreateValidPayload("Email", "MissingTemplate");
+    EntityNotFoundException expected = new(realmId: null, Template.EntityType, payload.Template, nameof(payload.Template));
+
+    _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
+    _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), _cancellationToken))
+      .ThrowsAsync(expected);
+
+    EntityNotFoundException exception = await Assert.ThrowsAsync<EntityNotFoundException>(
+      () => _handler.HandleAsync(new SendMessageCommand(payload), _cancellationToken));
+
+    Assert.Same(expected, exception);
+  }
+
+  private static SendMessagePayload CreateValidPayload(string sender = "Email", string template = "Welcome")
+    => new(sender, template)
+    {
+      Recipients = [new RecipientPayload(new EmailPayload("ada@example.com"))],
+      Variables = [new VariableDto("first_name", "Ada")],
+      Locale = "en",
+      IsDemo = true
+    };
 
   private Sender CreateEmailSender()
     => new(SenderId.NewId(realmId: null), new Email("no-reply@example.com"), new SendGridSettings("sg-key"));

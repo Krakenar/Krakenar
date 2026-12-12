@@ -48,4 +48,38 @@ public class RecipientValidatorTests
     ValidationResult overResult = _validator.Validate(overMax);
     Assert.Contains(overResult.Errors, e => e.PropertyName == nameof(RecipientPayload.DisplayName) && e.ErrorCode == "MaximumLengthValidator");
   }
+
+  [Fact(DisplayName = "Validate: it should require Email XOR Phone when User is not specified.")]
+  public void Given_ContactXorWithoutUser_When_Validate_Then_BoundaryEnforced()
+  {
+    RecipientPayload both = new()
+    {
+      Email = new EmailPayload("ada@example.com"),
+      Phone = new PhonePayload("+15148454636", "CA")
+    };
+    RecipientPayload neither = new();
+
+    ValidationResult bothResult = _validator.Validate(both);
+    ValidationResult neitherResult = _validator.Validate(neither);
+
+    Assert.Contains(bothResult.Errors, e => e.ErrorCode == "RecipientValidator");
+    Assert.Contains(neitherResult.Errors, e => e.ErrorCode == "RecipientValidator");
+  }
+
+  [Fact(DisplayName = "Validate: it should reject Email/Phone/DisplayName when User is specified.")]
+  public void Given_UserWithContactFields_When_Validate_Then_Invalid()
+  {
+    RecipientPayload payload = new("ada")
+    {
+      Email = new EmailPayload("ada@example.com"),
+      Phone = new PhonePayload("+15148454636", "CA"),
+      DisplayName = "Ada"
+    };
+
+    ValidationResult result = _validator.Validate(payload);
+
+    Assert.Contains(result.Errors, e => e.PropertyName == nameof(RecipientPayload.Email) && e.ErrorCode == "NullValidator");
+    Assert.Contains(result.Errors, e => e.PropertyName == nameof(RecipientPayload.Phone) && e.ErrorCode == "NullValidator");
+    Assert.Contains(result.Errors, e => e.PropertyName == nameof(RecipientPayload.DisplayName) && e.ErrorCode == "NullValidator");
+  }
 }
