@@ -16,6 +16,7 @@ public class SenderService : ISenderService
     services.AddTransient<ISenderManager, SenderManager>();
     services.AddTransient<ICommandHandler<CreateOrReplaceSenderCommand, CreateOrReplaceSenderResult>, CreateOrReplaceSenderCommandHandler>();
     services.AddTransient<ICommandHandler<DeleteSenderCommand, SenderDto>, DeleteSenderCommandHandler>();
+    services.AddTransient<ICommandHandler<SetDefaultSenderCommand, SenderDto>, SetDefaultSenderCommandHandler>();
     services.AddTransient<ICommandHandler<UpdateSenderCommand, SenderDto>, UpdateSenderCommandHandler>();
     services.AddTransient<IQueryHandler<ReadSenderQuery, SenderDto?>, ReadSenderQueryHandler>();
     services.AddTransient<IQueryHandler<SearchSendersQuery, SearchResults<SenderDto>>, SearchSendersQueryHandler>();
@@ -52,6 +53,12 @@ public class SenderService : ISenderService
   {
     SearchSendersQuery query = new(payload);
     return await QueryBus.ExecuteAsync(query, options?.CancellationToken ?? default);
+  }
+
+  public virtual async Task<SenderDto> SetDefaultAsync(Guid id, IRequestOptions? options)
+  {
+    SetDefaultSenderCommand command = new(id);
+    return await CommandBus.ExecuteAsync(command, options?.CancellationToken ?? default);
   }
 
   public virtual async Task<SenderDto> UpdateAsync(Guid id, UpdateSenderPayload payload, IRequestOptions? options)

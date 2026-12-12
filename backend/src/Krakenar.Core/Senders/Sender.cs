@@ -26,7 +26,7 @@ public sealed class Sender : AggregateRoot, IEntityProvider
     {
       if (Kind != SenderKind.Email)
       {
-        throw new NotImplementedException(); // TODO(fpion): implement
+        throw new InvalidOperationException($"The sender kind '{SenderKind.Email}' was not expected ({Kind}).");
       }
       return _email ?? throw new InvalidOperationException("The sender has not been initialized.");
     }
@@ -38,7 +38,7 @@ public sealed class Sender : AggregateRoot, IEntityProvider
     {
       if (Kind != SenderKind.Phone)
       {
-        throw new NotImplementedException(); // TODO(fpion): implement
+        throw new InvalidOperationException($"The sender kind '{SenderKind.Phone}' was not expected ({Kind}).");
       }
       return _phone ?? throw new InvalidOperationException("The sender has not been initialized.");
     }
@@ -135,7 +135,7 @@ public sealed class Sender : AggregateRoot, IEntityProvider
   {
     if (Kind != SenderKind.Email)
     {
-      throw new NotImplementedException(); // TODO(fpion): implement
+      throw new InvalidOperationException($"The sender kind '{SenderKind.Email}' was not expected ({Kind}).");
     }
 
     if (!Equals(Email, email))
@@ -152,7 +152,7 @@ public sealed class Sender : AggregateRoot, IEntityProvider
   {
     if (Kind != SenderKind.Phone)
     {
-      throw new NotImplementedException(); // TODO(fpion): implement
+      throw new InvalidOperationException($"The sender kind '{SenderKind.Phone}' was not expected ({Kind}).");
     }
 
     if (!Equals(Phone, phone))
@@ -169,7 +169,7 @@ public sealed class Sender : AggregateRoot, IEntityProvider
   {
     if (Provider != settings.Provider)
     {
-      throw new NotImplementedException(); // TODO(fpion): implement
+      throw new ArgumentException($"The sender provider '{settings.Provider}' was not expected ({Provider}).", nameof(settings));
     }
 
     switch (settings)

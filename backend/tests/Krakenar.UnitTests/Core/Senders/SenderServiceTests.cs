@@ -80,6 +80,20 @@ public class SenderServiceTests
     Assert.Same(expected, result);
   }
 
+  [Fact(DisplayName = "SetDefaultAsync: it should execute SetDefaultSenderCommand.")]
+  public async Task Given_Id_When_SetDefaultAsync_Then_CommandExecuted()
+  {
+    Guid id = Guid.NewGuid();
+    SenderDto expected = new() { Id = id, IsDefault = true };
+
+    _commandBus.Setup(x => x.ExecuteAsync(It.Is<SetDefaultSenderCommand>(c => c.Id == id), default))
+      .ReturnsAsync(expected);
+
+    SenderDto result = await _service.SetDefaultAsync(id, options: null);
+
+    Assert.Same(expected, result);
+  }
+
   [Fact(DisplayName = "UpdateAsync: it should execute UpdateSenderCommand.")]
   public async Task Given_IdAndPayload_When_UpdateAsync_Then_CommandExecuted()
   {

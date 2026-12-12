@@ -281,4 +281,47 @@ public class SenderTests
     phoneSender.Update(new Optional<DisplayName>(new DisplayName("Acme SMS")), description: null);
     Assert.Equal("Acme SMS <+15148454636>", phoneSender.ToString());
   }
+
+  [Fact(DisplayName = "Email: it should throw InvalidOperationException when accessed on a phone sender.")]
+  public void Given_PhoneSender_When_GetEmail_Then_InvalidOperationException()
+  {
+    Sender sender = new(SenderId.NewId(null), new Phone("+15148454636", "CA"), new TwilioSettings("AC123", "token"));
+
+    Assert.Throws<InvalidOperationException>(() => _ = sender.Email);
+  }
+
+  [Fact(DisplayName = "Phone: it should throw InvalidOperationException when accessed on an email sender.")]
+  public void Given_EmailSender_When_GetPhone_Then_InvalidOperationException()
+  {
+    Sender sender = new(SenderId.NewId(null), new Email("no-reply@example.com"), new SendGridSettings("api-key"));
+
+    Assert.Throws<InvalidOperationException>(() => _ = sender.Phone);
+  }
+
+  [Fact(DisplayName = "SetEmail: it should throw InvalidOperationException when called on a phone sender.")]
+  public void Given_PhoneSender_When_SetEmail_Then_InvalidOperationException()
+  {
+    Sender sender = new(SenderId.NewId(null), new Phone("+15148454636", "CA"), new TwilioSettings("AC123", "token"));
+
+    Assert.Throws<InvalidOperationException>(() => sender.SetEmail(new Email("no-reply@example.com")));
+  }
+
+  [Fact(DisplayName = "SetPhone: it should throw InvalidOperationException when called on an email sender.")]
+  public void Given_EmailSender_When_SetPhone_Then_InvalidOperationException()
+  {
+    Sender sender = new(SenderId.NewId(null), new Email("no-reply@example.com"), new SendGridSettings("api-key"));
+
+    Assert.Throws<InvalidOperationException>(() => sender.SetPhone(new Phone("+15148454636", "CA")));
+  }
+
+  [Fact(DisplayName = "SetSettings: it should throw ArgumentException when the settings provider does not match.")]
+  public void Given_MismatchedProvider_When_SetSettings_Then_ArgumentException()
+  {
+    Sender sender = new(SenderId.NewId(null), new Email("no-reply@example.com"), new SendGridSettings("api-key"));
+
+    ArgumentException exception = Assert.Throws<ArgumentException>(
+      () => sender.SetSettings(new MailgunSettings("mg-key", "mg.example.com")));
+
+    Assert.Equal("settings", exception.ParamName);
+  }
 }
