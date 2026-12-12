@@ -55,7 +55,7 @@ public sealed class Sender : AggregateRoot, IEntityProvider
   {
     if (!AreCompatible(SenderKind.Email, settings.Provider))
     {
-      throw new NotImplementedException(); // TODO(fpion): implement
+      throw new ArgumentException($"The sender kind '{SenderKind.Email}' and provider '{settings.Provider}' are not compatible.", nameof(settings));
     }
 
     Raise(new EmailSenderCreated(isDefault, email, settings.Provider), createdOn, party);
@@ -77,7 +77,7 @@ public sealed class Sender : AggregateRoot, IEntityProvider
   {
     if (!AreCompatible(SenderKind.Phone, settings.Provider))
     {
-      throw new NotImplementedException(); // TODO(fpion): implement
+      throw new ArgumentException($"The sender kind '{SenderKind.Phone}' and provider '{settings.Provider}' are not compatible.", nameof(settings));
     }
 
     Raise(new PhoneSenderCreated(isDefault, phone, settings.Provider), createdOn, party);

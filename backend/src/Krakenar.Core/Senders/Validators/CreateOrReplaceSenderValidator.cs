@@ -25,6 +25,7 @@ public sealed class CreateOrReplaceSenderValidator : AbstractValidator<CreateOrR
     RuleFor(x => x).Must(HaveASingleProvider)
       .WithErrorCode("SenderProviderValidator")
       .WithMessage(p => $"Exactly one sender provider must be specified: {nameof(p.Mailgun)}, {nameof(p.SendGrid)}, {nameof(p.SmtpProvider)}, {nameof(p.Twilio)}.");
+    // TODO(fpion): Kind & Provider Compatibility
   }
 
   public CreateOrReplaceSenderValidator(Sender sender)
