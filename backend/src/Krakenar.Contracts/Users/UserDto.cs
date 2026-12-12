@@ -1,5 +1,6 @@
 ﻿using Krakenar.Contracts.Actors;
 using Krakenar.Contracts.Contacts;
+using Krakenar.Contracts.Localization;
 using Krakenar.Contracts.Realms;
 using Krakenar.Contracts.Roles;
 using Krakenar.Contracts.Sessions;
@@ -36,7 +37,7 @@ public class UserDto : IAggregateDto
 
   public DateTime? Birthdate { get; set; }
   public string? Gender { get; set; }
-  public string? Locale { get; set; }
+  public LocaleDto? Locale { get; set; }
   public string? TimeZone { get; set; }
 
   public string? Picture { get; set; }

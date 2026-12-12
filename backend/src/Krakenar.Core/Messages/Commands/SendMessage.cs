@@ -29,10 +29,8 @@ internal sealed class SendMessageCommandHandler : ICommandHandler<SendMessageCom
 
     Sender sender = await _senderManager.FindAsync(payload.Sender, nameof(payload.Sender), cancellationToken);
     Template template = await _templateManager.FindAsync(payload.Template, nameof(payload.Template), cancellationToken);
-    // TODO(fpion): template content type must be compatible with sender kind
 
     // TODO(fpion): recipients
-    // TODO(fpion): validate recipient/user contact against sender kind
 
     // TODO(fpion): languages
 

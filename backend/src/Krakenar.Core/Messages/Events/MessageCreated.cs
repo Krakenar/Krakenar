@@ -1,12 +1,17 @@
-﻿namespace Krakenar.Core.Messages.Events;
+﻿using Krakenar.Core.Localization;
+using Krakenar.Core.Senders;
+using Krakenar.Core.Templates;
+
+namespace Krakenar.Core.Messages.Events;
 
 public sealed record MessageCreated(
-  // TODO(fpion): Subject
-  // TODO(fpion): Body
-  // TODO(fpion): Recipients
-  // TODO(fpion): SenderSummary
-  // TODO(fpion): TemplateSummary
+  SenderSummary Sender,
+  IReadOnlyCollection<Recipient> Recipients,
+  TemplateSummary Template,
   bool IgnoreUserLocale,
-  // TODO(fpion): locales; User? Target? Fallback? Default?
-  // TODO(fpion): Variables
+  Locale? RequestedLocale,
+  Locale ResolvedLocale,
+  IReadOnlyDictionary<Identifier, VariableValue>? Variables,
+  TemplateSubject? MessageSubject,
+  TemplateContent? Body,
   bool IsDemo) : DomainEvent;

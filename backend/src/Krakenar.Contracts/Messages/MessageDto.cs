@@ -14,16 +14,18 @@ public class MessageDto : IAggregateDto
   public RealmDto? Realm { get; set; }
 
   public SenderDto Sender { get; set; } = new();
-  public TemplateDto Template { get; set; } = new();
-  public string? Subject { get; set; }
-  public TemplateContentDto Body { get; set; } = new();
-
   public List<RecipientDto> Recipients { get; set; } = [];
 
+  public TemplateDto Template { get; set; } = new();
+
   public bool IgnoreUserLocale { get; set; }
-  public LocaleDto? Locale { get; set; } // TODO(fpion): Payload, User, Fallback, Default
+  public LocaleDto? RequestedLocale { get; set; }
+  public LocaleDto ResolvedLocale { get; set; } = new();
 
   public List<VariableDto> Variables { get; set; } = [];
+
+  public string? Subject { get; set; }
+  public TemplateContentDto Body { get; set; } = new();
 
   public bool IsDemo { get; set; }
 
