@@ -1,0 +1,10 @@
+﻿using Krakenar.Contracts.Search;
+
+namespace Krakenar.Contracts.Messages;
+
+public interface IMessageService
+{
+  Task<MessageDto?> ReadAsync(Guid id, IRequestOptions? options = null);
+  Task<SearchResults<MessageDto>> SearchAsync(SearchMessagesPayload payload, IRequestOptions? options = null);
+  Task SendAsync(SendMessagePayload payload, IRequestOptions? options = null);
+}

@@ -1,0 +1,51 @@
+﻿using Krakenar.Contracts.Actors;
+using Krakenar.Contracts.Localization;
+using Krakenar.Contracts.Realms;
+using Krakenar.Contracts.Senders;
+using Krakenar.Contracts.Templates;
+
+namespace Krakenar.Contracts.Messages;
+
+public class MessageDto : IAggregateDto
+{
+  public Guid Id { get; set; }
+  public long Version { get; set; }
+
+  public RealmDto? Realm { get; set; }
+
+  public SenderDto Sender { get; set; } = new();
+  public TemplateDto Template { get; set; } = new();
+  public string? Subject { get; set; }
+  public TemplateContentDto Body { get; set; } = new();
+
+  public List<RecipientDto> Recipients { get; set; } = [];
+
+  public bool IgnoreUserLocale { get; set; }
+  public LocaleDto? Locale { get; set; }
+
+  public List<VariableDto> Variables { get; set; } = [];
+
+  public bool IsDemo { get; set; }
+
+  public MessageStatus Status { get; set; }
+  public List<ResultData> Result { get; set; } = [];
+
+  public ActorDto CreatedBy { get; set; } = new();
+  public DateTime CreatedOn { get; set; }
+
+  public ActorDto UpdatedBy { get; set; } = new();
+  public DateTime UpdatedOn { get; set; }
+
+  public override bool Equals(object? obj) => obj is MessageDto message && message.Realm?.Id == Realm?.Id && message.Id == Id;
+  public override int GetHashCode() => HashCode.Combine(Realm?.Id, Id);
+  public override string ToString()
+  {
+    StringBuilder value = new();
+    if (Subject is not null)
+    {
+      value.Append(Subject).Append(" | ");
+    }
+    value.Append(base.ToString()).Append(" (Id=").Append(Id).Append(')');
+    return value.ToString();
+  }
+}
