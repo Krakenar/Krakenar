@@ -21,7 +21,7 @@ public class MessageDto : IAggregateDto
   public List<RecipientDto> Recipients { get; set; } = [];
 
   public bool IgnoreUserLocale { get; set; }
-  public LocaleDto? Locale { get; set; }
+  public LocaleDto? Locale { get; set; } // TODO(fpion): Payload, User, Fallback, Default
 
   public List<VariableDto> Variables { get; set; } = [];
 

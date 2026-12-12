@@ -9,6 +9,7 @@ public class TemplateManagerTests
   private readonly CancellationToken _cancellationToken = default;
   private readonly UniqueNameSettings _uniqueNameSettings = new();
 
+  private readonly Mock<IApplicationContext> _applicationContext = new();
   private readonly Mock<ITemplateQuerier> _templateQuerier = new();
   private readonly Mock<ITemplateRepository> _templateRepository = new();
 
@@ -16,7 +17,7 @@ public class TemplateManagerTests
 
   public TemplateManagerTests()
   {
-    _manager = new TemplateManager(_templateQuerier.Object, _templateRepository.Object);
+    _manager = new TemplateManager(_applicationContext.Object, _templateQuerier.Object, _templateRepository.Object);
   }
 
   [Fact(DisplayName = "SaveAsync: it should save the template when no unique name conflict exists.")]

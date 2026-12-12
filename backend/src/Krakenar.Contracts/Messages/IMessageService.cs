@@ -6,5 +6,5 @@ public interface IMessageService
 {
   Task<MessageDto?> ReadAsync(Guid id, IRequestOptions? options = null);
   Task<SearchResults<MessageDto>> SearchAsync(SearchMessagesPayload payload, IRequestOptions? options = null);
-  Task SendAsync(SendMessagePayload payload, IRequestOptions? options = null);
+  Task<SendMessageResult> SendAsync(SendMessagePayload payload, IRequestOptions? options = null);
 }

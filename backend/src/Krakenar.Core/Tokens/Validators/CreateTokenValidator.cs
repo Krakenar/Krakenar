@@ -13,6 +13,6 @@ public sealed class CreateTokenValidator : AbstractValidator<CreateTokenPayload>
     When(x => !string.IsNullOrWhiteSpace(x.Secret), () => RuleFor(x => x.Secret!).SigningKey());
 
     When(x => x.Email is not null, () => RuleFor(x => x.Email!).SetValidator(new EmailValidator()));
-    RuleForEach(x => x.Claims).SetValidator(new ClaimValidator());
+    RuleForEach(x => x.Claims).SetValidator(new ClaimValidator()); // TODO(fpion): unique names?
   }
 }
