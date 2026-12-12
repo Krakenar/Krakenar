@@ -5,6 +5,7 @@ using Krakenar.Core.Passwords;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Roles;
+using Krakenar.Core.Senders;
 using Krakenar.Core.Sessions;
 using Krakenar.Core.Templates;
 using Krakenar.Core.Tokens;
@@ -26,6 +27,7 @@ public static class DependencyInjectionExtensions
     PermissionService.Register(services);
     RealmService.Register(services);
     RoleService.Register(services);
+    SenderService.Register(services);
     SessionService.Register(services);
     TemplateService.Register(services);
     TokenService.Register(services);

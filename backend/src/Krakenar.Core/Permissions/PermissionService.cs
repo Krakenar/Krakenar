@@ -4,6 +4,7 @@ using Krakenar.Core.Configuration;
 using Krakenar.Core.Localization;
 using Krakenar.Core.Passwords;
 using Krakenar.Core.Realms;
+using Krakenar.Core.Senders;
 using Krakenar.Core.Sessions;
 using Krakenar.Core.Users;
 using Microsoft.Extensions.DependencyInjection;
@@ -73,6 +74,7 @@ public class PermissionService : IPermissionService
       case Actions.CreateOneTimePassword:
       case Actions.CreateRealm:
       case Actions.CreateRole:
+      case Actions.CreateSender:
       case Actions.CreateTemplate:
       case Actions.CreateToken:
       case Actions.CreateUser:
@@ -109,7 +111,7 @@ public class PermissionService : IPermissionService
       case Actions.RotateSigningKey:
         return entity.Type == ConfigurationAggregate.EntityType || entity.Type == Realm.EntityType;
       case Actions.SetDefault:
-        return entity.Type == Language.EntityType;
+        return entity.Type == Language.EntityType || entity.Type == Sender.EntityType;
       case Actions.SignOut:
         return entity.Type == Session.EntityType || entity.Type == User.EntityType;
       case Actions.Validate:
