@@ -19,13 +19,15 @@ public sealed class CreateOrReplaceSenderValidator : AbstractValidator<CreateOrR
     When(x => x.SmtpProvider is not null, () => RuleFor(x => x.SmtpProvider!).SetValidator(new SmtpProviderSettingsValidator()));
     When(x => x.Twilio is not null, () => RuleFor(x => x.Twilio!).SetValidator(new TwilioSettingsValidator()));
 
-    RuleFor(x => x).Must(HaveASingleKind)
+    RuleFor(x => x).Must(payload => GetKind(payload).HasValue)
       .WithErrorCode("SenderKindValidator")
       .WithMessage(p => $"Exactly one sender kind must be specified: {nameof(p.Email)} or {nameof(p.Phone)}.");
-    RuleFor(x => x).Must(HaveASingleProvider)
+    RuleFor(x => x).Must(payload => GetProvider(payload).HasValue)
       .WithErrorCode("SenderProviderValidator")
       .WithMessage(p => $"Exactly one sender provider must be specified: {nameof(p.Mailgun)}, {nameof(p.SendGrid)}, {nameof(p.SmtpProvider)}, {nameof(p.Twilio)}.");
-    // TODO(fpion): Kind & Provider Compatibility
+    RuleFor(x => x).Must(HaveCompatibleKindAndProvider)
+      .WithErrorCode("SenderValidator")
+      .WithMessage("The sender kind and provider must be compatible.");
   }
 
   public CreateOrReplaceSenderValidator(Sender sender)
@@ -62,7 +64,45 @@ public sealed class CreateOrReplaceSenderValidator : AbstractValidator<CreateOrR
     }
   }
 
-  private static bool HaveASingleKind(CreateOrReplaceSenderPayload payload) => payload.Email is not null ^ payload.Phone is not null;
-  private static bool HaveASingleProvider(CreateOrReplaceSenderPayload payload)
-    => ((payload.Mailgun is null ? 0 : 1) + (payload.SendGrid is null ? 0 : 1) + (payload.SmtpProvider is null ? 0 : 1) + (payload.Twilio is null ? 0 : 1)) == 1;
+  private static SenderKind? GetKind(CreateOrReplaceSenderPayload payload)
+  {
+    List<SenderKind> kinds = new(capacity: 2);
+    if (payload.Email is not null)
+    {
+      kinds.Add(SenderKind.Email);
+    }
+    if (payload.Phone is not null)
+    {
+      kinds.Add(SenderKind.Phone);
+    }
+    return kinds.Count == 1 ? kinds.Single() : null;
+  }
+  private static SenderProvider? GetProvider(CreateOrReplaceSenderPayload payload)
+  {
+    List<SenderProvider> providers = new(capacity: 4);
+    if (payload.Mailgun is not null)
+    {
+      providers.Add(SenderProvider.Mailgun);
+    }
+    if (payload.SendGrid is not null)
+    {
+      providers.Add(SenderProvider.SendGrid);
+    }
+    if (payload.SmtpProvider is not null)
+    {
+      providers.Add(SenderProvider.SmtpProvider);
+    }
+    if (payload.Twilio is not null)
+    {
+      providers.Add(SenderProvider.Twilio);
+    }
+    return providers.Count == 1 ? providers.Single() : null;
+  }
+
+  private static bool HaveCompatibleKindAndProvider(CreateOrReplaceSenderPayload payload)
+  {
+    SenderKind? kind = GetKind(payload);
+    SenderProvider? provider = GetProvider(payload);
+    return kind.HasValue && provider.HasValue && Sender.AreCompatible(kind.Value, provider.Value);
+  }
 }

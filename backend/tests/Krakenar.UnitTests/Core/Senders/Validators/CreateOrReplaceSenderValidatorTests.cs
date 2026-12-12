@@ -42,6 +42,34 @@ public class CreateOrReplaceSenderValidatorTests
     Assert.True(result.IsValid);
   }
 
+  [Theory(DisplayName = "Validate: it should succeed for every compatible email provider.")]
+  [InlineData(SenderProvider.Mailgun)]
+  [InlineData(SenderProvider.SendGrid)]
+  [InlineData(SenderProvider.SmtpProvider)]
+  public void Given_CompatibleEmailProvider_When_Validate_Then_Valid(SenderProvider provider)
+  {
+    CreateOrReplaceSenderPayload payload = new()
+    {
+      Email = new EmailPayload("no-reply@example.com")
+    };
+    switch (provider)
+    {
+      case SenderProvider.Mailgun:
+        payload.Mailgun = new MailgunSettingsDto("mg-key", "mg.example.com");
+        break;
+      case SenderProvider.SendGrid:
+        payload.SendGrid = new SendGridSettingsDto("sg-key");
+        break;
+      case SenderProvider.SmtpProvider:
+        payload.SmtpProvider = new SmtpProviderSettingsDto("smtp.example.com", 587, SmtpSecurityMode.StartTls, "user", "pass");
+        break;
+    }
+
+    ValidationResult result = _validator.Validate(payload);
+
+    Assert.True(result.IsValid);
+  }
+
   [Fact(DisplayName = "Validate: it should fail when neither Email nor Phone is specified, or when both are specified.")]
   public void Given_InvalidKindCount_When_Validate_Then_SenderKindValidatorError()
   {
@@ -80,6 +108,54 @@ public class CreateOrReplaceSenderValidatorTests
     Assert.Contains(noneResult.Errors, e => e.ErrorCode == "SenderProviderValidator");
     Assert.False(multipleResult.IsValid);
     Assert.Contains(multipleResult.Errors, e => e.ErrorCode == "SenderProviderValidator");
+  }
+
+  [Fact(DisplayName = "Validate: it should fail with SenderValidator when Email is paired with Twilio.")]
+  public void Given_EmailWithTwilio_When_Validate_Then_SenderValidatorError()
+  {
+    CreateOrReplaceSenderPayload payload = new()
+    {
+      Email = new EmailPayload("no-reply@example.com"),
+      Twilio = new TwilioSettingsDto("AC123", "token")
+    };
+
+    ValidationResult result = _validator.Validate(payload);
+
+    Assert.False(result.IsValid);
+    Assert.Contains(result.Errors, e => e.ErrorCode == "SenderValidator");
+    Assert.DoesNotContain(result.Errors, e => e.ErrorCode == "SenderKindValidator");
+    Assert.DoesNotContain(result.Errors, e => e.ErrorCode == "SenderProviderValidator");
+  }
+
+  [Theory(DisplayName = "Validate: it should fail with SenderValidator when Phone is paired with an email provider.")]
+  [InlineData(SenderProvider.Mailgun)]
+  [InlineData(SenderProvider.SendGrid)]
+  [InlineData(SenderProvider.SmtpProvider)]
+  public void Given_PhoneWithEmailProvider_When_Validate_Then_SenderValidatorError(SenderProvider provider)
+  {
+    CreateOrReplaceSenderPayload payload = new()
+    {
+      Phone = new PhonePayload("+15148454636", "CA")
+    };
+    switch (provider)
+    {
+      case SenderProvider.Mailgun:
+        payload.Mailgun = new MailgunSettingsDto("mg-key", "mg.example.com");
+        break;
+      case SenderProvider.SendGrid:
+        payload.SendGrid = new SendGridSettingsDto("sg-key");
+        break;
+      case SenderProvider.SmtpProvider:
+        payload.SmtpProvider = new SmtpProviderSettingsDto("smtp.example.com", 587, SmtpSecurityMode.StartTls, "user", "pass");
+        break;
+    }
+
+    ValidationResult result = _validator.Validate(payload);
+
+    Assert.False(result.IsValid);
+    Assert.Contains(result.Errors, e => e.ErrorCode == "SenderValidator");
+    Assert.DoesNotContain(result.Errors, e => e.ErrorCode == "SenderKindValidator");
+    Assert.DoesNotContain(result.Errors, e => e.ErrorCode == "SenderProviderValidator");
   }
 
   [Fact(DisplayName = "Validate: it should fail when DisplayName exceeds MaximumLength or nested settings are invalid.")]
