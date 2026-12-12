@@ -88,6 +88,43 @@ public class SenderTests
       });
   }
 
+  [Fact(DisplayName = "ctor(Email): it should throw ArgumentException when settings provider is incompatible.")]
+  public void Given_IncompatibleEmailProvider_When_Constructed_Then_ArgumentException()
+  {
+    SenderId id = SenderId.NewId(null);
+    Email email = new("no-reply@example.com");
+    TwilioSettings settings = new("AC123", "token");
+
+    ArgumentException exception = Assert.Throws<ArgumentException>(() => new Sender(id, email, settings));
+
+    Assert.Equal("settings", exception.ParamName);
+    Assert.Contains(SenderKind.Email.ToString(), exception.Message);
+    Assert.Contains(SenderProvider.Twilio.ToString(), exception.Message);
+  }
+
+  [Theory(DisplayName = "ctor(Phone): it should throw ArgumentException when settings provider is incompatible.")]
+  [InlineData(SenderProvider.Mailgun)]
+  [InlineData(SenderProvider.SendGrid)]
+  [InlineData(SenderProvider.SmtpProvider)]
+  public void Given_IncompatiblePhoneProvider_When_Constructed_Then_ArgumentException(SenderProvider provider)
+  {
+    SenderId id = SenderId.NewId(null);
+    Phone phone = new("+15148454636", "CA");
+    SenderSettings settings = provider switch
+    {
+      SenderProvider.Mailgun => new MailgunSettings("mg-key", "mg.example.com"),
+      SenderProvider.SendGrid => new SendGridSettings("sg-key"),
+      SenderProvider.SmtpProvider => new SmtpProviderSettings("smtp.example.com", 587, SmtpSecurityMode.StartTls, "user", "pass"),
+      _ => throw new InvalidOperationException()
+    };
+
+    ArgumentException exception = Assert.Throws<ArgumentException>(() => new Sender(id, phone, settings));
+
+    Assert.Equal("settings", exception.ParamName);
+    Assert.Contains(SenderKind.Phone.ToString(), exception.Message);
+    Assert.Contains(provider.ToString(), exception.Message);
+  }
+
   [Theory(DisplayName = "AreCompatible: it should return whether a SenderKind and SenderProvider are compatible.")]
   [InlineData(SenderKind.Email, SenderProvider.Mailgun, true)]
   [InlineData(SenderKind.Email, SenderProvider.SendGrid, true)]
