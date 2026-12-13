@@ -17,9 +17,9 @@ public sealed record Pbkdf2Settings
     public Validator()
     {
       RuleFor(x => x.Algorithm).IsInEnum();
-      RuleFor(x => x.Iterations).InclusiveBetween(1, 10000000);
-      RuleFor(x => x.SaltLength).InclusiveBetween(16, 128);
-      RuleFor(x => x.HashLength).InclusiveBetween(16, 128);
+      RuleFor(x => x.Iterations).InclusiveBetween(Pbkdf2Constants.MinimumIterations, Pbkdf2Constants.MaximumIterations);
+      RuleFor(x => x.SaltLength).InclusiveBetween(Pbkdf2Constants.MinimumSaltLength, Pbkdf2Constants.MaximumSaltLength);
+      RuleFor(x => x.HashLength).InclusiveBetween(Pbkdf2Constants.MinimumHashLength, Pbkdf2Constants.MaximumHashLength);
     }
   }
 }
