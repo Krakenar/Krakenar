@@ -14,6 +14,8 @@ public sealed class Pbkdf2Password : Password
 
   public Pbkdf2Password(string password, KeyDerivationPrf algorithm, int iterations, int saltLength, int? hashLength = null)
   {
+    ValidateParameters(algorithm, iterations, saltLength, hashLength ?? saltLength);
+
     _algorithm = algorithm;
     _iterations = iterations;
     _salt = RandomNumberGenerator.GetBytes(saltLength);
@@ -22,10 +24,29 @@ public sealed class Pbkdf2Password : Password
 
   private Pbkdf2Password(KeyDerivationPrf algorithm, int iterations, byte[] salt, byte[] hash)
   {
+    ValidateParameters(algorithm, iterations, salt.Length, hash.Length);
+
     _algorithm = algorithm;
     _iterations = iterations;
     _salt = salt;
     _hash = hash;
+  }
+
+  private static void ValidateParameters(KeyDerivationPrf algorithm, int iterations, int saltLength, int hashLength)
+  {
+    if (!Enum.IsDefined(algorithm))
+    {
+      throw new ArgumentOutOfRangeException(nameof(algorithm));
+    }
+
+    ArgumentOutOfRangeException.ThrowIfLessThan(iterations, Pbkdf2Constants.MinimumIterations);
+    ArgumentOutOfRangeException.ThrowIfGreaterThan(iterations, Pbkdf2Constants.MaximumIterations);
+
+    ArgumentOutOfRangeException.ThrowIfLessThan(saltLength, Pbkdf2Constants.MinimumSaltLength);
+    ArgumentOutOfRangeException.ThrowIfGreaterThan(saltLength, Pbkdf2Constants.MaximumSaltLength);
+
+    ArgumentOutOfRangeException.ThrowIfLessThan(hashLength, Pbkdf2Constants.MinimumHashLength);
+    ArgumentOutOfRangeException.ThrowIfGreaterThan(hashLength, Pbkdf2Constants.MaximumHashLength);
   }
 
   public static Pbkdf2Password Decode(string password)
@@ -53,7 +74,15 @@ public sealed class Pbkdf2Password : Password
 
   public override bool IsMatch(string password)
   {
-    return CryptographicOperations.FixedTimeEquals(_hash, ComputeHash(password));
+    byte[] hash = ComputeHash(password);
+    try
+    {
+      return CryptographicOperations.FixedTimeEquals(_hash, hash);
+    }
+    finally
+    {
+      CryptographicOperations.ZeroMemory(hash);
+    }
   }
 
   private byte[] ComputeHash(string password, int? length = null)
