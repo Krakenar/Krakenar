@@ -40,6 +40,7 @@ public sealed class Message : AggregateRoot, IEntityProvider
 
   public bool IsDemo { get; private set; }
 
+  // TODO(fpion): ScheduledOn
   public MessageStatus Status { get; private set; }
 
   public Message(

@@ -72,18 +72,17 @@ internal sealed class SendMessageCommandHandler : ICommandHandler<SendMessageCom
     List<Message> messages = [];
     foreach (Recipient recipient in recipients.To)
     {
-      MessageId messageId = MessageId.NewId(_applicationContext.RealmId); // TODO(fpion): move to message if possible
-
       IReadOnlyCollection<Recipient> messageRecipients = [recipient, .. recipients.CC, .. recipients.Bcc];
 
       Locale? targetLocale = (payload.IgnoreUserLocale ? null : recipient.User?.Locale) ?? requestedLocale;
       Locale resolvedLocale = targetLocale ?? defaultLanguage.Locale;
       Translator translator = new(languages, defaultLanguage.Locale, targetLocale);
 
-      TemplateContent decryptedBody = await _messageManager.CompileAsync(messageId, template, recipient.User, translator, decryptedVariables, cancellationToken);
+      TemplateContent decryptedBody = await _messageManager.CompileAsync(template, recipient.User, translator, decryptedVariables, cancellationToken);
       TemplateContent encryptedBody = decryptedBody.Create(_encryptionManager.Encrypt(decryptedBody.Text));
       TemplateSubject? subject = template.Subject is null ? null : new(translator.Translate(template.Subject.Value));
 
+      MessageId messageId = MessageId.NewId(_applicationContext.RealmId);
       Message message = new(
         messageId,
         sender,

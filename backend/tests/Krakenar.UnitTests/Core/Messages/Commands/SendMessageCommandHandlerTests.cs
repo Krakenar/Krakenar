@@ -77,7 +77,6 @@ public class SendMessageCommandHandlerTests
     _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
     _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), _cancellationToken)).ReturnsAsync(template);
     _messageManager.Setup(x => x.CompileAsync(
-        It.IsAny<MessageId>(),
         template,
         null,
         It.IsAny<ITranslator>(),
@@ -133,7 +132,7 @@ public class SendMessageCommandHandlerTests
     _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
     _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), _cancellationToken)).ReturnsAsync(template);
     _messageManager.Setup(x => x.CompileAsync(
-        It.IsAny<MessageId>(), template, null, It.IsAny<ITranslator>(), It.IsAny<IReadOnlyDictionary<Identifier, VariableValue>>(), _cancellationToken))
+        template, null, It.IsAny<ITranslator>(), It.IsAny<IReadOnlyDictionary<Identifier, VariableValue>>(), _cancellationToken))
       .ReturnsAsync(compiled);
     _messageRepository.Setup(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), _cancellationToken))
       .Callback<IEnumerable<Message>, CancellationToken>((messages, _) => saved.AddRange(messages))
@@ -171,7 +170,7 @@ public class SendMessageCommandHandlerTests
     _userRepository.Setup(x => x.LoadAsync(It.IsAny<IEnumerable<UserId>>(), _cancellationToken)).ReturnsAsync([user]);
     _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), _cancellationToken)).ReturnsAsync(template);
     _messageManager.Setup(x => x.CompileAsync(
-        It.IsAny<MessageId>(), template, null, It.IsAny<ITranslator>(), It.IsAny<IReadOnlyDictionary<Identifier, VariableValue>>(), _cancellationToken))
+        template, null, It.IsAny<ITranslator>(), It.IsAny<IReadOnlyDictionary<Identifier, VariableValue>>(), _cancellationToken))
       .ReturnsAsync(compiled);
     _messageRepository.Setup(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), _cancellationToken)).Returns(Task.CompletedTask);
 
@@ -282,7 +281,7 @@ public class SendMessageCommandHandlerTests
     _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
     _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), _cancellationToken)).ReturnsAsync(template);
     _messageManager.Setup(x => x.CompileAsync(
-        It.IsAny<MessageId>(), template, null, It.IsAny<ITranslator>(), It.IsAny<IReadOnlyDictionary<Identifier, VariableValue>>(), _cancellationToken))
+        template, null, It.IsAny<ITranslator>(), It.IsAny<IReadOnlyDictionary<Identifier, VariableValue>>(), _cancellationToken))
       .ReturnsAsync(compiled);
     _messageRepository.Setup(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), _cancellationToken))
       .Callback<IEnumerable<Message>, CancellationToken>((messages, _) => saved.AddRange(messages))
