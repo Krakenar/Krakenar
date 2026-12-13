@@ -2,7 +2,7 @@
 
 namespace Krakenar.Infrastructure.Encryption;
 
-public record EncryptionSettings
+public sealed record EncryptionSettings
 {
   public const int KeySize = 32;
   public const string SectionKey = "Encryption";

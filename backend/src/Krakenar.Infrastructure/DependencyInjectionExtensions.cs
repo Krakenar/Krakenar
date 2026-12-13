@@ -6,6 +6,7 @@ using Krakenar.Core.Tokens;
 using Krakenar.Infrastructure.Encryption;
 using Krakenar.Infrastructure.Messages;
 using Krakenar.Infrastructure.Passwords;
+using Krakenar.Infrastructure.Passwords.Pbkdf2;
 using Krakenar.Infrastructure.Tokens;
 using Logitar;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,6 +23,12 @@ public static class DependencyInjectionExtensions
       .PostConfigure(settings => settings.Key = EnvironmentHelper.GetString("ENCRYPTION_KEY", settings.Key))
       .ValidateWith(new EncryptionSettings.Validator())
       .ValidateOnStart();
+
+    services.AddOptions<Pbkdf2Settings>()
+      .BindConfiguration(Pbkdf2Settings.SectionKey)
+      .ValidateWith(new Pbkdf2Settings.Validator())
+      .ValidateOnStart();
+    services.AddSingleton<IPasswordStrategy, Pbkdf2Strategy>();
 
     return services
       .AddSingleton<IEncryptionManager, EncryptionManager>()
