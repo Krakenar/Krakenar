@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Builders;
 using Krakenar.Contracts.Contacts;
 using Krakenar.Contracts.Messages;
@@ -96,12 +96,17 @@ public class SendMessageCommandHandlerTests
     Assert.Equal(new Locale("fr-CA"), message.ResolvedLocale);
     Assert.Equal(new Locale("fr-CA"), message.RequestedLocale);
     Assert.Equal("enc:Hello Ada", message.Body.Text);
+    Assert.Equal("enc:Ada", message.Variables[new Identifier("first_name")].Value);
     Assert.Equal("Welcome", message.Subject?.Value);
-    Assert.Equal(MessageStatus.Unsent, message.Status);
+    Assert.True(message.IsDemo);
+    Assert.False(message.IsDryRun);
+    Assert.Equal(_now, message.ScheduledOn);
+    Assert.Equal(MessageStatus.Pending, message.Status);
     Assert.Equal(_now, message.CreatedOn);
     Assert.Equal(result.Ids, result.Ids.OrderBy(id => id));
     Assert.Equal(saved.Select(m => m.EntityId).OrderBy(id => id), result.Ids);
 
+    _encryptionManager.Verify(x => x.Encrypt("Ada"), Times.Once);
     _encryptionManager.Verify(x => x.Encrypt("Hello Ada"), Times.Once);
     _messageRepository.Verify(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), _cancellationToken), Times.Once);
     _languageRepository.Verify(
@@ -269,14 +274,43 @@ public class SendMessageCommandHandlerTests
     _messageRepository.Verify(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 
-  [Fact(DisplayName = "HandleAsync: it currently stores empty Variables because encryption of variables is incomplete.")]
-  public async Task Given_Variables_When_HandleAsync_Then_SavedMessageHasEmptyVariables()
+  [Fact(DisplayName = "HandleAsync: it should store encrypted variables and pass decrypted ones to CompileAsync.")]
+  public async Task Given_Variables_When_HandleAsync_Then_EncryptedVariablesPersisted()
   {
     Sender sender = CreateEmailSender();
     Template template = CreateTemplate();
     TemplateContent compiled = TemplateContent.PlainText("Body");
     List<Message> saved = [];
     SendMessagePayload payload = CreateValidPayload();
+
+    _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
+    _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), _cancellationToken)).ReturnsAsync(template);
+    _messageManager.Setup(x => x.CompileAsync(
+        template,
+        null,
+        It.IsAny<ITranslator>(),
+        It.Is<IReadOnlyDictionary<Identifier, VariableValue>>(vars => vars[new Identifier("first_name")].Value == "Ada"),
+        _cancellationToken))
+      .ReturnsAsync(compiled);
+    _messageRepository.Setup(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), _cancellationToken))
+      .Callback<IEnumerable<Message>, CancellationToken>((messages, _) => saved.AddRange(messages))
+      .Returns(Task.CompletedTask);
+
+    await _handler.HandleAsync(new SendMessageCommand(payload), _cancellationToken);
+
+    Message message = Assert.Single(saved);
+    Assert.Equal("enc:Ada", message.Variables[new Identifier("first_name")].Value);
+    _encryptionManager.Verify(x => x.Encrypt("Ada"), Times.Once);
+  }
+
+  [Fact(DisplayName = "HandleAsync: it should persist IsDryRun from the payload.")]
+  public async Task Given_DryRunPayload_When_HandleAsync_Then_MessageIsDryRun()
+  {
+    Sender sender = CreateEmailSender();
+    Template template = CreateTemplate();
+    TemplateContent compiled = TemplateContent.PlainText("Body");
+    List<Message> saved = [];
+    SendMessagePayload payload = CreateValidPayload() with { IsDryRun = true, Locale = null };
 
     _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
     _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), _cancellationToken)).ReturnsAsync(template);
@@ -289,7 +323,33 @@ public class SendMessageCommandHandlerTests
 
     await _handler.HandleAsync(new SendMessageCommand(payload), _cancellationToken);
 
-    Assert.Empty(Assert.Single(saved).Variables);
+    Assert.True(Assert.Single(saved).IsDryRun);
+  }
+
+  [Fact(DisplayName = "HandleAsync: it should use payload ScheduledOn when provided.")]
+  public async Task Given_ScheduledOn_When_HandleAsync_Then_Persisted()
+  {
+    Sender sender = CreateEmailSender();
+    Template template = CreateTemplate();
+    TemplateContent compiled = TemplateContent.PlainText("Body");
+    List<Message> saved = [];
+    DateTime scheduledOn = new(2026, 12, 20, 15, 30, 0, DateTimeKind.Utc);
+    SendMessagePayload payload = CreateValidPayload() with { ScheduledOn = scheduledOn, Locale = null };
+
+    _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
+    _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), _cancellationToken)).ReturnsAsync(template);
+    _messageManager.Setup(x => x.CompileAsync(
+        template, null, It.IsAny<ITranslator>(), It.IsAny<IReadOnlyDictionary<Identifier, VariableValue>>(), _cancellationToken))
+      .ReturnsAsync(compiled);
+    _messageRepository.Setup(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), _cancellationToken))
+      .Callback<IEnumerable<Message>, CancellationToken>((messages, _) => saved.AddRange(messages))
+      .Returns(Task.CompletedTask);
+
+    await _handler.HandleAsync(new SendMessageCommand(payload), _cancellationToken);
+
+    Message message = Assert.Single(saved);
+    Assert.Equal(scheduledOn, message.ScheduledOn);
+    Assert.Equal(_now, message.CreatedOn);
   }
 
   private static SendMessagePayload CreateValidPayload(string sender = "Email", string template = "Welcome")

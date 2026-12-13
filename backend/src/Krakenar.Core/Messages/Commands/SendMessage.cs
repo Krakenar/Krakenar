@@ -65,8 +65,10 @@ internal sealed class SendMessageCommandHandler : ICommandHandler<SendMessageCom
     foreach (VariableDto variable in payload.Variables)
     {
       Identifier key = new(variable.Key);
-      VariableValue value = new(variable.Value);
-      decryptedVariables[key] = value;
+      VariableValue decryptedValue = new(variable.Value);
+      VariableValue encryptedValue = new(_encryptionManager.Encrypt(variable.Value));
+      decryptedVariables[key] = decryptedValue;
+      encryptedVariables[key] = encryptedValue;
     }
 
     List<Message> messages = [];
@@ -95,6 +97,8 @@ internal sealed class SendMessageCommandHandler : ICommandHandler<SendMessageCom
         encryptedVariables,
         subject,
         payload.IsDemo,
+        payload.IsDryRun,
+        payload.ScheduledOn ?? _applicationContext.Timestamp,
         _applicationContext.Timestamp,
         _applicationContext.Party);
       messages.Add(message);

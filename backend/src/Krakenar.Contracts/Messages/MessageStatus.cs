@@ -2,7 +2,8 @@
 
 public enum MessageStatus
 {
-  Unsent = 0,
-  Succeeded = 1,
-  Failed = 2
+  Pending = 0,
+  Processing = 1,
+  Succeeded = 2,
+  Failed = 3
 }

@@ -1,4 +1,4 @@
-using Krakenar.Contracts.Messages;
+﻿using Krakenar.Contracts.Messages;
 using Krakenar.Contracts.Senders;
 using Krakenar.Core.Contacts;
 using Krakenar.Core.Localization;
@@ -33,6 +33,7 @@ public class MessageTests
     };
     TemplateSubject subject = new("Welcome");
     Locale requested = new("fr-CA");
+    DateTime scheduledOn = new(2026, 12, 13, 9, 0, 0, DateTimeKind.Utc);
     DateTime createdOn = new(2026, 12, 12, 8, 0, 0, DateTimeKind.Utc);
 
     Message message = new(
@@ -47,7 +48,9 @@ public class MessageTests
       variables,
       subject,
       isDemo: true,
-      createdOn);
+      isDryRun: true,
+      scheduledOn: scheduledOn,
+      createdOn: createdOn);
 
     Assert.Equal(id, message.Id);
     Assert.Null(message.RealmId);
@@ -62,7 +65,9 @@ public class MessageTests
     Assert.Equal(subject, message.Subject);
     Assert.Equal(_plainBody, message.Body);
     Assert.True(message.IsDemo);
-    Assert.Equal(MessageStatus.Unsent, message.Status);
+    Assert.True(message.IsDryRun);
+    Assert.Equal(scheduledOn, message.ScheduledOn);
+    Assert.Equal(MessageStatus.Pending, message.Status);
     Assert.False(message.IsDeleted);
     Assert.Equal(1, message.Version);
     Assert.Equal(createdOn, message.CreatedOn);
@@ -74,6 +79,8 @@ public class MessageTests
     Assert.Equal(template.Id, @event.Template.Id);
     Assert.True(@event.IgnoreUserLocale);
     Assert.True(@event.IsDemo);
+    Assert.True(@event.IsDryRun);
+    Assert.Equal(scheduledOn, @event.ScheduledOn);
     Assert.Equal(requested, @event.RequestedLocale);
     Assert.Equal(_locale, @event.ResolvedLocale);
     Assert.Equal(subject, @event.MessageSubject);
@@ -226,6 +233,24 @@ public class MessageTests
     Assert.True(message.IsDeleted);
     Assert.Equal(2, message.Version);
     Assert.Empty(message.Changes);
+  }
+
+  [Fact(DisplayName = "Constructor: it should default ScheduledOn when omitted.")]
+  public void Given_NullScheduledOn_When_Constructed_Then_ScheduledOnAssigned()
+  {
+    DateTime before = DateTime.Now;
+
+    Message message = CreateMessage(
+      MessageId.NewId(null),
+      CreateEmailSender(null),
+      CreateTemplate(null),
+      [CreateEmailRecipient()],
+      _plainBody);
+
+    DateTime after = DateTime.Now;
+
+    Assert.InRange(message.ScheduledOn, before, after);
+    Assert.Equal(MessageStatus.Pending, message.Status);
   }
 
   private Message CreateMessage(

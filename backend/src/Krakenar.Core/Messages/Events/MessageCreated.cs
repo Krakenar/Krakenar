@@ -14,4 +14,6 @@ public sealed record MessageCreated(
   IReadOnlyDictionary<Identifier, VariableValue>? Variables,
   TemplateSubject? MessageSubject,
   TemplateContent? Body,
-  bool IsDemo) : DomainEvent;
+  bool IsDemo,
+  bool IsDryRun,
+  DateTime ScheduledOn) : DomainEvent;

@@ -28,7 +28,9 @@ public class MessageDto : IAggregateDto
   public TemplateContentDto Body { get; set; } = new();
 
   public bool IsDemo { get; set; }
+  public bool IsDryRun { get; set; }
 
+  public DateTime ScheduledOn { get; set; }
   public MessageStatus Status { get; set; }
   public List<ResultData> Result { get; set; } = [];
 

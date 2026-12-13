@@ -13,6 +13,9 @@ public record SendMessagePayload
   public List<VariableDto> Variables { get; set; } = [];
 
   public bool IsDemo { get; set; }
+  public bool IsDryRun { get; set; }
+
+  public DateTime? ScheduledOn { get; set; }
 
   public SendMessagePayload()
   {
