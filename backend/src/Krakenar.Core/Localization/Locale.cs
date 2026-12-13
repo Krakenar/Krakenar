@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Core.Validation;
 
 namespace Krakenar.Core.Localization;
@@ -9,6 +9,8 @@ public sealed class Locale
 
   public string Code { get; }
   public CultureInfo Culture { get; }
+
+  public Locale? Parent => LocalizationHelper.IsValidLocale(Culture.Parent) ? new(Culture.Parent) : null;
 
   public Locale(string code)
   {

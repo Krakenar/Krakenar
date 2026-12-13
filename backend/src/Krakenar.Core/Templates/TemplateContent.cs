@@ -20,4 +20,6 @@ public sealed record TemplateContent : ITemplateContent
   public static TemplateContent Create(ITemplateContent content) => new(content.Type, content.Text);
   public static TemplateContent Html(string text) => new(MediaTypeNames.Text.Html, text);
   public static TemplateContent PlainText(string text) => new(MediaTypeNames.Text.Plain, text);
+
+  public TemplateContent Create(string text) => new(Type, text);
 }

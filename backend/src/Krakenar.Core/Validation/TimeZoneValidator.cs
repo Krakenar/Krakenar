@@ -1,6 +1,6 @@
 ﻿using FluentValidation;
 using FluentValidation.Validators;
-using NodaTime;
+using Krakenar.Core.Localization;
 
 namespace Krakenar.Core.Validation;
 
@@ -13,16 +13,5 @@ public sealed class TimeZoneValidator<T> : IPropertyValidator<T, string>
     return "'{PropertyName}' must correspond to a valid tz database entry ID.";
   }
 
-  public bool IsValid(ValidationContext<T> context, string value)
-  {
-    try
-    {
-      DateTimeZone? dateTimeZone = DateTimeZoneProviders.Tzdb.GetZoneOrNull(value);
-      return dateTimeZone is not null;
-    }
-    catch (Exception)
-    {
-      return false;
-    }
-  }
+  public bool IsValid(ValidationContext<T> context, string value) => LocalizationHelper.IsValidTimeZone(value);
 }

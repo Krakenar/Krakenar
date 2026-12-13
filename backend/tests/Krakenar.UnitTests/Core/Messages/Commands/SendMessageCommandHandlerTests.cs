@@ -1,0 +1,316 @@
+using FluentValidation;
+using Krakenar.Builders;
+using Krakenar.Contracts.Contacts;
+using Krakenar.Contracts.Messages;
+using Krakenar.Core.Actors;
+using Krakenar.Core.Contacts;
+using Krakenar.Core.Encryption;
+using Krakenar.Core.Localization;
+using Krakenar.Core.Realms;
+using Krakenar.Core.Senders;
+using Krakenar.Core.Senders.Settings;
+using Krakenar.Core.Settings;
+using Krakenar.Core.Templates;
+using Krakenar.Core.Users;
+using Moq;
+
+namespace Krakenar.Core.Messages.Commands;
+
+[Trait(Traits.Category, Categories.Unit)]
+public class SendMessageCommandHandlerTests
+{
+  private readonly CancellationToken _cancellationToken = default;
+  private readonly DateTime _now = new(2026, 12, 12, 21, 0, 0, DateTimeKind.Utc);
+  private readonly ActingParty _party = new(ActorId.System, Subject: null);
+  private readonly UniqueNameSettings _uniqueNameSettings = new();
+  private readonly Language _defaultLanguage = new(LanguageId.NewId(null), new Locale("en"), isDefault: true);
+
+  private readonly Mock<IApplicationContext> _applicationContext = new();
+  private readonly Mock<IEncryptionManager> _encryptionManager = new();
+  private readonly Mock<ILanguageRepository> _languageRepository = new();
+  private readonly Mock<IMessageManager> _messageManager = new();
+  private readonly Mock<IMessageRepository> _messageRepository = new();
+  private readonly Mock<ISenderManager> _senderManager = new();
+  private readonly Mock<ITemplateManager> _templateManager = new();
+  private readonly Mock<IUserRepository> _userRepository = new();
+
+  private readonly SendMessageCommandHandler _handler;
+
+  public SendMessageCommandHandlerTests()
+  {
+    _handler = new SendMessageCommandHandler(
+      _applicationContext.Object,
+      _encryptionManager.Object,
+      _languageRepository.Object,
+      _messageManager.Object,
+      _messageRepository.Object,
+      _senderManager.Object,
+      _templateManager.Object,
+      _userRepository.Object);
+
+    _applicationContext.SetupGet(x => x.RealmId).Returns((RealmId?)null);
+    _applicationContext.SetupGet(x => x.Timestamp).Returns(_now);
+    _applicationContext.SetupGet(x => x.Party).Returns(_party);
+    _languageRepository.Setup(x => x.LoadDefaultAsync(_cancellationToken)).ReturnsAsync(_defaultLanguage);
+    _languageRepository.Setup(x => x.LoadAsync(It.IsAny<IEnumerable<string>>(), _cancellationToken)).ReturnsAsync([]);
+    _encryptionManager.Setup(x => x.Encrypt(It.IsAny<string>())).Returns((string value) => $"enc:{value}");
+  }
+
+  [Fact(DisplayName = "HandleAsync: it should create and save one message per To recipient.")]
+  public async Task Given_ValidEmailRecipients_When_HandleAsync_Then_MessagesSaved()
+  {
+    Sender sender = CreateEmailSender();
+    Template template = CreateTemplate(subject: "Welcome");
+    TemplateContent compiled = TemplateContent.PlainText("Hello Ada");
+    List<Message> saved = [];
+
+    SendMessagePayload payload = CreateValidPayload(sender.EntityId.ToString(), template.UniqueName.Value) with
+    {
+      Recipients =
+      [
+        new RecipientPayload(new EmailPayload("ada@example.com")),
+        new RecipientPayload(new EmailPayload("grace@example.com"), type: RecipientType.CC)
+      ],
+      Locale = "fr-CA"
+    };
+
+    _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
+    _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), _cancellationToken)).ReturnsAsync(template);
+    _messageManager.Setup(x => x.CompileAsync(
+        template,
+        null,
+        It.IsAny<ITranslator>(),
+        It.Is<IReadOnlyDictionary<Identifier, VariableValue>>(vars => vars[new Identifier("first_name")].Value == "Ada"),
+        _cancellationToken))
+      .ReturnsAsync(compiled);
+    _messageRepository.Setup(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), _cancellationToken))
+      .Callback<IEnumerable<Message>, CancellationToken>((messages, _) => saved.AddRange(messages))
+      .Returns(Task.CompletedTask);
+
+    SendMessageResult result = await _handler.HandleAsync(new SendMessageCommand(payload), _cancellationToken);
+
+    Assert.Single(saved);
+    Message message = Assert.Single(saved);
+    Assert.Equal(sender.Id, message.Sender.Id);
+    Assert.Equal(2, message.Recipients.Count);
+    Assert.Equal(new Locale("fr-CA"), message.ResolvedLocale);
+    Assert.Equal(new Locale("fr-CA"), message.RequestedLocale);
+    Assert.Equal("enc:Hello Ada", message.Body.Text);
+    Assert.Equal("Welcome", message.Subject?.Value);
+    Assert.Equal(MessageStatus.Unsent, message.Status);
+    Assert.Equal(_now, message.CreatedOn);
+    Assert.Equal(result.Ids, result.Ids.OrderBy(id => id));
+    Assert.Equal(saved.Select(m => m.EntityId).OrderBy(id => id), result.Ids);
+
+    _encryptionManager.Verify(x => x.Encrypt("Hello Ada"), Times.Once);
+    _messageRepository.Verify(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), _cancellationToken), Times.Once);
+    _languageRepository.Verify(
+      x => x.LoadAsync(It.Is<IEnumerable<string>>(locales => locales.Contains("fr-CA") && locales.Contains("fr")), _cancellationToken),
+      Times.Once);
+  }
+
+  [Fact(DisplayName = "HandleAsync: it should create one message for each To recipient and attach CC/Bcc to each.")]
+  public async Task Given_MultipleToRecipients_When_HandleAsync_Then_OneMessagePerTo()
+  {
+    Sender sender = CreateEmailSender();
+    Template template = CreateTemplate();
+    TemplateContent compiled = TemplateContent.PlainText("Body");
+    List<Message> saved = [];
+
+    SendMessagePayload payload = CreateValidPayload() with
+    {
+      Recipients =
+      [
+        new RecipientPayload(new EmailPayload("a@example.com")),
+        new RecipientPayload(new EmailPayload("b@example.com")),
+        new RecipientPayload(new EmailPayload("cc@example.com"), type: RecipientType.CC),
+        new RecipientPayload(new EmailPayload("bcc@example.com"), type: RecipientType.Bcc)
+      ],
+      Locale = null
+    };
+
+    _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
+    _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), _cancellationToken)).ReturnsAsync(template);
+    _messageManager.Setup(x => x.CompileAsync(
+        template, null, It.IsAny<ITranslator>(), It.IsAny<IReadOnlyDictionary<Identifier, VariableValue>>(), _cancellationToken))
+      .ReturnsAsync(compiled);
+    _messageRepository.Setup(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), _cancellationToken))
+      .Callback<IEnumerable<Message>, CancellationToken>((messages, _) => saved.AddRange(messages))
+      .Returns(Task.CompletedTask);
+
+    SendMessageResult result = await _handler.HandleAsync(new SendMessageCommand(payload), _cancellationToken);
+
+    Assert.Equal(2, saved.Count);
+    Assert.All(saved, message =>
+    {
+      Assert.Equal(3, message.Recipients.Count);
+      Assert.Equal(_defaultLanguage.Locale, message.ResolvedLocale);
+      Assert.Null(message.RequestedLocale);
+    });
+    Assert.Equal(2, result.Ids.Count);
+  }
+
+  [Fact(DisplayName = "HandleAsync: it should resolve a user recipient then compile and save.")]
+  public async Task Given_UserRecipient_When_HandleAsync_Then_Saved()
+  {
+    Sender sender = CreateEmailSender();
+    Template template = CreateTemplate();
+    User user = new UserBuilder()
+      .WithUniqueName("ada")
+      .WithEmail(new EmailPayload("ada@example.com"))
+      .Build();
+    TemplateContent compiled = TemplateContent.PlainText("Hi");
+    SendMessagePayload payload = CreateValidPayload() with
+    {
+      Recipients = [new RecipientPayload(user.EntityId)],
+      Locale = null
+    };
+
+    _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
+    _userRepository.Setup(x => x.LoadAsync(It.IsAny<IEnumerable<UserId>>(), _cancellationToken)).ReturnsAsync([user]);
+    _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), _cancellationToken)).ReturnsAsync(template);
+    _messageManager.Setup(x => x.CompileAsync(
+        template, null, It.IsAny<ITranslator>(), It.IsAny<IReadOnlyDictionary<Identifier, VariableValue>>(), _cancellationToken))
+      .ReturnsAsync(compiled);
+    _messageRepository.Setup(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), _cancellationToken)).Returns(Task.CompletedTask);
+
+    SendMessageResult result = await _handler.HandleAsync(new SendMessageCommand(payload), _cancellationToken);
+
+    Assert.Single(result.Ids);
+    _userRepository.Verify(x => x.LoadAsync(It.IsAny<IEnumerable<UserId>>(), _cancellationToken), Times.Once);
+  }
+
+  [Fact(DisplayName = "HandleAsync: it should throw EntityNotFoundException when a user recipient is missing.")]
+  public async Task Given_MissingUserRecipient_When_HandleAsync_Then_EntityNotFoundException()
+  {
+    Sender sender = CreateEmailSender();
+    Guid missingUserId = Guid.NewGuid();
+    SendMessagePayload payload = CreateValidPayload() with
+    {
+      Recipients = [new RecipientPayload(missingUserId)]
+    };
+
+    _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
+    _userRepository.Setup(x => x.LoadAsync(It.IsAny<IEnumerable<UserId>>(), _cancellationToken)).ReturnsAsync([]);
+
+    EntityNotFoundException exception = await Assert.ThrowsAsync<EntityNotFoundException>(
+      () => _handler.HandleAsync(new SendMessageCommand(payload), _cancellationToken));
+
+    Assert.Equal(nameof(payload.Recipients), exception.Data["PropertyName"]);
+    Assert.Equal(missingUserId.ToString(), exception.Data["AttemptedValue"]);
+    _templateManager.Verify(x => x.FindAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    _messageRepository.Verify(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
+
+  [Fact(DisplayName = "HandleAsync: it should throw ValidationException when a user recipient has no contact.")]
+  public async Task Given_UserWithoutContact_When_HandleAsync_Then_ValidationException()
+  {
+    Sender sender = CreateEmailSender();
+    User user = new UserBuilder().WithUniqueName("ada").Build();
+    SendMessagePayload payload = CreateValidPayload() with
+    {
+      Recipients = [new RecipientPayload(user.EntityId)]
+    };
+
+    _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
+    _userRepository.Setup(x => x.LoadAsync(It.IsAny<IEnumerable<UserId>>(), _cancellationToken)).ReturnsAsync([user]);
+
+    await Assert.ThrowsAsync<ValidationException>(
+      () => _handler.HandleAsync(new SendMessageCommand(payload), _cancellationToken));
+
+    _messageRepository.Verify(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
+
+  [Fact(DisplayName = "HandleAsync: it should throw ValidationException when the payload is invalid.")]
+  public async Task Given_InvalidPayload_When_HandleAsync_Then_ValidationException()
+  {
+    SendMessagePayload payload = new("", "");
+
+    ValidationException exception = await Assert.ThrowsAsync<ValidationException>(
+      () => _handler.HandleAsync(new SendMessageCommand(payload), _cancellationToken));
+
+    Assert.Contains(exception.Errors, e => e.PropertyName == nameof(SendMessagePayload.Sender));
+    Assert.Contains(exception.Errors, e => e.PropertyName == nameof(SendMessagePayload.Template));
+    Assert.Contains(exception.Errors, e => e.PropertyName == nameof(SendMessagePayload.Recipients));
+    _senderManager.Verify(x => x.FindAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
+
+  [Fact(DisplayName = "HandleAsync: it should propagate when the sender cannot be found.")]
+  public async Task Given_MissingSender_When_HandleAsync_Then_Propagates()
+  {
+    SendMessagePayload payload = CreateValidPayload(Guid.NewGuid().ToString(), "Welcome");
+    EntityNotFoundException expected = new(realmId: null, Sender.EntityType, payload.Sender, nameof(payload.Sender));
+
+    _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken))
+      .ThrowsAsync(expected);
+
+    EntityNotFoundException exception = await Assert.ThrowsAsync<EntityNotFoundException>(
+      () => _handler.HandleAsync(new SendMessageCommand(payload), _cancellationToken));
+
+    Assert.Same(expected, exception);
+    _messageRepository.Verify(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
+
+  [Fact(DisplayName = "HandleAsync: it should propagate when the template cannot be found.")]
+  public async Task Given_MissingTemplate_When_HandleAsync_Then_Propagates()
+  {
+    Sender sender = CreateEmailSender();
+    SendMessagePayload payload = CreateValidPayload("Email", "MissingTemplate");
+    EntityNotFoundException expected = new(realmId: null, Template.EntityType, payload.Template, nameof(payload.Template));
+
+    _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
+    _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), _cancellationToken))
+      .ThrowsAsync(expected);
+
+    EntityNotFoundException exception = await Assert.ThrowsAsync<EntityNotFoundException>(
+      () => _handler.HandleAsync(new SendMessageCommand(payload), _cancellationToken));
+
+    Assert.Same(expected, exception);
+    _messageRepository.Verify(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
+
+  [Fact(DisplayName = "HandleAsync: it currently stores empty Variables because encryption of variables is incomplete.")]
+  public async Task Given_Variables_When_HandleAsync_Then_SavedMessageHasEmptyVariables()
+  {
+    Sender sender = CreateEmailSender();
+    Template template = CreateTemplate();
+    TemplateContent compiled = TemplateContent.PlainText("Body");
+    List<Message> saved = [];
+    SendMessagePayload payload = CreateValidPayload();
+
+    _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
+    _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), _cancellationToken)).ReturnsAsync(template);
+    _messageManager.Setup(x => x.CompileAsync(
+        template, null, It.IsAny<ITranslator>(), It.IsAny<IReadOnlyDictionary<Identifier, VariableValue>>(), _cancellationToken))
+      .ReturnsAsync(compiled);
+    _messageRepository.Setup(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), _cancellationToken))
+      .Callback<IEnumerable<Message>, CancellationToken>((messages, _) => saved.AddRange(messages))
+      .Returns(Task.CompletedTask);
+
+    await _handler.HandleAsync(new SendMessageCommand(payload), _cancellationToken);
+
+    Assert.Empty(Assert.Single(saved).Variables);
+  }
+
+  private static SendMessagePayload CreateValidPayload(string sender = "Email", string template = "Welcome")
+    => new(sender, template)
+    {
+      Recipients = [new RecipientPayload(new EmailPayload("ada@example.com"))],
+      Variables = [new VariableDto("first_name", "Ada")],
+      Locale = "en",
+      IsDemo = true
+    };
+
+  private Sender CreateEmailSender()
+    => new(SenderId.NewId(realmId: null), new Email("no-reply@example.com"), new SendGridSettings("sg-key"));
+
+  private Template CreateTemplate(string? subject = null)
+  {
+    Template template = new(TemplateId.NewId(realmId: null), new UniqueName(_uniqueNameSettings, "Welcome"), TemplateContent.PlainText("Hi"));
+    if (subject is not null)
+    {
+      template.Update(displayName: null, description: null, new Contracts.Optional<TemplateSubject>(new TemplateSubject(subject)), content: null);
+    }
+    return template;
+  }
+}

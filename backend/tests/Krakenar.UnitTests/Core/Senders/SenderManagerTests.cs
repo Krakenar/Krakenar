@@ -8,12 +8,14 @@ namespace Krakenar.Core.Senders;
 [Trait(Traits.Category, Categories.Unit)]
 public class SenderManagerTests
 {
+  private readonly Mock<IApplicationContext> _applicationContext = new();
   private readonly Mock<IEncryptionManager> _encryptionManager = new();
+  private readonly Mock<ISenderRepository> _senderRepository = new();
   private readonly SenderManager _manager;
 
   public SenderManagerTests()
   {
-    _manager = new SenderManager(_encryptionManager.Object);
+    _manager = new SenderManager(_applicationContext.Object, _encryptionManager.Object, _senderRepository.Object);
   }
 
   [Fact(DisplayName = "CreateMailgunSettings: it should encrypt the API key and preserve the domain name.")]
