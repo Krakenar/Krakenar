@@ -94,6 +94,23 @@ public class ValidateOneTimePasswordCommandHandlerTests
     Assert.Contains(exception.Errors, e => e.PropertyName == "CustomAttributes[0].Key");
   }
 
+  [Fact(DisplayName = "Validate: it should throw OneTimePasswordIsExpiredException when the OTP is expired.")]
+  public async Task Given_ExpiredOtp_When_Validate_Then_OneTimePasswordIsExpiredException()
+  {
+    OneTimePassword otp = new(
+      OneTimePasswordId.NewId(null),
+      new FakePassword("hashed"),
+      expiresOn: DateTime.UtcNow.AddMilliseconds(50));
+    await Task.Delay(100);
+    _oneTimePasswordRepository.Setup(x => x.LoadAsync(otp.Id, _cancellationToken)).ReturnsAsync(otp);
+    _passwordManager.Setup(x => x.Verify("123456", "hashed")).Returns(false);
+
+    await Assert.ThrowsAsync<OneTimePasswordIsExpiredException>(
+      () => _validateHandler.HandleAsync(new ValidateOneTimePasswordCommand(otp.EntityId, new ValidateOneTimePasswordPayload("123456")), _cancellationToken));
+
+    _oneTimePasswordRepository.Verify(x => x.SaveAsync(It.IsAny<OneTimePassword>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
+
   [Fact(DisplayName = "Validate: it should throw EntityNotFoundException when the OTP is not found.")]
   public async Task Given_MissingOtp_When_Validate_Then_EntityNotFoundException()
   {

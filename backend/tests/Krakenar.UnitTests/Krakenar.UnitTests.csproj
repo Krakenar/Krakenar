@@ -6,6 +6,8 @@
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
     <RootNamespace>Krakenar</RootNamespace>
+    <!-- Transitive via Infrastructure (Microsoft.Bcl.Cryptography); fix upstream when package is patched. -->
+    <NoWarn>$(NoWarn);NU1903</NoWarn>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
@@ -36,6 +38,7 @@
   <ItemGroup>
     <Using Include="System.Globalization" />
     <Using Include="System.Security.Claims" />
+    <Using Include="System.Security.Cryptography" />
     <Using Include="System.Text.Json" />
     <Using Include="Xunit" />
   </ItemGroup>

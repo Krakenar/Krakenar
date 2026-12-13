@@ -2,7 +2,7 @@
 
 public interface ITokenManager
 {
-  SigningKey GenerateSigningKey();
+  string GenerateSecret();
 
   Task<string> CreateAsync(ClaimsIdentity subject, string secret, CancellationToken cancellationToken = default);
   Task<string> CreateAsync(ClaimsIdentity subject, string secret, CreateTokenOptions? options, CancellationToken cancellationToken = default);

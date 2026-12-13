@@ -1,4 +1,4 @@
-namespace Krakenar.Core.Tokens;
+﻿namespace Krakenar.Infrastructure.Tokens;
 
 public interface ITokenBlacklist
 {

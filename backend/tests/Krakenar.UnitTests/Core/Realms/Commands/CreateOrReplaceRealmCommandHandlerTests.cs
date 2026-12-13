@@ -4,6 +4,7 @@ using Krakenar.Contracts;
 using Krakenar.Contracts.Realms;
 using Krakenar.Contracts.Settings;
 using Krakenar.Core.Actors;
+using Krakenar.Core.Encryption;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Tokens;
 using Moq;
@@ -17,6 +18,7 @@ public class CreateOrReplaceRealmCommandHandlerTests
   private readonly Faker _faker = new();
 
   private readonly Mock<IApplicationContext> _applicationContext = new();
+  private readonly Mock<IEncryptionManager> _encryptionManager = new();
   private readonly Mock<IPermissionService> _permissionService = new();
   private readonly Mock<IRealmManager> _realmManager = new();
   private readonly Mock<IRealmQuerier> _realmQuerier = new();
@@ -25,12 +27,14 @@ public class CreateOrReplaceRealmCommandHandlerTests
 
   private readonly CreateOrReplaceRealmCommandHandler _handler;
   private readonly ActingParty _party;
-  private readonly SigningKey _signingKey = new(Guid.NewGuid().ToString("N"));
+  private readonly string _secret = new('s', SigningKey.MinimumLength);
+  private readonly SigningKey _signingKey = new(new string('e', SigningKey.MinimumLength));
 
   public CreateOrReplaceRealmCommandHandlerTests()
   {
     _handler = new CreateOrReplaceRealmCommandHandler(
       _applicationContext.Object,
+      _encryptionManager.Object,
       _permissionService.Object,
       _realmManager.Object,
       _realmQuerier.Object,
@@ -44,7 +48,8 @@ public class CreateOrReplaceRealmCommandHandlerTests
     _permissionService.Setup(x => x.CheckAsync(It.IsAny<string>(), It.IsAny<object?>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
     _realmManager.Setup(x => x.SaveAsync(It.IsAny<Realm>(), _cancellationToken)).Returns(Task.CompletedTask);
     _realmRepository.Setup(x => x.LoadAsync(It.IsAny<RealmId>(), _cancellationToken)).ReturnsAsync((Realm?)null);
-    _tokenManager.Setup(x => x.GenerateSigningKey()).Returns(_signingKey);
+    _tokenManager.Setup(x => x.GenerateSecret()).Returns(_secret);
+    _encryptionManager.Setup(x => x.Encrypt(_secret)).Returns(_signingKey.Value);
   }
 
   [Fact(DisplayName = "It should throw ValidationException when the payload is not valid.")]
@@ -88,7 +93,8 @@ public class CreateOrReplaceRealmCommandHandlerTests
     await Assert.ThrowsAsync<PermissionDeniedException>(
       () => _handler.HandleAsync(new CreateOrReplaceRealmCommand(Payload(), Id: null), _cancellationToken));
 
-    _tokenManager.Verify(x => x.GenerateSigningKey(), Times.Never);
+    _tokenManager.Verify(x => x.GenerateSecret(), Times.Never);
+    _encryptionManager.Verify(x => x.Encrypt(It.IsAny<string>()), Times.Never);
     _realmManager.Verify(x => x.SaveAsync(It.IsAny<Realm>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 

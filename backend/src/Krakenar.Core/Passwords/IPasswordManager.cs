@@ -1,6 +1,4 @@
-﻿using Krakenar.Contracts.Settings;
-
-namespace Krakenar.Core.Passwords;
+﻿namespace Krakenar.Core.Passwords;
 
 public interface IPasswordManager
 {
@@ -13,9 +11,9 @@ public interface IPasswordManager
 
   Password Hash(string password);
 
-  void Validate(string password, IPasswordSettings? settings = null);
+  void Validate(string password);
 
-  Password ValidateAndHash(string password, IPasswordSettings? settings = null);
+  Password ValidateAndHash(string password);
 
   bool Verify(string password, string passwordHash);
 }
