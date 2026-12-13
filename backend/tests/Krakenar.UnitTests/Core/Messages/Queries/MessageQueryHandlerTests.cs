@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Contracts.Messages;
 using Krakenar.Contracts.Search;
 using Krakenar.Core.Validation;
@@ -42,7 +42,7 @@ public class MessageQueryHandlerTests
   {
     SearchMessagesPayload payload = new()
     {
-      Status = MessageStatus.Unsent,
+      Status = MessageStatus.Pending,
       Limit = SearchValidator<MessageSort>.MaximumLimit
     };
     SearchResults<MessageDto> expected = new([new MessageDto { Subject = "Demo" }], 1);

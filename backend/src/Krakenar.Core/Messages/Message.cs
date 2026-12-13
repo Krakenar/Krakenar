@@ -38,9 +38,10 @@ public sealed class Message : AggregateRoot, IEntityProvider
   private TemplateContent? _body = null;
   public TemplateContent Body => _body ?? throw new InvalidOperationException("The message has not been initialized.");
 
-  public bool IsDemo { get; private set; } // TODO(fpion): demo vs. dry-run
+  public bool IsDemo { get; private set; }
+  public bool IsDryRun { get; private set; }
 
-  // TODO(fpion): ScheduledOn
+  public DateTime ScheduledOn { get; private set; }
   public MessageStatus Status { get; private set; }
 
   public Message(
@@ -55,6 +56,8 @@ public sealed class Message : AggregateRoot, IEntityProvider
     IReadOnlyDictionary<Identifier, VariableValue>? variables = null,
     TemplateSubject? subject = null,
     bool isDemo = false,
+    bool isDryRun = false,
+    DateTime? scheduledOn = null,
     DateTime? createdOn = null,
     ActingParty? party = null) : base(messageId.StreamId)
   {
@@ -112,7 +115,9 @@ public sealed class Message : AggregateRoot, IEntityProvider
       variables,
       subject,
       body,
-      isDemo);
+      isDemo,
+      isDryRun,
+      scheduledOn ?? DateTime.Now);
     Raise(@event, createdOn, party);
   }
   private void Handle(MessageCreated @event)
@@ -140,8 +145,10 @@ public sealed class Message : AggregateRoot, IEntityProvider
     _body = @event.Body;
 
     IsDemo = @event.IsDemo;
+    IsDryRun = @event.IsDryRun;
 
-    Status = MessageStatus.Unsent;
+    Status = MessageStatus.Pending;
+    ScheduledOn = @event.ScheduledOn;
   }
 
   public static bool AreCompatible(SenderKind senderKind, string contentType)
