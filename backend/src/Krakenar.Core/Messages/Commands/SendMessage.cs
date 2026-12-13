@@ -101,8 +101,6 @@ internal sealed class SendMessageCommandHandler : ICommandHandler<SendMessageCom
     }
     await _messageRepository.SaveAsync(messages, cancellationToken);
 
-    // TODO(fpion): send, then save again? scheduled send?
-
     return new SendMessageResult(messages.Select(message => message.EntityId).OrderBy(id => id));
   }
 

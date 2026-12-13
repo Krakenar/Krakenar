@@ -38,7 +38,7 @@ public sealed class Message : AggregateRoot, IEntityProvider
   private TemplateContent? _body = null;
   public TemplateContent Body => _body ?? throw new InvalidOperationException("The message has not been initialized.");
 
-  public bool IsDemo { get; private set; }
+  public bool IsDemo { get; private set; } // TODO(fpion): demo vs. dry-run
 
   // TODO(fpion): ScheduledOn
   public MessageStatus Status { get; private set; }
