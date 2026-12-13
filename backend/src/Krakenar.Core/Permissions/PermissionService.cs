@@ -2,6 +2,7 @@
 using Krakenar.Core.ApiKeys;
 using Krakenar.Core.Configuration;
 using Krakenar.Core.Localization;
+using Krakenar.Core.Messages;
 using Krakenar.Core.Passwords;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Senders;
@@ -106,6 +107,8 @@ public class PermissionService : IPermissionService
       case Actions.AssignRole:
       case Actions.UnassignRole:
         return entity.Type == ApiKey.EntityType || entity.Type == User.EntityType;
+      case Actions.Cancel:
+        return entity.Type == Message.EntityType;
       case Actions.Renew:
         return entity.Type == Session.EntityType;
       case Actions.RotateSigningKey:

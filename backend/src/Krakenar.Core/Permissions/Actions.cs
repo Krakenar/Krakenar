@@ -4,6 +4,7 @@ public static class Actions
 {
   public const string AssignRole = "AssignRole";
   public const string Authenticate = "Authenticate";
+  public const string Cancel = "Cancel";
   public const string ChangePassword = "ChangePassword";
   public const string CreateApiKey = "CreateApiKey";
   public const string CreateLanguage = "CreateLanguage";

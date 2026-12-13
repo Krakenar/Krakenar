@@ -13,6 +13,7 @@ public class MessageService : IMessageService
   public static void Register(IServiceCollection services)
   {
     services.AddTransient<IMessageService, MessageService>();
+    services.AddTransient<ICommandHandler<CancelMessageCommand, MessageDto>, CancelMessageCommandHandler>();
     services.AddTransient<ICommandHandler<SendMessageCommand, SendMessageResult>, SendMessageCommandHandler>();
     services.AddTransient<IQueryHandler<ReadMessageQuery, MessageDto?>, ReadMessageQueryHandler>();
     services.AddTransient<IQueryHandler<SearchMessagesQuery, SearchResults<MessageDto>>, SearchMessagesQueryHandler>();
@@ -25,6 +26,12 @@ public class MessageService : IMessageService
   {
     CommandBus = commandBus;
     QueryBus = queryBus;
+  }
+
+  public virtual async Task<MessageDto> CancelAsync(Guid id, IRequestOptions? options)
+  {
+    CancelMessageCommand command = new(id);
+    return await CommandBus.ExecuteAsync(command, options?.CancellationToken ?? default);
   }
 
   public virtual async Task<MessageDto?> ReadAsync(Guid id, IRequestOptions? options)

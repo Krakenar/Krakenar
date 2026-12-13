@@ -164,6 +164,24 @@ public sealed class Message : AggregateRoot, IEntityProvider
     }
   }
 
+  public void Cancel(DateTime? cancelledOn = null, ActingParty? party = null)
+  {
+    switch (Status)
+    {
+      case MessageStatus.Cancelled:
+        break;
+      case MessageStatus.Pending:
+        Raise(new MessageCancelled(), cancelledOn, party);
+        break;
+      default:
+        throw new MessageCannotBeCancelledException(this);
+    }
+  }
+  private void Handle(MessageCancelled _)
+  {
+    Status = MessageStatus.Cancelled;
+  }
+
   public void Delete(DateTime? deletedOn = null, ActingParty? party = null)
   {
     if (!IsDeleted)
