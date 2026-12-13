@@ -1,5 +1,4 @@
 ﻿using Krakenar.Core.ApiKeys;
-using Krakenar.Core.Configuration;
 using Krakenar.Core.Localization;
 using Krakenar.Core.Messages;
 using Krakenar.Core.Passwords;
@@ -22,7 +21,6 @@ public static class DependencyInjectionExtensions
   public static IServiceCollection AddKrakenarCore(this IServiceCollection services)
   {
     ApiKeyService.Register(services);
-    ConfigurationService.Register(services);
     LanguageService.Register(services);
     MessageService.Register(services);
     OneTimePasswordService.Register(services);
