@@ -183,6 +183,60 @@ public class MessageTests
     Assert.Throws<SenderKindNotSupportedException>(() => Message.AreCompatible((SenderKind)999, MediaTypeNames.Text.Plain));
   }
 
+  [Fact(DisplayName = "Cancel: it should cancel a pending message and ignore subsequent calls.")]
+  public void Given_PendingMessage_When_Cancel_Then_CancelledOnce()
+  {
+    Message message = CreateMessage(
+      MessageId.NewId(null),
+      CreateEmailSender(null),
+      CreateTemplate(null),
+      [CreateEmailRecipient()],
+      _plainBody);
+    message.ClearChanges();
+    DateTime cancelledOn = new(2026, 12, 13, 10, 0, 0, DateTimeKind.Utc);
+
+    message.Cancel(cancelledOn);
+    Assert.Equal(MessageStatus.Cancelled, message.Status);
+    Assert.Equal(2, message.Version);
+    Assert.Equal(cancelledOn, message.UpdatedOn);
+    Assert.IsType<MessageCancelled>(Assert.Single(message.Changes));
+
+    message.ClearChanges();
+    message.Cancel();
+    Assert.Equal(MessageStatus.Cancelled, message.Status);
+    Assert.Equal(2, message.Version);
+    Assert.Empty(message.Changes);
+  }
+
+  [Theory(DisplayName = "Cancel: it should throw MessageCannotBeCancelledException when status is not pending.")]
+  [InlineData(MessageStatus.Succeeded)]
+  [InlineData(MessageStatus.Failed)]
+  public void Given_NonPendingStatus_When_Cancel_Then_MessageCannotBeCancelledException(MessageStatus status)
+  {
+    Message message = CreateMessage(
+      MessageId.NewId(null),
+      CreateEmailSender(null),
+      CreateTemplate(null),
+      [CreateEmailRecipient()],
+      _plainBody);
+    if (status == MessageStatus.Succeeded)
+    {
+      message.Succeed();
+    }
+    else
+    {
+      message.Fail();
+    }
+    message.ClearChanges();
+
+    MessageCannotBeCancelledException exception = Assert.Throws<MessageCannotBeCancelledException>(() => message.Cancel());
+
+    Assert.Equal(status, exception.Data["Status"]);
+    Assert.Equal(message.EntityId, exception.Data["MessageId"]);
+    Assert.Equal(2, message.Version);
+    Assert.Empty(message.Changes);
+  }
+
   [Fact(DisplayName = "Succeed/Fail: it should update Status and raise the corresponding event.")]
   public void Given_Message_When_SucceedOrFail_Then_StatusUpdated()
   {

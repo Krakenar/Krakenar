@@ -20,6 +20,23 @@ public class MessageServiceTests
     _service = new MessageService(_commandBus.Object, _queryBus.Object);
   }
 
+  [Fact(DisplayName = "CancelAsync: it should execute CancelMessageCommand and return the result.")]
+  public async Task Given_Id_When_CancelAsync_Then_CommandExecuted()
+  {
+    Guid id = Guid.NewGuid();
+    MessageDto expected = new() { Id = id, Status = MessageStatus.Cancelled };
+    using CancellationTokenSource cts = new();
+    Mock<IRequestOptions> options = new();
+    options.SetupGet(x => x.CancellationToken).Returns(cts.Token);
+
+    _commandBus.Setup(x => x.ExecuteAsync(It.Is<CancelMessageCommand>(c => c.Id == id), cts.Token))
+      .ReturnsAsync(expected);
+
+    MessageDto result = await _service.CancelAsync(id, options.Object);
+
+    Assert.Same(expected, result);
+  }
+
   [Fact(DisplayName = "ReadAsync: it should execute ReadMessageQuery with the cancellation token from options.")]
   public async Task Given_IdAndOptions_When_ReadAsync_Then_QueryExecuted()
   {
