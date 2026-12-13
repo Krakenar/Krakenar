@@ -32,7 +32,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Krakenar.Core\Krakenar.Core.csproj" />
+    <ProjectReference Include="..\..\src\Krakenar.Infrastructure\Krakenar.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>

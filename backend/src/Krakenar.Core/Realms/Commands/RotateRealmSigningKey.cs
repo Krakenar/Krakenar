@@ -1,4 +1,5 @@
 ﻿using Krakenar.Contracts.Realms;
+using Krakenar.Core.Encryption;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Tokens;
 using Logitar.CQRS;
@@ -10,6 +11,7 @@ public sealed record RotateRealmSigningKeyCommand(Guid Id) : ICommand<RealmDto>;
 internal sealed class RotateRealmSigningKeyCommandHandler : ICommandHandler<RotateRealmSigningKeyCommand, RealmDto>
 {
   private readonly IApplicationContext _applicationContext;
+  private readonly IEncryptionManager _encryptionManager;
   private readonly IPermissionService _permissionService;
   private readonly IRealmQuerier _realmQuerier;
   private readonly IRealmRepository _realmRepository;
@@ -17,12 +19,14 @@ internal sealed class RotateRealmSigningKeyCommandHandler : ICommandHandler<Rota
 
   public RotateRealmSigningKeyCommandHandler(
     IApplicationContext applicationContext,
+    IEncryptionManager encryptionManager,
     IPermissionService permissionService,
     IRealmQuerier realmQuerier,
     IRealmRepository realmRepository,
     ITokenManager tokenManager)
   {
     _applicationContext = applicationContext;
+    _encryptionManager = encryptionManager;
     _permissionService = permissionService;
     _realmQuerier = realmQuerier;
     _realmRepository = realmRepository;
@@ -36,7 +40,8 @@ internal sealed class RotateRealmSigningKeyCommandHandler : ICommandHandler<Rota
       ?? throw new EntityNotFoundException(realmId, nameof(command.Id));
     await _permissionService.CheckAsync(Actions.RotateSigningKey, realm, cancellationToken);
 
-    SigningKey signingKey = _tokenManager.GenerateSigningKey();
+    string secret = _tokenManager.GenerateSecret();
+    SigningKey signingKey = new(_encryptionManager.Encrypt(secret));
     realm.RotateSigningKey(signingKey, _applicationContext.Timestamp, _applicationContext.Party);
 
     await _realmRepository.SaveAsync(realm, cancellationToken);

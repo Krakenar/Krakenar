@@ -80,7 +80,7 @@ internal sealed class SendMessageCommandHandler : ICommandHandler<SendMessageCom
       Locale resolvedLocale = targetLocale ?? defaultLanguage.Locale;
       Translator translator = new(languages, defaultLanguage.Locale, targetLocale);
 
-      TemplateContent decryptedBody = await _messageManager.CompileAsync(template, recipient.User, translator, decryptedVariables, cancellationToken);
+      TemplateContent decryptedBody = await _messageManager.CompileAsync(template, resolvedLocale, recipient.User, translator, decryptedVariables, cancellationToken);
       TemplateContent encryptedBody = decryptedBody.Create(_encryptionManager.Encrypt(decryptedBody.Text));
       TemplateSubject? subject = template.Subject is null ? null : new(translator.Translate(template.Subject.Value));
 

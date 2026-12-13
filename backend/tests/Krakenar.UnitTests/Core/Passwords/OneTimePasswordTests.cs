@@ -143,6 +143,19 @@ public class OneTimePasswordTests
     Assert.Throws<MaximumAttemptsReachedException>(() => otp.Succeed());
   }
 
+  [Fact(DisplayName = "Fail/Succeed: it should throw OneTimePasswordIsExpiredException when ExpiresOn has passed.")]
+  public void Given_ExpiredOtp_When_FailOrSucceed_Then_OneTimePasswordIsExpiredException()
+  {
+    OneTimePassword otp = new(
+      OneTimePasswordId.NewId(null),
+      new FakePassword("hashed"),
+      expiresOn: DateTime.UtcNow.AddMilliseconds(50));
+    Thread.Sleep(100);
+
+    Assert.Throws<OneTimePasswordIsExpiredException>(() => otp.Fail());
+    Assert.Throws<OneTimePasswordIsExpiredException>(() => otp.Succeed());
+  }
+
   [Fact(DisplayName = "Delete: it should delete the OTP once.")]
   public void Given_Otp_When_Delete_Then_DeletedOnce()
   {

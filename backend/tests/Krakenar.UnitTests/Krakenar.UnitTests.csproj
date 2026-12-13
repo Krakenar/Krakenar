@@ -36,6 +36,7 @@
   <ItemGroup>
     <Using Include="System.Globalization" />
     <Using Include="System.Security.Claims" />
+    <Using Include="System.Security.Cryptography" />
     <Using Include="System.Text.Json" />
     <Using Include="Xunit" />
   </ItemGroup>

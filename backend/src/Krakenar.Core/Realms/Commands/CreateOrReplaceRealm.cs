@@ -1,6 +1,7 @@
 ﻿using FluentValidation;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Realms;
+using Krakenar.Core.Encryption;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Realms.Validators;
 using Krakenar.Core.Settings;
@@ -14,6 +15,7 @@ public sealed record CreateOrReplaceRealmCommand(CreateOrReplaceRealmPayload Pay
 internal sealed class CreateOrReplaceRealmCommandHandler : ICommandHandler<CreateOrReplaceRealmCommand, CreateOrReplaceRealmResult>
 {
   private readonly IApplicationContext _applicationContext;
+  private readonly IEncryptionManager _encryptionManager;
   private readonly IPermissionService _permissionService;
   private readonly IRealmManager _realmManager;
   private readonly IRealmQuerier _realmQuerier;
@@ -22,6 +24,7 @@ internal sealed class CreateOrReplaceRealmCommandHandler : ICommandHandler<Creat
 
   public CreateOrReplaceRealmCommandHandler(
     IApplicationContext applicationContext,
+    IEncryptionManager encryptionManager,
     IPermissionService permissionService,
     IRealmManager realmManager,
     IRealmQuerier realmQuerier,
@@ -29,6 +32,7 @@ internal sealed class CreateOrReplaceRealmCommandHandler : ICommandHandler<Creat
     ITokenManager tokenManager)
   {
     _applicationContext = applicationContext;
+    _encryptionManager = encryptionManager;
     _permissionService = permissionService;
     _realmManager = realmManager;
     _realmQuerier = realmQuerier;
@@ -58,7 +62,8 @@ internal sealed class CreateOrReplaceRealmCommandHandler : ICommandHandler<Creat
     {
       await _permissionService.CheckAsync(Actions.CreateRealm, cancellationToken);
 
-      SigningKey signingKey = _tokenManager.GenerateSigningKey();
+      string secret = _tokenManager.GenerateSecret();
+      SigningKey signingKey = new(_encryptionManager.Encrypt(secret));
       realm = new Realm(
         realmId,
         uniqueSlug,

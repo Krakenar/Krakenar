@@ -11,4 +11,5 @@
   </Folder>
   <Project Path="src/Krakenar.Contracts/Krakenar.Contracts.csproj" />
   <Project Path="src/Krakenar.Core/Krakenar.Core.csproj" Id="d09f2d49-fe5e-4dc1-b388-b76d0d873d0e" />
+  <Project Path="src/Krakenar.Infrastructure/Krakenar.Infrastructure.csproj" Id="6290becc-c07f-4c40-af8c-7ce41ede5481" />
 </Solution>

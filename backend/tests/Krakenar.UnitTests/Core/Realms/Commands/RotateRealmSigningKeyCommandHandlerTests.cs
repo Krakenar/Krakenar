@@ -2,6 +2,7 @@
 using Krakenar.Builders;
 using Krakenar.Contracts.Realms;
 using Krakenar.Core.Actors;
+using Krakenar.Core.Encryption;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Tokens;
 using Moq;
@@ -15,6 +16,7 @@ public class RotateRealmSigningKeyCommandHandlerTests
   private readonly Faker _faker = new();
 
   private readonly Mock<IApplicationContext> _applicationContext = new();
+  private readonly Mock<IEncryptionManager> _encryptionManager = new();
   private readonly Mock<IPermissionService> _permissionService = new();
   private readonly Mock<IRealmQuerier> _realmQuerier = new();
   private readonly Mock<IRealmRepository> _realmRepository = new();
@@ -27,6 +29,7 @@ public class RotateRealmSigningKeyCommandHandlerTests
   {
     _handler = new RotateRealmSigningKeyCommandHandler(
       _applicationContext.Object,
+      _encryptionManager.Object,
       _permissionService.Object,
       _realmQuerier.Object,
       _realmRepository.Object,
@@ -43,9 +46,11 @@ public class RotateRealmSigningKeyCommandHandlerTests
   public async Task Given_Realm_When_HandleAsync_Then_SigningKeyRotated()
   {
     Realm realm = new RealmBuilder().WithUniqueSlug(_faker.Internet.DomainWord()).Build();
-    SigningKey newKey = new(Guid.NewGuid().ToString("N"));
+    string secret = new('s', SigningKey.MinimumLength);
+    SigningKey newKey = new(new string('e', SigningKey.MinimumLength));
     _realmRepository.Setup(x => x.LoadAsync(realm.Id, _cancellationToken)).ReturnsAsync(realm);
-    _tokenManager.Setup(x => x.GenerateSigningKey()).Returns(newKey);
+    _tokenManager.Setup(x => x.GenerateSecret()).Returns(secret);
+    _encryptionManager.Setup(x => x.Encrypt(secret)).Returns(newKey.Value);
     RealmDto dto = new()
     {
       Id = realm.Id.ToGuid(),
@@ -56,9 +61,10 @@ public class RotateRealmSigningKeyCommandHandlerTests
     RealmDto result = await _handler.HandleAsync(new RotateRealmSigningKeyCommand(realm.Id.ToGuid()), _cancellationToken);
 
     Assert.Same(dto, result);
-    Assert.Same(newKey, realm.SigningKey);
+    Assert.Equal(newKey.Value, realm.SigningKey.Value);
     _permissionService.Verify(x => x.CheckAsync(Actions.RotateSigningKey, realm, _cancellationToken), Times.Once);
-    _tokenManager.Verify(x => x.GenerateSigningKey(), Times.Once);
+    _tokenManager.Verify(x => x.GenerateSecret(), Times.Once);
+    _encryptionManager.Verify(x => x.Encrypt(secret), Times.Once);
     _realmRepository.Verify(x => x.SaveAsync(realm, _cancellationToken), Times.Once);
     _realmQuerier.Verify(x => x.ReadAsync(realm, _cancellationToken), Times.Once);
   }
@@ -76,7 +82,8 @@ public class RotateRealmSigningKeyCommandHandlerTests
     Assert.Equal(id.ToString(), exception.Data["AttemptedValue"]);
     _realmRepository.Verify(x => x.LoadAsync(realmId, _cancellationToken), Times.Once);
     _permissionService.Verify(x => x.CheckAsync(It.IsAny<string>(), It.IsAny<object?>(), It.IsAny<CancellationToken>()), Times.Never);
-    _tokenManager.Verify(x => x.GenerateSigningKey(), Times.Never);
+    _tokenManager.Verify(x => x.GenerateSecret(), Times.Never);
+    _encryptionManager.Verify(x => x.Encrypt(It.IsAny<string>()), Times.Never);
     _realmRepository.Verify(x => x.SaveAsync(It.IsAny<Realm>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 
@@ -93,7 +100,8 @@ public class RotateRealmSigningKeyCommandHandlerTests
       () => _handler.HandleAsync(new RotateRealmSigningKeyCommand(realm.Id.ToGuid()), _cancellationToken));
 
     Assert.Same(originalKey, realm.SigningKey);
-    _tokenManager.Verify(x => x.GenerateSigningKey(), Times.Never);
+    _tokenManager.Verify(x => x.GenerateSecret(), Times.Never);
+    _encryptionManager.Verify(x => x.Encrypt(It.IsAny<string>()), Times.Never);
     _realmRepository.Verify(x => x.SaveAsync(It.IsAny<Realm>(), It.IsAny<CancellationToken>()), Times.Never);
     _realmQuerier.Verify(x => x.ReadAsync(It.IsAny<Realm>(), It.IsAny<CancellationToken>()), Times.Never);
   }
