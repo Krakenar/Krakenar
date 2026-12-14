@@ -1,4 +1,5 @@
-﻿using Krakenar.Core.Realms;
+﻿using Krakenar.Core;
+using Krakenar.Core.Realms;
 using Krakenar.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,9 +16,17 @@ internal sealed class RealmRepository : IRealmRepository
     _eventStore = eventStore;
   }
 
-  public Task<Realm?> LoadAsync(RealmId id, CancellationToken cancellationToken)
+  public async Task<Realm?> LoadAsync(RealmId id, CancellationToken cancellationToken)
   {
-    throw new NotImplementedException(); // TODO(fpion): implement
+    #region TODO(fpion): refactor
+    IReadOnlyCollection<DomainEvent> stream = await _eventStore.FetchAsync(id.StreamId, cancellationToken);
+    if (stream.Count < 1)
+    {
+      return null;
+    }
+
+    throw new NotImplementedException(); // TODO(fpion): load from changes
+    #endregion
   }
   public async Task<Realm?> LoadAsync(string uniqueSlug, CancellationToken cancellationToken)
   {
@@ -27,9 +36,18 @@ internal sealed class RealmRepository : IRealmRepository
       .SingleOrDefaultAsync(cancellationToken);
     return streamId is null ? null : await LoadAsync(new RealmId(streamId), cancellationToken);
   }
-  public Task<IReadOnlyCollection<Realm>> LoadAsync(IEnumerable<RealmId> ids, CancellationToken cancellationToken)
+  public async Task<IReadOnlyCollection<Realm>> LoadAsync(IEnumerable<RealmId> ids, CancellationToken cancellationToken)
   {
-    throw new NotImplementedException(); // TODO(fpion): implement
+    #region TODO(fpion): refactor
+    IReadOnlyDictionary<StreamId, IReadOnlyCollection<DomainEvent>> streams = await _eventStore.FetchAsync(ids.Select(id => id.StreamId), cancellationToken);
+
+    List<Realm> realms = new(capacity: streams.Count);
+    foreach (KeyValuePair<StreamId, IReadOnlyCollection<DomainEvent>> stream in streams)
+    {
+      // TODO(fpion): load from changes
+    }
+    return realms.AsReadOnly();
+    #endregion
   }
 
   public async Task SaveAsync(Realm realm, CancellationToken cancellationToken)
@@ -38,6 +56,20 @@ internal sealed class RealmRepository : IRealmRepository
   }
   public async Task SaveAsync(IEnumerable<Realm> realms, CancellationToken cancellationToken)
   {
-    throw new NotImplementedException(); // TODO(fpion): implement
+    #region TODO(fpion): refactor
+    foreach (Realm realm in realms)
+    {
+      if (realm.HasChanges)
+      {
+        _eventStore.Append(realm.Id.StreamId, realm.Changes);
+
+        // TODO(fpion): project
+
+        realm.ClearChanges();
+      }
+    }
+
+    await _database.SaveChangesAsync(cancellationToken);
+    #endregion
   }
 }

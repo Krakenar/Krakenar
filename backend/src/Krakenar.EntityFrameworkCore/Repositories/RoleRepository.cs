@@ -21,7 +21,15 @@ internal sealed class RoleRepository : IRoleRepository
 
   public async Task<Role?> LoadAsync(RoleId id, CancellationToken cancellationToken)
   {
-    throw new NotImplementedException(); // TODO(fpion): implement
+    #region TODO(fpion): refactor
+    IReadOnlyCollection<DomainEvent> stream = await _eventStore.FetchAsync(id.StreamId, cancellationToken);
+    if (stream.Count < 1)
+    {
+      return null;
+    }
+
+    throw new NotImplementedException(); // TODO(fpion): load from changes
+    #endregion
   }
   public async Task<Role?> LoadAsync(string uniqueName, CancellationToken cancellationToken)
   {
@@ -34,16 +42,38 @@ internal sealed class RoleRepository : IRoleRepository
   }
   public async Task<IReadOnlyCollection<Role>> LoadAsync(IEnumerable<RoleId> ids, CancellationToken cancellationToken)
   {
-    throw new NotImplementedException(); // TODO(fpion): implement
+    #region TODO(fpion): refactor
+    IReadOnlyDictionary<StreamId, IReadOnlyCollection<DomainEvent>> streams = await _eventStore.FetchAsync(ids.Select(id => id.StreamId), cancellationToken);
+
+    List<Role> roles = new(capacity: streams.Count);
+    foreach (KeyValuePair<StreamId, IReadOnlyCollection<DomainEvent>> stream in streams)
+    {
+      // TODO(fpion): load from changes
+    }
+    return roles.AsReadOnly();
+    #endregion
   }
 
   public async Task SaveAsync(Role role, CancellationToken cancellationToken)
   {
     await SaveAsync([role], cancellationToken);
   }
-
   public async Task SaveAsync(IEnumerable<Role> roles, CancellationToken cancellationToken)
   {
-    throw new NotImplementedException(); // TODO(fpion): implement
+    #region TODO(fpion): refactor
+    foreach (Role role in roles)
+    {
+      if (role.HasChanges)
+      {
+        _eventStore.Append(role.Id.StreamId, role.Changes);
+
+        // TODO(fpion): project
+
+        role.ClearChanges();
+      }
+    }
+
+    await _database.SaveChangesAsync(cancellationToken);
+    #endregion
   }
 }
