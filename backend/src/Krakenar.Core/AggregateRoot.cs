@@ -31,6 +31,25 @@ public abstract class AggregateRoot
     Id = id;
   }
 
+  public void LoadFromChanges(StreamId id, IEnumerable<DomainEvent> changes)
+  {
+    if (Version > 0)
+    {
+      throw new InvalidOperationException("An aggregate cannot be loaded once changes have been applied to it.");
+    }
+    if (!changes.Any())
+    {
+      throw new ArgumentException("At least one change is required.", nameof(changes));
+    }
+
+    Id = id;
+
+    foreach (DomainEvent change in changes.OrderBy(change => change.Version))
+    {
+      Apply(change);
+    }
+  }
+
   protected void Raise(DomainEvent change, DateTime? occurredOn = null, ActingParty? party = null)
   {
     _changes.Add(change);

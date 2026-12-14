@@ -11,6 +11,7 @@ public sealed class Realm : AggregateRoot, IEntityProvider
   public const string EntityType = "Realm";
 
   public new RealmId Id => new(base.Id);
+  public StreamId StreamId => Id.StreamId;
 
   private Slug? _uniqueSlug = null;
   public Slug UniqueSlug => _uniqueSlug ?? throw new InvalidOperationException("The realm has not been initialized.");
@@ -30,6 +31,10 @@ public sealed class Realm : AggregateRoot, IEntityProvider
 
   private readonly Dictionary<Identifier, CustomAttributeValue> _customAttributes = [];
   public IReadOnlyDictionary<Identifier, CustomAttributeValue> CustomAttributes => _customAttributes.AsReadOnly();
+
+  public Realm() : base()
+  {
+  }
 
   public Realm(
     RealmId realmId,

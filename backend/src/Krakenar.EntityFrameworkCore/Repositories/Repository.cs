@@ -12,19 +12,37 @@ internal abstract class Repository
     EventStore = eventStore;
   }
 
-  protected virtual void Save(AggregateRoot aggregate)
+  protected virtual T? LoadFromChanges<T>(StreamId id, IEnumerable<DomainEvent> changes) where T : AggregateRoot, new()
   {
-    Save([aggregate]);
-  }
-  protected virtual void Save(IEnumerable<AggregateRoot> aggregates)
-  {
-    foreach (AggregateRoot aggregate in aggregates)
+    if (!changes.Any())
     {
-      if (aggregate.HasChanges)
+      return null;
+    }
+
+    T aggregate = new();
+    aggregate.LoadFromChanges(id, changes);
+    return aggregate;
+  }
+
+  protected virtual async Task<T?> LoadAsync<T>(StreamId id, CancellationToken cancellationToken) where T : AggregateRoot, new()
+  {
+    IReadOnlyCollection<DomainEvent> stream = await EventStore.FetchAsync(id, cancellationToken);
+    return LoadFromChanges<T>(id, stream);
+  }
+
+  protected virtual async Task<IReadOnlyCollection<T>> LoadAsync<T>(IEnumerable<StreamId> ids, CancellationToken cancellationToken) where T : AggregateRoot, new()
+  {
+    IReadOnlyDictionary<StreamId, IReadOnlyCollection<DomainEvent>> streams = await EventStore.FetchAsync(ids, cancellationToken);
+
+    List<T> aggregates = new(capacity: streams.Count);
+    foreach (KeyValuePair<StreamId, IReadOnlyCollection<DomainEvent>> stream in streams)
+    {
+      T? aggregate = LoadFromChanges<T>(stream.Key, stream.Value);
+      if (aggregate is not null)
       {
-        EventStore.Append(aggregate.Id, aggregate.Changes);
-        aggregate.ClearChanges();
+        aggregates.Add(aggregate);
       }
     }
+    return aggregates.AsReadOnly();
   }
 }

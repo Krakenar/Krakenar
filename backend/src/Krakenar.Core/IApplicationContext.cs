@@ -11,6 +11,7 @@ public interface IApplicationContext
   DateTime Timestamp { get; }
 
   RealmId? RealmId { get; }
+  int? RealmRowId { get; }
   SigningKey SigningKey { get; }
   IUniqueNameSettings UniqueNameSettings { get; }
   IPasswordSettings PasswordSettings { get; }

@@ -1,5 +1,5 @@
-﻿using Krakenar.Core;
-using Krakenar.Core.Realms;
+﻿using Krakenar.Core.Realms;
+using Krakenar.EntityFrameworkCore.Projectors;
 using Krakenar.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,23 +8,18 @@ namespace Krakenar.EntityFrameworkCore.Repositories;
 internal sealed class RealmRepository : Repository, IRealmRepository
 {
   private readonly KrakenarContext _database;
+  private readonly IEnumerable<IProjector<RealmId>> _projectors;
 
-  public RealmRepository(KrakenarContext database, IEventStore eventStore) : base(eventStore)
+  public RealmRepository(KrakenarContext database, IEventStore eventStore, IEnumerable<IProjector<RealmId>> projectors)
+    : base(eventStore)
   {
     _database = database;
+    _projectors = projectors;
   }
 
   public async Task<Realm?> LoadAsync(RealmId id, CancellationToken cancellationToken)
   {
-    #region TODO(fpion): refactor
-    IReadOnlyCollection<DomainEvent> stream = await EventStore.FetchAsync(id.StreamId, cancellationToken);
-    if (stream.Count < 1)
-    {
-      return null;
-    }
-
-    throw new NotImplementedException(); // TODO(fpion): load from changes
-    #endregion
+    return await LoadAsync<Realm>(id.StreamId, cancellationToken);
   }
   public async Task<Realm?> LoadAsync(string uniqueSlug, CancellationToken cancellationToken)
   {
@@ -36,16 +31,7 @@ internal sealed class RealmRepository : Repository, IRealmRepository
   }
   public async Task<IReadOnlyCollection<Realm>> LoadAsync(IEnumerable<RealmId> ids, CancellationToken cancellationToken)
   {
-    #region TODO(fpion): refactor
-    IReadOnlyDictionary<StreamId, IReadOnlyCollection<DomainEvent>> streams = await EventStore.FetchAsync(ids.Select(id => id.StreamId), cancellationToken);
-
-    List<Realm> realms = new(capacity: streams.Count);
-    foreach (KeyValuePair<StreamId, IReadOnlyCollection<DomainEvent>> stream in streams)
-    {
-      // TODO(fpion): load from changes
-    }
-    return realms.AsReadOnly();
-    #endregion
+    return await LoadAsync<Realm>(ids.Select(id => id.StreamId), cancellationToken);
   }
 
   public async Task SaveAsync(Realm realm, CancellationToken cancellationToken)
@@ -54,10 +40,24 @@ internal sealed class RealmRepository : Repository, IRealmRepository
   }
   public async Task SaveAsync(IEnumerable<Realm> realms, CancellationToken cancellationToken)
   {
-    Save(realms);
+    foreach (Realm realm in realms)
+    {
+      if (realm.HasChanges)
+      {
+        EventStore.Append(realm.StreamId, realm.Changes);
 
-    // TODO(fpion): project before Save?
+        foreach (IProjector<RealmId> projector in _projectors)
+        {
+          await projector.ProjectAsync(realm.Id, realm.Changes, cancellationToken);
+        }
+      }
+    }
 
     await _database.SaveChangesAsync(cancellationToken);
+
+    foreach (Realm realm in realms)
+    {
+      realm.ClearChanges();
+    }
   }
 }
