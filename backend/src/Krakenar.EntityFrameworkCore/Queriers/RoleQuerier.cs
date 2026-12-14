@@ -63,7 +63,7 @@ internal sealed class RoleQuerier : IRoleQuerier
 
   public async Task<SearchResults<RoleDto>> SearchAsync(SearchRolesPayload payload, CancellationToken cancellationToken)
   {
-    throw new NotImplementedException(); // TODO(fpion): implement
+    throw new NotImplementedException(); // TODO(fpion): search
   }
 
   private async Task<RoleDto> MapAsync(RoleEntity role, CancellationToken cancellationToken)

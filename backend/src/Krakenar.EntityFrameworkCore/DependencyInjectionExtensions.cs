@@ -1,5 +1,6 @@
 ﻿using Krakenar.Core.Realms;
 using Krakenar.Core.Roles;
+using Krakenar.Core.Sessions;
 using Krakenar.Core.Users;
 using Krakenar.EntityFrameworkCore.Actors;
 using Krakenar.EntityFrameworkCore.Projectors;
@@ -28,6 +29,7 @@ public static class DependencyInjectionExtensions
     return services
       .AddScoped<IProjector<RealmId>, RealmEntityProjector>()
       .AddScoped<IProjector<RoleId>, RoleEntityProjector>()
+      .AddScoped<IProjector<SessionId>, SessionEntityProjector>()
       .AddScoped<IProjector<UserId>, UserEntityProjector>();
   }
 
@@ -36,6 +38,7 @@ public static class DependencyInjectionExtensions
     return services
       .AddScoped<IRealmQuerier, RealmQuerier>()
       .AddScoped<IRoleQuerier, RoleQuerier>()
+      .AddScoped<ISessionQuerier, SessionQuerier>()
       .AddScoped<IUserQuerier, UserQuerier>();
   }
 
@@ -44,6 +47,7 @@ public static class DependencyInjectionExtensions
     return services
       .AddScoped<IRealmRepository, RealmRepository>()
       .AddScoped<IRoleRepository, RoleRepository>()
+      .AddScoped<ISessionRepository, SessionRepository>()
       .AddScoped<IUserRepository, UserRepository>();
   }
 }

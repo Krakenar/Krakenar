@@ -9,10 +9,12 @@ public sealed class KrakenarContext : DbContext
   {
   }
 
-  internal DbSet<RealmEntity> Realms { get; private set; }
-  internal DbSet<RoleEntity> Roles { get; private set; }
-  internal DbSet<UserEntity> Users { get; private set; }
-  internal DbSet<UserIdentifierEntity> UserIdentifiers { get; private set; }
+  internal DbSet<ActorEntity> Actors => Set<ActorEntity>();
+  internal DbSet<RealmEntity> Realms => Set<RealmEntity>();
+  internal DbSet<RoleEntity> Roles => Set<RoleEntity>();
+  internal DbSet<SessionEntity> Sessions => Set<SessionEntity>();
+  internal DbSet<UserEntity> Users => Set<UserEntity>();
+  internal DbSet<UserIdentifierEntity> UserIdentifiers => Set<UserIdentifierEntity>();
 
   protected override void OnModelCreating(ModelBuilder modelBuilder)
   {

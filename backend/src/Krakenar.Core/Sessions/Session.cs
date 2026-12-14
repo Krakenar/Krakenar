@@ -11,6 +11,7 @@ public sealed class Session : AggregateRoot, IEntityProvider
   public const string EntityType = "Session";
 
   public new SessionId Id => new(base.Id);
+  public StreamId StreamId => Id.StreamId;
   public RealmId? RealmId => Id.RealmId;
   public Guid EntityId => Id.EntityId;
 
@@ -24,6 +25,10 @@ public sealed class Session : AggregateRoot, IEntityProvider
 
   private readonly Dictionary<Identifier, CustomAttributeValue> _customAttributes = [];
   public IReadOnlyDictionary<Identifier, CustomAttributeValue> CustomAttributes => _customAttributes.AsReadOnly();
+
+  public Session() : base()
+  {
+  }
 
   public Session(
     SessionId sessionId,

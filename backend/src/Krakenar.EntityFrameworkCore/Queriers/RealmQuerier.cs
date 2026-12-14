@@ -55,7 +55,7 @@ internal sealed class RealmQuerier : IRealmQuerier
 
   public async Task<SearchResults<RealmDto>> SearchAsync(SearchRealmsPayload payload, CancellationToken cancellationToken)
   {
-    throw new NotImplementedException(); // TODO(fpion): implement
+    throw new NotImplementedException(); // TODO(fpion): search
   }
 
   private async Task<RealmDto> MapAsync(RealmEntity realm, CancellationToken cancellationToken)

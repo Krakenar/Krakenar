@@ -20,15 +20,28 @@ public static class CustomAttributesHelper
     return true;
   }
 
-  public static IEnumerable<CustomAttributeDto> Deserialize(string? value)
+  public static IReadOnlyDictionary<string, string> Deserialize(string? value)
   {
     Dictionary<string, string> customAttributes = (value is null ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(value)) ?? [];
-    return customAttributes.Select(customAttribute => new CustomAttributeDto(customAttribute));
+    return customAttributes.AsReadOnly();
   }
 
   public static string? Serialize(IReadOnlyDictionary<Identifier, CustomAttributeValue> customAttributes)
   {
-    return customAttributes.Count < 1 ? null : JsonSerializer.Serialize(customAttributes.ToDictionary(x => x.Key.Value, x => x.Value.Value));
+    return Serialize(customAttributes.ToDictionary(customAttribute => customAttribute.Key.Value, customAttribute => customAttribute.Value.Value));
+  }
+  public static string? Serialize(IReadOnlyDictionary<string, string> customAttributes)
+  {
+    return customAttributes.Count < 1 ? null : JsonSerializer.Serialize(customAttributes);
+  }
+
+  public static IEnumerable<CustomAttributeDto> ToCustomAttributes(string? value)
+  {
+    return ToCustomAttributes(Deserialize(value));
+  }
+  public static IEnumerable<CustomAttributeDto> ToCustomAttributes(IReadOnlyDictionary<string, string> customAttributes)
+  {
+    return customAttributes.Select(customAttribute => new CustomAttributeDto(customAttribute));
   }
 
   public static IReadOnlyDictionary<Identifier, CustomAttributeValue> ToDictionary(IEnumerable<CustomAttributeDto> customAttributes)

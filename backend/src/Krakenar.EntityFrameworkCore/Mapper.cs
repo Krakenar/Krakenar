@@ -4,6 +4,7 @@ using Krakenar.Contracts.Contacts;
 using Krakenar.Contracts.Localization;
 using Krakenar.Contracts.Realms;
 using Krakenar.Contracts.Roles;
+using Krakenar.Contracts.Sessions;
 using Krakenar.Contracts.Users;
 using Krakenar.Core;
 using Krakenar.Core.Actors;
@@ -30,6 +31,17 @@ internal class Mapper
     _actors[ActorId.System] = _system;
   }
 
+  public static ActorDto ToActor(ActorEntity source) => new()
+  {
+    RealmId = source.Realm?.Id,
+    Id = source.Id,
+    Type = source.Type,
+    IsDeleted = source.IsDeleted,
+    DisplayName = source.DisplayName,
+    EmailAddress = source.EmailAddress,
+    PictureUrl = source.PictureUrl
+  };
+
   public RealmDto ToRealm(RealmEntity source)
   {
     RealmDto destination = new()
@@ -51,7 +63,7 @@ internal class Mapper
     destination.PasswordSettings.RequireUppercase = source.PasswordsRequireUppercase;
     destination.PasswordSettings.RequireDigit = source.PasswordsRequireDigit;
     destination.PasswordSettings.HashingStrategy = source.PasswordHashingStrategy;
-    destination.CustomAttributes.AddRange(CustomAttributesHelper.Deserialize(source.CustomAttributes));
+    destination.CustomAttributes.AddRange(CustomAttributesHelper.ToCustomAttributes(source.CustomAttributes));
 
     MapAggregate(source, destination);
 
@@ -67,7 +79,25 @@ internal class Mapper
       DisplayName = source.DisplayName,
       Description = source.Description
     };
-    destination.CustomAttributes.AddRange(CustomAttributesHelper.Deserialize(source.CustomAttributes));
+    destination.CustomAttributes.AddRange(CustomAttributesHelper.ToCustomAttributes(source.CustomAttributes));
+
+    MapAggregate(source, destination);
+
+    return destination;
+  }
+
+  public SessionDto ToSession(SessionEntity source)
+  {
+    UserEntity user = source.User ?? throw new ArgumentException("The user is required.", nameof(source));
+    SessionDto destination = new()
+    {
+      User = ToUser(user),
+      IsPersistent = source.IsPersistent,
+      IsActive = source.IsActive,
+      SignedOutBy = TryFindActor(source.SignedOutBy),
+      SignedOutOn = source.SignedOutOn?.AsUniversalTime()
+    };
+    destination.CustomAttributes.AddRange(CustomAttributesHelper.ToCustomAttributes(source.CustomAttributes));
 
     MapAggregate(source, destination);
 
@@ -130,7 +160,7 @@ internal class Mapper
       };
     }
 
-    destination.CustomAttributes.AddRange(CustomAttributesHelper.Deserialize(source.CustomAttributes));
+    destination.CustomAttributes.AddRange(CustomAttributesHelper.ToCustomAttributes(source.CustomAttributes));
     destination.CustomIdentifiers.AddRange(source.Identifiers.Select(identifier => new CustomIdentifierDto(identifier.Key, identifier.Value)));
     destination.Roles.AddRange(source.Roles.Select(ToRole));
 

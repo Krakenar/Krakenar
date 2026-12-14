@@ -125,7 +125,7 @@ internal sealed class UserQuerier : IUserQuerier
 
   public async Task<SearchResults<UserDto>> SearchAsync(SearchUsersPayload payload, CancellationToken cancellationToken)
   {
-    throw new NotImplementedException(); // TODO(fpion): implement
+    throw new NotImplementedException(); // TODO(fpion): search
   }
 
   private async Task<UserDto> MapAsync(UserEntity user, CancellationToken cancellationToken)
