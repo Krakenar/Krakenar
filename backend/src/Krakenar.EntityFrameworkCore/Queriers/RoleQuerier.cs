@@ -4,8 +4,8 @@ using Krakenar.Contracts.Search;
 using Krakenar.Core;
 using Krakenar.Core.Actors;
 using Krakenar.Core.Roles;
-using Krakenar.EntityFrameworkCore.Actors;
 using Krakenar.EntityFrameworkCore.Entities;
+using Krakenar.Infrastructure.Actors;
 using Microsoft.EntityFrameworkCore;
 
 namespace Krakenar.EntityFrameworkCore.Queriers;

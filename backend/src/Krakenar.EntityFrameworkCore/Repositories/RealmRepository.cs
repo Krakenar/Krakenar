@@ -1,4 +1,5 @@
 ﻿using Krakenar.Core.Realms;
+using Krakenar.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
 namespace Krakenar.EntityFrameworkCore.Repositories;

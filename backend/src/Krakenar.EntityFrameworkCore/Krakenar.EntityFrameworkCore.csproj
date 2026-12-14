@@ -19,7 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Krakenar.Core\Krakenar.Core.csproj" />
+    <ProjectReference Include="..\Krakenar.Infrastructure\Krakenar.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>

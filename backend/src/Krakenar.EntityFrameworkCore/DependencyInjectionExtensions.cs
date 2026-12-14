@@ -3,6 +3,8 @@ using Krakenar.Core.Roles;
 using Krakenar.EntityFrameworkCore.Actors;
 using Krakenar.EntityFrameworkCore.Queriers;
 using Krakenar.EntityFrameworkCore.Repositories;
+using Krakenar.Infrastructure;
+using Krakenar.Infrastructure.Actors;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Krakenar.EntityFrameworkCore;
@@ -14,7 +16,8 @@ public static class DependencyInjectionExtensions
     return services
       .AddQueriers()
       .AddRepositories()
-      .AddScoped<IActorService, ActorService>();
+      .AddScoped<IActorService, ActorService>()
+      .AddScoped<IEventStore, EventStore>();
   }
 
   private static IServiceCollection AddQueriers(this IServiceCollection services)

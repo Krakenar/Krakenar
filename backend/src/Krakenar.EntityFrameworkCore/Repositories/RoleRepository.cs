@@ -1,6 +1,7 @@
 ﻿using Krakenar.Core;
 using Krakenar.Core.Roles;
 using Krakenar.EntityFrameworkCore.Queriers;
+using Krakenar.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
 namespace Krakenar.EntityFrameworkCore.Repositories;

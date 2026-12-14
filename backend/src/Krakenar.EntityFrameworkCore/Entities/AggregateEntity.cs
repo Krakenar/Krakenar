@@ -4,7 +4,7 @@ using Logitar;
 
 namespace Krakenar.EntityFrameworkCore.Entities;
 
-public abstract class AggregateEntity
+internal abstract class AggregateEntity
 {
   public string StreamId { get; private set; } = string.Empty;
   public long Version { get; private set; }
