@@ -6,23 +6,21 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Krakenar.EntityFrameworkCore.Repositories;
 
-internal sealed class RoleRepository : IRoleRepository
+internal sealed class RoleRepository : Repository, IRoleRepository
 {
   private readonly IApplicationContext _applicationContext;
   private readonly KrakenarContext _database;
-  private readonly IEventStore _eventStore;
 
-  public RoleRepository(IApplicationContext applicationContext, KrakenarContext database, IEventStore eventStore)
+  public RoleRepository(IApplicationContext applicationContext, KrakenarContext database, IEventStore eventStore) : base(eventStore)
   {
     _applicationContext = applicationContext;
     _database = database;
-    _eventStore = eventStore;
   }
 
   public async Task<Role?> LoadAsync(RoleId id, CancellationToken cancellationToken)
   {
     #region TODO(fpion): refactor
-    IReadOnlyCollection<DomainEvent> stream = await _eventStore.FetchAsync(id.StreamId, cancellationToken);
+    IReadOnlyCollection<DomainEvent> stream = await EventStore.FetchAsync(id.StreamId, cancellationToken);
     if (stream.Count < 1)
     {
       return null;
@@ -43,7 +41,7 @@ internal sealed class RoleRepository : IRoleRepository
   public async Task<IReadOnlyCollection<Role>> LoadAsync(IEnumerable<RoleId> ids, CancellationToken cancellationToken)
   {
     #region TODO(fpion): refactor
-    IReadOnlyDictionary<StreamId, IReadOnlyCollection<DomainEvent>> streams = await _eventStore.FetchAsync(ids.Select(id => id.StreamId), cancellationToken);
+    IReadOnlyDictionary<StreamId, IReadOnlyCollection<DomainEvent>> streams = await EventStore.FetchAsync(ids.Select(id => id.StreamId), cancellationToken);
 
     List<Role> roles = new(capacity: streams.Count);
     foreach (KeyValuePair<StreamId, IReadOnlyCollection<DomainEvent>> stream in streams)
@@ -60,20 +58,10 @@ internal sealed class RoleRepository : IRoleRepository
   }
   public async Task SaveAsync(IEnumerable<Role> roles, CancellationToken cancellationToken)
   {
-    #region TODO(fpion): refactor
-    foreach (Role role in roles)
-    {
-      if (role.HasChanges)
-      {
-        _eventStore.Append(role.Id.StreamId, role.Changes);
+    Save(roles);
 
-        // TODO(fpion): project
-
-        role.ClearChanges();
-      }
-    }
+    // TODO(fpion): project before Save?
 
     await _database.SaveChangesAsync(cancellationToken);
-    #endregion
   }
 }

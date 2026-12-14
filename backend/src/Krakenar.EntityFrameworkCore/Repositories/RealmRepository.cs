@@ -5,21 +5,19 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Krakenar.EntityFrameworkCore.Repositories;
 
-internal sealed class RealmRepository : IRealmRepository
+internal sealed class RealmRepository : Repository, IRealmRepository
 {
   private readonly KrakenarContext _database;
-  private readonly IEventStore _eventStore;
 
-  public RealmRepository(KrakenarContext database, IEventStore eventStore)
+  public RealmRepository(KrakenarContext database, IEventStore eventStore) : base(eventStore)
   {
     _database = database;
-    _eventStore = eventStore;
   }
 
   public async Task<Realm?> LoadAsync(RealmId id, CancellationToken cancellationToken)
   {
     #region TODO(fpion): refactor
-    IReadOnlyCollection<DomainEvent> stream = await _eventStore.FetchAsync(id.StreamId, cancellationToken);
+    IReadOnlyCollection<DomainEvent> stream = await EventStore.FetchAsync(id.StreamId, cancellationToken);
     if (stream.Count < 1)
     {
       return null;
@@ -39,7 +37,7 @@ internal sealed class RealmRepository : IRealmRepository
   public async Task<IReadOnlyCollection<Realm>> LoadAsync(IEnumerable<RealmId> ids, CancellationToken cancellationToken)
   {
     #region TODO(fpion): refactor
-    IReadOnlyDictionary<StreamId, IReadOnlyCollection<DomainEvent>> streams = await _eventStore.FetchAsync(ids.Select(id => id.StreamId), cancellationToken);
+    IReadOnlyDictionary<StreamId, IReadOnlyCollection<DomainEvent>> streams = await EventStore.FetchAsync(ids.Select(id => id.StreamId), cancellationToken);
 
     List<Realm> realms = new(capacity: streams.Count);
     foreach (KeyValuePair<StreamId, IReadOnlyCollection<DomainEvent>> stream in streams)
@@ -56,20 +54,10 @@ internal sealed class RealmRepository : IRealmRepository
   }
   public async Task SaveAsync(IEnumerable<Realm> realms, CancellationToken cancellationToken)
   {
-    #region TODO(fpion): refactor
-    foreach (Realm realm in realms)
-    {
-      if (realm.HasChanges)
-      {
-        _eventStore.Append(realm.Id.StreamId, realm.Changes);
+    Save(realms);
 
-        // TODO(fpion): project
-
-        realm.ClearChanges();
-      }
-    }
+    // TODO(fpion): project before Save?
 
     await _database.SaveChangesAsync(cancellationToken);
-    #endregion
   }
 }
