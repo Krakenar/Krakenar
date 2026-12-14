@@ -1,6 +1,8 @@
 ﻿using Krakenar.Core;
+using Krakenar.Core.Actors;
 using Krakenar.Core.Roles;
 using Krakenar.Core.Roles.Events;
+using Logitar;
 
 namespace Krakenar.EntityFrameworkCore.Entities;
 
@@ -57,6 +59,16 @@ internal sealed class RoleEntity : AggregateEntity, IRealmScopedEntity
     {
       CustomAttributes = CustomAttributesHelper.Serialize(@event.CustomAttributes);
     }
+  }
+
+  public override IReadOnlyCollection<ActorId> GetActorIds()
+  {
+    HashSet<ActorId> actorIds = new(base.GetActorIds());
+    if (Realm is not null)
+    {
+      actorIds.AddRange(Realm.GetActorIds());
+    }
+    return actorIds;
   }
 
   public override string ToString() => $"{DisplayName ?? UniqueName} | {base.ToString()}";

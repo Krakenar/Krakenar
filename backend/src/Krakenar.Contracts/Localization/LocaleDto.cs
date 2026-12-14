@@ -12,6 +12,10 @@ public record LocaleDto
   {
   }
 
+  public LocaleDto(string code) : this(CultureInfo.GetCultureInfo(code))
+  {
+  }
+
   public LocaleDto(CultureInfo culture)
   {
     Id = culture.LCID;

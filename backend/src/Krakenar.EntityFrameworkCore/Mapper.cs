@@ -1,7 +1,10 @@
 ﻿using Krakenar.Contracts;
 using Krakenar.Contracts.Actors;
+using Krakenar.Contracts.Contacts;
+using Krakenar.Contracts.Localization;
 using Krakenar.Contracts.Realms;
 using Krakenar.Contracts.Roles;
+using Krakenar.Contracts.Users;
 using Krakenar.Core;
 using Krakenar.Core.Actors;
 using Krakenar.EntityFrameworkCore.Entities;
@@ -65,6 +68,71 @@ internal class Mapper
       Description = source.Description
     };
     destination.CustomAttributes.AddRange(CustomAttributesHelper.Deserialize(source.CustomAttributes));
+
+    MapAggregate(source, destination);
+
+    return destination;
+  }
+
+  public UserDto ToUser(UserEntity source)
+  {
+    UserDto destination = new()
+    {
+      Realm = source.Realm is null ? null : ToRealm(source.Realm),
+      UniqueName = source.UniqueName,
+      HasPassword = source.HasPassword,
+      PasswordChangedBy = TryFindActor(source.PasswordChangedBy),
+      PasswordChangedOn = source.PasswordChangedOn?.AsUniversalTime(),
+      IsDisabled = source.IsDisabled,
+      DisabledBy = TryFindActor(source.DisabledBy),
+      DisabledOn = source.DisabledOn?.AsUniversalTime(),
+      IsConfirmed = source.IsConfirmed,
+      FirstName = source.FirstName,
+      MiddleName = source.MiddleName,
+      LastName = source.LastName,
+      FullName = source.FullName,
+      Nickname = source.Nickname,
+      Birthdate = source.Birthdate?.AsUniversalTime(),
+      Gender = source.Gender,
+      Locale = source.Locale is null ? null : new LocaleDto(source.Locale),
+      TimeZone = source.TimeZone,
+      Picture = source.Picture,
+      Profile = source.Profile,
+      Website = source.Website,
+      AuthenticatedOn = source.AuthenticatedOn?.AsUniversalTime()
+    };
+
+    if (source.AddressStreet is not null && source.AddressLocality is not null && source.AddressCountry is not null && source.AddressFormatted is not null)
+    {
+      destination.Address = new AddressDto(source.AddressStreet, source.AddressLocality, source.AddressPostalCode, source.AddressRegion, source.AddressCountry, source.AddressFormatted)
+      {
+        IsVerified = source.IsAddressVerified,
+        VerifiedBy = TryFindActor(source.AddressVerifiedBy),
+        VerifiedOn = source.AddressVerifiedOn?.AsUniversalTime()
+      };
+    }
+    if (source.EmailAddress is not null)
+    {
+      destination.Email = new EmailDto(source.EmailAddress)
+      {
+        IsVerified = source.IsEmailVerified,
+        VerifiedBy = TryFindActor(source.EmailVerifiedBy),
+        VerifiedOn = source.EmailVerifiedOn?.AsUniversalTime()
+      };
+    }
+    if (source.PhoneNumber is not null && source.PhoneE164Formatted is not null)
+    {
+      destination.Phone = new PhoneDto(source.PhoneCountryCode, source.PhoneNumber, source.PhoneExtension, source.PhoneE164Formatted)
+      {
+        IsVerified = source.IsPhoneVerified,
+        VerifiedBy = TryFindActor(source.PhoneVerifiedBy),
+        VerifiedOn = source.PhoneVerifiedOn?.AsUniversalTime()
+      };
+    }
+
+    destination.CustomAttributes.AddRange(CustomAttributesHelper.Deserialize(source.CustomAttributes));
+    destination.CustomIdentifiers.AddRange(source.Identifiers.Select(identifier => new CustomIdentifierDto(identifier.Key, identifier.Value)));
+    destination.Roles.AddRange(source.Roles.Select(ToRole));
 
     MapAggregate(source, destination);
 

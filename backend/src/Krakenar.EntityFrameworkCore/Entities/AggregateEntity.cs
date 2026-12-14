@@ -1,5 +1,6 @@
 ﻿using Krakenar.Core;
 using Krakenar.Core.Actors;
+using Krakenar.EntityFrameworkCore.Projectors;
 using Logitar;
 
 namespace Krakenar.EntityFrameworkCore.Entities;
@@ -32,11 +33,11 @@ internal abstract class AggregateEntity
 
     if (Version == 1)
     {
-      CreatedBy = @event.Subject?.Value ?? @event.Principal?.Value;
+      CreatedBy = @event.GetActorId();
       CreatedOn = @event.OccurredOn.AsUniversalTime();
     }
 
-    UpdatedBy = @event.Subject?.Value ?? @event.Principal?.Value;
+    UpdatedBy = @event.GetActorId();
     UpdatedOn = @event.OccurredOn.AsUniversalTime();
   }
 

@@ -3,6 +3,7 @@ using Krakenar.Core.Actors;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Realms.Events;
 using Krakenar.Core.Settings;
+using Krakenar.EntityFrameworkCore.Projectors;
 
 namespace Krakenar.EntityFrameworkCore.Entities;
 
@@ -39,7 +40,7 @@ internal sealed class RealmEntity : AggregateEntity
 
     UniqueSlug = @event.UniqueSlug.Value;
 
-    SigningKeyChangedBy = @event.Subject?.Value ?? @event.Principal?.Value;
+    SigningKeyChangedBy = @event.GetActorId();
     SigningKey = @event.SigningKey.Value;
 
     SetUniqueNameSettings(@event.UniqueNameSetings);

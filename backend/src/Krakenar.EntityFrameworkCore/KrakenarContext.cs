@@ -11,6 +11,8 @@ public sealed class KrakenarContext : DbContext
 
   internal DbSet<RealmEntity> Realms { get; private set; }
   internal DbSet<RoleEntity> Roles { get; private set; }
+  internal DbSet<UserEntity> Users { get; private set; }
+  internal DbSet<UserIdentifierEntity> UserIdentifiers { get; private set; }
 
   protected override void OnModelCreating(ModelBuilder modelBuilder)
   {

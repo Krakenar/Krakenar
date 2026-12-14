@@ -15,6 +15,7 @@ public sealed class User : AggregateRoot, IEntityProvider
   public const string EntityType = "User";
 
   public new UserId Id => new(base.Id);
+  public StreamId StreamId => Id.StreamId;
   public RealmId? RealmId => Id.RealmId;
   public Guid EntityId => Id.EntityId;
 
@@ -54,6 +55,10 @@ public sealed class User : AggregateRoot, IEntityProvider
 
   private readonly HashSet<RoleId> _roleIds = [];
   public IReadOnlySet<RoleId> RoleIds => _roleIds.AsReadOnly();
+
+  public User() : base()
+  {
+  }
 
   public User(UserId userId, UniqueName uniqueName, Password? password = null, DateTime? createdOn = null, ActingParty? party = null)
     : base(userId.StreamId)
