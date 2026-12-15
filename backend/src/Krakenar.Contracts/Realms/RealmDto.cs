@@ -13,8 +13,8 @@ public class RealmDto : IAggregateDto
   public string? Description { get; set; }
   public string? Url { get; set; }
 
-  public ActorDto SecretChangedBy { get; set; } = new();
-  public DateTime SecretChangedOn { get; set; }
+  public ActorDto SigningKeyChangedBy { get; set; } = new();
+  public DateTime SigningKeyChangedOn { get; set; }
 
   public UniqueNameSettingsDto UniqueNameSettings { get; set; } = new();
   public PasswordSettingsDto PasswordSettings { get; set; } = new();

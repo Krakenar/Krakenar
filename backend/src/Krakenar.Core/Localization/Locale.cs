@@ -8,6 +8,7 @@ public sealed class Locale
   public const int MaximumLength = 16;
 
   public string Code { get; }
+  public string CodeNormalized => Normalize(Code);
   public CultureInfo Culture { get; }
 
   public Locale? Parent => LocalizationHelper.IsValidLocale(Culture.Parent) ? new(Culture.Parent) : null;
@@ -27,6 +28,7 @@ public sealed class Locale
     new Validator().ValidateAndThrow(this);
   }
 
+  public static string Normalize(string code) => code.Trim().ToUpperInvariant();
   public static Locale? TryCreate(string? value) => string.IsNullOrWhiteSpace(value) ? null : new(value);
 
   public override bool Equals(object? obj) => obj is Locale locale && locale.Code == Code;

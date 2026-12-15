@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Contracts.Messages;
 using Krakenar.Contracts.Search;
 using Krakenar.Core.Messages.Validators;
@@ -22,6 +22,13 @@ internal sealed class SearchMessagesQueryHandler : IQueryHandler<SearchMessagesQ
     SearchMessagesPayload payload = query.Payload;
     new SearchMessagesValidator().ValidateAndThrow(payload);
 
-    return await _messageQuerier.SearchAsync(payload, cancellationToken);
+    SearchResults<MessageDto> messages = await _messageQuerier.SearchAsync(payload, cancellationToken);
+    foreach (MessageDto message in messages.Items)
+    {
+      message.Variables.Clear();
+
+      message.Body.Text = string.Empty;
+    }
+    return messages;
   }
 }

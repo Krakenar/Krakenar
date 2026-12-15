@@ -15,6 +15,8 @@ public sealed class SigningKey
     new Validator().ValidateAndThrow(this);
   }
 
+  public static SigningKey? TryCreate(string? value) => string.IsNullOrWhiteSpace(value) ? null : new(value);
+
   public override bool Equals(object? obj) => obj is SigningKey key && key.Value == Value;
   public override int GetHashCode() => Value.GetHashCode();
   public override string ToString() => Value;

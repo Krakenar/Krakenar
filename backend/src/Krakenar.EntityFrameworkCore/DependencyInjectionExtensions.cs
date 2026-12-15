@@ -1,0 +1,77 @@
+﻿using Krakenar.Core.ApiKeys;
+using Krakenar.Core.Localization;
+using Krakenar.Core.Messages;
+using Krakenar.Core.Passwords;
+using Krakenar.Core.Realms;
+using Krakenar.Core.Roles;
+using Krakenar.Core.Senders;
+using Krakenar.Core.Sessions;
+using Krakenar.Core.Templates;
+using Krakenar.Core.Users;
+using Krakenar.EntityFrameworkCore.Actors;
+using Krakenar.EntityFrameworkCore.Projectors;
+using Krakenar.EntityFrameworkCore.Queriers;
+using Krakenar.EntityFrameworkCore.Repositories;
+using Krakenar.Infrastructure;
+using Krakenar.Infrastructure.Actors;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Krakenar.EntityFrameworkCore;
+
+public static class DependencyInjectionExtensions
+{
+  public static IServiceCollection AddKrakenarEntityFrameworkCore(this IServiceCollection services)
+  {
+    return services
+      .AddProjectors()
+      .AddQueriers()
+      .AddRepositories()
+      .AddScoped<IActorService, ActorService>()
+      .AddScoped<IEventStore, EventStore>();
+  }
+
+  private static IServiceCollection AddProjectors(this IServiceCollection services)
+  {
+    return services
+      .AddScoped<IProjector<ApiKeyId>, ApiKeyEntityProjector>()
+      .AddScoped<IProjector<LanguageId>, LanguageEntityProjector>()
+      .AddScoped<IProjector<MessageId>, MessageEntityProjector>()
+      .AddScoped<IProjector<OneTimePasswordId>, OneTimePasswordEntityProjector>()
+      .AddScoped<IProjector<RealmId>, RealmEntityProjector>()
+      .AddScoped<IProjector<RoleId>, RoleEntityProjector>()
+      .AddScoped<IProjector<SenderId>, SenderEntityProjector>()
+      .AddScoped<IProjector<SessionId>, SessionEntityProjector>()
+      .AddScoped<IProjector<TemplateId>, TemplateEntityProjector>()
+      .AddScoped<IProjector<UserId>, UserEntityProjector>();
+  }
+
+  private static IServiceCollection AddQueriers(this IServiceCollection services)
+  {
+    return services
+      .AddScoped<IApiKeyQuerier, ApiKeyQuerier>()
+      .AddScoped<ILanguageQuerier, LanguageQuerier>()
+      .AddScoped<IMessageQuerier, MessageQuerier>()
+      .AddScoped<IOneTimePasswordQuerier, OneTimePasswordQuerier>()
+      .AddScoped<IRealmQuerier, RealmQuerier>()
+      .AddScoped<IRoleQuerier, RoleQuerier>()
+      .AddScoped<ISenderQuerier, SenderQuerier>()
+      .AddScoped<ISessionQuerier, SessionQuerier>()
+      .AddScoped<ITemplateQuerier, TemplateQuerier>()
+      .AddScoped<IUserQuerier, UserQuerier>();
+  }
+
+  private static IServiceCollection AddRepositories(this IServiceCollection services)
+  {
+    return services
+      .AddScoped<IApiKeyRepository, ApiKeyRepository>()
+      .AddScoped<ILanguageRepository, LanguageRepository>()
+      .AddScoped<IMessageRepository, MessageRepository>()
+      .AddScoped<IOneTimePasswordRepository, OneTimePasswordRepository>()
+      .AddScoped<IRealmRepository, RealmRepository>()
+      .AddScoped<IRoleRepository, RoleRepository>()
+      .AddScoped<ISenderRepository, SenderRepository>()
+      .AddScoped<ISessionRepository, SessionRepository>()
+      .AddScoped<ITemplateRepository, TemplateRepository>()
+      .AddScoped<IUserRepository, UserRepository>();
+  }
+}

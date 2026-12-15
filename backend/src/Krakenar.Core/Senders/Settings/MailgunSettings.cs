@@ -7,6 +7,7 @@ namespace Krakenar.Core.Senders.Settings;
 
 public sealed record MailgunSettings : SenderSettings, IMailgunSettings
 {
+  [JsonIgnore]
   public override SenderProvider Provider { get; } = SenderProvider.Mailgun;
 
   public string ApiKey { get; }

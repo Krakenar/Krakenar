@@ -15,16 +15,17 @@ public sealed class Message : AggregateRoot, IEntityProvider
   public const string EntityType = "Message";
 
   public new MessageId Id => new(base.Id);
+  public StreamId StreamId => Id.StreamId;
   public RealmId? RealmId => Id.RealmId;
   public Guid EntityId => Id.EntityId;
 
-  private SenderSummary? _sender = null;
-  public SenderSummary Sender => _sender ?? throw new InvalidOperationException("The message has not been initialized.");
+  private MessageSender? _sender = null;
+  public MessageSender Sender => _sender ?? throw new InvalidOperationException("The message has not been initialized.");
   private readonly List<Recipient> _recipients = [];
   public IReadOnlyCollection<Recipient> Recipients => _recipients.AsReadOnly();
 
-  private TemplateSummary? _template = null;
-  public TemplateSummary Template => _template ?? throw new InvalidOperationException("The message has not been initialized.");
+  private MessageTemplate? _template = null;
+  public MessageTemplate Template => _template ?? throw new InvalidOperationException("The message has not been initialized.");
 
   public bool IgnoreUserLocale { get; private set; }
   public Locale? RequestedLocale { get; private set; }
@@ -43,6 +44,10 @@ public sealed class Message : AggregateRoot, IEntityProvider
 
   public DateTime ScheduledOn { get; private set; }
   public MessageStatus Status { get; private set; }
+
+  public Message() : base()
+  {
+  }
 
   public Message(
     MessageId messageId,
@@ -106,9 +111,9 @@ public sealed class Message : AggregateRoot, IEntityProvider
     }
 
     MessageCreated @event = new(
-      SenderSummary.Create(sender),
+      MessageSender.Create(sender),
       recipients,
-      TemplateSummary.Create(template),
+      MessageTemplate.Create(template),
       ignoreUserLocale,
       requestedLocale,
       resolvedLocale,

@@ -4,12 +4,12 @@ namespace Krakenar.Contracts;
 
 public interface IAggregateDto
 {
-  Guid Id { get; }
-  long Version { get; }
+  Guid Id { get; set; }
+  long Version { get; set; }
 
-  ActorDto CreatedBy { get; }
-  DateTime CreatedOn { get; }
+  ActorDto CreatedBy { get; set; }
+  DateTime CreatedOn { get; set; }
 
-  ActorDto UpdatedBy { get; }
-  DateTime UpdatedOn { get; }
+  ActorDto UpdatedBy { get; set; }
+  DateTime UpdatedOn { get; set; }
 }

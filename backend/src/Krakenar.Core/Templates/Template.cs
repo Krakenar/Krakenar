@@ -10,6 +10,7 @@ public sealed class Template : AggregateRoot, IEntityProvider
   public const string EntityType = "Template";
 
   public new TemplateId Id => new(base.Id);
+  public StreamId StreamId => Id.StreamId;
   public RealmId? RealmId => Id.RealmId;
   public Guid EntityId => Id.EntityId;
 
@@ -21,6 +22,10 @@ public sealed class Template : AggregateRoot, IEntityProvider
   public TemplateSubject? Subject { get; private set; }
   private TemplateContent? _content = null;
   public TemplateContent Content => _content ?? throw new InvalidOperationException("The template has not been initialized.");
+
+  public Template() : base()
+  {
+  }
 
   public Template(TemplateId id, UniqueName uniqueName, TemplateContent content, DateTime? createdOn = null, ActingParty? party = null)
     : base(id.StreamId)

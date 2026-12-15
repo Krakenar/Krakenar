@@ -39,6 +39,7 @@ public static class DependencyInjectionExtensions
 
     return services
       .AddSingleton<IEncryptionManager, EncryptionManager>()
+      .AddSingleton<IEventSerializer, EventSerializer>()
       .AddSingleton<IMessageManager, MessageManager>()
       .AddSingleton<IPasswordManager, PasswordManager>()
       .AddScoped<ITokenManager, TokenManager>();

@@ -10,6 +10,7 @@ public sealed class Role : AggregateRoot, IEntityProvider
   public const string EntityType = "Role";
 
   public new RoleId Id => new(base.Id);
+  public StreamId StreamId => Id.StreamId;
   public RealmId? RealmId => Id.RealmId;
   public Guid EntityId => Id.EntityId;
 
@@ -20,6 +21,10 @@ public sealed class Role : AggregateRoot, IEntityProvider
 
   private readonly Dictionary<Identifier, CustomAttributeValue> _customAttributes = [];
   public IReadOnlyDictionary<Identifier, CustomAttributeValue> CustomAttributes => _customAttributes.AsReadOnly();
+
+  public Role() : base()
+  {
+  }
 
   public Role(RoleId id, UniqueName uniqueName, DateTime? createdOn = null, ActingParty? party = null)
     : base(id.StreamId)

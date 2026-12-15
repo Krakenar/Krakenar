@@ -7,6 +7,7 @@ namespace Krakenar.Core.Senders.Settings;
 
 public sealed record SendGridSettings : SenderSettings, ISendGridSettings
 {
+  [JsonIgnore]
   public override SenderProvider Provider { get; } = SenderProvider.SendGrid;
 
   public string ApiKey { get; }

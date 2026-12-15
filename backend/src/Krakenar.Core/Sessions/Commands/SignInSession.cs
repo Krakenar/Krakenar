@@ -62,7 +62,7 @@ internal sealed class SignInSessionCommandHandler : ICommandHandler<SignInSessio
       _applicationContext.Timestamp,
       _applicationContext.Party);
 
-    await _sessionRepository.SaveAsync(session, cancellationToken); // TODO(fpion): user.AuthenticatedOn
+    await _sessionRepository.SaveAsync(session, cancellationToken);
 
     SessionDto dto = await _sessionQuerier.ReadAsync(session, cancellationToken);
     if (secretString is not null)

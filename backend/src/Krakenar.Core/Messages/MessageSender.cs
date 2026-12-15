@@ -1,9 +1,10 @@
 ﻿using Krakenar.Contracts.Senders;
 using Krakenar.Core.Contacts;
+using Krakenar.Core.Senders;
 
-namespace Krakenar.Core.Senders;
+namespace Krakenar.Core.Messages;
 
-public sealed class SenderSummary
+public sealed class MessageSender
 {
   public SenderId Id { get; }
   public bool IsDefault { get; }
@@ -12,7 +13,7 @@ public sealed class SenderSummary
   public DisplayName? DisplayName { get; }
   public SenderProvider Provider { get; }
 
-  public SenderSummary(SenderId id, bool isDefault, Email? email, Phone? phone, DisplayName? displayName, SenderProvider provider)
+  public MessageSender(SenderId id, bool isDefault, Email? email, Phone? phone, DisplayName? displayName, SenderProvider provider)
   {
     Id = id;
     IsDefault = isDefault;
@@ -22,7 +23,7 @@ public sealed class SenderSummary
     Provider = provider;
   }
 
-  public static SenderSummary Create(Sender sender) => new(
+  public static MessageSender Create(Sender sender) => new(
     sender.Id,
     sender.IsDefault,
     sender.Kind == SenderKind.Email ? sender.Email : null,
@@ -30,7 +31,7 @@ public sealed class SenderSummary
     sender.DisplayName,
     sender.Provider);
 
-  public override bool Equals(object? obj) => obj is SenderSummary sender && sender.Id.Equals(Id);
+  public override bool Equals(object? obj) => obj is MessageSender sender && sender.Id.Equals(Id);
   public override int GetHashCode() => Id.GetHashCode();
   public override string ToString()
   {

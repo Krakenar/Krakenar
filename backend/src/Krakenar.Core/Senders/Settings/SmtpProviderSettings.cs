@@ -7,6 +7,7 @@ namespace Krakenar.Core.Senders.Settings;
 
 public sealed record SmtpProviderSettings : SenderSettings, ISmtpProviderSettings
 {
+  [JsonIgnore]
   public override SenderProvider Provider { get; } = SenderProvider.SmtpProvider;
 
   public string Host { get; }

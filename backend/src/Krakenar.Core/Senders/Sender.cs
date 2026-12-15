@@ -13,6 +13,7 @@ public sealed class Sender : AggregateRoot, IEntityProvider
   public const string EntityType = "Sender";
 
   public new SenderId Id => new(base.Id);
+  public StreamId StreamId => Id.StreamId;
   public RealmId? RealmId => Id.RealmId;
   public Guid EntityId => Id.EntityId;
 
@@ -49,6 +50,10 @@ public sealed class Sender : AggregateRoot, IEntityProvider
   public SenderProvider Provider { get; private set; }
   private SenderSettings? _settings = null;
   public SenderSettings Settings => _settings ?? throw new InvalidOperationException("The sender has not been initialized.");
+
+  public Sender() : base()
+  {
+  }
 
   public Sender(SenderId id, Email email, SenderSettings settings, bool isDefault = false, DateTime? createdOn = null, ActingParty? party = null)
     : base(id.StreamId)

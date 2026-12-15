@@ -11,6 +11,7 @@ public sealed class OneTimePassword : AggregateRoot, IEntityProvider
   public const string EntityType = "OneTimePassword";
 
   public new OneTimePasswordId Id => new(base.Id);
+  public StreamId StreamId => Id.StreamId;
   public RealmId? RealmId => Id.RealmId;
   public Guid EntityId => Id.EntityId;
 
@@ -28,6 +29,10 @@ public sealed class OneTimePassword : AggregateRoot, IEntityProvider
 
   private readonly Dictionary<Identifier, CustomAttributeValue> _customAttributes = [];
   public IReadOnlyDictionary<Identifier, CustomAttributeValue> CustomAttributes => _customAttributes.AsReadOnly();
+
+  public OneTimePassword() : base()
+  {
+  }
 
   public OneTimePassword(
     OneTimePasswordId id,

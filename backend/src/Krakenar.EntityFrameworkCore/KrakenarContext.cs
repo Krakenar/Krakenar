@@ -1,0 +1,31 @@
+﻿using Krakenar.EntityFrameworkCore.Entities;
+using Microsoft.EntityFrameworkCore;
+
+namespace Krakenar.EntityFrameworkCore;
+
+public sealed class KrakenarContext : DbContext
+{
+  public KrakenarContext(DbContextOptions<KrakenarContext> options) : base(options)
+  {
+  }
+
+  internal DbSet<ActorEntity> Actors => Set<ActorEntity>();
+  internal DbSet<ApiKeyEntity> ApiKeys => Set<ApiKeyEntity>();
+  internal DbSet<EventEntity> Events => Set<EventEntity>();
+  internal DbSet<LanguageEntity> Languages => Set<LanguageEntity>();
+  internal DbSet<MessageEntity> Messages => Set<MessageEntity>();
+  internal DbSet<OneTimePasswordEntity> OneTimePasswords => Set<OneTimePasswordEntity>();
+  internal DbSet<RealmEntity> Realms => Set<RealmEntity>();
+  internal DbSet<RecipientEntity> Recipients => Set<RecipientEntity>();
+  internal DbSet<RoleEntity> Roles => Set<RoleEntity>();
+  internal DbSet<SenderEntity> Senders => Set<SenderEntity>();
+  internal DbSet<SessionEntity> Sessions => Set<SessionEntity>();
+  internal DbSet<TemplateEntity> Templates => Set<TemplateEntity>();
+  internal DbSet<UserEntity> Users => Set<UserEntity>();
+  internal DbSet<UserIdentifierEntity> UserIdentifiers => Set<UserIdentifierEntity>();
+
+  protected override void OnModelCreating(ModelBuilder modelBuilder)
+  {
+    modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
+  }
+}
