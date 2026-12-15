@@ -24,10 +24,10 @@ internal sealed class LanguageEntity : AggregateEntity, IRealmScopedEntity
 
   public string? Translations { get; private set; }
 
-  public LanguageEntity(LanguageId id, int? realmId, LanguageCreated @event) : base(id.StreamId, @event)
+  public LanguageEntity(LanguageId languageId, int? realmId, LanguageCreated @event) : base(languageId.StreamId, @event)
   {
     RealmId = realmId;
-    Id = id.EntityId;
+    Id = languageId.EntityId;
 
     IsDefault = @event.IsDefault;
 

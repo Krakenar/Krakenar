@@ -27,10 +27,10 @@ internal sealed class SessionEntity : AggregateEntity, IRealmScopedEntity
 
   public string? CustomAttributes { get; private set; }
 
-  public SessionEntity(SessionId id, int? realmId, int userId, SessionCreated @event) : base(id.StreamId, @event)
+  public SessionEntity(SessionId sessionId, int? realmId, int userId, SessionCreated @event) : base(sessionId.StreamId, @event)
   {
     RealmId = realmId;
-    Id = id.EntityId;
+    Id = sessionId.EntityId;
 
     UserId = userId;
 

@@ -76,10 +76,10 @@ internal sealed class UserEntity : AggregateEntity, IRealmScopedEntity
   public List<UserIdentifierEntity> Identifiers { get; private set; } = [];
   public List<RoleEntity> Roles { get; private set; } = [];
 
-  public UserEntity(UserId id, int? realmId, UserCreated @event) : base(id.StreamId, @event)
+  public UserEntity(UserId userId, int? realmId, UserCreated @event) : base(userId.StreamId, @event)
   {
     RealmId = realmId;
-    Id = id.EntityId;
+    Id = userId.EntityId;
 
     UniqueName = @event.UniqueName.Value;
     UniqueNameNormalized = @event.UniqueName.Normalized;

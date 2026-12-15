@@ -13,6 +13,7 @@ public sealed class KrakenarContext : DbContext
   internal DbSet<ApiKeyEntity> ApiKeys => Set<ApiKeyEntity>();
   internal DbSet<EventEntity> Events => Set<EventEntity>();
   internal DbSet<LanguageEntity> Languages => Set<LanguageEntity>();
+  internal DbSet<MessageEntity> Messages => Set<MessageEntity>();
   internal DbSet<OneTimePasswordEntity> OneTimePasswords => Set<OneTimePasswordEntity>();
   internal DbSet<RealmEntity> Realms => Set<RealmEntity>();
   internal DbSet<RoleEntity> Roles => Set<RoleEntity>();

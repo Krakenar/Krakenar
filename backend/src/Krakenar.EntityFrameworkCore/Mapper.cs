@@ -3,6 +3,7 @@ using Krakenar.Contracts.Actors;
 using Krakenar.Contracts.ApiKeys;
 using Krakenar.Contracts.Contacts;
 using Krakenar.Contracts.Localization;
+using Krakenar.Contracts.Messages;
 using Krakenar.Contracts.Passwords;
 using Krakenar.Contracts.Realms;
 using Krakenar.Contracts.Roles;
@@ -11,9 +12,9 @@ using Krakenar.Contracts.Senders.Settings;
 using Krakenar.Contracts.Sessions;
 using Krakenar.Contracts.Templates;
 using Krakenar.Contracts.Users;
-using Krakenar.Core.Senders;
 using Krakenar.Core;
 using Krakenar.Core.Actors;
+using Krakenar.Core.Senders;
 using Krakenar.EntityFrameworkCore.Entities;
 using Logitar;
 
@@ -75,6 +76,18 @@ internal class Mapper
       Locale = new LocaleDto(source.Code)
     };
     destination.Translations.AddRange(CustomAttributesHelper.Deserialize(source.Translations).Select(translation => new TranslationDto(translation)));
+
+    MapAggregate(source, destination);
+
+    return destination;
+  }
+
+  public MessageDto ToMessage(MessageEntity source)
+  {
+    MessageDto destination = new()
+    {
+      Realm = source.Realm is null ? null : ToRealm(source.Realm)
+    };
 
     MapAggregate(source, destination);
 

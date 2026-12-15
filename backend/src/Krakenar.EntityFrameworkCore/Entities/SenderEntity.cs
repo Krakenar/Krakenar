@@ -36,10 +36,10 @@ internal sealed class SenderEntity : AggregateEntity, IRealmScopedEntity
   public SenderProvider Provider { get; private set; }
   public string? Settings { get; private set; }
 
-  public SenderEntity(SenderId id, int? realmId, EmailSenderCreated @event) : base(id.StreamId, @event)
+  public SenderEntity(SenderId senderId, int? realmId, EmailSenderCreated @event) : base(senderId.StreamId, @event)
   {
     RealmId = realmId;
-    Id = id.EntityId;
+    Id = senderId.EntityId;
 
     Kind = SenderKind.Email;
     IsDefault = @event.IsDefault;
@@ -48,10 +48,10 @@ internal sealed class SenderEntity : AggregateEntity, IRealmScopedEntity
     SetEmail(@event.Email);
   }
 
-  public SenderEntity(SenderId id, int? realmId, PhoneSenderCreated @event) : base(id.StreamId, @event)
+  public SenderEntity(SenderId senderId, int? realmId, PhoneSenderCreated @event) : base(senderId.StreamId, @event)
   {
     RealmId = realmId;
-    Id = id.EntityId;
+    Id = senderId.EntityId;
 
     Kind = SenderKind.Phone;
     IsDefault = @event.IsDefault;

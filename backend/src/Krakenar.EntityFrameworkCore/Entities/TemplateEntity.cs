@@ -23,10 +23,10 @@ internal sealed class TemplateEntity : AggregateEntity, IRealmScopedEntity
   public string ContentType { get; private set; } = string.Empty;
   public string ContentText { get; private set; } = string.Empty;
 
-  public TemplateEntity(TemplateId id, int? realmId, TemplateCreated @event) : base(id.StreamId, @event)
+  public TemplateEntity(TemplateId templateId, int? realmId, TemplateCreated @event) : base(templateId.StreamId, @event)
   {
     RealmId = realmId;
-    Id = id.EntityId;
+    Id = templateId.EntityId;
 
     UniqueName = @event.UniqueName.Value;
     UniqueNameNormalized = @event.UniqueName.Normalized;

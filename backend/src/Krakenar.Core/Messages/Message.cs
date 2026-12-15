@@ -15,6 +15,7 @@ public sealed class Message : AggregateRoot, IEntityProvider
   public const string EntityType = "Message";
 
   public new MessageId Id => new(base.Id);
+  public StreamId StreamId => Id.StreamId;
   public RealmId? RealmId => Id.RealmId;
   public Guid EntityId => Id.EntityId;
 
@@ -43,6 +44,10 @@ public sealed class Message : AggregateRoot, IEntityProvider
 
   public DateTime ScheduledOn { get; private set; }
   public MessageStatus Status { get; private set; }
+
+  public Message() : base()
+  {
+  }
 
   public Message(
     MessageId messageId,

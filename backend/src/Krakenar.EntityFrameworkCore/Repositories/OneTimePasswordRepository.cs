@@ -1,6 +1,5 @@
-using Krakenar.Core.Passwords;
+﻿using Krakenar.Core.Passwords;
 using Krakenar.Core.Users;
-using Krakenar.EntityFrameworkCore.Entities;
 using Krakenar.EntityFrameworkCore.Projectors;
 using Krakenar.Infrastructure;
 using Microsoft.EntityFrameworkCore;

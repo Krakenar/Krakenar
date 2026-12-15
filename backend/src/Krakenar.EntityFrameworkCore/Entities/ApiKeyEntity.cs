@@ -26,10 +26,10 @@ internal sealed class ApiKeyEntity : AggregateEntity, IRealmScopedEntity
 
   public List<RoleEntity> Roles { get; private set; } = [];
 
-  public ApiKeyEntity(ApiKeyId id, int? realmId, ApiKeyCreated @event) : base(id.StreamId, @event)
+  public ApiKeyEntity(ApiKeyId apiKeyId, int? realmId, ApiKeyCreated @event) : base(apiKeyId.StreamId, @event)
   {
     RealmId = realmId;
-    Id = id.EntityId;
+    Id = apiKeyId.EntityId;
 
     SecretHash = @event.SecretHash;
 

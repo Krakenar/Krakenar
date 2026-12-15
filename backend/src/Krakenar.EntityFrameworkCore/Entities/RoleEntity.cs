@@ -21,10 +21,10 @@ internal sealed class RoleEntity : AggregateEntity, IRealmScopedEntity
 
   public string? CustomAttributes { get; private set; }
 
-  public RoleEntity(RoleId id, int? realmId, RoleCreated @event) : base(id.StreamId, @event)
+  public RoleEntity(RoleId roleId, int? realmId, RoleCreated @event) : base(roleId.StreamId, @event)
   {
     RealmId = realmId;
-    Id = id.EntityId;
+    Id = roleId.EntityId;
 
     UniqueName = @event.UniqueName.Value;
     UniqueNameNormalized = @event.UniqueName.Normalized;

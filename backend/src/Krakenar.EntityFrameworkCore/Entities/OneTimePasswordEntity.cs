@@ -28,11 +28,11 @@ internal sealed class OneTimePasswordEntity : AggregateEntity, IRealmScopedEntit
 
   public string? CustomAttributes { get; private set; }
 
-  public OneTimePasswordEntity(OneTimePasswordId id, int? realmId, int? userId, OneTimePasswordCreated @event)
-    : base(id.StreamId, @event)
+  public OneTimePasswordEntity(OneTimePasswordId oneTimePasswordId, int? realmId, int? userId, OneTimePasswordCreated @event)
+    : base(oneTimePasswordId.StreamId, @event)
   {
     RealmId = realmId;
-    Id = id.EntityId;
+    Id = oneTimePasswordId.EntityId;
 
     UserId = userId;
 
