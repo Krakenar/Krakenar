@@ -30,7 +30,7 @@ internal sealed class SessionQuerier : ISessionQuerier
   }
   public async Task<SessionDto?> ReadAsync(SessionId id, CancellationToken cancellationToken)
   {
-    SessionEntity? session = await _database.Sessions.AsNoTracking()
+    SessionEntity? session = await _database.Sessions.AsNoTracking().AsSplitQuery()
       .Include(x => x.User).ThenInclude(x => x!.Realm)
       .Include(x => x.User).ThenInclude(x => x!.Identifiers)
       .Include(x => x.User).ThenInclude(x => x!.Roles).ThenInclude(x => x.Realm)
@@ -39,7 +39,7 @@ internal sealed class SessionQuerier : ISessionQuerier
   }
   public async Task<SessionDto?> ReadAsync(Guid id, CancellationToken cancellationToken)
   {
-    SessionEntity? session = await _database.Sessions.AsNoTracking()
+    SessionEntity? session = await _database.Sessions.AsNoTracking().AsSplitQuery()
       .Include(x => x.User).ThenInclude(x => x!.Realm)
       .Include(x => x.User).ThenInclude(x => x!.Identifiers)
       .Include(x => x.User).ThenInclude(x => x!.Roles).ThenInclude(x => x.Realm)
@@ -50,7 +50,7 @@ internal sealed class SessionQuerier : ISessionQuerier
 
   public async Task<SearchResults<SessionDto>> SearchAsync(SearchSessionsPayload payload, CancellationToken cancellationToken)
   {
-    IQueryable<SessionEntity> query = _database.Sessions.AsNoTracking()
+    IQueryable<SessionEntity> query = _database.Sessions.AsNoTracking().AsSplitQuery()
       .Include(x => x.User).ThenInclude(x => x!.Realm)
       .Include(x => x.User).ThenInclude(x => x!.Identifiers)
       .Include(x => x.User).ThenInclude(x => x!.Roles).ThenInclude(x => x.Realm)

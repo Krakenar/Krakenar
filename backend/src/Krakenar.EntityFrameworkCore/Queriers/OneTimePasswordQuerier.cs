@@ -1,4 +1,4 @@
-using Krakenar.Contracts.Actors;
+﻿using Krakenar.Contracts.Actors;
 using Krakenar.Contracts.Passwords;
 using Krakenar.Core;
 using Krakenar.Core.Actors;
@@ -29,7 +29,7 @@ internal sealed class OneTimePasswordQuerier : IOneTimePasswordQuerier
   }
   public async Task<OneTimePasswordDto?> ReadAsync(OneTimePasswordId id, CancellationToken cancellationToken)
   {
-    OneTimePasswordEntity? oneTimePassword = await _database.OneTimePasswords.AsNoTracking()
+    OneTimePasswordEntity? oneTimePassword = await _database.OneTimePasswords.AsNoTracking().AsSplitQuery()
       .Include(x => x.Realm)
       .Include(x => x.User).ThenInclude(x => x!.Realm)
       .Include(x => x.User).ThenInclude(x => x!.Identifiers)
@@ -39,7 +39,7 @@ internal sealed class OneTimePasswordQuerier : IOneTimePasswordQuerier
   }
   public async Task<OneTimePasswordDto?> ReadAsync(Guid id, CancellationToken cancellationToken)
   {
-    OneTimePasswordEntity? oneTimePassword = await _database.OneTimePasswords.AsNoTracking()
+    OneTimePasswordEntity? oneTimePassword = await _database.OneTimePasswords.AsNoTracking().AsSplitQuery()
       .Include(x => x.Realm)
       .Include(x => x.User).ThenInclude(x => x!.Realm)
       .Include(x => x.User).ThenInclude(x => x!.Identifiers)
