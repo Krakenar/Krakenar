@@ -1,5 +1,4 @@
-using Krakenar.Contracts.Senders;
-using Krakenar.Core;
+﻿using Krakenar.Contracts.Senders;
 using Krakenar.Core.Actors;
 using Krakenar.Core.Contacts;
 using Krakenar.Core.Senders;

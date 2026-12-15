@@ -111,6 +111,7 @@ internal class Mapper
       ScheduledOn = source.ScheduledOn.AsUniversalTime(),
       Status = source.Status
     };
+    destination.Recipients.AddRange(source.Recipients.Select(ToRecipient));
     destination.Variables.AddRange(CustomAttributesHelper.Deserialize(source.Variables).Select(variable => new VariableDto(variable)));
     destination.Body.Type = source.BodyType;
     destination.Body.Text = source.BodyText;
@@ -122,6 +123,43 @@ internal class Mapper
     else if (source.RealmId.HasValue)
     {
       throw new ArgumentException("The realm is required.", nameof(source));
+    }
+
+    if (source.Sender is not null)
+    {
+      destination.Sender = ToSender(source.Sender);
+    }
+    else if (source.SenderId.HasValue)
+    {
+      throw new ArgumentException("The sender is required.", nameof(source));
+    }
+    else
+    {
+      destination.Sender.IsDefault = source.SenderIsDefault;
+      if (source.SenderEmailAddress is not null)
+      {
+        destination.Sender.Email = new EmailDto(source.SenderEmailAddress);
+      }
+      if (source.SenderPhoneNumber is not null && source.SenderPhoneE164Formatted is not null)
+      {
+        destination.Sender.Phone = new PhoneDto(source.SenderPhoneCountryCode, source.SenderPhoneNumber, source.SenderPhoneExtension, source.SenderPhoneE164Formatted);
+      }
+      destination.Sender.DisplayName = source.SenderDisplayName;
+      destination.Sender.Provider = source.SenderProvider;
+    }
+
+    if (source.Template is not null)
+    {
+      destination.Template = ToTemplate(source.Template);
+    }
+    else if (source.TemplateId.HasValue)
+    {
+      throw new ArgumentException("The template is required.", nameof(source));
+    }
+    else
+    {
+      destination.Template.UniqueName = source.TemplateUniqueName;
+      destination.Template.DisplayName = source.TemplateDisplayName;
     }
 
     MapAggregate(source, destination);
@@ -187,6 +225,40 @@ internal class Mapper
     destination.CustomAttributes.AddRange(CustomAttributesHelper.ToCustomAttributes(source.CustomAttributes));
 
     MapAggregate(source, destination);
+
+    return destination;
+  }
+
+  public RecipientDto ToRecipient(RecipientEntity source)
+  {
+    RecipientDto destination = new()
+    {
+      Id = source.Id,
+      Type = source.Type,
+      DisplayName = source.DisplayName
+    };
+
+    if (source.EmailAddress is not null)
+    {
+      destination.Email = new EmailDto(source.EmailAddress);
+    }
+    if (source.PhoneNumber is not null && source.PhoneE164Formatted is not null)
+    {
+      destination.Phone = new PhoneDto(source.PhoneCountryCode, source.PhoneNumber, source.PhoneExtension, source.PhoneE164Formatted);
+    }
+
+    if (source.User is not null)
+    {
+      destination.User = ToUser(source.User);
+    }
+    else if (source.UserId.HasValue)
+    {
+      throw new ArgumentException("The user is required.", nameof(source));
+    }
+    else
+    {
+      // TODO(fpion): Actor
+    }
 
     return destination;
   }
