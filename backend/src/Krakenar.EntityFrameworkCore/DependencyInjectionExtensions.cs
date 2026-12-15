@@ -12,8 +12,10 @@ using Krakenar.EntityFrameworkCore.Actors;
 using Krakenar.EntityFrameworkCore.Projectors;
 using Krakenar.EntityFrameworkCore.Queriers;
 using Krakenar.EntityFrameworkCore.Repositories;
+using Krakenar.EntityFrameworkCore.Tokens;
 using Krakenar.Infrastructure;
 using Krakenar.Infrastructure.Actors;
+using Krakenar.Infrastructure.Tokens;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Krakenar.EntityFrameworkCore;
@@ -27,7 +29,8 @@ public static class DependencyInjectionExtensions
       .AddQueriers()
       .AddRepositories()
       .AddScoped<IActorService, ActorService>()
-      .AddScoped<IEventStore, EventStore>();
+      .AddScoped<IEventStore, EventStore>()
+      .AddScoped<ITokenBlacklist, TokenBlacklist>();
   }
 
   private static IServiceCollection AddProjectors(this IServiceCollection services)
