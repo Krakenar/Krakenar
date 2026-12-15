@@ -69,7 +69,71 @@ internal sealed class SenderQuerier : ISenderQuerier
 
   public async Task<SearchResults<SenderDto>> SearchAsync(SearchSendersPayload payload, CancellationToken cancellationToken)
   {
-    throw new NotImplementedException(); // TODO(fpion): search
+    IQueryable<SenderEntity> query = _database.Senders.AsNoTracking()
+      .Include(x => x.Realm)
+      .WhereRealm(_applicationContext.RealmId)
+      .ApplyIdFilter(payload.Ids, x => x.Id)
+      .ApplyTextSearch(payload.Search, pattern => sender
+        => EF.Functions.Like(sender.EmailAddress, pattern, @"\")
+        || EF.Functions.Like(sender.PhoneE164Formatted, pattern, @"\")
+        || EF.Functions.Like(sender.DisplayName, pattern, @"\"));
+
+    if (payload.Kind.HasValue)
+    {
+      query = query.Where(x => x.Kind == payload.Kind.Value);
+    }
+    if (payload.Provider.HasValue)
+    {
+      query = query.Where(x => x.Provider == payload.Provider.Value);
+    }
+
+    long total = await query.LongCountAsync(cancellationToken);
+
+    if (payload.Limit < 1)
+    {
+      return new SearchResults<SenderDto>(total);
+    }
+
+    IOrderedQueryable<SenderEntity>? ordered = null;
+    foreach (SortOption<SenderSort> sort in payload.Sort)
+    {
+      switch (sort.Field)
+      {
+        case SenderSort.CreatedOn:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.CreatedOn) : query.OrderBy(x => x.CreatedOn))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.CreatedOn) : ordered.ThenBy(x => x.CreatedOn));
+          break;
+        case SenderSort.DisplayName:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.DisplayName ?? x.EmailAddress ?? x.PhoneE164Formatted) : query.OrderBy(x => x.DisplayName ?? x.EmailAddress ?? x.PhoneE164Formatted))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.DisplayName ?? x.EmailAddress ?? x.PhoneE164Formatted) : ordered.ThenBy(x => x.DisplayName ?? x.EmailAddress ?? x.PhoneE164Formatted));
+          break;
+        case SenderSort.EmailAddress:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.EmailAddress) : query.OrderBy(x => x.EmailAddress))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.EmailAddress) : ordered.ThenBy(x => x.EmailAddress));
+          break;
+        case SenderSort.PhoneNumber:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.PhoneNumber) : query.OrderBy(x => x.PhoneNumber))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.PhoneNumber) : ordered.ThenBy(x => x.PhoneNumber));
+          break;
+        case SenderSort.UpdatedOn:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.UpdatedOn) : query.OrderBy(x => x.UpdatedOn))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.UpdatedOn) : ordered.ThenBy(x => x.UpdatedOn));
+          break;
+      }
+    }
+    query = ordered is null ? query.OrderBy(x => x.DisplayName ?? x.EmailAddress ?? x.PhoneE164Formatted) : ordered.ThenBy(x => x.SenderId);
+
+    query = query.Skip(payload.Offset).Take(payload.Limit);
+
+    SenderEntity[] entities = await query.ToArrayAsync(cancellationToken);
+    IReadOnlyCollection<SenderDto> senders = await MapAsync(entities, cancellationToken);
+
+    return new SearchResults<SenderDto>(senders, total);
   }
 
   private async Task<SenderDto> MapAsync(SenderEntity sender, CancellationToken cancellationToken)

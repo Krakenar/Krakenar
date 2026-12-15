@@ -80,7 +80,68 @@ internal sealed class LanguageQuerier : ILanguageQuerier
 
   public async Task<SearchResults<LanguageDto>> SearchAsync(SearchLanguagesPayload payload, CancellationToken cancellationToken)
   {
-    throw new NotImplementedException(); // TODO(fpion): search
+    IQueryable<LanguageEntity> query = _database.Languages.AsNoTracking()
+      .Include(x => x.Realm)
+      .WhereRealm(_applicationContext.RealmId)
+      .ApplyIdFilter(payload.Ids, x => x.Id)
+      .ApplyTextSearch(payload.Search, pattern => language
+        => EF.Functions.Like(language.Code, pattern, @"\")
+        || EF.Functions.Like(language.DisplayName, pattern, @"\")
+        || EF.Functions.Like(language.EnglishName, pattern, @"\")
+        || EF.Functions.Like(language.NativeName, pattern, @"\"));
+
+    long total = await query.LongCountAsync(cancellationToken);
+
+    if (payload.Limit < 1)
+    {
+      return new SearchResults<LanguageDto>(total);
+    }
+
+    IOrderedQueryable<LanguageEntity>? ordered = null;
+    foreach (SortOption<LanguageSort> sort in payload.Sort)
+    {
+      switch (sort.Field)
+      {
+        case LanguageSort.Code:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.Code) : query.OrderBy(x => x.Code))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.Code) : ordered.ThenBy(x => x.Code));
+          break;
+        case LanguageSort.CreatedOn:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.CreatedOn) : query.OrderBy(x => x.CreatedOn))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.CreatedOn) : ordered.ThenBy(x => x.CreatedOn));
+          break;
+        case LanguageSort.DisplayName:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.DisplayName) : query.OrderBy(x => x.DisplayName))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.DisplayName) : ordered.ThenBy(x => x.DisplayName));
+          break;
+        case LanguageSort.EnglishName:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.EnglishName) : query.OrderBy(x => x.EnglishName))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.EnglishName) : ordered.ThenBy(x => x.EnglishName));
+          break;
+        case LanguageSort.NativeName:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.NativeName) : query.OrderBy(x => x.NativeName))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.NativeName) : ordered.ThenBy(x => x.NativeName));
+          break;
+        case LanguageSort.UpdatedOn:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.UpdatedOn) : query.OrderBy(x => x.UpdatedOn))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.UpdatedOn) : ordered.ThenBy(x => x.UpdatedOn));
+          break;
+      }
+    }
+    query = ordered is null ? query.OrderBy(x => x.DisplayName) : ordered.ThenBy(x => x.LanguageId);
+
+    query = query.Skip(payload.Offset).Take(payload.Limit);
+
+    LanguageEntity[] entities = await query.ToArrayAsync(cancellationToken);
+    IReadOnlyCollection<LanguageDto> languages = await MapAsync(entities, cancellationToken);
+
+    return new SearchResults<LanguageDto>(languages, total);
   }
 
   private async Task<LanguageDto> MapAsync(LanguageEntity language, CancellationToken cancellationToken)

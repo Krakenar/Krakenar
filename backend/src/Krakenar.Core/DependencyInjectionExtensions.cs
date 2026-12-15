@@ -3,6 +3,7 @@ using Krakenar.Core.Localization;
 using Krakenar.Core.Messages;
 using Krakenar.Core.Passwords;
 using Krakenar.Core.Permissions;
+using Krakenar.Core.Platform.Commands;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Roles;
 using Krakenar.Core.Senders;
@@ -34,6 +35,7 @@ public static class DependencyInjectionExtensions
     UserService.Register(services);
     return services
       .AddSingleton(serviceProvider => RetrySettings.Initialize(serviceProvider.GetRequiredService<IConfiguration>()))
+      .AddSingleton<ICommandHandler<InitializePlatformCommand, Unit>, InitializePlatformCommandHandler>()
       .AddTransient<ICommandBus, CommandBus>()
       .AddTransient<IQueryBus, QueryBus>();
   }

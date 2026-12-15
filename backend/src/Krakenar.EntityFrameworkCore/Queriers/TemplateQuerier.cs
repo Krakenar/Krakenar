@@ -1,4 +1,4 @@
-using Krakenar.Contracts.Actors;
+﻿using Krakenar.Contracts.Actors;
 using Krakenar.Contracts.Search;
 using Krakenar.Contracts.Templates;
 using Krakenar.Core;
@@ -64,7 +64,68 @@ internal sealed class TemplateQuerier : ITemplateQuerier
 
   public async Task<SearchResults<TemplateDto>> SearchAsync(SearchTemplatesPayload payload, CancellationToken cancellationToken)
   {
-    throw new NotImplementedException(); // TODO(fpion): search
+    IQueryable<TemplateEntity> query = _database.Templates.AsNoTracking()
+      .Include(x => x.Realm)
+      .WhereRealm(_applicationContext.RealmId)
+      .ApplyIdFilter(payload.Ids, x => x.Id)
+      .ApplyTextSearch(payload.Search, pattern => template
+        => EF.Functions.Like(template.UniqueName, pattern, @"\")
+        || EF.Functions.Like(template.DisplayName, pattern, @"\")
+        || EF.Functions.Like(template.Subject, pattern, @"\"));
+
+    if (!string.IsNullOrWhiteSpace(payload.ContentType))
+    {
+      string contentType = TemplateContent.Format(payload.ContentType);
+      query = query.Where(x => x.ContentType == contentType);
+    }
+
+    long total = await query.LongCountAsync(cancellationToken);
+
+    if (payload.Limit < 1)
+    {
+      return new SearchResults<TemplateDto>(total);
+    }
+
+    IOrderedQueryable<TemplateEntity>? ordered = null;
+    foreach (SortOption<TemplateSort> sort in payload.Sort)
+    {
+      switch (sort.Field)
+      {
+        case TemplateSort.CreatedOn:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.CreatedOn) : query.OrderBy(x => x.CreatedOn))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.CreatedOn) : ordered.ThenBy(x => x.CreatedOn));
+          break;
+        case TemplateSort.DisplayName:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.DisplayName ?? x.UniqueName) : query.OrderBy(x => x.DisplayName ?? x.UniqueName))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.DisplayName ?? x.UniqueName) : ordered.ThenBy(x => x.DisplayName ?? x.UniqueName));
+          break;
+        case TemplateSort.Subject:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.Subject) : query.OrderBy(x => x.Subject))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.Subject) : ordered.ThenBy(x => x.Subject));
+          break;
+        case TemplateSort.UniqueName:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.UniqueName) : query.OrderBy(x => x.UniqueName))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.UniqueName) : ordered.ThenBy(x => x.UniqueName));
+          break;
+        case TemplateSort.UpdatedOn:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.UpdatedOn) : query.OrderBy(x => x.UpdatedOn))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.UpdatedOn) : ordered.ThenBy(x => x.UpdatedOn));
+          break;
+      }
+    }
+    query = ordered is null ? query.OrderBy(x => x.DisplayName ?? x.UniqueName) : ordered.ThenBy(x => x.TemplateId);
+
+    query = query.Skip(payload.Offset).Take(payload.Limit);
+
+    TemplateEntity[] entities = await query.ToArrayAsync(cancellationToken);
+    IReadOnlyCollection<TemplateDto> templates = await MapAsync(entities, cancellationToken);
+
+    return new SearchResults<TemplateDto>(templates, total);
   }
 
   private async Task<TemplateDto> MapAsync(TemplateEntity template, CancellationToken cancellationToken)
