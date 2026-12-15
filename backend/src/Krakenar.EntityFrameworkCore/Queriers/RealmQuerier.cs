@@ -55,7 +55,59 @@ internal sealed class RealmQuerier : IRealmQuerier
 
   public async Task<SearchResults<RealmDto>> SearchAsync(SearchRealmsPayload payload, CancellationToken cancellationToken)
   {
-    throw new NotImplementedException(); // TODO(fpion): search
+    IQueryable<RealmEntity> query = _database.Realms.AsNoTracking()
+      .ApplyIdFilter(payload.Ids, x => x.Id)
+      .ApplyTextSearch(payload.Search, pattern => realm
+        => EF.Functions.Like(realm.UniqueSlug, pattern, @"\")
+        || EF.Functions.Like(realm.DisplayName, pattern, @"\"));
+
+    long total = await query.LongCountAsync(cancellationToken);
+
+    if (payload.Limit < 1)
+    {
+      return new SearchResults<RealmDto>(total);
+    }
+
+    IOrderedQueryable<RealmEntity>? ordered = null;
+    foreach (SortOption<RealmSort> sort in payload.Sort)
+    {
+      switch (sort.Field)
+      {
+        case RealmSort.CreatedOn:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.CreatedOn) : query.OrderBy(x => x.CreatedOn))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.CreatedOn) : ordered.ThenBy(x => x.CreatedOn));
+          break;
+        case RealmSort.DisplayName:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.DisplayName ?? x.UniqueSlug) : query.OrderBy(x => x.DisplayName ?? x.UniqueSlug))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.DisplayName ?? x.UniqueSlug) : ordered.ThenBy(x => x.DisplayName ?? x.UniqueSlug));
+          break;
+        case RealmSort.SecretChangedOn:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.SigningKeyChangedOn) : query.OrderBy(x => x.SigningKeyChangedOn))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.SigningKeyChangedOn) : ordered.ThenBy(x => x.SigningKeyChangedOn));
+          break;
+        case RealmSort.UniqueSlug:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.UniqueSlug) : query.OrderBy(x => x.UniqueSlug))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.UniqueSlug) : ordered.ThenBy(x => x.UniqueSlug));
+          break;
+        case RealmSort.UpdatedOn:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.UpdatedOn) : query.OrderBy(x => x.UpdatedOn))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.UpdatedOn) : ordered.ThenBy(x => x.UpdatedOn));
+          break;
+      }
+    }
+    query = ordered is null ? query.OrderBy(x => x.DisplayName ?? x.UniqueSlug) : ordered.ThenBy(x => x.RealmId);
+
+    query = query.Skip(payload.Offset).Take(payload.Limit);
+
+    RealmEntity[] entities = await query.ToArrayAsync(cancellationToken);
+    IReadOnlyCollection<RealmDto> realms = await MapAsync(entities, cancellationToken);
+
+    return new SearchResults<RealmDto>(realms, total);
   }
 
   private async Task<RealmDto> MapAsync(RealmEntity realm, CancellationToken cancellationToken)

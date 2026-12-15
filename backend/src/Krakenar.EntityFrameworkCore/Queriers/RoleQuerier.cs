@@ -63,7 +63,56 @@ internal sealed class RoleQuerier : IRoleQuerier
 
   public async Task<SearchResults<RoleDto>> SearchAsync(SearchRolesPayload payload, CancellationToken cancellationToken)
   {
-    throw new NotImplementedException(); // TODO(fpion): search
+    IQueryable<RoleEntity> query = _database.Roles.AsNoTracking()
+      .Include(x => x.Realm)
+      .WhereRealm(_applicationContext.RealmId)
+      .ApplyIdFilter(payload.Ids, x => x.Id)
+      .ApplyTextSearch(payload.Search, pattern => role
+        => EF.Functions.Like(role.UniqueName, pattern, @"\")
+        || EF.Functions.Like(role.DisplayName, pattern, @"\"));
+
+    long total = await query.LongCountAsync(cancellationToken);
+
+    if (payload.Limit < 1)
+    {
+      return new SearchResults<RoleDto>(total);
+    }
+
+    IOrderedQueryable<RoleEntity>? ordered = null;
+    foreach (SortOption<RoleSort> sort in payload.Sort)
+    {
+      switch (sort.Field)
+      {
+        case RoleSort.CreatedOn:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.CreatedOn) : query.OrderBy(x => x.CreatedOn))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.CreatedOn) : ordered.ThenBy(x => x.CreatedOn));
+          break;
+        case RoleSort.DisplayName:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.DisplayName ?? x.UniqueName) : query.OrderBy(x => x.DisplayName ?? x.UniqueName))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.DisplayName ?? x.UniqueName) : ordered.ThenBy(x => x.DisplayName ?? x.UniqueName));
+          break;
+        case RoleSort.UniqueName:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.UniqueName) : query.OrderBy(x => x.UniqueName))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.UniqueName) : ordered.ThenBy(x => x.UniqueName));
+          break;
+        case RoleSort.UpdatedOn:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.UpdatedOn) : query.OrderBy(x => x.UpdatedOn))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.UpdatedOn) : ordered.ThenBy(x => x.UpdatedOn));
+          break;
+      }
+    }
+    query = ordered is null ? query.OrderBy(x => x.DisplayName ?? x.UniqueName) : ordered.ThenBy(x => x.RoleId);
+
+    query = query.Skip(payload.Offset).Take(payload.Limit);
+
+    RoleEntity[] entities = await query.ToArrayAsync(cancellationToken);
+    IReadOnlyCollection<RoleDto> roles = await MapAsync(entities, cancellationToken);
+
+    return new SearchResults<RoleDto>(roles, total);
   }
 
   private async Task<RoleDto> MapAsync(RoleEntity role, CancellationToken cancellationToken)

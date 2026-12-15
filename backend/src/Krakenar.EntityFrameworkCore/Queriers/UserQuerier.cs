@@ -125,7 +125,139 @@ internal sealed class UserQuerier : IUserQuerier
 
   public async Task<SearchResults<UserDto>> SearchAsync(SearchUsersPayload payload, CancellationToken cancellationToken)
   {
-    throw new NotImplementedException(); // TODO(fpion): search
+    IQueryable<UserEntity> query = _database.Users.AsNoTracking()
+      .Include(x => x.Realm)
+      .Include(x => x.Identifiers)
+      .Include(x => x.Roles).ThenInclude(x => x.Realm)
+      .WhereRealm(_applicationContext.RealmId)
+      .ApplyIdFilter(payload.Ids, x => x.Id)
+      .ApplyTextSearch(payload.Search, pattern => user
+        => EF.Functions.Like(user.UniqueName, pattern, @"\")
+        || EF.Functions.Like(user.AddressFormatted, pattern, @"\")
+        || EF.Functions.Like(user.EmailAddress, pattern, @"\")
+        || EF.Functions.Like(user.PhoneE164Formatted, pattern, @"\")
+        || EF.Functions.Like(user.FirstName, pattern, @"\")
+        || EF.Functions.Like(user.MiddleName, pattern, @"\")
+        || EF.Functions.Like(user.LastName, pattern, @"\")
+        || EF.Functions.Like(user.Nickname, pattern, @"\")
+        || EF.Functions.Like(user.Gender, pattern, @"\")
+        || EF.Functions.Like(user.Locale, pattern, @"\")
+        || EF.Functions.Like(user.TimeZone, pattern, @"\"));
+
+    if (payload.HasPassword.HasValue)
+    {
+      query = query.Where(x => x.HasPassword == payload.HasPassword.Value);
+    }
+    if (payload.IsDisabled.HasValue)
+    {
+      query = query.Where(x => x.IsDisabled == payload.IsDisabled.Value);
+    }
+    if (payload.IsConfirmed.HasValue)
+    {
+      query = query.Where(x => x.IsConfirmed == payload.IsConfirmed.Value);
+    }
+    if (payload.HasAuthenticated.HasValue)
+    {
+      query = payload.HasAuthenticated.Value ? query.Where(x => x.AuthenticatedOn != null) : query.Where(x => x.AuthenticatedOn == null);
+    }
+    if (payload.RoleId.HasValue)
+    {
+      Guid roleId = payload.RoleId.Value;
+      query = query.Where(x => x.Roles.Any(role => role.Id == roleId));
+    }
+
+    long total = await query.LongCountAsync(cancellationToken);
+
+    if (payload.Limit < 1)
+    {
+      return new SearchResults<UserDto>(total);
+    }
+
+    IOrderedQueryable<UserEntity>? ordered = null;
+    foreach (SortOption<UserSort> sort in payload.Sort)
+    {
+      switch (sort.Field)
+      {
+        case UserSort.AuthenticatedOn:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.AuthenticatedOn) : query.OrderBy(x => x.AuthenticatedOn))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.AuthenticatedOn) : ordered.ThenBy(x => x.AuthenticatedOn));
+          break;
+        case UserSort.Birthdate:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.Birthdate) : query.OrderBy(x => x.Birthdate))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.Birthdate) : ordered.ThenBy(x => x.Birthdate));
+          break;
+        case UserSort.CreatedOn:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.CreatedOn) : query.OrderBy(x => x.CreatedOn))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.CreatedOn) : ordered.ThenBy(x => x.CreatedOn));
+          break;
+        case UserSort.DisabledOn:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.DisabledOn) : query.OrderBy(x => x.DisabledOn))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.DisabledOn) : ordered.ThenBy(x => x.DisabledOn));
+          break;
+        case UserSort.EmailAddress:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.EmailAddress) : query.OrderBy(x => x.EmailAddress))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.EmailAddress) : ordered.ThenBy(x => x.EmailAddress));
+          break;
+        case UserSort.FirstName:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.FirstName) : query.OrderBy(x => x.FirstName))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.FirstName) : ordered.ThenBy(x => x.FirstName));
+          break;
+        case UserSort.FullName:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.FullName ?? x.UniqueName) : query.OrderBy(x => x.FullName ?? x.UniqueName))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.FullName ?? x.UniqueName) : ordered.ThenBy(x => x.FullName ?? x.UniqueName));
+          break;
+        case UserSort.LastName:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.LastName) : query.OrderBy(x => x.LastName))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.LastName) : ordered.ThenBy(x => x.LastName));
+          break;
+        case UserSort.MiddleName:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.MiddleName) : query.OrderBy(x => x.MiddleName))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.MiddleName) : ordered.ThenBy(x => x.MiddleName));
+          break;
+        case UserSort.Nickname:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.Nickname) : query.OrderBy(x => x.Nickname))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.Nickname) : ordered.ThenBy(x => x.Nickname));
+          break;
+        case UserSort.PasswordChangedOn:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.PasswordChangedOn) : query.OrderBy(x => x.PasswordChangedOn))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.PasswordChangedOn) : ordered.ThenBy(x => x.PasswordChangedOn));
+          break;
+        case UserSort.PhoneNumber:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.PhoneNumber) : query.OrderBy(x => x.PhoneNumber))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.PhoneNumber) : ordered.ThenBy(x => x.PhoneNumber));
+          break;
+        case UserSort.UniqueName:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.UniqueName) : query.OrderBy(x => x.UniqueName))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.UniqueName) : ordered.ThenBy(x => x.UniqueName));
+          break;
+        case UserSort.UpdatedOn:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.UpdatedOn) : query.OrderBy(x => x.UpdatedOn))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.UpdatedOn) : ordered.ThenBy(x => x.UpdatedOn));
+          break;
+      }
+    }
+    query = ordered is null ? query.OrderBy(x => x.FullName ?? x.UniqueName) : ordered.ThenBy(x => x.UserId);
+
+    query = query.Skip(payload.Offset).Take(payload.Limit);
+
+    UserEntity[] entities = await query.ToArrayAsync(cancellationToken);
+    IReadOnlyCollection<UserDto> users = await MapAsync(entities, cancellationToken);
+
+    return new SearchResults<UserDto>(users, total);
   }
 
   private async Task<UserDto> MapAsync(UserEntity user, CancellationToken cancellationToken)

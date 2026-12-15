@@ -50,7 +50,75 @@ internal sealed class SessionQuerier : ISessionQuerier
 
   public async Task<SearchResults<SessionDto>> SearchAsync(SearchSessionsPayload payload, CancellationToken cancellationToken)
   {
-    throw new NotImplementedException(); // TODO(fpion): search
+    IQueryable<SessionEntity> query = _database.Sessions.AsNoTracking()
+      .Include(x => x.User).ThenInclude(x => x!.Realm)
+      .Include(x => x.User).ThenInclude(x => x!.Identifiers)
+      .Include(x => x.User).ThenInclude(x => x!.Roles).ThenInclude(x => x.Realm)
+      .WhereRealm(_applicationContext.RealmId)
+      .ApplyIdFilter(payload.Ids, x => x.Id)
+      .ApplyTextSearch(payload.Search, pattern => session
+        => EF.Functions.Like(session.User!.UniqueName, pattern, @"\")
+        || EF.Functions.Like(session.User.AddressFormatted, pattern, @"\")
+        || EF.Functions.Like(session.User.EmailAddress, pattern, @"\")
+        || EF.Functions.Like(session.User.PhoneE164Formatted, pattern, @"\")
+        || EF.Functions.Like(session.User.FirstName, pattern, @"\")
+        || EF.Functions.Like(session.User.MiddleName, pattern, @"\")
+        || EF.Functions.Like(session.User.LastName, pattern, @"\")
+        || EF.Functions.Like(session.User.Nickname, pattern, @"\")
+        || EF.Functions.Like(session.User.Gender, pattern, @"\")
+        || EF.Functions.Like(session.User.Locale, pattern, @"\")
+        || EF.Functions.Like(session.User.TimeZone, pattern, @"\"));
+
+    if (payload.UserId.HasValue)
+    {
+      query = query.Where(x => x.User!.Id == payload.UserId.Value);
+    }
+    if (payload.IsPersistent.HasValue)
+    {
+      query = query.Where(x => x.IsPersistent == payload.IsPersistent.Value);
+    }
+    if (payload.IsActive.HasValue)
+    {
+      query = query.Where(x => x.IsActive == payload.IsActive.Value);
+    }
+
+    long total = await query.LongCountAsync(cancellationToken);
+
+    if (payload.Limit < 1)
+    {
+      return new SearchResults<SessionDto>(total);
+    }
+
+    IOrderedQueryable<SessionEntity>? ordered = null;
+    foreach (SortOption<SessionSort> sort in payload.Sort)
+    {
+      switch (sort.Field)
+      {
+        case SessionSort.CreatedOn:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.CreatedOn) : query.OrderBy(x => x.CreatedOn))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.CreatedOn) : ordered.ThenBy(x => x.CreatedOn));
+          break;
+        case SessionSort.SignedOutOn:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.SignedOutOn) : query.OrderBy(x => x.SignedOutOn))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.SignedOutOn) : ordered.ThenBy(x => x.SignedOutOn));
+          break;
+        case SessionSort.UpdatedOn:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.UpdatedOn) : query.OrderBy(x => x.UpdatedOn))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.UpdatedOn) : ordered.ThenBy(x => x.UpdatedOn));
+          break;
+      }
+    }
+    query = ordered is null ? query.OrderByDescending(x => x.CreatedOn) : ordered.ThenBy(x => x.SessionId);
+
+    query = query.Skip(payload.Offset).Take(payload.Limit);
+
+    SessionEntity[] entities = await query.ToArrayAsync(cancellationToken);
+    IReadOnlyCollection<SessionDto> sessions = await MapAsync(entities, cancellationToken);
+
+    return new SearchResults<SessionDto>(sessions, total);
   }
 
   private async Task<SessionDto> MapAsync(SessionEntity session, CancellationToken cancellationToken)

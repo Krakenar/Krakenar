@@ -12,12 +12,13 @@ public sealed record TemplateContent : ITemplateContent
 
   public TemplateContent(string type, string text)
   {
-    Type = type.Trim().ToLowerInvariant();
+    Type = Format(type);
     Text = text.Trim();
     new TemplateContentValidator().ValidateAndThrow(this);
   }
 
   public static TemplateContent Create(ITemplateContent content) => new(content.Type, content.Text);
+  public static string Format(string type) => type.Trim().ToLowerInvariant();
   public static TemplateContent Html(string text) => new(MediaTypeNames.Text.Html, text);
   public static TemplateContent PlainText(string text) => new(MediaTypeNames.Text.Plain, text);
 

@@ -1,4 +1,4 @@
-using Krakenar.Contracts.Actors;
+﻿using Krakenar.Contracts.Actors;
 using Krakenar.Contracts.ApiKeys;
 using Krakenar.Contracts.Search;
 using Krakenar.Core;
@@ -48,7 +48,77 @@ internal sealed class ApiKeyQuerier : IApiKeyQuerier
 
   public async Task<SearchResults<ApiKeyDto>> SearchAsync(SearchApiKeysPayload payload, CancellationToken cancellationToken)
   {
-    throw new NotImplementedException(); // TODO(fpion): search
+    IQueryable<ApiKeyEntity> query = _database.ApiKeys.AsNoTracking()
+      .Include(x => x.Realm)
+      .Include(x => x.Roles).ThenInclude(x => x.Realm)
+      .WhereRealm(_applicationContext.RealmId)
+      .ApplyIdFilter(payload.Ids, x => x.Id)
+      .ApplyTextSearch(payload.Search, pattern => apiKey => EF.Functions.Like(apiKey.DisplayName, pattern, @"\"));
+
+    if (payload.HasAuthenticated.HasValue)
+    {
+      query = payload.HasAuthenticated.Value ? query.Where(x => x.AuthenticatedOn != null) : query.Where(x => x.AuthenticatedOn == null);
+    }
+    if (payload.RoleId.HasValue)
+    {
+      Guid roleId = payload.RoleId.Value;
+      query = query.Where(x => x.Roles.Any(role => role.Id == roleId));
+    }
+    if (payload.IsExpired.HasValue)
+    {
+      DateTime moment = DateTime.UtcNow;
+      query = payload.IsExpired.Value
+        ? query.Where(x => x.ExpiresOn != null && x.ExpiresOn <= moment)
+        : query.Where(x => x.ExpiresOn == null || x.ExpiresOn > moment);
+    }
+
+    long total = await query.LongCountAsync(cancellationToken);
+
+    if (payload.Limit < 1)
+    {
+      return new SearchResults<ApiKeyDto>(total);
+    }
+
+    IOrderedQueryable<ApiKeyEntity>? ordered = null;
+    foreach (SortOption<ApiKeySort> sort in payload.Sort)
+    {
+      switch (sort.Field)
+      {
+        case ApiKeySort.AuthenticatedOn:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.AuthenticatedOn) : query.OrderBy(x => x.AuthenticatedOn))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.AuthenticatedOn) : ordered.ThenBy(x => x.AuthenticatedOn));
+          break;
+        case ApiKeySort.CreatedOn:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.CreatedOn) : query.OrderBy(x => x.CreatedOn))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.CreatedOn) : ordered.ThenBy(x => x.CreatedOn));
+          break;
+        case ApiKeySort.DisplayName:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.DisplayName) : query.OrderBy(x => x.DisplayName))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.DisplayName) : ordered.ThenBy(x => x.DisplayName));
+          break;
+        case ApiKeySort.ExpiresOn:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.ExpiresOn) : query.OrderBy(x => x.ExpiresOn))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.ExpiresOn) : ordered.ThenBy(x => x.ExpiresOn));
+          break;
+        case ApiKeySort.UpdatedOn:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.UpdatedOn) : query.OrderBy(x => x.UpdatedOn))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.UpdatedOn) : ordered.ThenBy(x => x.UpdatedOn));
+          break;
+      }
+    }
+    query = ordered is null ? query.OrderBy(x => x.DisplayName) : ordered.ThenBy(x => x.ApiKeyId);
+
+    query = query.Skip(payload.Offset).Take(payload.Limit);
+
+    ApiKeyEntity[] entities = await query.ToArrayAsync(cancellationToken);
+    IReadOnlyCollection<ApiKeyDto> apiKeys = await MapAsync(entities, cancellationToken);
+
+    return new SearchResults<ApiKeyDto>(apiKeys, total);
   }
 
   private async Task<ApiKeyDto> MapAsync(ApiKeyEntity apiKey, CancellationToken cancellationToken)

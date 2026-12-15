@@ -52,7 +52,69 @@ internal sealed class MessageQuerier : IMessageQuerier
 
   public async Task<SearchResults<MessageDto>> SearchAsync(SearchMessagesPayload payload, CancellationToken cancellationToken)
   {
-    throw new NotImplementedException(); // TODO(fpion): search
+    IQueryable<MessageEntity> query = _database.Messages.AsNoTracking()
+      .Include(x => x.Realm)
+      .Include(x => x.Sender)
+      .Include(x => x.Template)
+      .WhereRealm(_applicationContext.RealmId)
+      .ApplyIdFilter(payload.Ids, x => x.Id)
+      .ApplyTextSearch(payload.Search, pattern => message
+        => EF.Functions.Like(message.Subject, pattern, @"\"));
+
+    if (payload.SenderId.HasValue)
+    {
+      query = query.Where(x => x.Sender!.Id == payload.SenderId.Value);
+    }
+    if (payload.TemplateId.HasValue)
+    {
+      query = query.Where(x => x.Template!.Id == payload.TemplateId.Value);
+    }
+    if (payload.UserId.HasValue)
+    {
+      Guid userId = payload.UserId.Value;
+      query = query.Where(x => x.Recipients.Any(recipient => recipient.User!.Id == userId));
+    }
+    if (payload.IsDemo.HasValue)
+    {
+      query = query.Where(x => x.IsDemo == payload.IsDemo.Value);
+    }
+    if (payload.Status.HasValue)
+    {
+      query = query.Where(x => x.Status == payload.Status.Value);
+    }
+
+    long total = await query.LongCountAsync(cancellationToken);
+
+    if (payload.Limit < 1)
+    {
+      return new SearchResults<MessageDto>(total);
+    }
+
+    IOrderedQueryable<MessageEntity>? ordered = null;
+    foreach (SortOption<MessageSort> sort in payload.Sort)
+    {
+      switch (sort.Field)
+      {
+        case MessageSort.CreatedOn:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.CreatedOn) : query.OrderBy(x => x.CreatedOn))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.CreatedOn) : ordered.ThenBy(x => x.CreatedOn));
+          break;
+        case MessageSort.UpdatedOn:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.UpdatedOn) : query.OrderBy(x => x.UpdatedOn))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.UpdatedOn) : ordered.ThenBy(x => x.UpdatedOn));
+          break;
+      }
+    }
+    query = ordered is null ? query.OrderByDescending(x => x.CreatedOn) : ordered.ThenBy(x => x.MessageId);
+
+    query = query.Skip(payload.Offset).Take(payload.Limit);
+
+    MessageEntity[] entities = await query.ToArrayAsync(cancellationToken);
+    IReadOnlyCollection<MessageDto> messages = await MapAsync(entities, cancellationToken);
+
+    return new SearchResults<MessageDto>(messages, total);
   }
 
   private async Task<MessageDto> MapAsync(MessageEntity message, CancellationToken cancellationToken)
