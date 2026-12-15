@@ -1,13 +1,12 @@
 ﻿using Krakenar.Core.Localization;
-using Krakenar.Core.Senders;
 using Krakenar.Core.Templates;
 
 namespace Krakenar.Core.Messages.Events;
 
 public sealed record MessageCreated(
-  SenderSummary Sender,
+  MessageSender Sender,
   IReadOnlyCollection<Recipient> Recipients,
-  TemplateSummary Template,
+  MessageTemplate Template,
   bool IgnoreUserLocale,
   Locale? RequestedLocale,
   Locale ResolvedLocale,
