@@ -1,5 +1,6 @@
 ﻿using Krakenar.Contracts;
 using Krakenar.Contracts.Actors;
+using Krakenar.Contracts.ApiKeys;
 using Krakenar.Contracts.Contacts;
 using Krakenar.Contracts.Localization;
 using Krakenar.Contracts.Passwords;
@@ -42,6 +43,24 @@ internal class Mapper
     EmailAddress = source.EmailAddress,
     PictureUrl = source.PictureUrl
   };
+
+  public ApiKeyDto ToApiKey(ApiKeyEntity source)
+  {
+    ApiKeyDto destination = new()
+    {
+      Realm = source.Realm is null ? null : ToRealm(source.Realm),
+      DisplayName = source.DisplayName,
+      Description = source.Description,
+      ExpiresOn = source.ExpiresOn?.AsUniversalTime(),
+      AuthenticatedOn = source.AuthenticatedOn?.AsUniversalTime()
+    };
+    destination.CustomAttributes.AddRange(CustomAttributesHelper.ToCustomAttributes(source.CustomAttributes));
+    destination.Roles.AddRange(source.Roles.Select(ToRole));
+
+    MapAggregate(source, destination);
+
+    return destination;
+  }
 
   public OneTimePasswordDto ToOneTimePassword(OneTimePasswordEntity source)
   {

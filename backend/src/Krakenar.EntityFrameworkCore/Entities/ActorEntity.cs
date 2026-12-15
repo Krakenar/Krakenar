@@ -18,6 +18,19 @@ internal sealed class ActorEntity
   public string? EmailAddress { get; private set; }
   public string? PictureUrl { get; private set; }
 
+  public ActorEntity(ApiKeyEntity apiKey)
+  {
+    Key = apiKey.StreamId;
+
+    Realm = apiKey.Realm;
+    RealmId = apiKey.RealmId;
+
+    Id = apiKey.Id;
+    Type = ActorType.ApiKey;
+
+    Update(apiKey);
+  }
+
   public ActorEntity(UserEntity user)
   {
     Key = user.StreamId;
@@ -40,8 +53,23 @@ internal sealed class ActorEntity
     IsDeleted = true;
   }
 
+  public void Update(ApiKeyEntity apiKey)
+  {
+    if (Type != ActorType.ApiKey)
+    {
+      throw new ArgumentException($"The actor ({this}) has the type '{Type}'. It cannot be updated from the API key '{apiKey}'.", nameof(apiKey));
+    }
+
+    DisplayName = apiKey.DisplayName;
+  }
+
   public void Update(UserEntity user)
   {
+    if (Type != ActorType.User)
+    {
+      throw new ArgumentException($"The actor ({this}) has the type '{Type}'. It cannot be updated from the user '{user}'.", nameof(user));
+    }
+
     DisplayName = user.FullName ?? user.UniqueName;
     EmailAddress = user.EmailAddress;
     PictureUrl = user.Picture;

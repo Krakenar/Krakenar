@@ -1,4 +1,5 @@
-﻿using Krakenar.Core.Passwords;
+﻿using Krakenar.Core.ApiKeys;
+using Krakenar.Core.Passwords;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Roles;
 using Krakenar.Core.Sessions;
@@ -28,6 +29,7 @@ public static class DependencyInjectionExtensions
   private static IServiceCollection AddProjectors(this IServiceCollection services)
   {
     return services
+      .AddScoped<IProjector<ApiKeyId>, ApiKeyEntityProjector>()
       .AddScoped<IProjector<OneTimePasswordId>, OneTimePasswordEntityProjector>()
       .AddScoped<IProjector<RealmId>, RealmEntityProjector>()
       .AddScoped<IProjector<RoleId>, RoleEntityProjector>()
@@ -38,6 +40,7 @@ public static class DependencyInjectionExtensions
   private static IServiceCollection AddQueriers(this IServiceCollection services)
   {
     return services
+      .AddScoped<IApiKeyQuerier, ApiKeyQuerier>()
       .AddScoped<IOneTimePasswordQuerier, OneTimePasswordQuerier>()
       .AddScoped<IRealmQuerier, RealmQuerier>()
       .AddScoped<IRoleQuerier, RoleQuerier>()
@@ -48,6 +51,7 @@ public static class DependencyInjectionExtensions
   private static IServiceCollection AddRepositories(this IServiceCollection services)
   {
     return services
+      .AddScoped<IApiKeyRepository, ApiKeyRepository>()
       .AddScoped<IOneTimePasswordRepository, OneTimePasswordRepository>()
       .AddScoped<IRealmRepository, RealmRepository>()
       .AddScoped<IRoleRepository, RoleRepository>()
