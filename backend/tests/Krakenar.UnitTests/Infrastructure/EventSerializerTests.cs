@@ -51,4 +51,14 @@ public class EventSerializerTests
     Assert.Equal("Bonjour", destination.Translations[new Identifier("hello")]!.Value);
     Assert.Null(destination.Translations[new Identifier("bye")]);
   }
+
+  [Fact(DisplayName = "Deserialize: it should throw ArgumentException when JSON is not a DomainEvent.")]
+  public void Given_NonEventJson_When_Deserialize_Then_ArgumentException()
+  {
+    ArgumentException exception = Assert.Throws<ArgumentException>(
+      () => _serializer.Deserialize(typeof(LanguageTranslationsUpdated), "null"));
+
+    Assert.Equal("json", exception.ParamName);
+    Assert.Contains(nameof(LanguageTranslationsUpdated), exception.Message);
+  }
 }
