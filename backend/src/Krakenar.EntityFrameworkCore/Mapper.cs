@@ -125,42 +125,40 @@ internal class Mapper
       throw new ArgumentException("The realm is required.", nameof(source));
     }
 
-    if (source.Sender is not null)
+    SenderEntity? sender = source.Sender;
+    if (sender is not null)
     {
-      destination.Sender = ToSender(source.Sender);
+      destination.Sender.Id = sender.Id;
+      destination.Sender.IsDefault = sender.IsDefault;
     }
     else if (source.SenderId.HasValue)
     {
       throw new ArgumentException("The sender is required.", nameof(source));
     }
-    else
+    if (source.SenderEmailAddress is not null)
     {
-      destination.Sender.IsDefault = source.SenderIsDefault;
-      if (source.SenderEmailAddress is not null)
-      {
-        destination.Sender.Email = new EmailDto(source.SenderEmailAddress);
-      }
-      if (source.SenderPhoneNumber is not null && source.SenderPhoneE164Formatted is not null)
-      {
-        destination.Sender.Phone = new PhoneDto(source.SenderPhoneCountryCode, source.SenderPhoneNumber, source.SenderPhoneExtension, source.SenderPhoneE164Formatted);
-      }
-      destination.Sender.DisplayName = source.SenderDisplayName;
-      destination.Sender.Provider = source.SenderProvider;
+      destination.Sender.Kind = SenderKind.Email;
+      destination.Sender.Email = new EmailDto(source.SenderEmailAddress);
     }
-
-    if (source.Template is not null)
+    else if (source.SenderPhoneNumber is not null && source.SenderPhoneE164Formatted is not null)
     {
-      destination.Template = ToTemplate(source.Template);
+      destination.Sender.Kind = SenderKind.Phone;
+      destination.Sender.Phone = new PhoneDto(source.SenderPhoneCountryCode, source.SenderPhoneNumber, source.SenderPhoneExtension, source.SenderPhoneE164Formatted);
+    }
+    destination.Sender.DisplayName = source.SenderDisplayName;
+    destination.Sender.Provider = source.SenderProvider;
+
+    TemplateEntity? template = source.Template;
+    if (template is not null)
+    {
+      destination.Template.Id = template.Id;
     }
     else if (source.TemplateId.HasValue)
     {
       throw new ArgumentException("The template is required.", nameof(source));
     }
-    else
-    {
-      destination.Template.UniqueName = source.TemplateUniqueName;
-      destination.Template.DisplayName = source.TemplateDisplayName;
-    }
+    destination.Template.UniqueName = template?.UniqueName ?? source.TemplateUniqueName;
+    destination.Template.DisplayName = template?.DisplayName ?? source.TemplateDisplayName;
 
     MapAggregate(source, destination);
 
@@ -247,18 +245,18 @@ internal class Mapper
       destination.Phone = new PhoneDto(source.PhoneCountryCode, source.PhoneNumber, source.PhoneExtension, source.PhoneE164Formatted);
     }
 
-    if (source.User is not null)
-    {
-      destination.User = ToUser(source.User);
-    }
-    else if (source.UserId.HasValue)
-    {
-      throw new ArgumentException("The user is required.", nameof(source));
-    }
-    else
-    {
-      // TODO(fpion): Actor
-    }
+    //if (source.User is not null)
+    //{
+    //  destination.User = ToUser(source.User);
+    //}
+    //else if (source.UserId.HasValue)
+    //{
+    //  throw new ArgumentException("The user is required.", nameof(source));
+    //}
+    //else
+    //{
+    //  // TODO(fpion): Actor
+    //}
 
     return destination;
   }
@@ -300,11 +298,11 @@ internal class Mapper
 
     if (source.EmailAddress is not null)
     {
-      destination.Email = new EmailDto(source.EmailAddress, source.IsEmailVerified);
+      destination.Email = new EmailDto(source.EmailAddress);
     }
     if (source.PhoneNumber is not null && source.PhoneE164Formatted is not null)
     {
-      destination.Phone = new PhoneDto(source.PhoneCountryCode, source.PhoneNumber, source.PhoneExtension, source.PhoneE164Formatted, source.IsPhoneVerified);
+      destination.Phone = new PhoneDto(source.PhoneCountryCode, source.PhoneNumber, source.PhoneExtension, source.PhoneE164Formatted);
     }
 
     if (source.Settings is not null)

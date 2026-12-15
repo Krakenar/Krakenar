@@ -21,13 +21,11 @@ internal sealed class SenderEntity : AggregateEntity, IRealmScopedEntity
 
   public string? EmailAddress { get; private set; }
   public string? EmailAddressNormalized { get; private set; }
-  public bool IsEmailVerified { get; private set; }
 
   public string? PhoneCountryCode { get; private set; }
   public string? PhoneNumber { get; private set; }
   public string? PhoneExtension { get; private set; }
   public string? PhoneE164Formatted { get; private set; }
-  public bool IsPhoneVerified { get; private set; }
 
   public string? DisplayName { get; private set; }
   public string? Description { get; private set; }
@@ -140,7 +138,6 @@ internal sealed class SenderEntity : AggregateEntity, IRealmScopedEntity
   {
     EmailAddress = email.Address;
     EmailAddressNormalized = email.Normalized;
-    IsEmailVerified = email.IsVerified;
   }
 
   private void SetPhone(Phone phone)
@@ -149,7 +146,6 @@ internal sealed class SenderEntity : AggregateEntity, IRealmScopedEntity
     PhoneNumber = phone.Number;
     PhoneExtension = phone.Extension;
     PhoneE164Formatted = phone.FormatToE164();
-    IsPhoneVerified = phone.IsVerified;
   }
 
   private void SetSettings(SenderSettings settings)

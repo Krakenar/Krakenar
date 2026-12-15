@@ -1,7 +1,6 @@
 ﻿using Krakenar.Contracts.Actors;
 using Krakenar.Contracts.Localization;
 using Krakenar.Contracts.Realms;
-using Krakenar.Contracts.Senders;
 using Krakenar.Contracts.Templates;
 
 namespace Krakenar.Contracts.Messages;
@@ -13,10 +12,10 @@ public class MessageDto : IAggregateDto
 
   public RealmDto? Realm { get; set; }
 
-  public SenderDto Sender { get; set; } = new();
+  public MessageSenderDto Sender { get; set; } = new();
   public List<RecipientDto> Recipients { get; set; } = [];
 
-  public TemplateDto Template { get; set; } = new();
+  public MessageTemplateDto Template { get; set; } = new();
 
   public bool IgnoreUserLocale { get; set; }
   public LocaleDto? RequestedLocale { get; set; }
