@@ -10,6 +10,7 @@ public sealed class KrakenarContext : DbContext
   }
 
   internal DbSet<ActorEntity> Actors => Set<ActorEntity>();
+  internal DbSet<EventEntity> Events => Set<EventEntity>();
   internal DbSet<RealmEntity> Realms => Set<RealmEntity>();
   internal DbSet<RoleEntity> Roles => Set<RoleEntity>();
   internal DbSet<SessionEntity> Sessions => Set<SessionEntity>();
