@@ -22,6 +22,13 @@ internal sealed class SearchMessagesQueryHandler : IQueryHandler<SearchMessagesQ
     SearchMessagesPayload payload = query.Payload;
     new SearchMessagesValidator().ValidateAndThrow(payload);
 
-    return await _messageQuerier.SearchAsync(payload, cancellationToken); // TODO(fpion): clear variables & body text
+    SearchResults<MessageDto> messages = await _messageQuerier.SearchAsync(payload, cancellationToken);
+    foreach (MessageDto message in messages.Items)
+    {
+      message.Variables.Clear();
+
+      message.Body.Text = string.Empty;
+    }
+    return messages;
   }
 }

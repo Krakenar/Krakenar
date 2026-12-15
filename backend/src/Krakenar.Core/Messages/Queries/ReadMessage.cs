@@ -1,4 +1,5 @@
 ﻿using Krakenar.Contracts.Messages;
+using Krakenar.Core.Encryption;
 using Logitar.CQRS;
 
 namespace Krakenar.Core.Messages.Queries;
@@ -7,15 +8,29 @@ public sealed record ReadMessageQuery(Guid Id) : IQuery<MessageDto?>;
 
 internal sealed class ReadMessageQueryHandler : IQueryHandler<ReadMessageQuery, MessageDto?>
 {
+  private readonly IEncryptionManager _encryptionManager;
   private readonly IMessageQuerier _messageQuerier;
 
-  public ReadMessageQueryHandler(IMessageQuerier messageQuerier)
+  public ReadMessageQueryHandler(IEncryptionManager encryptionManager, IMessageQuerier messageQuerier)
   {
+    _encryptionManager = encryptionManager;
     _messageQuerier = messageQuerier;
   }
 
   public async Task<MessageDto?> HandleAsync(ReadMessageQuery query, CancellationToken cancellationToken)
   {
-    return await _messageQuerier.ReadAsync(query.Id, cancellationToken); // TODO(fpion): decrypt variables & body text
+    MessageDto? message = await _messageQuerier.ReadAsync(query.Id, cancellationToken);
+
+    if (message is not null)
+    {
+      foreach (VariableDto variable in message.Variables)
+      {
+        variable.Value = _encryptionManager.Decrypt(variable.Value);
+      }
+
+      message.Body.Text = _encryptionManager.Decrypt(message.Body.Text);
+    }
+
+    return message;
   }
 }
