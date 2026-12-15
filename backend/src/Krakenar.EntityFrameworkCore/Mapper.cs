@@ -2,6 +2,7 @@
 using Krakenar.Contracts.Actors;
 using Krakenar.Contracts.Contacts;
 using Krakenar.Contracts.Localization;
+using Krakenar.Contracts.Passwords;
 using Krakenar.Contracts.Realms;
 using Krakenar.Contracts.Roles;
 using Krakenar.Contracts.Sessions;
@@ -41,6 +42,32 @@ internal class Mapper
     EmailAddress = source.EmailAddress,
     PictureUrl = source.PictureUrl
   };
+
+  public OneTimePasswordDto ToOneTimePassword(OneTimePasswordEntity source)
+  {
+    OneTimePasswordDto destination = new()
+    {
+      Realm = source.Realm is null ? null : ToRealm(source.Realm),
+      ExpiresOn = source.ExpiresOn?.AsUniversalTime(),
+      MaximumAttempts = source.MaximumAttempts,
+      AttemptCount = source.AttemptCount,
+      HasValidationSucceeded = source.HasValidationSucceeded
+    };
+    destination.CustomAttributes.AddRange(CustomAttributesHelper.ToCustomAttributes(source.CustomAttributes));
+
+    if (source.User is not null)
+    {
+      destination.User = ToUser(source.User);
+    }
+    else if (source.UserId.HasValue)
+    {
+      throw new ArgumentException("The user is required.", nameof(source));
+    }
+
+    MapAggregate(source, destination);
+
+    return destination;
+  }
 
   public RealmDto ToRealm(RealmEntity source)
   {
