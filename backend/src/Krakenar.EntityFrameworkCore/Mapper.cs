@@ -86,8 +86,19 @@ internal class Mapper
   {
     MessageDto destination = new()
     {
-      Realm = source.Realm is null ? null : ToRealm(source.Realm)
+      Realm = source.Realm is null ? null : ToRealm(source.Realm),
+      IgnoreUserLocale = source.IgnoreUserLocale,
+      RequestedLocale = source.RequestedLocale is null ? null : new LocaleDto(source.RequestedLocale),
+      ResolvedLocale = new LocaleDto(source.ResolvedLocale),
+      Subject = source.Subject,
+      IsDemo = source.IsDemo,
+      IsDryRun = source.IsDryRun,
+      ScheduledOn = source.ScheduledOn.AsUniversalTime(),
+      Status = source.Status
     };
+    destination.Variables.AddRange(CustomAttributesHelper.Deserialize(source.Variables).Select(variable => new VariableDto(variable)));
+    destination.Body.Type = source.BodyType;
+    destination.Body.Text = source.BodyText;
 
     MapAggregate(source, destination);
 

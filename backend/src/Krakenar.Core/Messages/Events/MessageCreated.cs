@@ -13,7 +13,7 @@ public sealed record MessageCreated(
   Locale ResolvedLocale,
   IReadOnlyDictionary<Identifier, VariableValue>? Variables,
   TemplateSubject? MessageSubject,
-  TemplateContent? Body,
+  TemplateContent Body,
   bool IsDemo,
   bool IsDryRun,
   DateTime ScheduledOn) : DomainEvent;
