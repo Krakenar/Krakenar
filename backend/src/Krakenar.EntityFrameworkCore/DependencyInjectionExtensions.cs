@@ -3,6 +3,7 @@ using Krakenar.Core.Localization;
 using Krakenar.Core.Passwords;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Roles;
+using Krakenar.Core.Senders;
 using Krakenar.Core.Sessions;
 using Krakenar.Core.Templates;
 using Krakenar.Core.Users;
@@ -36,6 +37,7 @@ public static class DependencyInjectionExtensions
       .AddScoped<IProjector<OneTimePasswordId>, OneTimePasswordEntityProjector>()
       .AddScoped<IProjector<RealmId>, RealmEntityProjector>()
       .AddScoped<IProjector<RoleId>, RoleEntityProjector>()
+      .AddScoped<IProjector<SenderId>, SenderEntityProjector>()
       .AddScoped<IProjector<SessionId>, SessionEntityProjector>()
       .AddScoped<IProjector<TemplateId>, TemplateEntityProjector>()
       .AddScoped<IProjector<UserId>, UserEntityProjector>();
@@ -49,6 +51,7 @@ public static class DependencyInjectionExtensions
       .AddScoped<IOneTimePasswordQuerier, OneTimePasswordQuerier>()
       .AddScoped<IRealmQuerier, RealmQuerier>()
       .AddScoped<IRoleQuerier, RoleQuerier>()
+      .AddScoped<ISenderQuerier, SenderQuerier>()
       .AddScoped<ISessionQuerier, SessionQuerier>()
       .AddScoped<ITemplateQuerier, TemplateQuerier>()
       .AddScoped<IUserQuerier, UserQuerier>();
@@ -62,6 +65,7 @@ public static class DependencyInjectionExtensions
       .AddScoped<IOneTimePasswordRepository, OneTimePasswordRepository>()
       .AddScoped<IRealmRepository, RealmRepository>()
       .AddScoped<IRoleRepository, RoleRepository>()
+      .AddScoped<ISenderRepository, SenderRepository>()
       .AddScoped<ISessionRepository, SessionRepository>()
       .AddScoped<ITemplateRepository, TemplateRepository>()
       .AddScoped<IUserRepository, UserRepository>();

@@ -6,9 +6,12 @@ using Krakenar.Contracts.Localization;
 using Krakenar.Contracts.Passwords;
 using Krakenar.Contracts.Realms;
 using Krakenar.Contracts.Roles;
+using Krakenar.Contracts.Senders;
+using Krakenar.Contracts.Senders.Settings;
 using Krakenar.Contracts.Sessions;
 using Krakenar.Contracts.Templates;
 using Krakenar.Contracts.Users;
+using Krakenar.Core.Senders;
 using Krakenar.Core;
 using Krakenar.Core.Actors;
 using Krakenar.EntityFrameworkCore.Entities;
@@ -142,6 +145,57 @@ internal class Mapper
       Description = source.Description
     };
     destination.CustomAttributes.AddRange(CustomAttributesHelper.ToCustomAttributes(source.CustomAttributes));
+
+    MapAggregate(source, destination);
+
+    return destination;
+  }
+
+  public SenderDto ToSender(SenderEntity source)
+  {
+    SenderDto destination = new()
+    {
+      Realm = source.Realm is null ? null : ToRealm(source.Realm),
+      Kind = source.Kind,
+      IsDefault = source.IsDefault,
+      DisplayName = source.DisplayName,
+      Description = source.Description,
+      Provider = source.Provider
+    };
+
+    if (source.EmailAddress is not null)
+    {
+      destination.Email = new EmailDto(source.EmailAddress, source.IsEmailVerified);
+    }
+    if (source.PhoneNumber is not null && source.PhoneE164Formatted is not null)
+    {
+      destination.Phone = new PhoneDto(source.PhoneCountryCode, source.PhoneNumber, source.PhoneExtension, source.PhoneE164Formatted, source.IsPhoneVerified);
+    }
+
+    if (source.Settings is not null)
+    {
+      switch (source.Provider)
+      {
+        case SenderProvider.Mailgun:
+          destination.Mailgun = JsonSerializer.Deserialize<MailgunSettingsDto>(source.Settings)
+            ?? throw new InvalidOperationException($"The Mailgun settings for sender 'StreamId={source.StreamId}' could not be deserialized.");
+          break;
+        case SenderProvider.SendGrid:
+          destination.SendGrid = JsonSerializer.Deserialize<SendGridSettingsDto>(source.Settings)
+            ?? throw new InvalidOperationException($"The SendGrid settings for sender 'StreamId={source.StreamId}' could not be deserialized.");
+          break;
+        case SenderProvider.SmtpProvider:
+          destination.SmtpProvider = JsonSerializer.Deserialize<SmtpProviderSettingsDto>(source.Settings)
+            ?? throw new InvalidOperationException($"The SMTP provider settings for sender 'StreamId={source.StreamId}' could not be deserialized.");
+          break;
+        case SenderProvider.Twilio:
+          destination.Twilio = JsonSerializer.Deserialize<TwilioSettingsDto>(source.Settings)
+            ?? throw new InvalidOperationException($"The Twilio settings for sender 'StreamId={source.StreamId}' could not be deserialized.");
+          break;
+        default:
+          throw new SenderProviderNotSupportedException(source.Provider);
+      }
+    }
 
     MapAggregate(source, destination);
 
