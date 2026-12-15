@@ -20,7 +20,7 @@ using Logitar;
 
 namespace Krakenar.EntityFrameworkCore;
 
-internal class Mapper
+internal sealed class Mapper
 {
   private readonly Dictionary<ActorId, ActorDto> _actors = [];
   private readonly ActorDto _system = new();

@@ -61,6 +61,7 @@ public class EventSerializer : IEventSerializer
     AddConverter(new SessionIdConverter());
     AddConverter(new SigningKeyConverter());
     AddConverter(new SlugConverter());
+    AddConverter(new StreamIdConverter());
     AddConverter(new TemplateIdConverter());
     AddConverter(new TemplateSubjectConverter());
     AddConverter(new TimeZoneConverter());

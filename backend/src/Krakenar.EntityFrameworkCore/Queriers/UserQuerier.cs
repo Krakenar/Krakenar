@@ -71,7 +71,7 @@ internal sealed class UserQuerier : IUserQuerier
   }
   public async Task<UserDto?> ReadAsync(UserId id, CancellationToken cancellationToken)
   {
-    UserEntity? user = await _database.Users.AsNoTracking()
+    UserEntity? user = await _database.Users.AsNoTracking().AsSplitQuery()
       .Include(x => x.Realm)
       .Include(x => x.Identifiers)
       .Include(x => x.Roles).ThenInclude(x => x.Realm)
@@ -80,7 +80,7 @@ internal sealed class UserQuerier : IUserQuerier
   }
   public async Task<UserDto?> ReadAsync(Guid id, CancellationToken cancellationToken)
   {
-    UserEntity? user = await _database.Users.AsNoTracking()
+    UserEntity? user = await _database.Users.AsNoTracking().AsSplitQuery()
       .Include(x => x.Realm)
       .Include(x => x.Identifiers)
       .Include(x => x.Roles).ThenInclude(x => x.Realm)
@@ -90,7 +90,7 @@ internal sealed class UserQuerier : IUserQuerier
   }
   public async Task<UserDto?> ReadAsync(string uniqueName, CancellationToken cancellationToken)
   {
-    UserEntity? user = await _database.Users.AsNoTracking()
+    UserEntity? user = await _database.Users.AsNoTracking().AsSplitQuery()
       .Include(x => x.Realm)
       .Include(x => x.Identifiers)
       .Include(x => x.Roles).ThenInclude(x => x.Realm)
@@ -103,7 +103,7 @@ internal sealed class UserQuerier : IUserQuerier
     string key = customIdentifier.Key.Trim();
     string value = customIdentifier.Value.Trim();
 
-    UserEntity? user = await _database.Users.AsNoTracking()
+    UserEntity? user = await _database.Users.AsNoTracking().AsSplitQuery()
       .Include(x => x.Realm)
       .Include(x => x.Identifiers)
       .Include(x => x.Roles).ThenInclude(x => x.Realm)
@@ -113,7 +113,7 @@ internal sealed class UserQuerier : IUserQuerier
   }
   public async Task<IReadOnlyCollection<UserDto>> ReadAsync(IEmail email, CancellationToken cancellationToken)
   {
-    UserEntity[] users = await _database.Users.AsNoTracking()
+    UserEntity[] users = await _database.Users.AsNoTracking().AsSplitQuery()
       .Include(x => x.Realm)
       .Include(x => x.Identifiers)
       .Include(x => x.Roles).ThenInclude(x => x.Realm)
@@ -125,7 +125,7 @@ internal sealed class UserQuerier : IUserQuerier
 
   public async Task<SearchResults<UserDto>> SearchAsync(SearchUsersPayload payload, CancellationToken cancellationToken)
   {
-    IQueryable<UserEntity> query = _database.Users.AsNoTracking()
+    IQueryable<UserEntity> query = _database.Users.AsNoTracking().AsSplitQuery()
       .Include(x => x.Realm)
       .Include(x => x.Identifiers)
       .Include(x => x.Roles).ThenInclude(x => x.Realm)

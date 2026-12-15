@@ -1,7 +1,6 @@
 ﻿using Krakenar.Contracts.Search;
 using Krakenar.Core.Realms;
 using Krakenar.EntityFrameworkCore.Entities;
-using System.Linq.Expressions;
 
 namespace Krakenar.EntityFrameworkCore.Queriers;
 

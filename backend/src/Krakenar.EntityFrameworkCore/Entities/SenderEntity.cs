@@ -1,9 +1,9 @@
 ﻿using Krakenar.Contracts.Senders;
+using Krakenar.Contracts.Senders.Settings;
 using Krakenar.Core.Actors;
 using Krakenar.Core.Contacts;
 using Krakenar.Core.Senders;
 using Krakenar.Core.Senders.Events;
-using Krakenar.Core.Senders.Settings;
 using Logitar;
 
 namespace Krakenar.EntityFrameworkCore.Entities;
@@ -86,28 +86,28 @@ internal sealed class SenderEntity : AggregateEntity, IRealmScopedEntity
   {
     base.Apply(@event);
 
-    SetSettings(@event.Settings);
+    Settings = JsonSerializer.Serialize(new MailgunSettingsDto(@event.Settings));
   }
 
   public void Apply(SenderSendGridSettingsChanged @event)
   {
     base.Apply(@event);
 
-    SetSettings(@event.Settings);
+    Settings = JsonSerializer.Serialize(new SendGridSettingsDto(@event.Settings));
   }
 
   public void Apply(SenderSmtpProviderSettingsChanged @event)
   {
     base.Apply(@event);
 
-    SetSettings(@event.Settings);
+    Settings = JsonSerializer.Serialize(new SmtpProviderSettingsDto(@event.Settings));
   }
 
   public void Apply(SenderTwilioSettingsChanged @event)
   {
     base.Apply(@event);
 
-    SetSettings(@event.Settings);
+    Settings = JsonSerializer.Serialize(new TwilioSettingsDto(@event.Settings));
   }
 
   public void Apply(SenderUpdated @event)
@@ -146,11 +146,6 @@ internal sealed class SenderEntity : AggregateEntity, IRealmScopedEntity
     PhoneNumber = phone.Number;
     PhoneExtension = phone.Extension;
     PhoneE164Formatted = phone.FormatToE164();
-  }
-
-  private void SetSettings(SenderSettings settings)
-  {
-    Settings = JsonSerializer.Serialize(settings);
   }
 
   public override string ToString()

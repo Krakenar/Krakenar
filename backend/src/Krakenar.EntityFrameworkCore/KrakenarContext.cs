@@ -11,6 +11,7 @@ public sealed class KrakenarContext : DbContext
 
   internal DbSet<ActorEntity> Actors => Set<ActorEntity>();
   internal DbSet<ApiKeyEntity> ApiKeys => Set<ApiKeyEntity>();
+  internal DbSet<ApiKeyRoleEntity> ApiKeyRoles => Set<ApiKeyRoleEntity>();
   internal DbSet<BlacklistedTokenEntity> TokenBlacklist => Set<BlacklistedTokenEntity>();
   internal DbSet<EventEntity> Events => Set<EventEntity>();
   internal DbSet<LanguageEntity> Languages => Set<LanguageEntity>();
@@ -24,6 +25,7 @@ public sealed class KrakenarContext : DbContext
   internal DbSet<TemplateEntity> Templates => Set<TemplateEntity>();
   internal DbSet<UserEntity> Users => Set<UserEntity>();
   internal DbSet<UserIdentifierEntity> UserIdentifiers => Set<UserIdentifierEntity>();
+  internal DbSet<UserRoleEntity> UserRoles => Set<UserRoleEntity>();
 
   protected override void OnModelCreating(ModelBuilder modelBuilder)
   {

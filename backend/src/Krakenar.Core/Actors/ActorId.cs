@@ -6,6 +6,7 @@ namespace Krakenar.Core.Actors;
 
 public sealed class ActorId
 {
+  public const int MaximumLength = byte.MaxValue;
   public static ActorId System => new();
 
   public string Value { get; }
