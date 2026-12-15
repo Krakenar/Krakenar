@@ -245,18 +245,26 @@ internal class Mapper
       destination.Phone = new PhoneDto(source.PhoneCountryCode, source.PhoneNumber, source.PhoneExtension, source.PhoneE164Formatted);
     }
 
-    //if (source.User is not null)
-    //{
-    //  destination.User = ToUser(source.User);
-    //}
-    //else if (source.UserId.HasValue)
-    //{
-    //  throw new ArgumentException("The user is required.", nameof(source));
-    //}
-    //else
-    //{
-    //  // TODO(fpion): Actor
-    //}
+    UserEntity? user = source.User;
+    if (user is not null)
+    {
+      destination.UserId = user.Id;
+      destination.PictureUrl = user.Picture;
+    }
+    else if (source.UserId.HasValue)
+    {
+      throw new ArgumentException("The user is required.", nameof(source));
+    }
+    destination.Type = source.Type;
+    if (source.EmailAddress is not null)
+    {
+      destination.Email = new EmailDto(source.EmailAddress);
+    }
+    if (source.PhoneNumber is not null && source.PhoneE164Formatted is not null)
+    {
+      destination.Phone = new PhoneDto(source.PhoneCountryCode, source.PhoneNumber, source.PhoneExtension, source.PhoneE164Formatted);
+    }
+    destination.DisplayName = source.DisplayName;
 
     return destination;
   }

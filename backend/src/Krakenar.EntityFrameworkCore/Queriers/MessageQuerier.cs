@@ -32,9 +32,9 @@ internal sealed class MessageQuerier : IMessageQuerier
   {
     MessageEntity? message = await _database.Messages.AsNoTracking()
       .Include(x => x.Realm)
-      .Include(x => x.Sender).ThenInclude(x => x!.Realm)
-      .Include(x => x.Recipients).ThenInclude(x => x.User).ThenInclude(x => x!.Realm)
-      .Include(x => x.Template).ThenInclude(x => x!.Realm)
+      .Include(x => x.Sender)
+      .Include(x => x.Recipients).ThenInclude(x => x.User)
+      .Include(x => x.Template)
       .SingleOrDefaultAsync(x => x.StreamId == id.Value, cancellationToken);
     return message is null ? null : await MapAsync(message, cancellationToken);
   }
@@ -42,9 +42,9 @@ internal sealed class MessageQuerier : IMessageQuerier
   {
     MessageEntity? message = await _database.Messages.AsNoTracking()
       .Include(x => x.Realm)
-      .Include(x => x.Sender).ThenInclude(x => x!.Realm)
-      .Include(x => x.Recipients).ThenInclude(x => x.User).ThenInclude(x => x!.Realm)
-      .Include(x => x.Template).ThenInclude(x => x!.Realm)
+      .Include(x => x.Sender)
+      .Include(x => x.Recipients).ThenInclude(x => x.User)
+      .Include(x => x.Template)
       .WhereRealm(_applicationContext.RealmId)
       .SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
     return message is null ? null : await MapAsync(message, cancellationToken);
