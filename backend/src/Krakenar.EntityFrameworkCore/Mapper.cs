@@ -53,7 +53,6 @@ internal class Mapper
   {
     ApiKeyDto destination = new()
     {
-      Realm = source.Realm is null ? null : ToRealm(source.Realm),
       DisplayName = source.DisplayName,
       Description = source.Description,
       ExpiresOn = source.ExpiresOn?.AsUniversalTime(),
@@ -61,6 +60,15 @@ internal class Mapper
     };
     destination.CustomAttributes.AddRange(CustomAttributesHelper.ToCustomAttributes(source.CustomAttributes));
     destination.Roles.AddRange(source.Roles.Select(ToRole));
+
+    if (source.Realm is not null)
+    {
+      destination.Realm = ToRealm(source.Realm);
+    }
+    else if (source.RealmId.HasValue)
+    {
+      throw new ArgumentException("The realm is required.", nameof(source));
+    }
 
     MapAggregate(source, destination);
 
@@ -71,11 +79,19 @@ internal class Mapper
   {
     LanguageDto destination = new()
     {
-      Realm = source.Realm is null ? null : ToRealm(source.Realm),
       IsDefault = source.IsDefault,
       Locale = new LocaleDto(source.Code)
     };
     destination.Translations.AddRange(CustomAttributesHelper.Deserialize(source.Translations).Select(translation => new TranslationDto(translation)));
+
+    if (source.Realm is not null)
+    {
+      destination.Realm = ToRealm(source.Realm);
+    }
+    else if (source.RealmId.HasValue)
+    {
+      throw new ArgumentException("The realm is required.", nameof(source));
+    }
 
     MapAggregate(source, destination);
 
@@ -86,7 +102,6 @@ internal class Mapper
   {
     MessageDto destination = new()
     {
-      Realm = source.Realm is null ? null : ToRealm(source.Realm),
       IgnoreUserLocale = source.IgnoreUserLocale,
       RequestedLocale = source.RequestedLocale is null ? null : new LocaleDto(source.RequestedLocale),
       ResolvedLocale = new LocaleDto(source.ResolvedLocale),
@@ -100,6 +115,15 @@ internal class Mapper
     destination.Body.Type = source.BodyType;
     destination.Body.Text = source.BodyText;
 
+    if (source.Realm is not null)
+    {
+      destination.Realm = ToRealm(source.Realm);
+    }
+    else if (source.RealmId.HasValue)
+    {
+      throw new ArgumentException("The realm is required.", nameof(source));
+    }
+
     MapAggregate(source, destination);
 
     return destination;
@@ -109,13 +133,21 @@ internal class Mapper
   {
     OneTimePasswordDto destination = new()
     {
-      Realm = source.Realm is null ? null : ToRealm(source.Realm),
       ExpiresOn = source.ExpiresOn?.AsUniversalTime(),
       MaximumAttempts = source.MaximumAttempts,
       AttemptCount = source.AttemptCount,
       HasValidationSucceeded = source.HasValidationSucceeded
     };
     destination.CustomAttributes.AddRange(CustomAttributesHelper.ToCustomAttributes(source.CustomAttributes));
+
+    if (source.Realm is not null)
+    {
+      destination.Realm = ToRealm(source.Realm);
+    }
+    else if (source.RealmId.HasValue)
+    {
+      throw new ArgumentException("The realm is required.", nameof(source));
+    }
 
     if (source.User is not null)
     {
@@ -163,12 +195,20 @@ internal class Mapper
   {
     RoleDto destination = new()
     {
-      Realm = source.Realm is null ? null : ToRealm(source.Realm),
       UniqueName = source.UniqueName,
       DisplayName = source.DisplayName,
       Description = source.Description
     };
     destination.CustomAttributes.AddRange(CustomAttributesHelper.ToCustomAttributes(source.CustomAttributes));
+
+    if (source.Realm is not null)
+    {
+      destination.Realm = ToRealm(source.Realm);
+    }
+    else if (source.RealmId.HasValue)
+    {
+      throw new ArgumentException("The realm is required.", nameof(source));
+    }
 
     MapAggregate(source, destination);
 
@@ -179,7 +219,6 @@ internal class Mapper
   {
     SenderDto destination = new()
     {
-      Realm = source.Realm is null ? null : ToRealm(source.Realm),
       Kind = source.Kind,
       IsDefault = source.IsDefault,
       DisplayName = source.DisplayName,
@@ -221,6 +260,15 @@ internal class Mapper
       }
     }
 
+    if (source.Realm is not null)
+    {
+      destination.Realm = ToRealm(source.Realm);
+    }
+    else if (source.RealmId.HasValue)
+    {
+      throw new ArgumentException("The realm is required.", nameof(source));
+    }
+
     MapAggregate(source, destination);
 
     return destination;
@@ -248,7 +296,6 @@ internal class Mapper
   {
     TemplateDto destination = new()
     {
-      Realm = source.Realm is null ? null : ToRealm(source.Realm),
       UniqueName = source.UniqueName,
       DisplayName = source.DisplayName,
       Description = source.Description,
@@ -256,6 +303,15 @@ internal class Mapper
     };
     destination.Content.Type = source.ContentType;
     destination.Content.Text = source.ContentText;
+
+    if (source.Realm is not null)
+    {
+      destination.Realm = ToRealm(source.Realm);
+    }
+    else if (source.RealmId.HasValue)
+    {
+      throw new ArgumentException("The realm is required.", nameof(source));
+    }
 
     MapAggregate(source, destination);
 
@@ -266,7 +322,6 @@ internal class Mapper
   {
     UserDto destination = new()
     {
-      Realm = source.Realm is null ? null : ToRealm(source.Realm),
       UniqueName = source.UniqueName,
       HasPassword = source.HasPassword,
       PasswordChangedBy = TryFindActor(source.PasswordChangedBy),
@@ -321,6 +376,15 @@ internal class Mapper
     destination.CustomAttributes.AddRange(CustomAttributesHelper.ToCustomAttributes(source.CustomAttributes));
     destination.CustomIdentifiers.AddRange(source.Identifiers.Select(identifier => new CustomIdentifierDto(identifier.Key, identifier.Value)));
     destination.Roles.AddRange(source.Roles.Select(ToRole));
+
+    if (source.Realm is not null)
+    {
+      destination.Realm = ToRealm(source.Realm);
+    }
+    else if (source.RealmId.HasValue)
+    {
+      throw new ArgumentException("The realm is required.", nameof(source));
+    }
 
     MapAggregate(source, destination);
 
