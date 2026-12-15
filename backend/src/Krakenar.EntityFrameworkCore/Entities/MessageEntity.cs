@@ -1,5 +1,6 @@
 ﻿using Krakenar.Contracts.Messages;
 using Krakenar.Contracts.Senders;
+using Krakenar.Core.Actors;
 using Krakenar.Core.Messages;
 using Krakenar.Core.Messages.Events;
 using Krakenar.Core.Users;
@@ -93,7 +94,7 @@ internal sealed class MessageEntity : AggregateEntity, IRealmScopedEntity
       Variables = JsonSerializer.Serialize(@event.Variables.ToDictionary(x => x.Key.Value, x => x.Value.Value));
     }
 
-    Subject = @event.Subject?.Value;
+    Subject = @event.MessageSubject?.Value;
     BodyType = @event.Body.Type;
     BodyText = @event.Body.Text;
 
@@ -121,10 +122,38 @@ internal sealed class MessageEntity : AggregateEntity, IRealmScopedEntity
 
     Status = MessageStatus.Failed;
   }
+
   public void Apply(MessageSucceeded @event)
   {
     base.Apply(@event);
 
     Status = MessageStatus.Succeeded;
   }
+
+  public override IReadOnlyCollection<ActorId> GetActorIds()
+  {
+    HashSet<ActorId> actorIds = new(base.GetActorIds());
+    if (Realm is not null)
+    {
+      actorIds.AddRange(Realm.GetActorIds());
+    }
+    if (Sender is not null)
+    {
+      actorIds.AddRange(Sender.GetActorIds());
+    }
+    foreach (RecipientEntity recipient in Recipients)
+    {
+      if (recipient.User is not null)
+      {
+        actorIds.AddRange(recipient.User.GetActorIds());
+      }
+    }
+    if (Template is not null)
+    {
+      actorIds.AddRange(Template.GetActorIds());
+    }
+    return actorIds;
+  }
+
+  public override string ToString() => Subject is null ? base.ToString() : $"{Subject} | {base.ToString()}";
 }
