@@ -62,6 +62,21 @@ internal class Mapper
     return destination;
   }
 
+  public LanguageDto ToLanguage(LanguageEntity source)
+  {
+    LanguageDto destination = new()
+    {
+      Realm = source.Realm is null ? null : ToRealm(source.Realm),
+      IsDefault = source.IsDefault,
+      Locale = new LocaleDto(source.Code)
+    };
+    destination.Translations.AddRange(CustomAttributesHelper.Deserialize(source.Translations).Select(translation => new TranslationDto(translation)));
+
+    MapAggregate(source, destination);
+
+    return destination;
+  }
+
   public OneTimePasswordDto ToOneTimePassword(OneTimePasswordEntity source)
   {
     OneTimePasswordDto destination = new()

@@ -9,6 +9,7 @@ public sealed class Language : AggregateRoot, IEntityProvider
   public const string EntityType = "Language";
 
   public new LanguageId Id => new(base.Id);
+  public StreamId StreamId => Id.StreamId;
   public RealmId? RealmId => Id.RealmId;
   public Guid EntityId => Id.EntityId;
 
@@ -19,6 +20,10 @@ public sealed class Language : AggregateRoot, IEntityProvider
 
   private readonly Dictionary<Identifier, TranslationValue> _translations = [];
   public IReadOnlyDictionary<Identifier, TranslationValue> Translations => _translations.AsReadOnly();
+
+  public Language() : base()
+  {
+  }
 
   public Language(LanguageId languageId, Locale locale, bool isDefault = false, DateTime? createdOn = null, ActingParty? party = null)
     : base(languageId.StreamId)
