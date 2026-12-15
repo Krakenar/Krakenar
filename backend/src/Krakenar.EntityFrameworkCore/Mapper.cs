@@ -7,6 +7,7 @@ using Krakenar.Contracts.Passwords;
 using Krakenar.Contracts.Realms;
 using Krakenar.Contracts.Roles;
 using Krakenar.Contracts.Sessions;
+using Krakenar.Contracts.Templates;
 using Krakenar.Contracts.Users;
 using Krakenar.Core;
 using Krakenar.Core.Actors;
@@ -159,6 +160,24 @@ internal class Mapper
       SignedOutOn = source.SignedOutOn?.AsUniversalTime()
     };
     destination.CustomAttributes.AddRange(CustomAttributesHelper.ToCustomAttributes(source.CustomAttributes));
+
+    MapAggregate(source, destination);
+
+    return destination;
+  }
+
+  public TemplateDto ToTemplate(TemplateEntity source)
+  {
+    TemplateDto destination = new()
+    {
+      Realm = source.Realm is null ? null : ToRealm(source.Realm),
+      UniqueName = source.UniqueName,
+      DisplayName = source.DisplayName,
+      Description = source.Description,
+      Subject = source.Subject
+    };
+    destination.Content.Type = source.ContentType;
+    destination.Content.Text = source.ContentText;
 
     MapAggregate(source, destination);
 
