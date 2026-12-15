@@ -2,7 +2,7 @@
 
 namespace Krakenar.EntityFrameworkCore.Entities;
 
-internal sealed class ActorEntity // TODO(fpion): project this!
+internal sealed class ActorEntity
 {
   public int ActorId { get; private set; }
   public string Key { get; private set; } = string.Empty;
@@ -18,8 +18,33 @@ internal sealed class ActorEntity // TODO(fpion): project this!
   public string? EmailAddress { get; private set; }
   public string? PictureUrl { get; private set; }
 
+  public ActorEntity(UserEntity user)
+  {
+    Key = user.StreamId;
+
+    Realm = user.Realm;
+    RealmId = user.RealmId;
+
+    Id = user.Id;
+    Type = ActorType.User;
+
+    Update(user);
+  }
+
   private ActorEntity()
   {
+  }
+
+  public void Delete()
+  {
+    IsDeleted = true;
+  }
+
+  public void Update(UserEntity user)
+  {
+    DisplayName = user.FullName ?? user.UniqueName;
+    EmailAddress = user.EmailAddress;
+    PictureUrl = user.Picture;
   }
 
   public override bool Equals(object? obj) => obj is ActorEntity actor && actor.Key == Key;

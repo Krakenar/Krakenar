@@ -8,12 +8,10 @@ namespace Krakenar.EntityFrameworkCore.Projectors;
 
 internal sealed class SessionEntityProjector : IProjector<SessionId>
 {
-  private readonly IApplicationContext _applicationContext;
   private readonly KrakenarContext _database;
 
-  public SessionEntityProjector(IApplicationContext applicationContext, KrakenarContext database)
+  public SessionEntityProjector(KrakenarContext database)
   {
-    _applicationContext = applicationContext;
     _database = database;
   }
 
@@ -31,13 +29,11 @@ internal sealed class SessionEntityProjector : IProjector<SessionId>
           throw new InvalidStreamVersionException(session, expectedVersion);
         }
 
-        int userId = await _database.Users
-          .Where(x => x.StreamId == created.UserId.Value)
-          .Select(x => (int?)x.UserId)
-          .SingleOrDefaultAsync(cancellationToken)
+        UserEntity user = await _database.Users.SingleOrDefaultAsync(x => x.StreamId == created.UserId.Value, cancellationToken)
           ?? throw new InvalidOperationException($"The user entity 'StreamId={created.UserId}' was not found.");
+        user.Authenticate(created.OccurredOn);
 
-        session = new SessionEntity(sessionId, _applicationContext.RealmRowId, userId, created);
+        session = new SessionEntity(sessionId, user.RealmId, user.UserId, created);
         _database.Sessions.Add(session);
       }
       else if (session is null)

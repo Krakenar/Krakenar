@@ -24,7 +24,9 @@ internal sealed class UserEntityProjector : IProjector<UserId>
       .Include(x => x.Identifiers)
       .Include(x => x.Roles)
       .SingleOrDefaultAsync(x => x.StreamId == userId.Value, cancellationToken);
+    ActorEntity? actor = await _database.Actors.SingleOrDefaultAsync(x => x.Key == userId.Value, cancellationToken);
 
+    bool deleted = false;
     foreach (DomainEvent change in changes.OrderBy(change => change.Version))
     {
       long expectedVersion = change.Version - 1;
@@ -55,6 +57,7 @@ internal sealed class UserEntityProjector : IProjector<UserId>
             user.Apply(addressChanged);
             break;
           case UserDeleted:
+            deleted = true;
             _database.Users.Remove(user);
             break;
           case UserDisabled disabled:
@@ -103,6 +106,24 @@ internal sealed class UserEntityProjector : IProjector<UserId>
           default:
             throw new EventNotSupportedException<UserEntity>(change);
         }
+      }
+    }
+
+    if (user is not null)
+    {
+      if (actor is null)
+      {
+        actor = new ActorEntity(user);
+        _database.Actors.Add(actor);
+      }
+      else
+      {
+        actor.Update(user);
+      }
+
+      if (deleted)
+      {
+        actor.Delete();
       }
     }
   }

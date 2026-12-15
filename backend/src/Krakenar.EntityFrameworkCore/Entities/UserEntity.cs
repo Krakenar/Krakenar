@@ -313,6 +313,15 @@ internal sealed class UserEntity : AggregateEntity, IRealmScopedEntity
     }
   }
 
+  public void Authenticate(DateTime authenticatedOn)
+  {
+    authenticatedOn = authenticatedOn.AsUniversalTime();
+    if (AuthenticatedOn is null || AuthenticatedOn < authenticatedOn)
+    {
+      AuthenticatedOn = authenticatedOn;
+    }
+  }
+
   public override IReadOnlyCollection<ActorId> GetActorIds()
   {
     HashSet<ActorId> actorIds = new(base.GetActorIds());
