@@ -16,6 +16,6 @@ internal sealed class ReadMessageQueryHandler : IQueryHandler<ReadMessageQuery, 
 
   public async Task<MessageDto?> HandleAsync(ReadMessageQuery query, CancellationToken cancellationToken)
   {
-    return await _messageQuerier.ReadAsync(query.Id, cancellationToken); // TODO(fpion): decrypt encrypted values
+    return await _messageQuerier.ReadAsync(query.Id, cancellationToken); // TODO(fpion): decrypt variables & body text
   }
 }
