@@ -13,6 +13,8 @@ public sealed class VariableValue
     new Validator().ValidateAndThrow(this);
   }
 
+  public static VariableValue? TryCreate(string? value) => string.IsNullOrWhiteSpace(value) ? null : new(value);
+
   public override bool Equals(object? obj) => obj is VariableValue value && value.Value == Value;
   public override int GetHashCode() => Value.GetHashCode();
   public override string ToString() => Value;

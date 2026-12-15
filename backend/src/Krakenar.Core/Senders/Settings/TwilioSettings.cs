@@ -7,6 +7,7 @@ namespace Krakenar.Core.Senders.Settings;
 
 public sealed record TwilioSettings : SenderSettings, ITwilioSettings
 {
+  [JsonIgnore]
   public override SenderProvider Provider { get; } = SenderProvider.Twilio;
 
   public string AccountSid { get; }
