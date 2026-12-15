@@ -1,4 +1,4 @@
-using Krakenar.Contracts.Messages;
+﻿using Krakenar.Contracts.Messages;
 using Logitar.CQRS;
 
 namespace Krakenar.Core.Messages.Queries;
@@ -16,6 +16,6 @@ internal sealed class ReadMessageQueryHandler : IQueryHandler<ReadMessageQuery, 
 
   public async Task<MessageDto?> HandleAsync(ReadMessageQuery query, CancellationToken cancellationToken)
   {
-    return await _messageQuerier.ReadAsync(query.Id, cancellationToken);
+    return await _messageQuerier.ReadAsync(query.Id, cancellationToken); // TODO(fpion): decrypt encrypted values
   }
 }

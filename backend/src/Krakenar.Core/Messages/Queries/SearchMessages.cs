@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Contracts.Messages;
 using Krakenar.Contracts.Search;
 using Krakenar.Core.Messages.Validators;
@@ -22,6 +22,6 @@ internal sealed class SearchMessagesQueryHandler : IQueryHandler<SearchMessagesQ
     SearchMessagesPayload payload = query.Payload;
     new SearchMessagesValidator().ValidateAndThrow(payload);
 
-    return await _messageQuerier.SearchAsync(payload, cancellationToken);
+    return await _messageQuerier.SearchAsync(payload, cancellationToken); // TODO(fpion): clear encrypted values (null or empty)
   }
 }
