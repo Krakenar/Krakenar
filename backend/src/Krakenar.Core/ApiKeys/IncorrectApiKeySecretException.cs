@@ -1,6 +1,6 @@
-namespace Krakenar.Core.ApiKeys;
+﻿namespace Krakenar.Core.ApiKeys;
 
-public sealed class IncorrectApiKeySecretException : Exception
+public sealed class IncorrectApiKeySecretException : UnauthorizedException
 {
   public IncorrectApiKeySecretException(ApiKey apiKey)
     : base("The specified secret did not match the API key.")

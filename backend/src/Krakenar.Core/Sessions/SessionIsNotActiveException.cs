@@ -1,6 +1,6 @@
 ﻿namespace Krakenar.Core.Sessions;
 
-public sealed class SessionIsNotActiveException : Exception
+public sealed class SessionIsNotActiveException : UnauthorizedException
 {
   public SessionIsNotActiveException(Session session)
     : base("The specified session is not active.")

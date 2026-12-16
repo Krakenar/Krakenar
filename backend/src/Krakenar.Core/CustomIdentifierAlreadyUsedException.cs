@@ -2,7 +2,7 @@
 
 namespace Krakenar.Core;
 
-public sealed class CustomIdentifierAlreadyUsedException : Exception
+public sealed class CustomIdentifierAlreadyUsedException : ConflictException
 {
   public CustomIdentifierAlreadyUsedException(User user, UserId conflictId, Identifier attemptedKey, CustomIdentifierValue attemptedValue)
     : base("The specified custom identifier is already used.")

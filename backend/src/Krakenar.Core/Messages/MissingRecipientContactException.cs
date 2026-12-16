@@ -2,7 +2,7 @@
 
 namespace Krakenar.Core.Messages;
 
-public sealed class MissingRecipientContactException : Exception
+public sealed class MissingRecipientContactException : ConflictException
 {
   public MissingRecipientContactException(SenderKind senderKind)
     : base(GetMessage(senderKind))

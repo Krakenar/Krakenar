@@ -1,6 +1,6 @@
 ﻿namespace Krakenar.Core.Users;
 
-public sealed class UserIsDisabledException : Exception
+public sealed class UserIsDisabledException : UnauthorizedException
 {
   public UserIsDisabledException(User user)
     : base("The specified user is disabled.")

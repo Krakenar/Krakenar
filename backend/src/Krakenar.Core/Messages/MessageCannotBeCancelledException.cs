@@ -2,7 +2,7 @@
 
 namespace Krakenar.Core.Messages;
 
-public sealed class MessageCannotBeCancelledException : Exception
+public sealed class MessageCannotBeCancelledException : ConflictException
 {
   public MessageCannotBeCancelledException(Message message)
     : base($"Only {MessageStatus.Pending} messages can be cancelled.")

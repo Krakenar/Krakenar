@@ -2,7 +2,7 @@
 
 namespace Krakenar.Core.Users;
 
-public sealed class UserNotFoundException : Exception
+public sealed class UserNotFoundException : UnauthorizedException
 {
   public UserNotFoundException(RealmId? realmId, string attemptedValue, string propertyName)
     : base("The specified user was not found.")
