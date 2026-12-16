@@ -1,6 +1,6 @@
 ﻿namespace Krakenar.Core.Passwords;
 
-public sealed class IncorrectOneTimePasswordException : Exception
+public sealed class IncorrectOneTimePasswordException : UnauthorizedException
 {
   public IncorrectOneTimePasswordException(OneTimePassword oneTimePassword)
     : base("The specified One-Time Password (OTP) is incorrect.")

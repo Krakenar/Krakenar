@@ -1,6 +1,6 @@
-namespace Krakenar.Core.Localization;
+﻿namespace Krakenar.Core.Localization;
 
-public sealed class CannotDeleteDefaultLanguageException : Exception
+public sealed class CannotDeleteDefaultLanguageException : ConflictException
 {
   public CannotDeleteDefaultLanguageException(Language language)
     : base("The default language cannot be deleted.")

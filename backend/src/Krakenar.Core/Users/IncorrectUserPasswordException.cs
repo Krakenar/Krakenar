@@ -1,6 +1,6 @@
 ﻿namespace Krakenar.Core.Users;
 
-public sealed class IncorrectUserPasswordException : Exception
+public sealed class IncorrectUserPasswordException : UnauthorizedException
 {
   public IncorrectUserPasswordException(User user)
     : base("The specified password did not match the user.")

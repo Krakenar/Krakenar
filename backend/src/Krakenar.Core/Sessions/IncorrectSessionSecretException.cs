@@ -1,6 +1,6 @@
 ﻿namespace Krakenar.Core.Sessions;
 
-public sealed class IncorrectSessionSecretException : Exception
+public sealed class IncorrectSessionSecretException : UnauthorizedException
 {
   public IncorrectSessionSecretException(Session session)
     : base("The specified secret did not match the session.")

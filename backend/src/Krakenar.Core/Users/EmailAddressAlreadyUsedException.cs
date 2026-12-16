@@ -1,6 +1,6 @@
 ﻿namespace Krakenar.Core.Users;
 
-public sealed class EmailAddressAlreadyUsedException : Exception
+public sealed class EmailAddressAlreadyUsedException : ConflictException
 {
   public EmailAddressAlreadyUsedException(User user, IEnumerable<UserId> conflictIds)
     : base("The specified email address is already used.")

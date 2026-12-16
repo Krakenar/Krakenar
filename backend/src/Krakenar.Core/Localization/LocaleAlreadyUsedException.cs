@@ -1,6 +1,6 @@
 ﻿namespace Krakenar.Core.Localization;
 
-public sealed class LocaleAlreadyUsedException : Exception
+public sealed class LocaleAlreadyUsedException : ConflictException
 {
   public LocaleAlreadyUsedException(Language language, LanguageId conflictId)
     : base("The specified locale is already used.")

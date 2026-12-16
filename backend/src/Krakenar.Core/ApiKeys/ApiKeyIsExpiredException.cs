@@ -1,6 +1,6 @@
-namespace Krakenar.Core.ApiKeys;
+﻿namespace Krakenar.Core.ApiKeys;
 
-public sealed class ApiKeyIsExpiredException : Exception
+public sealed class ApiKeyIsExpiredException : UnauthorizedException
 {
   public ApiKeyIsExpiredException(ApiKey apiKey)
     : base("The specified API key is expired.")

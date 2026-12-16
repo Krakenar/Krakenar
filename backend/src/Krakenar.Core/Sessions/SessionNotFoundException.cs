@@ -1,6 +1,6 @@
 ﻿namespace Krakenar.Core.Sessions;
 
-public sealed class SessionNotFoundException : Exception
+public sealed class SessionNotFoundException : UnauthorizedException
 {
   public SessionNotFoundException(SessionId sessionId)
     : base("The specified session was not found.")

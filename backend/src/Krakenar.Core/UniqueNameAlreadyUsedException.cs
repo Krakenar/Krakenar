@@ -5,7 +5,7 @@ using Krakenar.Core.Users;
 
 namespace Krakenar.Core;
 
-public sealed class UniqueNameAlreadyUsedException : Exception
+public sealed class UniqueNameAlreadyUsedException : ConflictException
 {
   public UniqueNameAlreadyUsedException(Role role, RoleId conflictId)
     : this(role.RealmId, Role.EntityType, role.EntityId, conflictId.EntityId, role.UniqueName.Value, nameof(Role.UniqueName))

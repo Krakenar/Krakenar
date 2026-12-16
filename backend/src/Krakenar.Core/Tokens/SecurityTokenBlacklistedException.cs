@@ -1,6 +1,6 @@
 ﻿namespace Krakenar.Core.Tokens;
 
-public sealed class SecurityTokenBlacklistedException : Exception
+public sealed class SecurityTokenBlacklistedException : UnauthorizedException
 {
   public SecurityTokenBlacklistedException(IEnumerable<string> blacklistedIds)
     : base("The security token is blacklisted.")

@@ -1,6 +1,6 @@
 ﻿namespace Krakenar.Core.Realms;
 
-public sealed class UniqueSlugAlreadyUsedException : Exception
+public sealed class UniqueSlugAlreadyUsedException : ConflictException
 {
   public UniqueSlugAlreadyUsedException(Realm realm, RealmId conflictId)
     : base("The specified unique slug is already used.")

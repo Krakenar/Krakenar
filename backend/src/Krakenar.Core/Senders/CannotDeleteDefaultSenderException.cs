@@ -1,6 +1,6 @@
 ﻿namespace Krakenar.Core.Senders;
 
-public sealed class CannotDeleteDefaultSenderException : Exception
+public sealed class CannotDeleteDefaultSenderException : ConflictException
 {
   public CannotDeleteDefaultSenderException(Sender sender)
     : base("The default sender cannot be deleted while other senders of the same kind exist.")
