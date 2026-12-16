@@ -62,7 +62,12 @@ public static class DependencyInjectionExtensions
 
     services.AddOptions<AuthenticationSettings>()
       .BindConfiguration(AuthenticationSettings.SectionKey)
-      // TODO(fpion): Environment Variables
+      .PostConfigure(settings =>
+      {
+        settings.AccessToken.Type = EnvironmentHelper.GetString("AUTHENTICATION_ACCESS_TOKEN_TYPE", settings.AccessToken.Type);
+        settings.AccessToken.LifetimeSeconds = EnvironmentHelper.GetInt32("AUTHENTICATION_ACCESS_TOKEN_LIFETIME_SECONDS", settings.AccessToken.LifetimeSeconds);
+        settings.EnableBasic = EnvironmentHelper.GetBoolean("AUTHENTICATION_ENABLE_BASIC", settings.EnableBasic);
+      })
       .ValidateWith(new AuthenticationSettings.Validator())
       .ValidateOnStart();
 
