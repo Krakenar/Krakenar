@@ -25,6 +25,8 @@ public static class DependencyInjectionExtensions
       .AddSingleton<IEventSerializer, EventSerializer>()
       .AddSingleton<IMessageManager, MessageManager>()
       .AddSingleton<IPasswordManager, PasswordManager>()
+      .AddSingleton<IPasswordStrategy, Argon2idStrategy>()
+      .AddSingleton<IPasswordStrategy, Pbkdf2Strategy>()
       .AddScoped<ITokenManager, TokenManager>();
   }
 }

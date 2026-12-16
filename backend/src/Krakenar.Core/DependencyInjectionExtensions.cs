@@ -35,8 +35,8 @@ public static class DependencyInjectionExtensions
     UserService.Register(services);
     return services
       .AddSingleton(serviceProvider => RetrySettings.Initialize(serviceProvider.GetRequiredService<IConfiguration>()))
-      .AddSingleton<ICommandHandler<InitializePlatformCommand, Unit>, InitializePlatformCommandHandler>()
       .AddTransient<ICommandBus, CommandBus>()
-      .AddTransient<IQueryBus, QueryBus>();
+      .AddTransient<IQueryBus, QueryBus>()
+      .AddTransient<ICommandHandler<InitializePlatformCommand, Unit>, InitializePlatformCommandHandler>();
   }
 }
