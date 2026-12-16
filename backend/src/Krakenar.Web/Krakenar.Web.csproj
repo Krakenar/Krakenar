@@ -53,6 +53,7 @@
 
   <PropertyGroup>
     <StaticWebAssetBasePath Condition="$(StaticWebAssetBasePath) == ''">/</StaticWebAssetBasePath>
+    <EnableHotReloadInRuntimeConfigDevFile>False</EnableHotReloadInRuntimeConfigDevFile>
   </PropertyGroup>
 
   <ItemGroup>
