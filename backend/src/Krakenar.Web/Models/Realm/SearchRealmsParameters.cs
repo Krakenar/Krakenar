@@ -1,9 +1,9 @@
-using Krakenar.Contracts.Realms;
+﻿using Krakenar.Contracts.Realms;
 using Krakenar.Web.Models.Search;
 
 namespace Krakenar.Web.Models.Realm;
 
-public record SearchRealmsParameters : SearchParameters
+public sealed record SearchRealmsParameters : SearchParameters
 {
   public SearchRealmsPayload ToPayload()
   {

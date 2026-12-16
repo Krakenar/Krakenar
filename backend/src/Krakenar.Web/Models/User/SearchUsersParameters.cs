@@ -1,10 +1,10 @@
-using Krakenar.Contracts.Users;
+﻿using Krakenar.Contracts.Users;
 using Krakenar.Web.Models.Search;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Krakenar.Web.Models.User;
 
-public record SearchUsersParameters : SearchParameters
+public sealed record SearchUsersParameters : SearchParameters
 {
   [FromQuery(Name = "password")]
   public bool? HasPassword { get; set; }

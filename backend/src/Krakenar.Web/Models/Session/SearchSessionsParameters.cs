@@ -1,10 +1,10 @@
-using Krakenar.Contracts.Sessions;
+﻿using Krakenar.Contracts.Sessions;
 using Krakenar.Web.Models.Search;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Krakenar.Web.Models.Session;
 
-public record SearchSessionsParameters : SearchParameters
+public sealed record SearchSessionsParameters : SearchParameters
 {
   [FromQuery(Name = "user")]
   public Guid? UserId { get; set; }

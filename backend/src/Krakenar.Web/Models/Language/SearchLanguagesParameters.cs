@@ -1,9 +1,9 @@
-using Krakenar.Contracts.Localization;
+﻿using Krakenar.Contracts.Localization;
 using Krakenar.Web.Models.Search;
 
 namespace Krakenar.Web.Models.Language;
 
-public record SearchLanguagesParameters : SearchParameters
+public sealed record SearchLanguagesParameters : SearchParameters
 {
   public SearchLanguagesPayload ToPayload()
   {

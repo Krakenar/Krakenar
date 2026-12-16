@@ -1,11 +1,11 @@
-using FluentValidation;
+﻿using FluentValidation;
 using FluentValidation.Results;
 using Krakenar.Contracts.Search;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Krakenar.Web.Models.Search;
 
-public record SearchParameters
+public abstract record SearchParameters
 {
   public const int DefaultLimit = 10;
 

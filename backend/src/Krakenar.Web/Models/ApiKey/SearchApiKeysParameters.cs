@@ -1,10 +1,10 @@
-using Krakenar.Contracts.ApiKeys;
+﻿using Krakenar.Contracts.ApiKeys;
 using Krakenar.Web.Models.Search;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Krakenar.Web.Models.ApiKey;
 
-public record SearchApiKeysParameters : SearchParameters
+public sealed record SearchApiKeysParameters : SearchParameters
 {
   [FromQuery(Name = "authenticated")]
   public bool? HasAuthenticated { get; set; }

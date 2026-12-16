@@ -1,10 +1,10 @@
-using Krakenar.Contracts.Senders;
+﻿using Krakenar.Contracts.Senders;
 using Krakenar.Web.Models.Search;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Krakenar.Web.Models.Sender;
 
-public record SearchSendersParameters : SearchParameters
+public sealed record SearchSendersParameters : SearchParameters
 {
   [FromQuery(Name = "kind")]
   public SenderKind? Kind { get; set; }

@@ -1,10 +1,10 @@
-using Krakenar.Contracts.Messages;
+﻿using Krakenar.Contracts.Messages;
 using Krakenar.Web.Models.Search;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Krakenar.Web.Models.Message;
 
-public record SearchMessagesParameters : SearchParameters
+public sealed record SearchMessagesParameters : SearchParameters
 {
   [FromQuery(Name = "sender")]
   public Guid? SenderId { get; set; }
