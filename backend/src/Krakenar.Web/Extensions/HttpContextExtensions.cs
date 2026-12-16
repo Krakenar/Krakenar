@@ -4,12 +4,11 @@ using Krakenar.Contracts.Realms;
 using Krakenar.Contracts.Sessions;
 using Krakenar.Contracts.Users;
 using Krakenar.Web.Settings;
-using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Primitives;
 
 namespace Krakenar.Web.Extensions;
 
-internal static class HttpContextExtensions
+public static class HttpContextExtensions
 {
   private const string ApiKeyKey = "ApiKey";
   private const string RealmKey = "Realm";
@@ -128,7 +127,7 @@ internal static class HttpContextExtensions
 
     if (session.RefreshToken is not null)
     {
-      CookiesSettings cookiesSettings = context.RequestServices.GetRequiredService<IOptions<CookiesSettings>>().Value;
+      CookiesSettings cookiesSettings = context.RequestServices.GetRequiredService<CookiesSettings>();
       CookieOptions options = new()
       {
         HttpOnly = cookiesSettings.RefreshToken.HttpOnly,

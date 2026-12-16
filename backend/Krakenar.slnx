@@ -13,6 +13,7 @@
   <Project Path="src/Krakenar.Core/Krakenar.Core.csproj" Id="d09f2d49-fe5e-4dc1-b388-b76d0d873d0e" />
   <Project Path="src/Krakenar.EntityFrameworkCore.PostgreSQL/Krakenar.EntityFrameworkCore.PostgreSQL.csproj" Id="e97d3ac1-f87a-41e1-9d31-d04222d61286" />
   <Project Path="src/Krakenar.EntityFrameworkCore/Krakenar.EntityFrameworkCore.csproj" Id="4a64f90d-7258-4290-b29f-07ed505542e1" />
+  <Project Path="src/Krakenar.Host/Krakenar.Host.csproj" Id="86e05b2a-f6c5-4592-9b5a-305b99b0ea8d" />
   <Project Path="src/Krakenar.Infrastructure/Krakenar.Infrastructure.csproj" Id="6290becc-c07f-4c40-af8c-7ce41ede5481" />
   <Project Path="src/Krakenar.Web/Krakenar.Web.csproj" Id="c05eb294-1245-46e1-9e7b-cfd812058410" />
 </Solution>

@@ -4,12 +4,22 @@ namespace Krakenar.Web.Settings;
 
 internal sealed record CookiesSettings
 {
-  public const string SectionKey = "Cookies";
+  private const string SectionKey = "Cookies";
 
   public RefreshTokenCookieSettings RefreshToken { get; set; } = new();
   public SessionCookieSettings Session { get; set; } = new();
 
-  public sealed class Validator : AbstractValidator<CookiesSettings>
+  public static CookiesSettings Initialize(IConfiguration? configuration = null)
+  {
+    CookiesSettings settings = new();
+    configuration?.GetSection(SectionKey).Bind(settings);
+
+    new Validator().ValidateAndThrow(settings);
+
+    return settings;
+  }
+
+  private sealed class Validator : AbstractValidator<CookiesSettings>
   {
     public Validator()
     {

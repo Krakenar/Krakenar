@@ -4,7 +4,6 @@ using Krakenar.Web.Settings;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
-using Microsoft.Extensions.Options;
 
 namespace Krakenar.Web;
 
@@ -14,9 +13,9 @@ internal sealed class ExceptionHandler : IExceptionHandler
   private readonly ProblemDetailsFactory _problemDetailsFactory;
   private readonly IProblemDetailsService _problemDetailsService;
 
-  public ExceptionHandler(IOptions<AdminSettings> adminSettings, ProblemDetailsFactory problemDetailsFactory, IProblemDetailsService problemDetailsService)
+  public ExceptionHandler(AdminSettings adminSettings, ProblemDetailsFactory problemDetailsFactory, IProblemDetailsService problemDetailsService)
   {
-    _adminSettings = adminSettings.Value;
+    _adminSettings = adminSettings;
     _problemDetailsFactory = problemDetailsFactory;
     _problemDetailsService = problemDetailsService;
   }

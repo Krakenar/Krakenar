@@ -6,8 +6,6 @@ namespace Krakenar.Core.Settings;
 
 public sealed record PasswordSettings : IPasswordSettings
 {
-  public const string SectionKey = "Passwords";
-
   public int RequiredLength { get; } = 8;
   public int RequiredUniqueChars { get; } = 8;
   public bool RequireNonAlphanumeric { get; } = true;

@@ -1,5 +1,4 @@
 ﻿using Krakenar.Core.Passwords;
-using Microsoft.Extensions.Options;
 
 namespace Krakenar.Infrastructure.Passwords.Pbkdf2;
 
@@ -9,9 +8,9 @@ public sealed class Pbkdf2Strategy : IPasswordStrategy
 
   public string Key => Pbkdf2Password.Key;
 
-  public Pbkdf2Strategy(IOptions<Pbkdf2Settings> settings)
+  public Pbkdf2Strategy(Pbkdf2Settings settings)
   {
-    _settings = settings.Value;
+    _settings = settings;
   }
 
   public Password Decode(string password) => Pbkdf2Password.Decode(password);
