@@ -15,6 +15,21 @@ public sealed class ActorId
   public ActorType Type { get; }
   public Guid Id { get; }
 
+  public ActorId(ActorType type, Guid id, RealmId? realmId = null)
+  {
+    if (!Enum.IsDefined(type))
+    {
+      throw new ArgumentOutOfRangeException(nameof(type));
+    }
+
+    EntityKey entity = new(type.ToString(), id, realmId);
+    Value = entity.ToString();
+
+    RealmId = realmId;
+    Type = type;
+    Id = id;
+  }
+
   public ActorId(string value)
   {
     Value = value.Trim();
