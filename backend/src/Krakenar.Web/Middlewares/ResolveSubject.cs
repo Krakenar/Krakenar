@@ -7,13 +7,13 @@ using Microsoft.Extensions.Primitives;
 
 namespace Krakenar.Web.Middlewares;
 
-public sealed class ResolveUser // TODO(fpion): resolve subject
+public sealed class ResolveSubject
 {
   private readonly RequestDelegate _next;
   private readonly ProblemDetailsFactory _problemDetailsFactory;
   private readonly IProblemDetailsService _problemDetailsService;
 
-  public ResolveUser(RequestDelegate next, ProblemDetailsFactory problemDetailsFactory, IProblemDetailsService problemDetailsService)
+  public ResolveSubject(RequestDelegate next, ProblemDetailsFactory problemDetailsFactory, IProblemDetailsService problemDetailsService)
   {
     _next = next;
     _problemDetailsFactory = problemDetailsFactory;
@@ -24,13 +24,13 @@ public sealed class ResolveUser // TODO(fpion): resolve subject
   {
     if (context.User.Identity is not null
       && context.User.Identity.IsAuthenticated
-      && context.Request.Headers.TryGetValue(Headers.User, out StringValues values))
+      && context.Request.Headers.TryGetValue(Headers.Subject, out StringValues values))
     {
       IReadOnlyCollection<string> sanitized = values.Sanitize();
       if (sanitized.Count > 1)
       {
-        Error error = new(code: "InvalidUserHeader", message: "Only one user header value is expected, but multiple were specified.");
-        error.Data["Header"] = Headers.User;
+        ErrorDto error = new("InvalidUserHeader", "Only one subject header value is expected, but multiple were specified.");
+        error.Data["Header"] = Headers.Subject;
         error.Data["SanitizedCount"] = sanitized.Count;
         error.Data["TotalCount"] = values.Count;
         await WriteResponseAsync(context, StatusCodes.Status400BadRequest, error);
@@ -45,22 +45,22 @@ public sealed class ResolveUser // TODO(fpion): resolve subject
         UserDto? user = await userService.ReadAsync(parsed ? id : null, value, customIdentifier);
         if (user is null)
         {
-          Error error = new(code: "UserNotFound", message: "The specified user could not be found.");
+          ErrorDto error = new("UserNotFound", "The specified user could not be found.");
           error.Data["Realm"] = context.GetRealm()?.Id;
           error.Data["User"] = value;
-          error.Data["Header"] = Headers.User;
+          error.Data["Header"] = Headers.Subject;
           await WriteResponseAsync(context, StatusCodes.Status404NotFound, error);
           return;
         }
 
-        context.SetUser(user);
+        context.SetSubject(user);
       }
     }
 
     await _next(context);
   }
 
-  protected virtual async Task WriteResponseAsync(HttpContext httpContext, int statusCode, Error error)
+  private async Task WriteResponseAsync(HttpContext httpContext, int statusCode, ErrorDto error)
   {
     ProblemDetails problemDetails = _problemDetailsFactory.CreateProblemDetails(httpContext, statusCode, error);
 

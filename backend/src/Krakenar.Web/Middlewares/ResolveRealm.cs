@@ -29,7 +29,7 @@ public sealed class ResolveRealm
       IReadOnlyCollection<string> sanitized = values.Sanitize();
       if (sanitized.Count > 1)
       {
-        Error error = new(code: "InvalidRealmHeader", message: "Only one realm header value is expected, but multiple were specified.");
+        ErrorDto error = new("InvalidRealmHeader", "Only one realm header value is expected, but multiple were specified.");
         error.Data["Header"] = Headers.Realm;
         error.Data["SanitizedCount"] = sanitized.Count;
         error.Data["TotalCount"] = values.Count;
@@ -40,10 +40,10 @@ public sealed class ResolveRealm
       {
         string value = sanitized.Single();
         bool parsed = Guid.TryParse(value, out Guid id);
-        RealmDto? realm = await realmService.ReadAsync(parsed ? id : null, value);
+        RealmDto? realm = await realmService.ReadAsync(parsed ? id : null, value); // TODO(fpion): RowId and SigningKey
         if (realm is null)
         {
-          Error error = new(code: "RealmNotFound", message: "The specified realm could not be found.");
+          ErrorDto error = new("RealmNotFound", "The specified realm could not be found.");
           error.Data["Realm"] = value;
           error.Data["Header"] = Headers.Realm;
           await WriteResponseAsync(context, StatusCodes.Status404NotFound, error);
@@ -57,7 +57,7 @@ public sealed class ResolveRealm
     await _next(context);
   }
 
-  protected virtual async Task WriteResponseAsync(HttpContext httpContext, int statusCode, Error error)
+  private async Task WriteResponseAsync(HttpContext httpContext, int statusCode, ErrorDto error)
   {
     ProblemDetails problemDetails = _problemDetailsFactory.CreateProblemDetails(httpContext, statusCode, error);
 

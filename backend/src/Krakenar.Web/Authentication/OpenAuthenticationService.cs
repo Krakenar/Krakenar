@@ -6,6 +6,7 @@ using Krakenar.Contracts.Users;
 using Krakenar.Web.Models.Authentication;
 using Krakenar.Web.Settings;
 using Logitar.Security.Claims;
+using Microsoft.Extensions.Options;
 
 namespace Krakenar.Web.Authentication;
 
@@ -19,16 +20,12 @@ public interface IOpenAuthenticationService
 
 internal sealed class OpenAuthenticationService : IOpenAuthenticationService
 {
-  #region TODO(fpion): refactor
-  private readonly AuthenticationSettings _authenticationSettings;
   private readonly AccessTokenSettings _accessTokenSettings;
   private readonly ITokenService _tokenService;
-  #endregion
 
-  public OpenAuthenticationService(AuthenticationSettings authenticationSettings, ITokenService tokenService)
+  public OpenAuthenticationService(IOptions<AuthenticationSettings> authenticationSettings, ITokenService tokenService)
   {
-    _authenticationSettings = authenticationSettings;
-    _accessTokenSettings = authenticationSettings.AccessToken;
+    _accessTokenSettings = authenticationSettings.Value.AccessToken;
     _tokenService = tokenService;
   }
 

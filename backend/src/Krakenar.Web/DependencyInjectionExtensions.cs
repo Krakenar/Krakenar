@@ -1,9 +1,12 @@
 ﻿using Krakenar.Contracts;
 using Krakenar.Core;
+using Krakenar.Infrastructure;
 using Krakenar.Web.Authentication;
 using Krakenar.Web.Settings;
+using Logitar;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Options;
 
 namespace Krakenar.Web;
 
@@ -11,44 +14,18 @@ public static class DependencyInjectionExtensions
 {
   public static IServiceCollection AddKrakenarWeb(this IServiceCollection services, IConfiguration configuration)
   {
-    AdminSettings adminSettings = AdminSettings.Initialize(configuration);
-    services.AddSingleton(adminSettings);
-    services.AddControllersWithViews(options => options.Filters.Add<Logging>())
+    services.AddControllersWithViews(/*options => options.Filters.Add<Logging>()*/)
       .AddJsonOptions(options =>
       {
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
         options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
       });
-
-    services.AddSingleton(CorsSettings.Initialize(configuration));
     services.AddCors();
 
-    AuthenticationSettings authenticationSettings = AuthenticationSettings.Initialize(configuration);
-    services.AddSingleton(authenticationSettings);
-    string[] authenticationSchemes = authenticationSettings.GetKrakenarAuthenticationSchemes();
-    AuthenticationBuilder authenticationBuilder = services.AddAuthentication()
-      .AddScheme<ApiKeyAuthenticationOptions, ApiKeyAuthenticationHandler>(Schemes.ApiKey, options => { })
-      .AddScheme<BearerAuthenticationOptions, BearerAuthenticationHandler>(Schemes.Bearer, options => { })
-      .AddScheme<SessionAuthenticationOptions, SessionAuthenticationHandler>(Schemes.Session, options => { });
-    if (authenticationSettings.EnableBasic)
-    {
-      authenticationBuilder.AddScheme<BasicAuthenticationOptions, BasicAuthenticationHandler>(Schemes.Basic, options => { });
-    }
-    services.AddTransient<IOpenAuthenticationService, OpenAuthenticationService>();
-
-    services.AddAuthorizationBuilder().SetDefaultPolicy(new AuthorizationPolicyBuilder(authenticationSchemes).RequireAuthenticatedUser().Build());
-
-    CookiesSettings cookiesSettings = CookiesSettings.Initialize(configuration);
-    services.AddSingleton(cookiesSettings);
-    services.AddSession(options =>
-    {
-      options.Cookie.SameSite = cookiesSettings.Session.SameSite;
-      options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-    });
-    services.AddDistributedMemoryCache();
-
-    ErrorSettings settings = ErrorSettings.Initialize(configuration);
-    services.AddSingleton(settings);
+    services.AddKrakenarSettings();
+    services.AddKrakenarAuthentication();
+    services.AddKrakenarAuthorization();
+    services.AddKrakenarSession();
 
     return services
       .AddExceptionHandler<ExceptionHandler>()
@@ -57,20 +34,97 @@ public static class DependencyInjectionExtensions
       .AddSingleton<IApplicationContext, HttpApplicationContext>();
   }
 
-  private static string[] GetKrakenarAuthenticationSchemes(this AuthenticationSettings settings)
+  private static IServiceCollection AddKrakenarSettings(this IServiceCollection services)
   {
-    List<string> schemes = new(capacity: 4)
-    {
-      Schemes.ApiKey,
-      Schemes.Bearer,
-      Schemes.Session
-    };
+    services.AddOptions<AdminSettings>()
+      .BindConfiguration(AdminSettings.SectionKey)
+      .PostConfigure(settings =>
+      {
+        settings.Title = EnvironmentHelper.GetString("ADMIN_TITLE", settings.Title);
 
-    if (settings.EnableBasic)
-    {
-      schemes.Add(Schemes.Basic);
-    }
+        string? versionValue = EnvironmentHelper.TryGetString("ADMIN_VERSION");
+        if (Version.TryParse(versionValue, out Version? version))
+        {
+          settings.Version = version;
+        }
 
-    return [.. schemes];
+        settings.BasePath = EnvironmentHelper.GetString("ADMIN_BASE_PATH", settings.BasePath);
+        settings.EnableSwagger = EnvironmentHelper.GetBoolean("ADMIN_ENABLE_SWAGGER", settings.EnableSwagger);
+        settings.ExposeErrorDetail = EnvironmentHelper.GetBoolean("ADMIN_EXPOSE_ERROR_DETAIL", settings.ExposeErrorDetail);
+      })
+      .ValidateWith(new AdminSettings.Validator())
+      .ValidateOnStart();
+
+    services.AddOptions<CorsSettings>()
+      .BindConfiguration(CorsSettings.SectionKey)
+      .ValidateWith(new CorsSettings.Validator())
+      .ValidateOnStart();
+
+    services.AddOptions<AuthenticationSettings>()
+      .BindConfiguration(AuthenticationSettings.SectionKey)
+      // TODO(fpion): Environment Variables
+      .ValidateWith(new AuthenticationSettings.Validator())
+      .ValidateOnStart();
+
+    services.AddOptions<CookiesSettings>()
+      .BindConfiguration(CookiesSettings.SectionKey)
+      .ValidateWith(new CookiesSettings.Validator())
+      .ValidateOnStart();
+
+    return services;
+  }
+
+  private static IServiceCollection AddKrakenarAuthentication(this IServiceCollection services)
+  {
+    services.AddAuthentication()
+      .AddScheme<ApiKeyAuthenticationOptions, ApiKeyAuthenticationHandler>(Schemes.ApiKey, options => { })
+      .AddScheme<BearerAuthenticationOptions, BearerAuthenticationHandler>(Schemes.Bearer, options => { })
+      .AddScheme<SessionAuthenticationOptions, SessionAuthenticationHandler>(Schemes.Session, options => { });
+
+    services.AddOptions<AuthenticationOptions>()
+      .Configure<IOptions<AuthenticationSettings>>((options, settings) =>
+      {
+        if (settings.Value.EnableBasic)
+        {
+          options.AddScheme(Schemes.Basic, scheme => scheme.HandlerType = typeof(BasicAuthenticationHandler));
+        }
+      });
+    services.AddTransient<BasicAuthenticationHandler>();
+    services.AddOptions<BasicAuthenticationOptions>(Schemes.Basic);
+
+    services.AddTransient<IOpenAuthenticationService, OpenAuthenticationService>();
+
+    return services;
+  }
+
+  private static IServiceCollection AddKrakenarAuthorization(this IServiceCollection services)
+  {
+    services.AddAuthorizationBuilder();
+
+    services.AddOptions<AuthorizationOptions>()
+      .Configure<IOptions<AuthenticationSettings>>((options, settings) =>
+      {
+        List<string> authenticationSchemes = new(capacity: 4) { Schemes.ApiKey, Schemes.Bearer, Schemes.Session };
+        if (settings.Value.EnableBasic)
+        {
+          authenticationSchemes.Add(Schemes.Basic);
+        }
+        options.DefaultPolicy = new AuthorizationPolicyBuilder(authenticationSchemes.ToArray()).RequireAuthenticatedUser().Build();
+      });
+
+    return services;
+  }
+
+  private static IServiceCollection AddKrakenarSession(this IServiceCollection services)
+  {
+    services.AddOptions<SessionOptions>()
+      .Configure<IOptions<CookiesSettings>>((options, settings) =>
+      {
+        options.Cookie.SameSite = settings.Value.Session.SameSite;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+      });
+    services.AddDistributedMemoryCache();
+
+    return services;
   }
 }

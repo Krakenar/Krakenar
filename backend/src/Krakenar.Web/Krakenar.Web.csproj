@@ -19,10 +19,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Krakenar.Core\Krakenar.Core.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
     <Using Include="System.Collections" />
     <Using Include="System.Security.Claims" />
     <Using Include="System.Text" />
@@ -33,6 +29,10 @@
 
   <ItemGroup>
     <Folder Include="wwwroot\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Krakenar.Infrastructure\Krakenar.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

@@ -9,7 +9,7 @@ public sealed record EncryptionSettings
 
   public string Key { get; set; } = string.Empty;
 
-  public class Validator : AbstractValidator<EncryptionSettings>
+  public sealed class Validator : AbstractValidator<EncryptionSettings>
   {
     public Validator()
     {
