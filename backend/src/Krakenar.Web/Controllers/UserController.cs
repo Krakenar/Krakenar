@@ -1,4 +1,4 @@
-﻿using Krakenar.Contracts;
+using Krakenar.Contracts;
 using Krakenar.Contracts.Search;
 using Krakenar.Contracts.Users;
 using Krakenar.Web.Models.User;
@@ -10,143 +10,143 @@ namespace Krakenar.Web.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/users")]
-public class UserController : ControllerBase
+public sealed class UserController : ControllerBase
 {
-  protected virtual IUserService UserService { get; }
+  private readonly IUserService _userService;
 
   public UserController(IUserService userService)
   {
-    UserService = userService;
+    _userService = userService;
   }
 
   [HttpPut("{id}/roles/{role}")]
-  public virtual async Task<ActionResult<UserDto>> AssignRoleAsync(Guid id, string role, CancellationToken cancellationToken)
+  public async Task<ActionResult<UserDto>> AssignRoleAsync(Guid id, string role, CancellationToken cancellationToken)
   {
-    UserDto user = await UserService.AssignRoleAsync(id, role, new RequestOptions(cancellationToken));
+    UserDto user = await _userService.AssignRoleAsync(id, role, new RequestOptions(cancellationToken));
     return Ok(user);
   }
 
   [HttpPost("authenticate")]
-  public virtual async Task<ActionResult<UserDto>> AuthenticateAsync([FromBody] AuthenticateUserPayload payload, CancellationToken cancellationToken)
+  public async Task<ActionResult<UserDto>> AuthenticateAsync([FromBody] AuthenticateUserPayload payload, CancellationToken cancellationToken)
   {
-    UserDto user = await UserService.AuthenticateAsync(payload, new RequestOptions(cancellationToken));
+    UserDto user = await _userService.AuthenticateAsync(payload, new RequestOptions(cancellationToken));
     return Ok(user);
   }
 
   [HttpPost("{id}/password/change")]
-  public virtual async Task<ActionResult<UserDto>> ChangePasswordAsync(Guid id, [FromBody] ChangeUserPasswordPayload payload, CancellationToken cancellationToken)
+  public async Task<ActionResult<UserDto>> ChangePasswordAsync(Guid id, [FromBody] ChangeUserPasswordPayload payload, CancellationToken cancellationToken)
   {
-    UserDto user = await UserService.ChangePasswordAsync(id, payload, new RequestOptions(cancellationToken));
+    UserDto user = await _userService.ChangePasswordAsync(id, payload, new RequestOptions(cancellationToken));
     return Ok(user);
   }
 
   [HttpPost]
-  public virtual async Task<ActionResult<UserDto>> CreateAsync([FromBody] CreateOrReplaceUserPayload payload, CancellationToken cancellationToken)
+  public async Task<ActionResult<UserDto>> CreateAsync([FromBody] CreateOrReplaceUserPayload payload, CancellationToken cancellationToken)
   {
-    CreateOrReplaceUserResult result = await UserService.CreateOrReplaceAsync(payload, id: null, new RequestOptions(cancellationToken));
+    CreateOrReplaceUserResult result = await _userService.CreateOrReplaceAsync(payload, id: null, new RequestOptions(cancellationToken));
     return ToActionResult(result);
   }
 
   [HttpDelete("{id}")]
-  public virtual async Task<ActionResult<UserDto>> DeleteAsync(Guid id, CancellationToken cancellationToken)
+  public async Task<ActionResult<UserDto>> DeleteAsync(Guid id, CancellationToken cancellationToken)
   {
-    UserDto user = await UserService.DeleteAsync(id, new RequestOptions(cancellationToken));
+    UserDto user = await _userService.DeleteAsync(id, new RequestOptions(cancellationToken));
     return Ok(user);
   }
 
   [HttpPost("{id}/disable")]
-  public virtual async Task<ActionResult<UserDto>> DisableAsync(Guid id, CancellationToken cancellationToken)
+  public async Task<ActionResult<UserDto>> DisableAsync(Guid id, CancellationToken cancellationToken)
   {
-    UserDto user = await UserService.DisableAsync(id, new RequestOptions(cancellationToken));
+    UserDto user = await _userService.DisableAsync(id, new RequestOptions(cancellationToken));
     return Ok(user);
   }
 
   [HttpPost("{id}/enable")]
-  public virtual async Task<ActionResult<UserDto>> EnableAsync(Guid id, CancellationToken cancellationToken)
+  public async Task<ActionResult<UserDto>> EnableAsync(Guid id, CancellationToken cancellationToken)
   {
-    UserDto user = await UserService.EnableAsync(id, new RequestOptions(cancellationToken));
+    UserDto user = await _userService.EnableAsync(id, new RequestOptions(cancellationToken));
     return Ok(user);
   }
 
   [HttpGet("{id}")]
-  public virtual async Task<ActionResult<UserDto>> ReadAsync(Guid id, CancellationToken cancellationToken)
+  public async Task<ActionResult<UserDto>> ReadAsync(Guid id, CancellationToken cancellationToken)
   {
-    UserDto? user = await UserService.ReadAsync(id, uniqueName: null, customIdentifier: null, new RequestOptions(cancellationToken));
+    UserDto? user = await _userService.ReadAsync(id, uniqueName: null, customIdentifier: null, new RequestOptions(cancellationToken));
     return user is null ? NotFound() : Ok(user);
   }
 
   [HttpGet("name:{uniqueName}")]
-  public virtual async Task<ActionResult<UserDto>> ReadAsync(string uniqueName, CancellationToken cancellationToken)
+  public async Task<ActionResult<UserDto>> ReadAsync(string uniqueName, CancellationToken cancellationToken)
   {
-    UserDto? user = await UserService.ReadAsync(id: null, uniqueName, customIdentifier: null, new RequestOptions(cancellationToken));
+    UserDto? user = await _userService.ReadAsync(id: null, uniqueName, customIdentifier: null, new RequestOptions(cancellationToken));
     return user is null ? NotFound() : Ok(user);
   }
 
   [HttpGet("identifier/key:{key}/value:{value}")]
-  public virtual async Task<ActionResult<UserDto>> ReadAsync(string key, string value, CancellationToken cancellationToken)
+  public async Task<ActionResult<UserDto>> ReadAsync(string key, string value, CancellationToken cancellationToken)
   {
-    UserDto? user = await UserService.ReadAsync(id: null, uniqueName: null, new CustomIdentifierDto(key, value), new RequestOptions(cancellationToken));
+    UserDto? user = await _userService.ReadAsync(id: null, uniqueName: null, new CustomIdentifierDto(key, value), new RequestOptions(cancellationToken));
     return user is null ? NotFound() : Ok(user);
   }
 
   [HttpGet]
-  public virtual async Task<ActionResult<SearchResults<UserDto>>> SearchAsync([FromQuery] SearchUsersParameters parameters, CancellationToken cancellationToken)
+  public async Task<ActionResult<SearchResults<UserDto>>> SearchAsync([FromQuery] SearchUsersParameters parameters, CancellationToken cancellationToken)
   {
     SearchUsersPayload payload = parameters.ToPayload();
-    SearchResults<UserDto> users = await UserService.SearchAsync(payload, new RequestOptions(cancellationToken));
+    SearchResults<UserDto> users = await _userService.SearchAsync(payload, new RequestOptions(cancellationToken));
     return Ok(users);
   }
 
   [HttpPut("{id}")]
-  public virtual async Task<ActionResult<UserDto>> ReplaceAsync(Guid id, [FromBody] CreateOrReplaceUserPayload payload, CancellationToken cancellationToken)
+  public async Task<ActionResult<UserDto>> ReplaceAsync(Guid id, [FromBody] CreateOrReplaceUserPayload payload, CancellationToken cancellationToken)
   {
-    CreateOrReplaceUserResult result = await UserService.CreateOrReplaceAsync(payload, id, new RequestOptions(cancellationToken));
+    CreateOrReplaceUserResult result = await _userService.CreateOrReplaceAsync(payload, id, new RequestOptions(cancellationToken));
     return ToActionResult(result);
   }
 
   [HttpDelete("{id}/identifiers/key:{key}")]
-  public virtual async Task<ActionResult<UserDto>> RemoveIdentifierAsync(Guid id, string key, CancellationToken cancellationToken)
+  public async Task<ActionResult<UserDto>> RemoveIdentifierAsync(Guid id, string key, CancellationToken cancellationToken)
   {
-    UserDto user = await UserService.RemoveIdentifierAsync(id, key, new RequestOptions(cancellationToken));
+    UserDto user = await _userService.RemoveIdentifierAsync(id, key, new RequestOptions(cancellationToken));
     return Ok(user);
   }
 
   [HttpPost("{id}/password/reset")]
-  public virtual async Task<ActionResult<UserDto>> ResetPasswordAsync(Guid id, [FromBody] ResetUserPasswordPayload payload, CancellationToken cancellationToken)
+  public async Task<ActionResult<UserDto>> ResetPasswordAsync(Guid id, [FromBody] ResetUserPasswordPayload payload, CancellationToken cancellationToken)
   {
-    UserDto user = await UserService.ResetPasswordAsync(id, payload, new RequestOptions(cancellationToken));
+    UserDto user = await _userService.ResetPasswordAsync(id, payload, new RequestOptions(cancellationToken));
     return Ok(user);
   }
 
   [HttpPut("{id}/identifiers/key:{key}")]
-  public virtual async Task<ActionResult<UserDto>> SaveIdentifierAsync(Guid id, string key, [FromBody] SaveUserIdentifierPayload payload, CancellationToken cancellationToken)
+  public async Task<ActionResult<UserDto>> SaveIdentifierAsync(Guid id, string key, [FromBody] SaveUserIdentifierPayload payload, CancellationToken cancellationToken)
   {
-    UserDto user = await UserService.SaveIdentifierAsync(id, key, payload, new RequestOptions(cancellationToken));
+    UserDto user = await _userService.SaveIdentifierAsync(id, key, payload, new RequestOptions(cancellationToken));
     return Ok(user);
   }
 
   [HttpPost("{id}/sign/out")]
-  public virtual async Task<ActionResult<UserDto>> SignOutAsync(Guid id, CancellationToken cancellationToken)
+  public async Task<ActionResult<UserDto>> SignOutAsync(Guid id, CancellationToken cancellationToken)
   {
-    UserDto user = await UserService.SignOutAsync(id, new RequestOptions(cancellationToken));
+    UserDto user = await _userService.SignOutAsync(id, new RequestOptions(cancellationToken));
     return Ok(user);
   }
 
   [HttpDelete("{id}/roles/{role}")]
-  public virtual async Task<ActionResult<UserDto>> UnassignAsync(Guid id, string role, CancellationToken cancellationToken)
+  public async Task<ActionResult<UserDto>> UnassignAsync(Guid id, string role, CancellationToken cancellationToken)
   {
-    UserDto user = await UserService.UnassignAsync(id, role, new RequestOptions(cancellationToken));
+    UserDto user = await _userService.UnassignAsync(id, role, new RequestOptions(cancellationToken));
     return Ok(user);
   }
 
   [HttpPatch("{id}")]
-  public virtual async Task<ActionResult<UserDto>> UpdateAsync(Guid id, [FromBody] UpdateUserPayload payload, CancellationToken cancellationToken)
+  public async Task<ActionResult<UserDto>> UpdateAsync(Guid id, [FromBody] UpdateUserPayload payload, CancellationToken cancellationToken)
   {
-    UserDto user = await UserService.UpdateAsync(id, payload, new RequestOptions(cancellationToken));
+    UserDto user = await _userService.UpdateAsync(id, payload, new RequestOptions(cancellationToken));
     return Ok(user);
   }
 
-  protected virtual ActionResult<UserDto> ToActionResult(CreateOrReplaceUserResult result)
+  private ActionResult<UserDto> ToActionResult(CreateOrReplaceUserResult result)
   {
     if (result.Created)
     {

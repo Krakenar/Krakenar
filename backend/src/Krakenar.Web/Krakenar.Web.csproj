@@ -14,6 +14,10 @@
     <TreatWarningsAsErrors>True</TreatWarningsAsErrors>
   </PropertyGroup>
 
+  <PropertyGroup>
+    <StaticWebAssetBasePath Condition="$(StaticWebAssetBasePath) == ''">/</StaticWebAssetBasePath>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Krakenar.Core\Krakenar.Core.csproj" />
   </ItemGroup>
@@ -25,6 +29,10 @@
     <Using Include="System.Text.Encodings.Web" />
     <Using Include="System.Text.Json" />
     <Using Include="System.Text.Json.Serialization" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="wwwroot\" />
   </ItemGroup>
 
 </Project>

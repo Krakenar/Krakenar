@@ -1,4 +1,4 @@
-﻿using Krakenar.Contracts;
+using Krakenar.Contracts;
 using Krakenar.Contracts.Realms;
 using Krakenar.Contracts.Search;
 using Krakenar.Web.Models.Realm;
@@ -10,73 +10,73 @@ namespace Krakenar.Web.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/realms")]
-public class RealmController : ControllerBase
+public sealed class RealmController : ControllerBase
 {
-  protected virtual IRealmService RealmService { get; }
+  private readonly IRealmService _realmService;
 
   public RealmController(IRealmService realmService)
   {
-    RealmService = realmService;
+    _realmService = realmService;
   }
 
   [HttpPost]
-  public virtual async Task<ActionResult<RealmDto>> CreateAsync([FromBody] CreateOrReplaceRealmPayload payload, CancellationToken cancellationToken)
+  public async Task<ActionResult<RealmDto>> CreateAsync([FromBody] CreateOrReplaceRealmPayload payload, CancellationToken cancellationToken)
   {
-    CreateOrReplaceRealmResult result = await RealmService.CreateOrReplaceAsync(payload, id: null, new RequestOptions(cancellationToken));
+    CreateOrReplaceRealmResult result = await _realmService.CreateOrReplaceAsync(payload, id: null, new RequestOptions(cancellationToken));
     return ToActionResult(result);
   }
 
   [HttpDelete("{id}")]
-  public virtual async Task<ActionResult<RealmDto>> DeleteAsync(Guid id, CancellationToken cancellationToken)
+  public async Task<ActionResult<RealmDto>> DeleteAsync(Guid id, CancellationToken cancellationToken)
   {
-    RealmDto realm = await RealmService.DeleteAsync(id, new RequestOptions(cancellationToken));
+    RealmDto realm = await _realmService.DeleteAsync(id, new RequestOptions(cancellationToken));
     return Ok(realm);
   }
 
   [HttpGet("{id}")]
-  public virtual async Task<ActionResult<RealmDto>> ReadAsync(Guid id, CancellationToken cancellationToken)
+  public async Task<ActionResult<RealmDto>> ReadAsync(Guid id, CancellationToken cancellationToken)
   {
-    RealmDto? realm = await RealmService.ReadAsync(id, uniqueSlug: null, new RequestOptions(cancellationToken));
+    RealmDto? realm = await _realmService.ReadAsync(id, uniqueSlug: null, new RequestOptions(cancellationToken));
     return realm is null ? NotFound() : Ok(realm);
   }
 
   [HttpGet("slug:{uniqueSlug}")]
-  public virtual async Task<ActionResult<RealmDto>> ReadAsync(string uniqueSlug, CancellationToken cancellationToken)
+  public async Task<ActionResult<RealmDto>> ReadAsync(string uniqueSlug, CancellationToken cancellationToken)
   {
-    RealmDto? realm = await RealmService.ReadAsync(id: null, uniqueSlug, new RequestOptions(cancellationToken));
+    RealmDto? realm = await _realmService.ReadAsync(id: null, uniqueSlug, new RequestOptions(cancellationToken));
     return realm is null ? NotFound() : Ok(realm);
   }
 
   [HttpPut("{id}")]
-  public virtual async Task<ActionResult<RealmDto>> ReplaceAsync(Guid id, [FromBody] CreateOrReplaceRealmPayload payload, CancellationToken cancellationToken)
+  public async Task<ActionResult<RealmDto>> ReplaceAsync(Guid id, [FromBody] CreateOrReplaceRealmPayload payload, CancellationToken cancellationToken)
   {
-    CreateOrReplaceRealmResult result = await RealmService.CreateOrReplaceAsync(payload, id, new RequestOptions(cancellationToken));
+    CreateOrReplaceRealmResult result = await _realmService.CreateOrReplaceAsync(payload, id, new RequestOptions(cancellationToken));
     return ToActionResult(result);
   }
 
   [HttpPost("{id}/signing-key/rotate")]
-  public virtual async Task<ActionResult<RealmDto>> RotateSigningKeyAsync(Guid id, CancellationToken cancellationToken)
+  public async Task<ActionResult<RealmDto>> RotateSigningKeyAsync(Guid id, CancellationToken cancellationToken)
   {
-    RealmDto realm = await RealmService.RotateSigningKeyAsync(id, new RequestOptions(cancellationToken));
+    RealmDto realm = await _realmService.RotateSigningKeyAsync(id, new RequestOptions(cancellationToken));
     return Ok(realm);
   }
 
   [HttpGet]
-  public virtual async Task<ActionResult<SearchResults<RealmDto>>> SearchAsync([FromQuery] SearchRealmsParameters parameters, CancellationToken cancellationToken)
+  public async Task<ActionResult<SearchResults<RealmDto>>> SearchAsync([FromQuery] SearchRealmsParameters parameters, CancellationToken cancellationToken)
   {
     SearchRealmsPayload payload = parameters.ToPayload();
-    SearchResults<RealmDto> realms = await RealmService.SearchAsync(payload, new RequestOptions(cancellationToken));
+    SearchResults<RealmDto> realms = await _realmService.SearchAsync(payload, new RequestOptions(cancellationToken));
     return Ok(realms);
   }
 
   [HttpPatch("{id}")]
-  public virtual async Task<ActionResult<RealmDto>> UpdateAsync(Guid id, [FromBody] UpdateRealmPayload payload, CancellationToken cancellationToken)
+  public async Task<ActionResult<RealmDto>> UpdateAsync(Guid id, [FromBody] UpdateRealmPayload payload, CancellationToken cancellationToken)
   {
-    RealmDto realm = await RealmService.UpdateAsync(id, payload, new RequestOptions(cancellationToken));
+    RealmDto realm = await _realmService.UpdateAsync(id, payload, new RequestOptions(cancellationToken));
     return Ok(realm);
   }
 
-  protected virtual ActionResult<RealmDto> ToActionResult(CreateOrReplaceRealmResult result)
+  private ActionResult<RealmDto> ToActionResult(CreateOrReplaceRealmResult result)
   {
     if (result.Created)
     {
