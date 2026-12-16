@@ -1,5 +1,3 @@
-using Microsoft.Extensions.Options;
-
 namespace Krakenar.Infrastructure.Encryption;
 
 [Trait(Traits.Category, Categories.Unit)]
@@ -90,5 +88,5 @@ public class EncryptionManagerTests
   }
 
   private static EncryptionManager CreateManager(string key)
-    => new(Options.Create(new EncryptionSettings { Key = key }));
+    => new(new EncryptionSettings { Key = key });
 }

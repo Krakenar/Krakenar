@@ -1,5 +1,4 @@
 ﻿using Krakenar.Core.Encryption;
-using Microsoft.Extensions.Options;
 
 namespace Krakenar.Infrastructure.Encryption;
 
@@ -10,9 +9,9 @@ public class EncryptionManager : IEncryptionManager
 
   protected EncryptionSettings Settings { get; }
 
-  public EncryptionManager(IOptions<EncryptionSettings> settings)
+  public EncryptionManager(EncryptionSettings settings)
   {
-    Settings = settings.Value;
+    Settings = settings;
   }
 
   public virtual string Decrypt(string encrypted)

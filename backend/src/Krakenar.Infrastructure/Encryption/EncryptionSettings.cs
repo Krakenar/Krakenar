@@ -1,15 +1,29 @@
 ﻿using FluentValidation;
+using Logitar;
+using Microsoft.Extensions.Configuration;
 
 namespace Krakenar.Infrastructure.Encryption;
 
 public sealed record EncryptionSettings
 {
   public const int KeySize = 32;
-  public const string SectionKey = "Encryption";
+  private const string SectionKey = "Encryption";
 
   public string Key { get; set; } = string.Empty;
 
-  public sealed class Validator : AbstractValidator<EncryptionSettings>
+  public static EncryptionSettings Initialize(IConfiguration? configuration = null)
+  {
+    EncryptionSettings settings = new();
+    configuration?.GetSection(SectionKey).Bind(settings);
+
+    settings.Key = EnvironmentHelper.GetString("ENCRYPTION_KEY", settings.Key);
+
+    new Validator().ValidateAndThrow(settings);
+
+    return settings;
+  }
+
+  private sealed class Validator : AbstractValidator<EncryptionSettings>
   {
     public Validator()
     {

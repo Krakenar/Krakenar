@@ -11,7 +11,6 @@ using Krakenar.Core.Tokens;
 using Krakenar.Core.Users;
 using Krakenar.Web.Extensions;
 using Krakenar.Web.Settings;
-using Microsoft.Extensions.Options;
 
 namespace Krakenar.Web;
 
@@ -26,14 +25,14 @@ internal sealed class HttpApplicationContext : IApplicationContext
 
   public HttpApplicationContext(
     IHttpContextAccessor httpContextAccessor,
-    IOptions<PasswordSettings> passwordSettings,
-    IOptions<TokenSettings> tokenSettings,
-    IOptions<UniqueNameSettings> uniqueNameSettings)
+    PasswordSettings passwordSettings,
+    TokenSettings tokenSettings,
+    UniqueNameSettings uniqueNameSettings)
   {
     _httpContextAccessor = httpContextAccessor;
-    _passwordSettings = passwordSettings.Value;
-    _tokenSettings = tokenSettings.Value;
-    _uniqueNameSettings = uniqueNameSettings.Value;
+    _passwordSettings = passwordSettings;
+    _tokenSettings = tokenSettings;
+    _uniqueNameSettings = uniqueNameSettings;
   }
 
   public ActingParty Party

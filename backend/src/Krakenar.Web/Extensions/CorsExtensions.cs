@@ -1,13 +1,12 @@
 ﻿using Krakenar.Web.Settings;
-using Microsoft.Extensions.Options;
 
 namespace Krakenar.Web.Extensions;
 
-internal static class CorsExtensions
+public static class CorsExtensions
 {
-  public static void UseCors(this WebApplication application)
+  public static void UseKrakenarCors(this WebApplication application)
   {
-    CorsSettings settings = application.Services.GetRequiredService<IOptions<CorsSettings>>().Value;
+    CorsSettings settings = application.Services.GetRequiredService<CorsSettings>();
     application.UseCors(cors =>
     {
       if (settings.AllowAnyOrigin)

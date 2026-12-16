@@ -4,7 +4,7 @@ namespace Krakenar.Web.Settings;
 
 internal sealed record CorsSettings
 {
-  public const string SectionKey = "Cors";
+  private const string SectionKey = "Cors";
 
   public bool AllowAnyOrigin { get; set; }
   public string[] AllowedOrigins { get; set; } = [];
@@ -17,7 +17,17 @@ internal sealed record CorsSettings
 
   public bool AllowCredentials { get; set; }
 
-  public sealed class Validator : AbstractValidator<CorsSettings>
+  public static CorsSettings Initialize(IConfiguration? configuration = null)
+  {
+    CorsSettings settings = new();
+    configuration?.GetSection(SectionKey).Bind(settings);
+
+    new Validator().ValidateAndThrow(settings);
+
+    return settings;
+  }
+
+  private sealed class Validator : AbstractValidator<CorsSettings>
   {
     public Validator()
     {

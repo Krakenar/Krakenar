@@ -141,7 +141,7 @@ public class Pbkdf2PasswordTests
       SaltLength = SaltLength,
       HashLength = HashLength
     };
-    Pbkdf2Strategy strategy = new(Microsoft.Extensions.Options.Options.Create(settings));
+    Pbkdf2Strategy strategy = new(settings);
 
     Assert.Equal("PBKDF2", strategy.Key);
 

@@ -1,76 +1,93 @@
-using FluentValidation.Results;
+using FluentValidation;
 using Microsoft.AspNetCore.Cryptography.KeyDerivation;
+using Microsoft.Extensions.Configuration;
 
 namespace Krakenar.Infrastructure.Passwords.Pbkdf2;
 
 [Trait(Traits.Category, Categories.Unit)]
 public class Pbkdf2SettingsTests
 {
-  private readonly Pbkdf2Settings.Validator _validator = new();
-
-  [Fact(DisplayName = "Validate: it should succeed for the default settings.")]
-  public void Given_Defaults_When_Validate_Then_Valid()
+  [Fact(DisplayName = "Initialize: it should succeed for the default settings.")]
+  public void Given_Defaults_When_Initialize_Then_Valid()
   {
-    ValidationResult result = _validator.Validate(new Pbkdf2Settings());
+    Pbkdf2Settings settings = Pbkdf2Settings.Initialize();
 
-    Assert.True(result.IsValid);
-    Assert.Equal("Passwords:Pbkdf2", Pbkdf2Settings.SectionKey);
-    Assert.Equal(KeyDerivationPrf.HMACSHA256, new Pbkdf2Settings().Algorithm);
-    Assert.Equal(600000, new Pbkdf2Settings().Iterations);
-    Assert.Equal(32, new Pbkdf2Settings().SaltLength);
+    Assert.Equal(KeyDerivationPrf.HMACSHA256, settings.Algorithm);
+    Assert.Equal(600000, settings.Iterations);
+    Assert.Equal(32, settings.SaltLength);
   }
 
-  [Fact(DisplayName = "Validate: it should fail when Algorithm is not a defined KeyDerivationPrf.")]
-  public void Given_UndefinedAlgorithm_When_Validate_Then_Invalid()
+  [Fact(DisplayName = "Initialize: it should bind settings from the Passwords:Pbkdf2 section.")]
+  public void Given_Configuration_When_Initialize_Then_SectionBound()
   {
-    Pbkdf2Settings settings = new() { Algorithm = (KeyDerivationPrf)999 };
+    IConfiguration configuration = CreateConfiguration(
+      ("Passwords:Pbkdf2:Algorithm", nameof(KeyDerivationPrf.HMACSHA512)),
+      ("Passwords:Pbkdf2:Iterations", "1000"),
+      ("Passwords:Pbkdf2:SaltLength", "16"),
+      ("Passwords:Pbkdf2:HashLength", "16"));
 
-    ValidationResult result = _validator.Validate(settings);
+    Pbkdf2Settings settings = Pbkdf2Settings.Initialize(configuration);
 
-    Assert.Contains(result.Errors, e => e.PropertyName == nameof(Pbkdf2Settings.Algorithm) && e.ErrorCode == "EnumValidator");
+    Assert.Equal(KeyDerivationPrf.HMACSHA512, settings.Algorithm);
+    Assert.Equal(1000, settings.Iterations);
+    Assert.Equal(16, settings.SaltLength);
+    Assert.Equal(16, settings.HashLength);
   }
 
-  [Theory(DisplayName = "Validate: it should fail when Iterations is outside 1..10000000.")]
+  [Fact(DisplayName = "Initialize: it should throw ValidationException when Algorithm is not a defined KeyDerivationPrf.")]
+  public void Given_UndefinedAlgorithm_When_Initialize_Then_Invalid()
+  {
+    IConfiguration configuration = CreateConfiguration(("Passwords:Pbkdf2:Algorithm", "999"));
+
+    ValidationException exception = Assert.Throws<ValidationException>(() => Pbkdf2Settings.Initialize(configuration));
+
+    Assert.Contains(exception.Errors, e => e.PropertyName == nameof(Pbkdf2Settings.Algorithm) && e.ErrorCode == "EnumValidator");
+  }
+
+  [Theory(DisplayName = "Initialize: it should throw ValidationException when Iterations is outside 1..10000000.")]
   [InlineData(0)]
   [InlineData(10000001)]
-  public void Given_IterationsOutOfRange_When_Validate_Then_Invalid(int iterations)
+  public void Given_IterationsOutOfRange_When_Initialize_Then_Invalid(int iterations)
   {
-    Pbkdf2Settings settings = new() { Iterations = iterations };
+    IConfiguration configuration = CreateConfiguration(("Passwords:Pbkdf2:Iterations", iterations.ToString()));
 
-    ValidationResult result = _validator.Validate(settings);
+    ValidationException exception = Assert.Throws<ValidationException>(() => Pbkdf2Settings.Initialize(configuration));
 
-    Assert.Contains(result.Errors, e => e.PropertyName == nameof(Pbkdf2Settings.Iterations) && e.ErrorCode == "InclusiveBetweenValidator");
+    Assert.Contains(exception.Errors, e => e.PropertyName == nameof(Pbkdf2Settings.Iterations) && e.ErrorCode == "InclusiveBetweenValidator");
   }
 
-  [Theory(DisplayName = "Validate: it should fail when SaltLength is outside 16..128.")]
+  [Theory(DisplayName = "Initialize: it should throw ValidationException when SaltLength is outside 16..128.")]
   [InlineData(15)]
   [InlineData(129)]
-  public void Given_SaltLengthOutOfRange_When_Validate_Then_Invalid(int saltLength)
+  public void Given_SaltLengthOutOfRange_When_Initialize_Then_Invalid(int saltLength)
   {
-    Pbkdf2Settings settings = new() { SaltLength = saltLength };
+    IConfiguration configuration = CreateConfiguration(("Passwords:Pbkdf2:SaltLength", saltLength.ToString()));
 
-    ValidationResult result = _validator.Validate(settings);
+    ValidationException exception = Assert.Throws<ValidationException>(() => Pbkdf2Settings.Initialize(configuration));
 
-    Assert.Contains(result.Errors, e => e.PropertyName == nameof(Pbkdf2Settings.SaltLength) && e.ErrorCode == "InclusiveBetweenValidator");
+    Assert.Contains(exception.Errors, e => e.PropertyName == nameof(Pbkdf2Settings.SaltLength) && e.ErrorCode == "InclusiveBetweenValidator");
   }
 
-  [Theory(DisplayName = "Validate: it should fail when HashLength is outside 16..128.")]
+  [Theory(DisplayName = "Initialize: it should throw ValidationException when HashLength is outside 16..128.")]
   [InlineData(15)]
   [InlineData(129)]
-  public void Given_HashLengthOutOfRange_When_Validate_Then_Invalid(int hashLength)
+  public void Given_HashLengthOutOfRange_When_Initialize_Then_Invalid(int hashLength)
   {
-    Pbkdf2Settings settings = new() { HashLength = hashLength };
+    IConfiguration configuration = CreateConfiguration(("Passwords:Pbkdf2:HashLength", hashLength.ToString()));
 
-    ValidationResult result = _validator.Validate(settings);
+    ValidationException exception = Assert.Throws<ValidationException>(() => Pbkdf2Settings.Initialize(configuration));
 
-    Assert.Contains(result.Errors, e => e.PropertyName == nameof(Pbkdf2Settings.HashLength) && e.ErrorCode == "InclusiveBetweenValidator");
+    Assert.Contains(exception.Errors, e => e.PropertyName == nameof(Pbkdf2Settings.HashLength) && e.ErrorCode == "InclusiveBetweenValidator");
   }
 
-  [Fact(DisplayName = "Validate: it should succeed when HashLength is null.")]
-  public void Given_NullHashLength_When_Validate_Then_Valid()
+  [Fact(DisplayName = "Initialize: it should succeed when HashLength is null.")]
+  public void Given_NullHashLength_When_Initialize_Then_Valid()
   {
-    Pbkdf2Settings settings = new() { HashLength = null };
+    Pbkdf2Settings settings = Pbkdf2Settings.Initialize();
 
-    Assert.True(_validator.Validate(settings).IsValid);
+    Assert.Null(settings.HashLength);
   }
+
+  private static IConfiguration CreateConfiguration(params (string Key, string? Value)[] values)
+    => new ConfigurationBuilder().AddInMemoryCollection(values.ToDictionary(x => x.Key, x => x.Value)).Build();
 }

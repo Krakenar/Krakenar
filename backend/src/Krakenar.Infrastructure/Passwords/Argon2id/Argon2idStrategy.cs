@@ -1,5 +1,4 @@
 ﻿using Krakenar.Core.Passwords;
-using Microsoft.Extensions.Options;
 
 namespace Krakenar.Infrastructure.Passwords.Argon2id;
 
@@ -9,9 +8,9 @@ public sealed class Argon2idStrategy : IPasswordStrategy
 
   public string Key => Argon2idPassword.Key;
 
-  public Argon2idStrategy(IOptions<Argon2idSettings> settings)
+  public Argon2idStrategy(Argon2idSettings settings)
   {
-    _settings = settings.Value;
+    _settings = settings;
   }
 
   public Password Decode(string password) => Argon2idPassword.Decode(password);

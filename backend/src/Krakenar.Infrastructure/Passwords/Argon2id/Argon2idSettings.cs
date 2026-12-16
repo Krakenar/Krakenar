@@ -1,10 +1,11 @@
 ﻿using FluentValidation;
+using Microsoft.Extensions.Configuration;
 
 namespace Krakenar.Infrastructure.Passwords.Argon2id;
 
 public sealed record Argon2idSettings
 {
-  public const string SectionKey = "Passwords:Argon2id";
+  private const string SectionKey = "Passwords:Argon2id";
 
   public int MemorySize { get; set; } = 65536;
   public int Iterations { get; set; } = 3;
@@ -12,7 +13,17 @@ public sealed record Argon2idSettings
   public int SaltLength { get; set; } = 32;
   public int? HashLength { get; set; }
 
-  public sealed class Validator : AbstractValidator<Argon2idSettings>
+  public static Argon2idSettings Initialize(IConfiguration? configuration = null)
+  {
+    Argon2idSettings settings = new();
+    configuration?.GetSection(SectionKey).Bind(settings);
+
+    new Validator().ValidateAndThrow(settings);
+
+    return settings;
+  }
+
+  private sealed class Validator : AbstractValidator<Argon2idSettings>
   {
     public Validator()
     {

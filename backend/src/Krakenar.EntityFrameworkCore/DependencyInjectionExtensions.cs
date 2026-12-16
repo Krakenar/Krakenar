@@ -16,6 +16,7 @@ using Krakenar.EntityFrameworkCore.Tokens;
 using Krakenar.Infrastructure;
 using Krakenar.Infrastructure.Actors;
 using Krakenar.Infrastructure.Tokens;
+using Logitar.CQRS;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Krakenar.EntityFrameworkCore;
@@ -29,6 +30,7 @@ public static class DependencyInjectionExtensions
       .AddQueriers()
       .AddRepositories()
       .AddScoped<IActorService, ActorService>()
+      .AddScoped<ICommandHandler<MigrateDatabaseCommand, Unit>, MigrateDatabaseCommandHandler>()
       .AddScoped<IEventStore, EventStore>()
       .AddScoped<ITokenBlacklist, TokenBlacklist>();
   }

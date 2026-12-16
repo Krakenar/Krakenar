@@ -6,8 +6,6 @@ namespace Krakenar.Core.Settings;
 
 public sealed record UniqueNameSettings : IUniqueNameSettings
 {
-  public const string SectionKey = "UniqueNames";
-
   public string? AllowedCharacters { get; } = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._@+";
 
   public UniqueNameSettings()
