@@ -12,6 +12,8 @@ public interface IRealmQuerier
   Task<RealmDto?> ReadAsync(Guid id, CancellationToken cancellationToken = default);
   Task<RealmDto?> ReadAsync(string uniqueSlug, CancellationToken cancellationToken = default);
 
+  Task<ResolvedRealm?> ResolveAsync(string idOrUniqueSlug, CancellationToken cancellationToken = default);
+
   Task<SearchResults<RealmDto>> SearchAsync(SearchRealmsPayload payload, CancellationToken cancellationToken = default);
 }
 

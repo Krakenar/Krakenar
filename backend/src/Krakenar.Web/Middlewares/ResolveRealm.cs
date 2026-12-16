@@ -1,5 +1,5 @@
 ﻿using Krakenar.Contracts;
-using Krakenar.Contracts.Realms;
+using Krakenar.Core.Realms;
 using Krakenar.Web.Extensions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
@@ -20,7 +20,7 @@ public sealed class ResolveRealm
     _problemDetailsService = problemDetailsService;
   }
 
-  public async Task InvokeAsync(HttpContext context, IRealmService realmService)
+  public async Task InvokeAsync(HttpContext context, IRealmQuerier realmQuerier)
   {
     if (context.User.Identity is not null
       && context.User.Identity.IsAuthenticated
@@ -39,8 +39,7 @@ public sealed class ResolveRealm
       else if (sanitized.Count == 1)
       {
         string value = sanitized.Single();
-        bool parsed = Guid.TryParse(value, out Guid id);
-        RealmDto? realm = await realmService.ReadAsync(parsed ? id : null, value); // TODO(fpion): RowId and SigningKey
+        ResolvedRealm? realm = await realmQuerier.ResolveAsync(value);
         if (realm is null)
         {
           ErrorDto error = new("RealmNotFound", "The specified realm could not be found.");
@@ -50,7 +49,9 @@ public sealed class ResolveRealm
           return;
         }
 
-        context.SetRealm(realm);
+        context.SetRealm(realm.Value);
+        context.SetRealmRowId(realm.RowId);
+        context.SetSigningKey(realm.SigningKey);
       }
     }
 

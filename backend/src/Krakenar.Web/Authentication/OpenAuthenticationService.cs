@@ -23,9 +23,9 @@ internal sealed class OpenAuthenticationService : IOpenAuthenticationService
   private readonly AccessTokenSettings _accessTokenSettings;
   private readonly ITokenService _tokenService;
 
-  public OpenAuthenticationService(IOptions<AuthenticationSettings> authenticationSettings, ITokenService tokenService)
+  public OpenAuthenticationService(ITokenService tokenService, IOptions<TokenSettings> tokenSettings)
   {
-    _accessTokenSettings = authenticationSettings.Value.AccessToken;
+    _accessTokenSettings = tokenSettings.Value.AccessToken;
     _tokenService = tokenService;
   }
 

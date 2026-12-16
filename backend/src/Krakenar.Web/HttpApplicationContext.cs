@@ -6,20 +6,34 @@ using Krakenar.Contracts.Users;
 using Krakenar.Core;
 using Krakenar.Core.Actors;
 using Krakenar.Core.Realms;
+using Krakenar.Core.Settings;
 using Krakenar.Core.Tokens;
 using Krakenar.Core.Users;
 using Krakenar.Web.Extensions;
+using Krakenar.Web.Settings;
+using Microsoft.Extensions.Options;
 
 namespace Krakenar.Web;
 
 internal sealed class HttpApplicationContext : IApplicationContext
 {
   private readonly IHttpContextAccessor _httpContextAccessor;
+  private readonly PasswordSettings _passwordSettings;
+  private readonly TokenSettings _tokenSettings;
+  private readonly UniqueNameSettings _uniqueNameSettings;
+
   private HttpContext Context => _httpContextAccessor.HttpContext ?? throw new InvalidOperationException("The HttpContext is required.");
 
-  public HttpApplicationContext(IHttpContextAccessor httpContextAccessor)
+  public HttpApplicationContext(
+    IHttpContextAccessor httpContextAccessor,
+    IOptions<PasswordSettings> passwordSettings,
+    IOptions<TokenSettings> tokenSettings,
+    IOptions<UniqueNameSettings> uniqueNameSettings)
   {
     _httpContextAccessor = httpContextAccessor;
+    _passwordSettings = passwordSettings.Value;
+    _tokenSettings = tokenSettings.Value;
+    _uniqueNameSettings = uniqueNameSettings.Value;
   }
 
   public ActingParty Party
@@ -57,9 +71,9 @@ internal sealed class HttpApplicationContext : IApplicationContext
     }
   }
   public int? RealmRowId => Context.GetRealmRowId();
-  public SigningKey SigningKey => throw new NotImplementedException(); // TODO(fpion): implement
-  public IUniqueNameSettings UniqueNameSettings => Context.GetRealm()?.UniqueNameSettings ?? throw new NotImplementedException(); // TODO(fpion): implement
-  public IPasswordSettings PasswordSettings => Context.GetRealm()?.PasswordSettings ?? throw new NotImplementedException(); // TODO(fpion): implement
+  public SigningKey SigningKey => new(Context.GetSigningKey() ?? _tokenSettings.SigningKey);
+  public IUniqueNameSettings UniqueNameSettings => (IUniqueNameSettings?)Context.GetRealm()?.UniqueNameSettings ?? _uniqueNameSettings;
+  public IPasswordSettings PasswordSettings => (IPasswordSettings?)Context.GetRealm()?.PasswordSettings ?? _passwordSettings;
   public bool RequireUniqueEmail => Context.GetRealm()?.RequireUniqueEmail ?? false;
   public bool RequireConfirmedAccount => Context.GetRealm()?.RequireConfirmedAccount ?? false;
 

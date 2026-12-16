@@ -9,6 +9,7 @@ public sealed class AdminSettings
   public string Title { get; set; } = "Krakenar API";
   public Version Version { get; set; } = new(3, 0, 0);
   public string BasePath { get; set; } = "admin";
+  public bool EnableBasicAuthentication { get; set; }
   public bool EnableSwagger { get; set; }
   public bool ExposeErrorDetail { get; set; }
 
