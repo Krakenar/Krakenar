@@ -1,5 +1,4 @@
 using Krakenar.Core.Passwords;
-using Microsoft.Extensions.Options;
 
 namespace Krakenar.Infrastructure.Passwords.Argon2id;
 
@@ -154,7 +153,7 @@ public class Argon2idPasswordTests
       SaltLength = SaltLength,
       HashLength = HashLength
     };
-    Argon2idStrategy strategy = new(Options.Create(settings));
+    Argon2idStrategy strategy = new(settings);
 
     Assert.Equal("Argon2id", strategy.Key);
 

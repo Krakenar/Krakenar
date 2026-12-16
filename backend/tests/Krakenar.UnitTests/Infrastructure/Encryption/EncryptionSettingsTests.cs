@@ -1,79 +1,97 @@
 using FluentValidation;
-using FluentValidation.Results;
+using Microsoft.Extensions.Configuration;
 
 namespace Krakenar.Infrastructure.Encryption;
 
 [Trait(Traits.Category, Categories.Unit)]
 public class EncryptionSettingsTests
 {
-  private readonly EncryptionSettings.Validator _validator = new();
-
-  [Fact(DisplayName = "Validate: it should succeed for a Base64-encoded 256-bit key.")]
-  public void Given_Valid256BitKey_When_Validate_Then_Success()
+  [Fact(DisplayName = "Initialize: it should bind a Base64-encoded 256-bit key from the Encryption section.")]
+  public void Given_Valid256BitKey_When_Initialize_Then_KeyBound()
   {
-    EncryptionSettings settings = new()
-    {
-      Key = Convert.ToBase64String(new byte[EncryptionSettings.KeySize])
-    };
+    string key = Convert.ToBase64String(new byte[EncryptionSettings.KeySize]);
+    IConfiguration configuration = CreateConfiguration(("Encryption:Key", key));
 
-    ValidationResult result = _validator.Validate(settings);
+    EncryptionSettings settings = Initialize(configuration);
 
-    Assert.True(result.IsValid);
+    Assert.Equal(key, settings.Key);
   }
 
-  [Fact(DisplayName = "Validate: it should fail when the key is empty.")]
-  public void Given_EmptyKey_When_Validate_Then_NotEmptyValidator()
+  [Fact(DisplayName = "Initialize: it should throw ValidationException when the key is empty.")]
+  public void Given_EmptyKey_When_Initialize_Then_NotEmptyValidator()
   {
-    EncryptionSettings settings = new() { Key = string.Empty };
+    IConfiguration configuration = CreateConfiguration(("Encryption:Key", string.Empty));
 
-    ValidationResult result = _validator.Validate(settings);
+    ValidationException exception = Assert.Throws<ValidationException>(() => Initialize(configuration));
 
-    Assert.False(result.IsValid);
-    Assert.Contains(result.Errors, e => e.PropertyName == nameof(EncryptionSettings.Key) && e.ErrorCode == "NotEmptyValidator");
+    Assert.Contains(exception.Errors, e => e.PropertyName == nameof(EncryptionSettings.Key) && e.ErrorCode == "NotEmptyValidator");
   }
 
-  [Fact(DisplayName = "Validate: it should fail when the key is not Base64.")]
-  public void Given_InvalidBase64_When_Validate_Then_EncryptionKeyValidator()
+  [Fact(DisplayName = "Initialize: it should throw ValidationException when the key is not Base64.")]
+  public void Given_InvalidBase64_When_Initialize_Then_EncryptionKeyValidator()
   {
-    EncryptionSettings settings = new() { Key = "not-base64!!!" };
+    IConfiguration configuration = CreateConfiguration(("Encryption:Key", "not-base64!!!"));
 
-    ValidationResult result = _validator.Validate(settings);
+    ValidationException exception = Assert.Throws<ValidationException>(() => Initialize(configuration));
 
-    Assert.False(result.IsValid);
-    Assert.Contains(result.Errors, e => e.PropertyName == nameof(EncryptionSettings.Key) && e.ErrorCode == "EncryptionKeyValidator");
+    Assert.Contains(exception.Errors, e => e.PropertyName == nameof(EncryptionSettings.Key) && e.ErrorCode == "EncryptionKeyValidator");
   }
 
-  [Theory(DisplayName = "Validate: it should fail when the decoded key length is not 32 bytes.")]
+  [Theory(DisplayName = "Initialize: it should throw ValidationException when the decoded key length is not 32 bytes.")]
   [InlineData(31)]
   [InlineData(33)]
   [InlineData(16)]
-  public void Given_WrongKeyLength_When_Validate_Then_EncryptionKeyValidator(int byteLength)
+  public void Given_WrongKeyLength_When_Initialize_Then_EncryptionKeyValidator(int byteLength)
   {
-    EncryptionSettings settings = new()
+    IConfiguration configuration = CreateConfiguration(("Encryption:Key", Convert.ToBase64String(new byte[byteLength])));
+
+    ValidationException exception = Assert.Throws<ValidationException>(() => Initialize(configuration));
+
+    Assert.Contains(exception.Errors, e => e.PropertyName == nameof(EncryptionSettings.Key) && e.ErrorCode == "EncryptionKeyValidator");
+  }
+
+  [Fact(DisplayName = "Initialize: it should throw ValidationException for a whitespace-only key.")]
+  public void Given_WhitespaceKey_When_Initialize_Then_NotEmptyValidator()
+  {
+    IConfiguration configuration = CreateConfiguration(("Encryption:Key", "   "));
+
+    ValidationException exception = Assert.Throws<ValidationException>(() => Initialize(configuration));
+
+    Assert.Contains(exception.Errors, e => e.PropertyName == nameof(EncryptionSettings.Key) && e.ErrorCode == "NotEmptyValidator");
+  }
+
+  [Fact(DisplayName = "Initialize: it should throw ValidationException when no configuration is provided.")]
+  public void Given_NoConfiguration_When_Initialize_Then_ValidationException()
+  {
+    Assert.Throws<ValidationException>(() => Initialize());
+  }
+
+  [Fact(DisplayName = "Initialize: it should prefer ENCRYPTION_KEY over the Encryption section.")]
+  public void Given_EncryptionKeyEnvironmentVariable_When_Initialize_Then_EnvironmentKeyUsed()
+  {
+    string configurationKey = Convert.ToBase64String(new byte[EncryptionSettings.KeySize]);
+    string environmentKey = Convert.ToBase64String(Enumerable.Repeat((byte)1, EncryptionSettings.KeySize).ToArray());
+    IConfiguration configuration = CreateConfiguration(("Encryption:Key", configurationKey));
+
+    EncryptionSettings settings = Initialize(configuration, environmentKey);
+
+    Assert.Equal(environmentKey, settings.Key);
+  }
+
+  private static EncryptionSettings Initialize(IConfiguration? configuration = null, string? encryptionKey = null)
+  {
+    string? previous = Environment.GetEnvironmentVariable("ENCRYPTION_KEY");
+    try
     {
-      Key = Convert.ToBase64String(new byte[byteLength])
-    };
-
-    ValidationResult result = _validator.Validate(settings);
-
-    Assert.False(result.IsValid);
-    Assert.Contains(result.Errors, e => e.PropertyName == nameof(EncryptionSettings.Key) && e.ErrorCode == "EncryptionKeyValidator");
+      Environment.SetEnvironmentVariable("ENCRYPTION_KEY", encryptionKey);
+      return EncryptionSettings.Initialize(configuration);
+    }
+    finally
+    {
+      Environment.SetEnvironmentVariable("ENCRYPTION_KEY", previous);
+    }
   }
 
-  [Fact(DisplayName = "Validate: it should fail for whitespace-only key.")]
-  public void Given_WhitespaceKey_When_Validate_Then_NotEmptyValidator()
-  {
-    EncryptionSettings settings = new() { Key = "   " };
-
-    ValidationResult result = _validator.Validate(settings);
-
-    Assert.False(result.IsValid);
-    Assert.Contains(result.Errors, e => e.PropertyName == nameof(EncryptionSettings.Key) && e.ErrorCode == "NotEmptyValidator");
-  }
-
-  [Fact(DisplayName = "SectionKey: it should equal Encryption.")]
-  public void Given_SectionKey_When_Read_Then_Encryption()
-  {
-    Assert.Equal("Encryption", EncryptionSettings.SectionKey);
-  }
+  private static IConfiguration CreateConfiguration(params (string Key, string? Value)[] values)
+    => new ConfigurationBuilder().AddInMemoryCollection(values.ToDictionary(x => x.Key, x => x.Value)).Build();
 }
