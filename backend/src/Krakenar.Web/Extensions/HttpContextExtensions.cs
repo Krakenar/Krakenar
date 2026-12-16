@@ -13,6 +13,7 @@ internal static class HttpContextExtensions
 {
   private const string ApiKeyKey = "ApiKey";
   private const string RealmKey = "Realm";
+  private const string RealmRowIdKey = "RealmRowId";
   private const string SessionIdKey = "SessionId";
   private const string SessionKey = "Session";
   private const string SubjectKey = "Subject";
@@ -88,6 +89,7 @@ internal static class HttpContextExtensions
 
   public static ApiKeyDto? GetApiKey(this HttpContext context) => context.GetItem<ApiKeyDto>(ApiKeyKey);
   public static RealmDto? GetRealm(this HttpContext context) => context.GetItem<RealmDto>(RealmKey);
+  public static int? GetRealmRowId(this HttpContext context) => context.GetItem<int?>(RealmRowIdKey);
   public static SessionDto? GetSession(this HttpContext context) => context.GetItem<SessionDto>(SessionKey);
   public static UserDto? GetSubject(this HttpContext context) => context.GetItem<UserDto>(SubjectKey);
   public static UserDto? GetUser(this HttpContext context) => context.GetItem<UserDto>(UserKey);
@@ -95,6 +97,7 @@ internal static class HttpContextExtensions
 
   public static void SetApiKey(this HttpContext context, ApiKeyDto? apiKey) => context.SetItem(ApiKeyKey, apiKey);
   public static void SetRealm(this HttpContext context, RealmDto? realm) => context.SetItem(RealmKey, realm);
+  public static void SetRealmRowId(this HttpContext context, int? realmRowId) => context.SetItem(RealmRowIdKey, realmRowId);
   public static void SetSession(this HttpContext context, SessionDto? session) => context.SetItem(SessionKey, session);
   public static void SetSubject(this HttpContext context, UserDto? user) => context.SetItem(SubjectKey, user);
   public static void SetUser(this HttpContext context, UserDto? user) => context.SetItem(UserKey, user);

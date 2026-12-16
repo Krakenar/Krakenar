@@ -56,7 +56,7 @@ internal sealed class HttpApplicationContext : IApplicationContext
       return realm is null ? null : new RealmId(realm.Id);
     }
   }
-  public int? RealmRowId => throw new NotImplementedException(); // TODO(fpion): implement
+  public int? RealmRowId => Context.GetRealmRowId();
   public SigningKey SigningKey => throw new NotImplementedException(); // TODO(fpion): implement
   public IUniqueNameSettings UniqueNameSettings => Context.GetRealm()?.UniqueNameSettings ?? throw new NotImplementedException(); // TODO(fpion): implement
   public IPasswordSettings PasswordSettings => Context.GetRealm()?.PasswordSettings ?? throw new NotImplementedException(); // TODO(fpion): implement
