@@ -137,21 +137,6 @@ internal sealed class MessageEntity : AggregateEntity, IRealmScopedEntity
     {
       actorIds.AddRange(Realm.GetActorIds());
     }
-    if (Sender is not null)
-    {
-      actorIds.AddRange(Sender.GetActorIds());
-    }
-    foreach (RecipientEntity recipient in Recipients)
-    {
-      if (recipient.User is not null)
-      {
-        actorIds.AddRange(recipient.User.GetActorIds());
-      }
-    }
-    if (Template is not null)
-    {
-      actorIds.AddRange(Template.GetActorIds());
-    }
     return actorIds;
   }
 
