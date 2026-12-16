@@ -12,6 +12,8 @@ namespace Krakenar.Web.Controllers;
 [Route("api/templates")]
 public sealed class TemplateController : ControllerBase
 {
+  private const string GetByIdRoute = "GetTemplate";
+
   private readonly ITemplateService _templateService;
 
   public TemplateController(ITemplateService templateService)
@@ -33,7 +35,7 @@ public sealed class TemplateController : ControllerBase
     return Ok(template);
   }
 
-  [HttpGet("{id}")]
+  [HttpGet("{id}", Name = GetByIdRoute)]
   public async Task<ActionResult<TemplateDto>> ReadAsync(Guid id, CancellationToken cancellationToken)
   {
     TemplateDto? template = await _templateService.ReadAsync(id, uniqueName: null, new RequestOptions(cancellationToken));
@@ -69,14 +71,7 @@ public sealed class TemplateController : ControllerBase
     return Ok(template);
   }
 
-  private ActionResult<TemplateDto> ToActionResult(CreateOrReplaceTemplateResult result)
-  {
-    if (result.Created)
-    {
-      Uri location = new($"{Request.Scheme}://{Request.Host}/api/templates/{result.Template.Id}", UriKind.Absolute);
-      return Created(location, result.Template);
-    }
-
-    return Ok(result.Template);
-  }
+  private ActionResult<TemplateDto> ToActionResult(CreateOrReplaceTemplateResult result) => result.Created
+    ? CreatedAtRoute(GetByIdRoute, new { id = result.Template.Id }, result.Template)
+    : Ok(result.Template);
 }

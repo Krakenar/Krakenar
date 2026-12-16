@@ -12,6 +12,8 @@ namespace Krakenar.Web.Controllers;
 [Route("api/users")]
 public sealed class UserController : ControllerBase
 {
+  private const string GetByIdRoute = "GetUser";
+
   private readonly IUserService _userService;
 
   public UserController(IUserService userService)
@@ -68,7 +70,7 @@ public sealed class UserController : ControllerBase
     return Ok(user);
   }
 
-  [HttpGet("{id}")]
+  [HttpGet("{id}", Name = GetByIdRoute)]
   public async Task<ActionResult<UserDto>> ReadAsync(Guid id, CancellationToken cancellationToken)
   {
     UserDto? user = await _userService.ReadAsync(id, uniqueName: null, customIdentifier: null, new RequestOptions(cancellationToken));
@@ -146,14 +148,7 @@ public sealed class UserController : ControllerBase
     return Ok(user);
   }
 
-  private ActionResult<UserDto> ToActionResult(CreateOrReplaceUserResult result)
-  {
-    if (result.Created)
-    {
-      Uri location = new($"{Request.Scheme}://{Request.Host}/api/users/{result.User.Id}", UriKind.Absolute);
-      return Created(location, result.User);
-    }
-
-    return Ok(result.User);
-  }
+  private ActionResult<UserDto> ToActionResult(CreateOrReplaceUserResult result) => result.Created
+    ? CreatedAtRoute(GetByIdRoute, new { id = result.User.Id }, result.User)
+    : Ok(result.User);
 }

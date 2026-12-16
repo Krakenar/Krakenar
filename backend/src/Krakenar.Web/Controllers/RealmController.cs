@@ -12,6 +12,8 @@ namespace Krakenar.Web.Controllers;
 [Route("api/realms")]
 public sealed class RealmController : ControllerBase
 {
+  private const string GetByIdRoute = "GetRealm";
+
   private readonly IRealmService _realmService;
 
   public RealmController(IRealmService realmService)
@@ -33,7 +35,7 @@ public sealed class RealmController : ControllerBase
     return Ok(realm);
   }
 
-  [HttpGet("{id}")]
+  [HttpGet("{id}", Name = GetByIdRoute)]
   public async Task<ActionResult<RealmDto>> ReadAsync(Guid id, CancellationToken cancellationToken)
   {
     RealmDto? realm = await _realmService.ReadAsync(id, uniqueSlug: null, new RequestOptions(cancellationToken));
@@ -76,14 +78,7 @@ public sealed class RealmController : ControllerBase
     return Ok(realm);
   }
 
-  private ActionResult<RealmDto> ToActionResult(CreateOrReplaceRealmResult result)
-  {
-    if (result.Created)
-    {
-      Uri location = new($"{Request.Scheme}://{Request.Host}/api/realms/{result.Realm.Id}", UriKind.Absolute);
-      return Created(location, result.Realm);
-    }
-
-    return Ok(result.Realm);
-  }
+  private ActionResult<RealmDto> ToActionResult(CreateOrReplaceRealmResult result) => result.Created
+    ? CreatedAtRoute(GetByIdRoute, new { id = result.Realm.Id }, result.Realm)
+    : Ok(result.Realm);
 }

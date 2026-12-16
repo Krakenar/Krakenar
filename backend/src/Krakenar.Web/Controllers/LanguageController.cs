@@ -12,6 +12,8 @@ namespace Krakenar.Web.Controllers;
 [Route("api/languages")]
 public sealed class LanguageController : ControllerBase
 {
+  private const string GetByIdRoute = "GetLanguage";
+
   private readonly ILanguageService _languageService;
 
   public LanguageController(ILanguageService languageService)
@@ -33,7 +35,7 @@ public sealed class LanguageController : ControllerBase
     return Ok(language);
   }
 
-  [HttpGet("{id}")]
+  [HttpGet("{id}", Name = GetByIdRoute)]
   public async Task<ActionResult<LanguageDto>> ReadAsync(Guid id, CancellationToken cancellationToken)
   {
     LanguageDto? language = await _languageService.ReadAsync(id, locale: null, isDefault: false, new RequestOptions(cancellationToken));
@@ -83,14 +85,7 @@ public sealed class LanguageController : ControllerBase
     return Ok(language);
   }
 
-  private ActionResult<LanguageDto> ToActionResult(CreateOrReplaceLanguageResult result)
-  {
-    if (result.Created)
-    {
-      Uri location = new($"{Request.Scheme}://{Request.Host}/api/languages/{result.Language.Id}", UriKind.Absolute);
-      return Created(location, result.Language);
-    }
-
-    return Ok(result.Language);
-  }
+  private ActionResult<LanguageDto> ToActionResult(CreateOrReplaceLanguageResult result) => result.Created
+    ? CreatedAtRoute(GetByIdRoute, new { id = result.Language.Id }, result.Language)
+    : Ok(result.Language);
 }

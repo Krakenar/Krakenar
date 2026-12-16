@@ -1,4 +1,4 @@
-using Krakenar.Contracts;
+﻿using Krakenar.Contracts;
 using Krakenar.Contracts.Messages;
 using Krakenar.Contracts.Search;
 using Krakenar.Web.Models.Message;
@@ -12,6 +12,8 @@ namespace Krakenar.Web.Controllers;
 [Route("api/messages")]
 public sealed class MessageController : ControllerBase
 {
+  private const string GetByIdRoute = "GetMessage";
+
   private readonly IMessageService _messageService;
 
   public MessageController(IMessageService messageService)
@@ -26,7 +28,7 @@ public sealed class MessageController : ControllerBase
     return Ok(message);
   }
 
-  [HttpGet("{id}")]
+  [HttpGet("{id}", Name = GetByIdRoute)]
   public async Task<ActionResult<MessageDto>> ReadAsync(Guid id, CancellationToken cancellationToken)
   {
     MessageDto? message = await _messageService.ReadAsync(id, new RequestOptions(cancellationToken));
@@ -39,8 +41,7 @@ public sealed class MessageController : ControllerBase
     SendMessageResult sentMessages = await _messageService.SendAsync(payload, new RequestOptions(cancellationToken));
     if (sentMessages.Ids.Count == 1)
     {
-      Uri location = new($"{Request.Scheme}://{Request.Host}/api/messages/{sentMessages.Ids.Single()}", UriKind.Absolute);
-      return Created(location, sentMessages);
+      return CreatedAtRoute(GetByIdRoute, new { id = sentMessages.Ids.Single() }, sentMessages);
     }
     return Ok(sentMessages);
   }

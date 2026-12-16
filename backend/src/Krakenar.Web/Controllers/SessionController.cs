@@ -12,6 +12,8 @@ namespace Krakenar.Web.Controllers;
 [Route("api/sessions")]
 public sealed class SessionController : ControllerBase
 {
+  private const string GetByIdRoute = "GetSession";
+
   private readonly ISessionService _sessionService;
 
   public SessionController(ISessionService sessionService)
@@ -23,10 +25,10 @@ public sealed class SessionController : ControllerBase
   public async Task<ActionResult<SessionDto>> CreateAsync([FromBody] CreateSessionPayload payload, CancellationToken cancellationToken)
   {
     SessionDto session = await _sessionService.CreateAsync(payload, new RequestOptions(cancellationToken));
-    return Created(session);
+    return CreatedAtRoute(GetByIdRoute, new { id = session.Id }, session);
   }
 
-  [HttpGet("{id}")]
+  [HttpGet("{id}", Name = GetByIdRoute)]
   public async Task<ActionResult<SessionDto>> ReadAsync(Guid id, CancellationToken cancellationToken)
   {
     SessionDto? session = await _sessionService.ReadAsync(id, new RequestOptions(cancellationToken));
@@ -52,7 +54,7 @@ public sealed class SessionController : ControllerBase
   public async Task<ActionResult<SessionDto>> SignInAsync([FromBody] SignInSessionPayload payload, CancellationToken cancellationToken)
   {
     SessionDto session = await _sessionService.SignInAsync(payload, new RequestOptions(cancellationToken));
-    return Created(session);
+    return CreatedAtRoute(GetByIdRoute, new { id = session.Id }, session);
   }
 
   [HttpPost("{id}/sign/out")]
@@ -60,11 +62,5 @@ public sealed class SessionController : ControllerBase
   {
     SessionDto session = await _sessionService.SignOutAsync(id, new RequestOptions(cancellationToken));
     return Ok(session);
-  }
-
-  private ActionResult<SessionDto> Created(SessionDto session)
-  {
-    Uri location = new($"{Request.Scheme}://{Request.Host}/api/sessions/{session.Id}", UriKind.Absolute);
-    return Created(location, session);
   }
 }

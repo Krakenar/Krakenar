@@ -12,6 +12,8 @@ namespace Krakenar.Web.Controllers;
 [Route("api/senders")]
 public sealed class SenderController : ControllerBase
 {
+  private const string GetByIdRoute = "GetSender";
+
   private readonly ISenderService _senderService;
 
   public SenderController(ISenderService senderService)
@@ -33,7 +35,7 @@ public sealed class SenderController : ControllerBase
     return Ok(sender);
   }
 
-  [HttpGet("{id}")]
+  [HttpGet("{id}", Name = GetByIdRoute)]
   public async Task<ActionResult<SenderDto>> ReadAsync(Guid id, CancellationToken cancellationToken)
   {
     SenderDto? sender = await _senderService.ReadAsync(id, kind: null, new RequestOptions(cancellationToken));
@@ -76,14 +78,7 @@ public sealed class SenderController : ControllerBase
     return Ok(sender);
   }
 
-  private ActionResult<SenderDto> ToActionResult(CreateOrReplaceSenderResult result)
-  {
-    if (result.Created)
-    {
-      Uri location = new($"{Request.Scheme}://{Request.Host}/api/senders/{result.Sender.Id}", UriKind.Absolute);
-      return Created(location, result.Sender);
-    }
-
-    return Ok(result.Sender);
-  }
+  private ActionResult<SenderDto> ToActionResult(CreateOrReplaceSenderResult result) => result.Created
+    ? CreatedAtRoute(GetByIdRoute, new { id = result.Sender.Id }, result.Sender)
+    : Ok(result.Sender);
 }

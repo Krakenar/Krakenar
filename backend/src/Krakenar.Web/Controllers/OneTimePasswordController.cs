@@ -10,6 +10,8 @@ namespace Krakenar.Web.Controllers;
 [Route("api/one-time-passwords")]
 public sealed class OneTimePasswordController : ControllerBase
 {
+  private const string GetByIdRoute = "GetOneTimePassword";
+
   private readonly IOneTimePasswordService _oneTimePasswordService;
 
   public OneTimePasswordController(IOneTimePasswordService oneTimePasswordService)
@@ -21,11 +23,10 @@ public sealed class OneTimePasswordController : ControllerBase
   public async Task<ActionResult<OneTimePasswordDto>> CreateAsync([FromBody] CreateOneTimePasswordPayload payload, CancellationToken cancellationToken)
   {
     OneTimePasswordDto oneTimePassword = await _oneTimePasswordService.CreateAsync(payload, new RequestOptions(cancellationToken));
-    Uri location = new($"{Request.Scheme}://{Request.Host}/api/one-time-passwords/{oneTimePassword.Id}", UriKind.Absolute);
-    return Created(location, oneTimePassword);
+    return CreatedAtRoute(GetByIdRoute, new { id = oneTimePassword.Id }, oneTimePassword);
   }
 
-  [HttpGet("{id}")]
+  [HttpGet("{id}", Name = GetByIdRoute)]
   public async Task<ActionResult<OneTimePasswordDto>> ReadAsync(Guid id, CancellationToken cancellationToken)
   {
     OneTimePasswordDto? oneTimePassword = await _oneTimePasswordService.ReadAsync(id, new RequestOptions(cancellationToken));

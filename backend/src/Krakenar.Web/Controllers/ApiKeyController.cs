@@ -12,6 +12,8 @@ namespace Krakenar.Web.Controllers;
 [Route("api/keys")]
 public sealed class ApiKeyController : ControllerBase
 {
+  private const string GetByIdRoute = "GetApiKey";
+
   private readonly IApiKeyService _apiKeyService;
 
   public ApiKeyController(IApiKeyService apiKeyService)
@@ -47,7 +49,7 @@ public sealed class ApiKeyController : ControllerBase
     return Ok(apiKey);
   }
 
-  [HttpGet("{id}")]
+  [HttpGet("{id}", Name = GetByIdRoute)]
   public async Task<ActionResult<ApiKeyDto>> ReadAsync(Guid id, CancellationToken cancellationToken)
   {
     ApiKeyDto? apiKey = await _apiKeyService.ReadAsync(id, new RequestOptions(cancellationToken));
@@ -83,14 +85,7 @@ public sealed class ApiKeyController : ControllerBase
     return Ok(apiKey);
   }
 
-  private ActionResult<ApiKeyDto> ToActionResult(CreateOrReplaceApiKeyResult result)
-  {
-    if (result.Created)
-    {
-      Uri location = new($"{Request.Scheme}://{Request.Host}/api/keys/{result.ApiKey.Id}", UriKind.Absolute);
-      return Created(location, result.ApiKey);
-    }
-
-    return Ok(result.ApiKey);
-  }
+  private ActionResult<ApiKeyDto> ToActionResult(CreateOrReplaceApiKeyResult result) => result.Created
+    ? CreatedAtRoute(GetByIdRoute, new { id = result.ApiKey.Id }, result.ApiKey)
+    : Ok(result.ApiKey);
 }

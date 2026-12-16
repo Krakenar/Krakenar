@@ -12,6 +12,8 @@ namespace Krakenar.Web.Controllers;
 [Route("api/roles")]
 public sealed class RoleController : ControllerBase
 {
+  private const string GetByIdRoute = "GetRole";
+
   private readonly IRoleService _roleService;
 
   public RoleController(IRoleService roleService)
@@ -33,7 +35,7 @@ public sealed class RoleController : ControllerBase
     return Ok(role);
   }
 
-  [HttpGet("{id}")]
+  [HttpGet("{id}", Name = GetByIdRoute)]
   public async Task<ActionResult<RoleDto>> ReadAsync(Guid id, CancellationToken cancellationToken)
   {
     RoleDto? role = await _roleService.ReadAsync(id, uniqueName: null, new RequestOptions(cancellationToken));
@@ -69,14 +71,7 @@ public sealed class RoleController : ControllerBase
     return Ok(role);
   }
 
-  private ActionResult<RoleDto> ToActionResult(CreateOrReplaceRoleResult result)
-  {
-    if (result.Created)
-    {
-      Uri location = new($"{Request.Scheme}://{Request.Host}/api/roles/{result.Role.Id}", UriKind.Absolute);
-      return Created(location, result.Role);
-    }
-
-    return Ok(result.Role);
-  }
+  private ActionResult<RoleDto> ToActionResult(CreateOrReplaceRoleResult result) => result.Created
+    ? CreatedAtRoute(GetByIdRoute, new { id = result.Role.Id }, result.Role)
+    : Ok(result.Role);
 }
