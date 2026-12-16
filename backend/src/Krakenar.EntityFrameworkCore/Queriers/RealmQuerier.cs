@@ -53,6 +53,23 @@ internal sealed class RealmQuerier : IRealmQuerier
     return realm is null ? null : await MapAsync(realm, cancellationToken);
   }
 
+  public async Task<ResolvedRealm?> ResolveAsync(string idOrUniqueSlug, CancellationToken cancellationToken)
+  {
+    RealmEntity? realm = null;
+    if (Guid.TryParse(idOrUniqueSlug, out Guid id))
+    {
+      realm = await _database.Realms.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
+    }
+    realm ??= await _database.Realms.AsNoTracking().SingleOrDefaultAsync(x => x.UniqueSlug == Slug.Normalize(idOrUniqueSlug), cancellationToken);
+    if (realm is null)
+    {
+      return null;
+    }
+
+    RealmDto value = await MapAsync(realm, cancellationToken);
+    return new ResolvedRealm(value, realm.RealmId, realm.SigningKey);
+  }
+
   public async Task<SearchResults<RealmDto>> SearchAsync(SearchRealmsPayload payload, CancellationToken cancellationToken)
   {
     IQueryable<RealmEntity> query = _database.Realms.AsNoTracking()

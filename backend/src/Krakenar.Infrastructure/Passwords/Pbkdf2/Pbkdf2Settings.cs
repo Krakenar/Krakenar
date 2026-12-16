@@ -12,7 +12,7 @@ public sealed record Pbkdf2Settings
   public int SaltLength { get; set; } = 32;
   public int? HashLength { get; set; }
 
-  public class Validator : AbstractValidator<Pbkdf2Settings>
+  public sealed class Validator : AbstractValidator<Pbkdf2Settings>
   {
     public Validator()
     {
