@@ -11,7 +11,7 @@ This project is setup to use migrations. All the commands below must be executed
 To create a new migration, execute the following command. Do not forget to provide a migration name!
 
 ```sh
-dotnet ef migrations add <YOUR_MIGRATION_NAME> --context KrakenarContext --project src/Krakenar.EntityFrameworkCore.PostgreSQL --startup-project src/Krakenar
+dotnet ef migrations add <YOUR_MIGRATION_NAME> --context KrakenarContext --project src/Krakenar.EntityFrameworkCore.PostgreSQL --startup-project src/Krakenar.Host
 ```
 
 ### Remove a migration
@@ -19,7 +19,7 @@ dotnet ef migrations add <YOUR_MIGRATION_NAME> --context KrakenarContext --proje
 To remove the latest unapplied migration, execute the following command.
 
 ```sh
-dotnet ef migrations remove --context KrakenarContext --project src/Krakenar.EntityFrameworkCore.PostgreSQL --startup-project src/Krakenar
+dotnet ef migrations remove --context KrakenarContext --project src/Krakenar.EntityFrameworkCore.PostgreSQL --startup-project src/Krakenar.Host
 ```
 
 ### Generate a script
@@ -27,5 +27,5 @@ dotnet ef migrations remove --context KrakenarContext --project src/Krakenar.Ent
 To generate a script, execute the following command. Do not forget to provide a source migration name!
 
 ```sh
-dotnet ef migrations script <SOURCE_MIGRATION> --context KrakenarContext --project src/Krakenar.EntityFrameworkCore.PostgreSQL --startup-project src/Krakenar
+dotnet ef migrations script <SOURCE_MIGRATION> --context KrakenarContext --project src/Krakenar.EntityFrameworkCore.PostgreSQL --startup-project src/Krakenar.Host
 ```
