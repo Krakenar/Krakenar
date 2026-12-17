@@ -2,6 +2,7 @@
 using Krakenar.Contracts.Actors;
 using Krakenar.Contracts.ApiKeys;
 using Krakenar.Contracts.Contacts;
+using Krakenar.Contracts.Contents;
 using Krakenar.Contracts.Fields;
 using Krakenar.Contracts.Fields.Settings;
 using Krakenar.Contracts.Localization;
@@ -67,6 +68,30 @@ internal sealed class Mapper
       RoleEntity role = entity.Role ?? throw new ArgumentException("The role is required.", nameof(source));
       destination.Roles.Add(ToRole(role));
     }
+
+    if (source.Realm is not null)
+    {
+      destination.Realm = ToRealm(source.Realm);
+    }
+    else if (source.RealmId.HasValue)
+    {
+      throw new ArgumentException("The realm is required.", nameof(source));
+    }
+
+    MapAggregate(source, destination);
+
+    return destination;
+  }
+
+  public ContentTypeDto ToContentType(ContentTypeEntity source)
+  {
+    ContentTypeDto destination = new()
+    {
+      IsInvariant = source.IsInvariant,
+      UniqueName = source.UniqueName,
+      DisplayName = source.DisplayName,
+      Description = source.Description
+    };
 
     if (source.Realm is not null)
     {

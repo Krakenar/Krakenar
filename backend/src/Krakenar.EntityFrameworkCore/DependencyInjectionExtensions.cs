@@ -1,4 +1,5 @@
 ﻿using Krakenar.Core.ApiKeys;
+using Krakenar.Core.Contents;
 using Krakenar.Core.Fields;
 using Krakenar.Core.Localization;
 using Krakenar.Core.Messages;
@@ -40,6 +41,7 @@ public static class DependencyInjectionExtensions
   {
     return services
       .AddScoped<IProjector<ApiKeyId>, ApiKeyEntityProjector>()
+      .AddScoped<IProjector<ContentTypeId>, ContentTypeEntityProjector>()
       .AddScoped<IProjector<FieldTypeId>, FieldTypeEntityProjector>()
       .AddScoped<IProjector<LanguageId>, LanguageEntityProjector>()
       .AddScoped<IProjector<MessageId>, MessageEntityProjector>()
@@ -56,6 +58,7 @@ public static class DependencyInjectionExtensions
   {
     return services
       .AddScoped<IApiKeyQuerier, ApiKeyQuerier>()
+      .AddScoped<IContentTypeQuerier, ContentTypeQuerier>()
       .AddScoped<IFieldTypeQuerier, FieldTypeQuerier>()
       .AddScoped<ILanguageQuerier, LanguageQuerier>()
       .AddScoped<IMessageQuerier, MessageQuerier>()
@@ -72,6 +75,7 @@ public static class DependencyInjectionExtensions
   {
     return services
       .AddScoped<IApiKeyRepository, ApiKeyRepository>()
+      .AddScoped<IContentTypeRepository, ContentTypeRepository>()
       .AddScoped<IFieldTypeRepository, FieldTypeRepository>()
       .AddScoped<ILanguageRepository, LanguageRepository>()
       .AddScoped<IMessageRepository, MessageRepository>()

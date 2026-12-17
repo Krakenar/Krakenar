@@ -44,6 +44,7 @@ public class EventSerializer : IEventSerializer
     AddConverter(new ActorIdConverter());
     AddConverter(new ApiKeyIdConverter());
     AddConverter(new BirthdateConverter());
+    AddConverter(new ContentTypeIdConverter());
     AddConverter(new CustomAttributeValueConverter());
     AddConverter(new CustomIdentifierValueConverter());
     AddConverter(new DescriptionConverter());

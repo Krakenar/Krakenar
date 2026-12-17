@@ -7,6 +7,7 @@ public static class Actions
   public const string Cancel = "Cancel";
   public const string ChangePassword = "ChangePassword";
   public const string CreateApiKey = "CreateApiKey";
+  public const string CreateContentType = "CreateContentType";
   public const string CreateFieldType = "CreateFieldType";
   public const string CreateLanguage = "CreateLanguage";
   public const string CreateOneTimePassword = "CreateOneTimePassword";
