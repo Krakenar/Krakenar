@@ -242,6 +242,91 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
                     b.ToTable("Events", "Krakenar");
                 });
 
+            modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.FieldTypeEntity", b =>
+                {
+                    b.Property<int>("FieldTypeId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("FieldTypeId"));
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DataType")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<string>("DisplayName")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("RealmId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Settings")
+                        .HasColumnType("text");
+
+                    b.Property<string>("StreamId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("UniqueName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("UniqueNameNormalized")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateTime>("UpdatedOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("Version")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("FieldTypeId");
+
+                    b.HasIndex("CreatedOn");
+
+                    b.HasIndex("DataType");
+
+                    b.HasIndex("DisplayName");
+
+                    b.HasIndex("StreamId")
+                        .IsUnique();
+
+                    b.HasIndex("UniqueName");
+
+                    b.HasIndex("UpdatedOn");
+
+                    b.HasIndex("RealmId", "Id")
+                        .IsUnique();
+
+                    b.HasIndex("RealmId", "UniqueNameNormalized")
+                        .IsUnique();
+
+                    b.ToTable("FieldTypes", "Content");
+                });
+
             modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.LanguageEntity", b =>
                 {
                     b.Property<int>("LanguageId")
@@ -1449,6 +1534,16 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
                     b.Navigation("ApiKey");
 
                     b.Navigation("Role");
+                });
+
+            modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.FieldTypeEntity", b =>
+                {
+                    b.HasOne("Krakenar.EntityFrameworkCore.Entities.RealmEntity", "Realm")
+                        .WithMany()
+                        .HasForeignKey("RealmId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Realm");
                 });
 
             modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.LanguageEntity", b =>
