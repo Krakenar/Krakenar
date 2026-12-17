@@ -16,5 +16,5 @@ public class CommandBus : Logitar.CQRS.CommandBus
     && exception is not EntityNotFoundException
     && exception is not PermissionDeniedException
     && exception is not UnauthorizedException
-    && exception is not ValidationException;
+    && exception is not ValidationException; // TODO(fpion): SecurityTokenArgumentException, SecurityTokenException and other token exceptions
 }
