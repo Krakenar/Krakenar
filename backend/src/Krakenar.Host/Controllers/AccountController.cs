@@ -58,24 +58,9 @@ public class AccountController : ControllerBase
       TokenResponse response = await _openAuthenticationService.GetTokenResponseAsync(session, cancellationToken);
       return Ok(response);
     }
-    catch (UnauthorizedException)
+    catch (UnauthorizedException exception) when (!_adminSettings.ExposeErrorDetail)
     {
-      if (_adminSettings.ExposeErrorDetail)
-      {
-        throw;
-      }
-
-      // TODO(fpion): string serializedError = JsonSerializer.Serialize(exception.Error);
-      //_logger.LogError(exception, "Invalid credentials: {Error}", serializedError);
-
-      ErrorDto error = new("InvalidCredentials", "The specified credentials did not match.");
-      return Problem(
-        detail: error.Message,
-        instance: Request.GetDisplayUrl(),
-        statusCode: StatusCodes.Status400BadRequest,
-        title: "Invalid Credentials",
-        type: null,
-        extensions: new Dictionary<string, object?> { ["error"] = error });
+      return InvalidCredentials(exception);
     }
   }
 
@@ -93,24 +78,23 @@ public class AccountController : ControllerBase
       CurrentUser currentUser = new(session);
       return Ok(currentUser);
     }
-    catch (UnauthorizedException)
+    catch (UnauthorizedException exception) when (!_adminSettings.ExposeErrorDetail)
     {
-      if (_adminSettings.ExposeErrorDetail)
-      {
-        throw;
-      }
-
-      // TODO(fpion): string serializedError = JsonSerializer.Serialize(exception.Error);
-      //_logger.LogError(exception, "Invalid credentials: {Error}", serializedError);
-
-      ErrorDto error = new("InvalidCredentials", "The specified credentials did not match.");
-      return Problem(
-        detail: error.Message,
-        instance: Request.GetDisplayUrl(),
-        statusCode: StatusCodes.Status400BadRequest,
-        title: "Invalid Credentials",
-        type: null,
-        extensions: new Dictionary<string, object?> { ["error"] = error });
+      return InvalidCredentials(exception);
     }
+  }
+
+  private ObjectResult InvalidCredentials(UnauthorizedException exception)
+  {
+    _logger.LogWarning(exception, "Invalid credentials: the specified credentials are not valid.");
+
+    ErrorDto error = new("InvalidCredentials", "The specified credentials are not valid.");
+    return Problem(
+      detail: error.Message,
+      instance: Request.GetDisplayUrl(),
+      statusCode: StatusCodes.Status401Unauthorized,
+      title: "Invalid Credentials",
+      type: null,
+      extensions: new Dictionary<string, object?> { ["error"] = error });
   }
 }
