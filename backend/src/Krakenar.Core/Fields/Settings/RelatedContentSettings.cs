@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Contracts.Fields;
 using Krakenar.Contracts.Fields.Settings;
 using Krakenar.Core.Fields.Validators;
@@ -19,4 +19,6 @@ public sealed record RelatedContentSettings : FieldTypeSettings, IRelatedContent
     IsMultiple = isMultiple;
     new RelatedContentSettingsValidator().ValidateAndThrow(this);
   }
+
+  public static RelatedContentSettings Create(IRelatedContentSettings relatedContent) => new(relatedContent.ContentTypeId, relatedContent.IsMultiple);
 }

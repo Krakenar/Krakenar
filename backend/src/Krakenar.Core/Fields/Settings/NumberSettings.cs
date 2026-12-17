@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Contracts.Fields;
 using Krakenar.Contracts.Fields.Settings;
 using Krakenar.Core.Fields.Validators;
@@ -21,4 +21,6 @@ public sealed record NumberSettings : FieldTypeSettings, INumberSettings
     Step = step;
     new NumberSettingsValidator().ValidateAndThrow(this);
   }
+
+  public static NumberSettings Create(INumberSettings number) => new(number.MinimumValue, number.MaximumValue, number.Step);
 }

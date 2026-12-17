@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Contracts.Fields;
 using Krakenar.Contracts.Fields.Settings;
 using Krakenar.Core.Fields.Validators;
@@ -19,4 +19,6 @@ public sealed record DateTimeSettings : FieldTypeSettings, IDateTimeSettings
     MaximumValue = maximumValue;
     new DateTimeSettingsValidator().ValidateAndThrow(this);
   }
+
+  public static DateTimeSettings Create(IDateTimeSettings dateTime) => new(dateTime.MinimumValue, dateTime.MaximumValue);
 }

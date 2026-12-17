@@ -1,6 +1,5 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Contracts.Fields;
-using Krakenar.Core.Fields.Settings;
 
 namespace Krakenar.Core.Fields.Settings;
 
@@ -39,15 +38,15 @@ public class FieldTypeSettingsTests
   [Fact(DisplayName = "NumberSettings: it should throw ValidationException when step is not positive or not less than maximum.")]
   public void Given_InvalidNumberStep_When_Constructed_Then_ValidationException()
   {
-    Assert.Throws<ValidationException>(() => new NumberSettings(step: 0));
-    Assert.Throws<ValidationException>(() => new NumberSettings(maximumValue: 5, step: 5));
-    Assert.Throws<ValidationException>(() => new NumberSettings(minimumValue: 10, maximumValue: 1));
+    Assert.Throws<ValidationException>(() => new NumberSettings(null, null, 0));
+    Assert.Throws<ValidationException>(() => new NumberSettings(null, 5, 5));
+    Assert.Throws<ValidationException>(() => new NumberSettings(10, 1, null));
   }
 
   [Fact(DisplayName = "NumberSettings: it should accept a positive step below the maximum.")]
   public void Given_ValidNumberSettings_When_Constructed_Then_Accepted()
   {
-    NumberSettings settings = new(minimumValue: 0, maximumValue: 10, step: 0.5);
+    NumberSettings settings = new(0, 10, 0.5);
 
     Assert.Equal(DataType.Number, settings.DataType);
     Assert.Equal(0, settings.MinimumValue);
@@ -70,7 +69,7 @@ public class FieldTypeSettingsTests
   [Fact(DisplayName = "RichTextSettings: it should normalize the content type and default to plain text.")]
   public void Given_RichTextContentType_When_Constructed_Then_Normalized()
   {
-    RichTextSettings defaults = new();
+    RichTextSettings defaults = RichTextSettings.Create();
     RichTextSettings html = new("  TEXT/HTML  ", minimumLength: 1, maximumLength: 10);
 
     Assert.Equal(DataType.RichText, defaults.DataType);
@@ -121,16 +120,16 @@ public class FieldTypeSettingsTests
   [Fact(DisplayName = "StringSettings: it should clean the pattern and reject inverted lengths.")]
   public void Given_StringSettings_When_Constructed_Then_PatternCleaned()
   {
-    StringSettings settings = new(minimumLength: 1, maximumLength: 32, pattern: "  ^[a-z]+$  ");
+    StringSettings settings = new(1, 32, "  ^[a-z]+$  ");
 
     Assert.Equal(DataType.String, settings.DataType);
     Assert.Equal("^[a-z]+$", settings.Pattern);
 
-    StringSettings emptyPattern = new(pattern: "   ");
+    StringSettings emptyPattern = new(null, null, "   ");
     Assert.Null(emptyPattern.Pattern);
 
-    Assert.Throws<ValidationException>(() => new StringSettings(minimumLength: 0));
-    Assert.Throws<ValidationException>(() => new StringSettings(minimumLength: 4, maximumLength: 3));
+    Assert.Throws<ValidationException>(() => new StringSettings(0, null, null));
+    Assert.Throws<ValidationException>(() => new StringSettings(4, 3, null));
   }
 
   [Fact(DisplayName = "TagsSettings: it should set DataType to Tags.")]

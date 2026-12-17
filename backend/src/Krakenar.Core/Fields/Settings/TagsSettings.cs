@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Contracts.Fields;
 using Krakenar.Contracts.Fields.Settings;
 using Krakenar.Core.Fields.Validators;
@@ -14,4 +14,6 @@ public sealed record TagsSettings : FieldTypeSettings, ITagsSettings
   {
     new TagsSettingsValidator().ValidateAndThrow(this);
   }
+
+  public static TagsSettings Create(ITagsSettings _) => new();
 }

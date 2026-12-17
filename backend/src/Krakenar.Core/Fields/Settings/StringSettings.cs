@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Contracts.Fields;
 using Krakenar.Contracts.Fields.Settings;
 using Krakenar.Core.Fields.Validators;
@@ -22,4 +22,6 @@ public sealed record StringSettings : FieldTypeSettings, IStringSettings
     Pattern = pattern?.CleanTrim();
     new StringSettingsValidator().ValidateAndThrow(this);
   }
+
+  public static StringSettings Create(IStringSettings @string) => new(@string.MinimumLength, @string.MaximumLength, @string.Pattern);
 }

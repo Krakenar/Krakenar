@@ -1,5 +1,3 @@
-using Krakenar.Contracts.Fields;
-using Krakenar.Contracts.Fields.Settings;
 using Krakenar.Core.Fields.Settings;
 using Krakenar.Core.Settings;
 using Moq;
@@ -21,54 +19,6 @@ public class FieldManagerTests
   public FieldManagerTests()
   {
     _manager = new FieldManager(_applicationContext.Object, _fieldTypeQuerier.Object, _fieldTypeRepository.Object);
-  }
-
-  [Fact(DisplayName = "CreateSettings(CreateOrReplace): it should create settings from exactly one payload property.")]
-  public void Given_CreateOrReplacePayload_When_CreateSettings_Then_SettingsCreated()
-  {
-    CreateOrReplaceFieldTypePayload payload = new("Skills")
-    {
-      Number = new NumberSettingsDto(0, 10, 1)
-    };
-
-    FieldTypeSettings settings = _manager.CreateSettings(payload);
-
-    NumberSettings number = Assert.IsType<NumberSettings>(settings);
-    Assert.Equal(0, number.MinimumValue);
-    Assert.Equal(10, number.MaximumValue);
-    Assert.Equal(1, number.Step);
-  }
-
-  [Fact(DisplayName = "CreateSettings(CreateOrReplace): it should throw InvalidOperationException when zero or multiple settings are set.")]
-  public void Given_InvalidSettingsCount_When_CreateSettings_Then_InvalidOperationException()
-  {
-    Assert.Throws<InvalidOperationException>(() => _manager.CreateSettings(new CreateOrReplaceFieldTypePayload("Skills")));
-    Assert.Throws<InvalidOperationException>(() => _manager.CreateSettings(new CreateOrReplaceFieldTypePayload("Skills")
-    {
-      Boolean = new BooleanSettingsDto(),
-      Tags = new TagsSettingsDto()
-    }));
-  }
-
-  [Fact(DisplayName = "CreateSettings(Update): it should return null when no settings are provided.")]
-  public void Given_EmptyUpdatePayload_When_CreateSettings_Then_Null()
-  {
-    Assert.Null(_manager.CreateSettings(new UpdateFieldTypePayload()));
-  }
-
-  [Fact(DisplayName = "CreateSettings(Update): it should create Select settings from the DTO.")]
-  public void Given_SelectUpdatePayload_When_CreateSettings_Then_SelectSettingsCreated()
-  {
-    UpdateFieldTypePayload payload = new()
-    {
-      Select = new SelectSettingsDto([new SelectOptionDto("Architecture", "arch")], isMultiple: true)
-    };
-
-    FieldTypeSettings? settings = _manager.CreateSettings(payload);
-
-    SelectSettings select = Assert.IsType<SelectSettings>(settings);
-    Assert.True(select.IsMultiple);
-    Assert.Equal("Architecture", Assert.Single(select.Options).Text);
   }
 
   [Fact(DisplayName = "FindAsync: it should load by entity id when the value is a Guid.")]

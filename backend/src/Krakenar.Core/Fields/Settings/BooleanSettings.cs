@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Contracts.Fields;
 using Krakenar.Contracts.Fields.Settings;
 using Krakenar.Core.Fields.Validators;
@@ -14,4 +14,6 @@ public sealed record BooleanSettings : FieldTypeSettings, IBooleanSettings
   {
     new BooleanSettingsValidator().ValidateAndThrow(this);
   }
+
+  public static BooleanSettings Create(IBooleanSettings _) => new();
 }

@@ -76,16 +76,16 @@ public class FieldTypeTests
   [Fact(DisplayName = "SetSettings: it should update settings when changed and ignore equivalent settings.")]
   public void Given_StringSettings_When_SetSettings_Then_UpdatedOnlyWhenDifferent()
   {
-    StringSettings initial = new(minimumLength: 1, maximumLength: 32);
+    StringSettings initial = new(1, 32, null);
     FieldType fieldType = Create(initial);
     fieldType.ClearChanges();
     long versionBefore = fieldType.Version;
 
-    fieldType.SetSettings(new StringSettings(minimumLength: 1, maximumLength: 32));
+    fieldType.SetSettings(new StringSettings(1, 32, null));
     Assert.Equal(versionBefore, fieldType.Version);
     Assert.Empty(fieldType.Changes);
 
-    StringSettings next = new(minimumLength: 2, maximumLength: 64, pattern: "^[a-z]+$");
+    StringSettings next = new(2, 64, "^[a-z]+$");
     DateTime changedOn = new(2026, 12, 17, 14, 0, 0, DateTimeKind.Utc);
     fieldType.SetSettings(next, changedOn);
 

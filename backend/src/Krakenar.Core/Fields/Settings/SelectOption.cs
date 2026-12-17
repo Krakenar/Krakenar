@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Contracts.Fields.Settings;
 using Krakenar.Core.Fields.Validators;
 using Logitar;
@@ -20,4 +20,6 @@ public sealed record SelectOption : ISelectOption
     IsDisabled = isDisabled;
     new SelectOptionValidator().ValidateAndThrow(this);
   }
+
+  public static SelectOption Create(ISelectOption option) => new(option.Text, option.Value, option.Label, option.IsDisabled);
 }

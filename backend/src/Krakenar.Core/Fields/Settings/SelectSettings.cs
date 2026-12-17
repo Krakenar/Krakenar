@@ -1,5 +1,7 @@
 ﻿using FluentValidation;
 using Krakenar.Contracts.Fields;
+using Krakenar.Contracts.Fields.Settings;
+using Krakenar.Core.Fields.Validators;
 
 namespace Krakenar.Core.Fields.Settings;
 
@@ -11,16 +13,15 @@ public sealed record SelectSettings : FieldTypeSettings
   public IReadOnlyCollection<SelectOption> Options { get; }
   public bool IsMultiple { get; }
 
-  public SelectSettings() : this(options: [])
-  {
-  }
-
-  public SelectSettings(IEnumerable<SelectOption> options, bool isMultiple = false)
+  public SelectSettings(IReadOnlyCollection<SelectOption> options, bool isMultiple = false)
   {
     Options = options.ToList().AsReadOnly();
     IsMultiple = isMultiple;
     new Validator().ValidateAndThrow(this);
   }
+
+  public static SelectSettings Create(IEnumerable<ISelectOption> options, bool isMultiple = false)
+    => new(options.Select(option => new SelectOption(option.Text, option.Value, option.Label, option.IsDisabled)).ToList(), isMultiple);
 
   public bool Equals(SelectSettings? other) => other is not null
     && other.Options.SequenceEqual(Options)
@@ -51,5 +52,11 @@ public sealed record SelectSettings : FieldTypeSettings
     return value.ToString();
   }
 
-  private sealed class Validator : AbstractValidator<SelectSettings>;
+  private sealed class Validator : AbstractValidator<SelectSettings>
+  {
+    public Validator()
+    {
+      RuleForEach(x => x.Options).SetValidator(new SelectOptionValidator());
+    }
+  }
 }

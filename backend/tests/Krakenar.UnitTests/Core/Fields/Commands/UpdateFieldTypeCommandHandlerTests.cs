@@ -46,7 +46,7 @@ public class UpdateFieldTypeCommandHandlerTests
   {
     Guid id = Guid.NewGuid();
     FieldTypeId fieldTypeId = new(realmId: null, id);
-    FieldType fieldType = new(fieldTypeId, new UniqueName(_uniqueNameSettings, "Skills"), new NumberSettings(0, 10));
+    FieldType fieldType = new(fieldTypeId, new UniqueName(_uniqueNameSettings, "Skills"), new NumberSettings(0, 10, null));
     NumberSettings nextSettings = new(1, 20, 0.5);
     UpdateFieldTypePayload payload = new()
     {
@@ -57,7 +57,6 @@ public class UpdateFieldTypeCommandHandlerTests
     FieldTypeDto dto = new() { Id = id, UniqueName = "SkillScore" };
 
     _fieldTypeRepository.Setup(x => x.LoadAsync(fieldTypeId, _cancellationToken)).ReturnsAsync(fieldType);
-    _fieldManager.Setup(x => x.CreateSettings(payload)).Returns(nextSettings);
     _fieldTypeQuerier.Setup(x => x.ReadAsync(fieldType, _cancellationToken)).ReturnsAsync(dto);
 
     FieldTypeDto result = await _handler.HandleAsync(new UpdateFieldTypeCommand(id, payload), _cancellationToken);

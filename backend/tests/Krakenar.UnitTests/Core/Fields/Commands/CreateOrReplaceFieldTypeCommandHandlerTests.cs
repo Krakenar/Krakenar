@@ -50,9 +50,7 @@ public class CreateOrReplaceFieldTypeCommandHandlerTests
       Description = "Selectable skills.",
       Boolean = new BooleanSettingsDto()
     };
-    BooleanSettings settings = new();
     FieldTypeDto dto = new() { UniqueName = "Skills" };
-    _fieldManager.Setup(x => x.CreateSettings(payload)).Returns(settings);
     _fieldTypeQuerier.Setup(x => x.ReadAsync(It.IsAny<FieldType>(), _cancellationToken)).ReturnsAsync(dto);
 
     CreateOrReplaceFieldTypeResult result = await _handler.HandleAsync(new CreateOrReplaceFieldTypeCommand(payload, Id: null), _cancellationToken);
@@ -68,7 +66,7 @@ public class CreateOrReplaceFieldTypeCommandHandlerTests
   {
     Guid id = Guid.NewGuid();
     FieldTypeId fieldTypeId = new(realmId: null, id);
-    FieldType existing = new(fieldTypeId, new UniqueName(_uniqueNameSettings, "OldName"), new StringSettings(1, 32));
+    FieldType existing = new(fieldTypeId, new UniqueName(_uniqueNameSettings, "OldName"), new StringSettings(1, 32, null));
     CreateOrReplaceFieldTypePayload payload = new("NewName")
     {
       String = new StringSettingsDto(2, 64, "^[a-z]+$")
@@ -77,7 +75,6 @@ public class CreateOrReplaceFieldTypeCommandHandlerTests
     FieldTypeDto dto = new() { Id = id, UniqueName = "NewName" };
 
     _fieldTypeRepository.Setup(x => x.LoadAsync(fieldTypeId, _cancellationToken)).ReturnsAsync(existing);
-    _fieldManager.Setup(x => x.CreateSettings(payload)).Returns(settings);
     _fieldTypeQuerier.Setup(x => x.ReadAsync(existing, _cancellationToken)).ReturnsAsync(dto);
 
     CreateOrReplaceFieldTypeResult result = await _handler.HandleAsync(new CreateOrReplaceFieldTypeCommand(payload, id), _cancellationToken);
