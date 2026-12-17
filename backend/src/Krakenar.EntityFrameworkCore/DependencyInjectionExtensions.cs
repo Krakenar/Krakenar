@@ -1,4 +1,5 @@
 ﻿using Krakenar.Core.ApiKeys;
+using Krakenar.Core.Fields;
 using Krakenar.Core.Localization;
 using Krakenar.Core.Messages;
 using Krakenar.Core.Passwords;
@@ -39,6 +40,7 @@ public static class DependencyInjectionExtensions
   {
     return services
       .AddScoped<IProjector<ApiKeyId>, ApiKeyEntityProjector>()
+      .AddScoped<IProjector<FieldTypeId>, FieldTypeEntityProjector>()
       .AddScoped<IProjector<LanguageId>, LanguageEntityProjector>()
       .AddScoped<IProjector<MessageId>, MessageEntityProjector>()
       .AddScoped<IProjector<OneTimePasswordId>, OneTimePasswordEntityProjector>()
@@ -54,6 +56,7 @@ public static class DependencyInjectionExtensions
   {
     return services
       .AddScoped<IApiKeyQuerier, ApiKeyQuerier>()
+      .AddScoped<IFieldTypeQuerier, FieldTypeQuerier>()
       .AddScoped<ILanguageQuerier, LanguageQuerier>()
       .AddScoped<IMessageQuerier, MessageQuerier>()
       .AddScoped<IOneTimePasswordQuerier, OneTimePasswordQuerier>()
@@ -69,6 +72,7 @@ public static class DependencyInjectionExtensions
   {
     return services
       .AddScoped<IApiKeyRepository, ApiKeyRepository>()
+      .AddScoped<IFieldTypeRepository, FieldTypeRepository>()
       .AddScoped<ILanguageRepository, LanguageRepository>()
       .AddScoped<IMessageRepository, MessageRepository>()
       .AddScoped<IOneTimePasswordRepository, OneTimePasswordRepository>()
