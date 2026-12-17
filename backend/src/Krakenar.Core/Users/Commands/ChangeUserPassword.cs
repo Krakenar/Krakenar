@@ -45,7 +45,7 @@ internal sealed class ChangeUserPasswordCommandHandler : ICommandHandler<ChangeU
     {
       throw new UserHasNoPasswordException(user);
     }
-    if (!_passwordManager.Verify(payload.Password, user.PasswordHash))
+    if (!_passwordManager.Verify(payload.Current, user.PasswordHash))
     {
       throw new IncorrectUserPasswordException(user);
     }

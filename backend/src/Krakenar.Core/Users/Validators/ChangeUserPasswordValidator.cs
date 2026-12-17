@@ -9,6 +9,7 @@ public sealed class ChangeUserPasswordValidator : AbstractValidator<ChangeUserPa
 {
   public ChangeUserPasswordValidator(IPasswordSettings passwordSettings)
   {
+    RuleFor(x => x.Current).NotEmpty();
     RuleFor(x => x.Password).Password(passwordSettings);
   }
 }

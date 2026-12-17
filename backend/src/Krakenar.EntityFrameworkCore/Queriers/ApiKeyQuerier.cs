@@ -32,7 +32,7 @@ internal sealed class ApiKeyQuerier : IApiKeyQuerier
   {
     ApiKeyEntity? apiKey = await _database.ApiKeys.AsNoTracking()
       .Include(x => x.Realm)
-      .Include(x => x.Roles).ThenInclude(x => x.Realm)
+      .Include(x => x.Roles).ThenInclude(x => x.Role).ThenInclude(x => x!.Realm)
       .SingleOrDefaultAsync(x => x.StreamId == id.Value, cancellationToken);
     return apiKey is null ? null : await MapAsync(apiKey, cancellationToken);
   }
@@ -40,7 +40,7 @@ internal sealed class ApiKeyQuerier : IApiKeyQuerier
   {
     ApiKeyEntity? apiKey = await _database.ApiKeys.AsNoTracking()
       .Include(x => x.Realm)
-      .Include(x => x.Roles).ThenInclude(x => x.Realm)
+      .Include(x => x.Roles).ThenInclude(x => x.Role).ThenInclude(x => x!.Realm)
       .WhereRealm(_applicationContext.RealmId)
       .SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
     return apiKey is null ? null : await MapAsync(apiKey, cancellationToken);
@@ -50,7 +50,7 @@ internal sealed class ApiKeyQuerier : IApiKeyQuerier
   {
     IQueryable<ApiKeyEntity> query = _database.ApiKeys.AsNoTracking()
       .Include(x => x.Realm)
-      .Include(x => x.Roles).ThenInclude(x => x.Realm)
+      .Include(x => x.Roles).ThenInclude(x => x.Role).ThenInclude(x => x!.Realm)
       .WhereRealm(_applicationContext.RealmId)
       .ApplyIdFilter(payload.Ids, x => x.Id)
       .ApplyTextSearch(payload.Search, pattern => apiKey => EF.Functions.Like(apiKey.DisplayName, pattern, @"\"));
@@ -62,7 +62,7 @@ internal sealed class ApiKeyQuerier : IApiKeyQuerier
     if (payload.RoleId.HasValue)
     {
       Guid roleId = payload.RoleId.Value;
-      query = query.Where(x => x.Roles.Any(role => role.Id == roleId));
+      query = query.Where(x => x.Roles.Any(y => y.Role!.Id == roleId));
     }
     if (payload.IsExpired.HasValue)
     {

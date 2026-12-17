@@ -59,7 +59,12 @@ internal sealed class Mapper
       AuthenticatedOn = source.AuthenticatedOn?.AsUniversalTime()
     };
     destination.CustomAttributes.AddRange(CustomAttributesHelper.ToCustomAttributes(source.CustomAttributes));
-    destination.Roles.AddRange(source.Roles.Select(ToRole));
+
+    foreach (ApiKeyRoleEntity entity in source.Roles)
+    {
+      RoleEntity role = entity.Role ?? throw new ArgumentException("The role is required.", nameof(source));
+      destination.Roles.Add(ToRole(role));
+    }
 
     if (source.Realm is not null)
     {
@@ -453,7 +458,12 @@ internal sealed class Mapper
 
     destination.CustomAttributes.AddRange(CustomAttributesHelper.ToCustomAttributes(source.CustomAttributes));
     destination.CustomIdentifiers.AddRange(source.Identifiers.Select(identifier => new CustomIdentifierDto(identifier.Key, identifier.Value)));
-    destination.Roles.AddRange(source.Roles.Select(ToRole));
+
+    foreach (UserRoleEntity entity in source.Roles)
+    {
+      RoleEntity role = entity.Role ?? throw new ArgumentException("The role is required.", nameof(source));
+      destination.Roles.Add(ToRole(role));
+    }
 
     if (source.Realm is not null)
     {

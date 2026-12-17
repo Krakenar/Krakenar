@@ -1,7 +1,6 @@
-using Krakenar.Core;
+﻿using Krakenar.Core;
 using Krakenar.Core.ApiKeys;
 using Krakenar.Core.Roles;
-using Krakenar.EntityFrameworkCore.Entities;
 using Krakenar.EntityFrameworkCore.Projectors;
 using Krakenar.Infrastructure;
 using Logitar;
@@ -45,7 +44,7 @@ internal sealed class ApiKeyRepository : Repository, IApiKeyRepository
   public async Task<IReadOnlyCollection<ApiKey>> LoadAsync(RoleId roleId, CancellationToken cancellationToken)
   {
     string[] streamIds = await _database.ApiKeys
-      .Where(x => x.Roles.Any(role => role.StreamId == roleId.Value))
+      .Where(x => x.Roles.Any(y => y.Role!.StreamId == roleId.Value))
       .Select(x => x.StreamId)
       .ToArrayAsync(cancellationToken);
     return await LoadAsync(streamIds.Select(streamId => new ApiKeyId(streamId)), cancellationToken);

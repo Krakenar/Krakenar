@@ -65,6 +65,7 @@ public class RoleManagerTests
     await _manager.SaveAsync(role, _cancellationToken);
 
     _roleQuerier.Verify(x => x.FindIdAsync("editor", _cancellationToken), Times.Once);
+    _roleRepository.Verify(x => x.SaveAsync(role, _cancellationToken), Times.Once);
   }
 
   [Fact(DisplayName = "SaveAsync: it should succeed when the found ID matches the same role.")]
@@ -74,6 +75,8 @@ public class RoleManagerTests
     _roleQuerier.Setup(x => x.FindIdAsync("editor", _cancellationToken)).ReturnsAsync(role.Id);
 
     await _manager.SaveAsync(role, _cancellationToken);
+
+    _roleRepository.Verify(x => x.SaveAsync(role, _cancellationToken), Times.Once);
   }
 
   [Fact(DisplayName = "SaveAsync: it should throw UniqueNameAlreadyUsedException when another role uses the unique name.")]
@@ -84,6 +87,8 @@ public class RoleManagerTests
     _roleQuerier.Setup(x => x.FindIdAsync("editor", _cancellationToken)).ReturnsAsync(conflictId);
 
     await Assert.ThrowsAsync<UniqueNameAlreadyUsedException>(() => _manager.SaveAsync(role, _cancellationToken));
+
+    _roleRepository.Verify(x => x.SaveAsync(It.IsAny<Role>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 
   [Fact(DisplayName = "SaveAsync: it should skip uniqueness check when the unique name did not change.")]
@@ -95,5 +100,6 @@ public class RoleManagerTests
     await _manager.SaveAsync(role, _cancellationToken);
 
     _roleQuerier.Verify(x => x.FindIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    _roleRepository.Verify(x => x.SaveAsync(role, _cancellationToken), Times.Once);
   }
 }

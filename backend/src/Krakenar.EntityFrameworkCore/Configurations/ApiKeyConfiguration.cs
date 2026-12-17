@@ -25,6 +25,5 @@ internal sealed class ApiKeyConfiguration : AggregateConfiguration<ApiKeyEntity>
     builder.HasOne(x => x.Realm).WithMany()
       .HasForeignKey(x => x.RealmId).HasPrincipalKey(x => x.RealmId)
       .OnDelete(DeleteBehavior.Restrict);
-    builder.HasMany(x => x.Roles).WithMany().UsingEntity<ApiKeyRoleEntity>();
   }
 }

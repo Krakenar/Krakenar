@@ -24,7 +24,7 @@ internal sealed class ApiKeyEntity : AggregateEntity, IRealmScopedEntity
 
   public string? CustomAttributes { get; private set; }
 
-  public List<RoleEntity> Roles { get; private set; } = [];
+  public List<ApiKeyRoleEntity> Roles { get; private set; } = [];
 
   public ApiKeyEntity(ApiKeyId apiKeyId, int? realmId, ApiKeyCreated @event) : base(apiKeyId.StreamId, @event)
   {
@@ -44,9 +44,9 @@ internal sealed class ApiKeyEntity : AggregateEntity, IRealmScopedEntity
   {
     Apply(@event);
 
-    if (!Roles.Any(x => x.StreamId == role.StreamId))
+    if (!Roles.Any(r => r.RoleId == role.RoleId))
     {
-      Roles.Add(role);
+      Roles.Add(new ApiKeyRoleEntity(this, role));
     }
   }
 
@@ -54,10 +54,10 @@ internal sealed class ApiKeyEntity : AggregateEntity, IRealmScopedEntity
   {
     base.Apply(@event);
 
-    RoleEntity? role = Roles.SingleOrDefault(x => x.StreamId == @event.RoleId.Value);
-    if (role is not null)
+    ApiKeyRoleEntity? entity = Roles.SingleOrDefault(r => r.Role?.StreamId == @event.RoleId.Value);
+    if (entity is not null)
     {
-      Roles.Remove(role);
+      Roles.Remove(entity);
     }
   }
 
@@ -91,9 +91,12 @@ internal sealed class ApiKeyEntity : AggregateEntity, IRealmScopedEntity
     {
       actorIds.AddRange(Realm.GetActorIds());
     }
-    foreach (RoleEntity role in Roles)
+    foreach (ApiKeyRoleEntity entity in Roles)
     {
-      actorIds.AddRange(role.GetActorIds());
+      if (entity.Role is not null)
+      {
+        actorIds.AddRange(entity.Role.GetActorIds());
+      }
     }
     return actorIds;
   }

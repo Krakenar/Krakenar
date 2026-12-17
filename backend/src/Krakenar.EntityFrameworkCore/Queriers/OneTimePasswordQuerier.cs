@@ -33,7 +33,7 @@ internal sealed class OneTimePasswordQuerier : IOneTimePasswordQuerier
       .Include(x => x.Realm)
       .Include(x => x.User).ThenInclude(x => x!.Realm)
       .Include(x => x.User).ThenInclude(x => x!.Identifiers)
-      .Include(x => x.User).ThenInclude(x => x!.Roles).ThenInclude(x => x.Realm)
+      .Include(x => x.User).ThenInclude(x => x!.Roles).ThenInclude(x => x.Role).ThenInclude(x => x!.Realm)
       .SingleOrDefaultAsync(x => x.StreamId == id.Value, cancellationToken);
     return oneTimePassword is null ? null : await MapAsync(oneTimePassword, cancellationToken);
   }
@@ -43,7 +43,7 @@ internal sealed class OneTimePasswordQuerier : IOneTimePasswordQuerier
       .Include(x => x.Realm)
       .Include(x => x.User).ThenInclude(x => x!.Realm)
       .Include(x => x.User).ThenInclude(x => x!.Identifiers)
-      .Include(x => x.User).ThenInclude(x => x!.Roles).ThenInclude(x => x.Realm)
+      .Include(x => x.User).ThenInclude(x => x!.Roles).ThenInclude(x => x.Role).ThenInclude(x => x!.Realm)
       .WhereRealm(_applicationContext.RealmId)
       .SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
     return oneTimePassword is null ? null : await MapAsync(oneTimePassword, cancellationToken);

@@ -32,7 +32,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Krakenar.Infrastructure\Krakenar.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Krakenar.EntityFrameworkCore.PostgreSQL\Krakenar.EntityFrameworkCore.PostgreSQL.csproj" />
   </ItemGroup>
 
   <ItemGroup>

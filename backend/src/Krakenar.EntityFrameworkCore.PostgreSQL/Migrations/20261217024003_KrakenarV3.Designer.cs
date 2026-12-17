@@ -11,7 +11,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
 {
     [DbContext(typeof(KrakenarContext))]
-    [Migration("20261216211514_KrakenarV3")]
+    [Migration("20261217024003_KrakenarV3")]
     partial class KrakenarV3
     {
         /// <inheritdoc />
@@ -162,14 +162,9 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
                     b.Property<int>("RoleId")
                         .HasColumnType("integer");
 
-                    b.Property<int>("RolesRoleId")
-                        .HasColumnType("integer");
-
                     b.HasKey("ApiKeyId", "RoleId");
 
                     b.HasIndex("RoleId");
-
-                    b.HasIndex("RolesRoleId");
 
                     b.ToTable("ApiKeyRoles", "Identity");
                 });
@@ -1442,23 +1437,21 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
 
             modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.ApiKeyRoleEntity", b =>
                 {
-                    b.HasOne("Krakenar.EntityFrameworkCore.Entities.ApiKeyEntity", null)
-                        .WithMany()
+                    b.HasOne("Krakenar.EntityFrameworkCore.Entities.ApiKeyEntity", "ApiKey")
+                        .WithMany("Roles")
                         .HasForeignKey("ApiKeyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Krakenar.EntityFrameworkCore.Entities.RoleEntity", null)
+                    b.HasOne("Krakenar.EntityFrameworkCore.Entities.RoleEntity", "Role")
                         .WithMany()
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Krakenar.EntityFrameworkCore.Entities.RoleEntity", null)
-                        .WithMany()
-                        .HasForeignKey("RolesRoleId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                    b.Navigation("ApiKey");
+
+                    b.Navigation("Role");
                 });
 
             modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.LanguageEntity", b =>
@@ -1608,17 +1601,26 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
 
             modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.UserRoleEntity", b =>
                 {
-                    b.HasOne("Krakenar.EntityFrameworkCore.Entities.RoleEntity", null)
+                    b.HasOne("Krakenar.EntityFrameworkCore.Entities.RoleEntity", "Role")
                         .WithMany()
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Krakenar.EntityFrameworkCore.Entities.UserEntity", null)
-                        .WithMany()
+                    b.HasOne("Krakenar.EntityFrameworkCore.Entities.UserEntity", "User")
+                        .WithMany("Roles")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Role");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.ApiKeyEntity", b =>
+                {
+                    b.Navigation("Roles");
                 });
 
             modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.MessageEntity", b =>
@@ -1629,6 +1631,8 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
             modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.UserEntity", b =>
                 {
                     b.Navigation("Identifiers");
+
+                    b.Navigation("Roles");
                 });
 #pragma warning restore 612, 618
         }

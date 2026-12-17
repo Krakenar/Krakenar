@@ -33,7 +33,7 @@ internal sealed class SessionQuerier : ISessionQuerier
     SessionEntity? session = await _database.Sessions.AsNoTracking().AsSplitQuery()
       .Include(x => x.User).ThenInclude(x => x!.Realm)
       .Include(x => x.User).ThenInclude(x => x!.Identifiers)
-      .Include(x => x.User).ThenInclude(x => x!.Roles).ThenInclude(x => x.Realm)
+      .Include(x => x.User).ThenInclude(x => x!.Roles).ThenInclude(x => x.Role).ThenInclude(x => x!.Realm)
       .SingleOrDefaultAsync(x => x.StreamId == id.Value, cancellationToken);
     return session is null ? null : await MapAsync(session, cancellationToken);
   }
@@ -42,7 +42,7 @@ internal sealed class SessionQuerier : ISessionQuerier
     SessionEntity? session = await _database.Sessions.AsNoTracking().AsSplitQuery()
       .Include(x => x.User).ThenInclude(x => x!.Realm)
       .Include(x => x.User).ThenInclude(x => x!.Identifiers)
-      .Include(x => x.User).ThenInclude(x => x!.Roles).ThenInclude(x => x.Realm)
+      .Include(x => x.User).ThenInclude(x => x!.Roles).ThenInclude(x => x.Role).ThenInclude(x => x!.Realm)
       .WhereRealm(_applicationContext.RealmId)
       .SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
     return session is null ? null : await MapAsync(session, cancellationToken);
@@ -53,7 +53,7 @@ internal sealed class SessionQuerier : ISessionQuerier
     IQueryable<SessionEntity> query = _database.Sessions.AsNoTracking().AsSplitQuery()
       .Include(x => x.User).ThenInclude(x => x!.Realm)
       .Include(x => x.User).ThenInclude(x => x!.Identifiers)
-      .Include(x => x.User).ThenInclude(x => x!.Roles).ThenInclude(x => x.Realm)
+      .Include(x => x.User).ThenInclude(x => x!.Roles).ThenInclude(x => x.Role).ThenInclude(x => x!.Realm)
       .WhereRealm(_applicationContext.RealmId)
       .ApplyIdFilter(payload.Ids, x => x.Id)
       .ApplyTextSearch(payload.Search, pattern => session

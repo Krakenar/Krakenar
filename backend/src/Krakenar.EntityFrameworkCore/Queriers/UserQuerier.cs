@@ -74,7 +74,7 @@ internal sealed class UserQuerier : IUserQuerier
     UserEntity? user = await _database.Users.AsNoTracking().AsSplitQuery()
       .Include(x => x.Realm)
       .Include(x => x.Identifiers)
-      .Include(x => x.Roles).ThenInclude(x => x.Realm)
+      .Include(x => x.Roles).ThenInclude(x => x.Role).ThenInclude(x => x!.Realm)
       .SingleOrDefaultAsync(x => x.StreamId == id.Value, cancellationToken);
     return user is null ? null : await MapAsync(user, cancellationToken);
   }
@@ -83,7 +83,7 @@ internal sealed class UserQuerier : IUserQuerier
     UserEntity? user = await _database.Users.AsNoTracking().AsSplitQuery()
       .Include(x => x.Realm)
       .Include(x => x.Identifiers)
-      .Include(x => x.Roles).ThenInclude(x => x.Realm)
+      .Include(x => x.Roles).ThenInclude(x => x.Role).ThenInclude(x => x!.Realm)
       .WhereRealm(_applicationContext.RealmId)
       .SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
     return user is null ? null : await MapAsync(user, cancellationToken);
@@ -93,7 +93,7 @@ internal sealed class UserQuerier : IUserQuerier
     UserEntity? user = await _database.Users.AsNoTracking().AsSplitQuery()
       .Include(x => x.Realm)
       .Include(x => x.Identifiers)
-      .Include(x => x.Roles).ThenInclude(x => x.Realm)
+      .Include(x => x.Roles).ThenInclude(x => x.Role).ThenInclude(x => x!.Realm)
       .WhereRealm(_applicationContext.RealmId)
       .SingleOrDefaultAsync(x => x.UniqueNameNormalized == UniqueName.Normalize(uniqueName), cancellationToken);
     return user is null ? null : await MapAsync(user, cancellationToken);
@@ -106,7 +106,7 @@ internal sealed class UserQuerier : IUserQuerier
     UserEntity? user = await _database.Users.AsNoTracking().AsSplitQuery()
       .Include(x => x.Realm)
       .Include(x => x.Identifiers)
-      .Include(x => x.Roles).ThenInclude(x => x.Realm)
+      .Include(x => x.Roles).ThenInclude(x => x.Role).ThenInclude(x => x!.Realm)
       .WhereRealm(_applicationContext.RealmId)
       .SingleOrDefaultAsync(x => x.Identifiers.Any(identifier => identifier.Key == key && identifier.Value == value), cancellationToken);
     return user is null ? null : await MapAsync(user, cancellationToken);
@@ -116,7 +116,7 @@ internal sealed class UserQuerier : IUserQuerier
     UserEntity[] users = await _database.Users.AsNoTracking().AsSplitQuery()
       .Include(x => x.Realm)
       .Include(x => x.Identifiers)
-      .Include(x => x.Roles).ThenInclude(x => x.Realm)
+      .Include(x => x.Roles).ThenInclude(x => x.Role).ThenInclude(x => x!.Realm)
       .WhereRealm(_applicationContext.RealmId)
       .Where(x => x.EmailAddressNormalized == Email.Normalize(email.Address))
       .ToArrayAsync(cancellationToken);
@@ -128,7 +128,7 @@ internal sealed class UserQuerier : IUserQuerier
     IQueryable<UserEntity> query = _database.Users.AsNoTracking().AsSplitQuery()
       .Include(x => x.Realm)
       .Include(x => x.Identifiers)
-      .Include(x => x.Roles).ThenInclude(x => x.Realm)
+      .Include(x => x.Roles).ThenInclude(x => x.Role).ThenInclude(x => x!.Realm)
       .WhereRealm(_applicationContext.RealmId)
       .ApplyIdFilter(payload.Ids, x => x.Id)
       .ApplyTextSearch(payload.Search, pattern => user
@@ -163,7 +163,7 @@ internal sealed class UserQuerier : IUserQuerier
     if (payload.RoleId.HasValue)
     {
       Guid roleId = payload.RoleId.Value;
-      query = query.Where(x => x.Roles.Any(role => role.Id == roleId));
+      query = query.Where(x => x.Roles.Any(y => y.Role!.Id == roleId));
     }
 
     long total = await query.LongCountAsync(cancellationToken);

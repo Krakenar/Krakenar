@@ -74,7 +74,7 @@ internal sealed class UserEntity : AggregateEntity, IRealmScopedEntity
   public string? CustomAttributes { get; private set; }
 
   public List<UserIdentifierEntity> Identifiers { get; private set; } = [];
-  public List<RoleEntity> Roles { get; private set; } = [];
+  public List<UserRoleEntity> Roles { get; private set; } = [];
 
   public UserEntity(UserId userId, int? realmId, UserCreated @event) : base(userId.StreamId, @event)
   {
@@ -230,9 +230,9 @@ internal sealed class UserEntity : AggregateEntity, IRealmScopedEntity
   {
     Apply(@event);
 
-    if (!Roles.Any(x => x.StreamId == role.StreamId))
+    if (!Roles.Any(r => r.RoleId == role.RoleId))
     {
-      Roles.Add(role);
+      Roles.Add(new UserRoleEntity(this, role));
     }
   }
 
@@ -240,10 +240,10 @@ internal sealed class UserEntity : AggregateEntity, IRealmScopedEntity
   {
     base.Apply(@event);
 
-    RoleEntity? role = Roles.SingleOrDefault(x => x.StreamId == @event.RoleId.Value);
-    if (role is not null)
+    UserRoleEntity? entity = Roles.SingleOrDefault(r => r.Role?.StreamId == @event.RoleId.Value);
+    if (entity is not null)
     {
-      Roles.Remove(role);
+      Roles.Remove(entity);
     }
   }
 
@@ -349,9 +349,12 @@ internal sealed class UserEntity : AggregateEntity, IRealmScopedEntity
     {
       actorIds.Add(new ActorId(PhoneVerifiedBy));
     }
-    foreach (RoleEntity role in Roles)
+    foreach (UserRoleEntity entity in Roles)
     {
-      actorIds.AddRange(role.GetActorIds());
+      if (entity.Role is not null)
+      {
+        actorIds.AddRange(entity.Role.GetActorIds());
+      }
     }
     return actorIds;
   }

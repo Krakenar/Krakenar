@@ -21,7 +21,7 @@ internal sealed class ApiKeyEntityProjector : IProjector<ApiKeyId>
   public async Task ProjectAsync(ApiKeyId apiKeyId, IEnumerable<DomainEvent> changes, CancellationToken cancellationToken)
   {
     ApiKeyEntity? apiKey = await _database.ApiKeys
-      .Include(x => x.Roles)
+      .Include(x => x.Roles).ThenInclude(x => x.Role)
       .SingleOrDefaultAsync(x => x.StreamId == apiKeyId.Value, cancellationToken);
     ActorEntity? actor = await _database.Actors.SingleOrDefaultAsync(x => x.Key == apiKeyId.Value, cancellationToken);
 
