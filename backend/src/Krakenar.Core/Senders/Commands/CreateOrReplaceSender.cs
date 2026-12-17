@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using Krakenar.Contracts;
 using Krakenar.Contracts.Senders;
 using Krakenar.Core.Contacts;
 using Krakenar.Core.Permissions;
@@ -88,6 +89,12 @@ internal sealed class CreateOrReplaceSenderCommandHandler : ICommandHandler<Crea
 
       sender.SetSettings(settings, _applicationContext.Timestamp, _applicationContext.Party);
     }
+
+    sender.Update(
+      new Optional<DisplayName>(DisplayName.TryCreate(payload.DisplayName)),
+      new Optional<Description>(Description.TryCreate(payload.Description)),
+      _applicationContext.Timestamp,
+      _applicationContext.Party);
 
     await _senderRepository.SaveAsync(sender, cancellationToken);
 

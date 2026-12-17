@@ -4,6 +4,7 @@ using Krakenar.Core.Realms;
 using Krakenar.Core.Realms.Events;
 using Krakenar.Core.Settings;
 using Krakenar.EntityFrameworkCore.Projectors;
+using Logitar;
 
 namespace Krakenar.EntityFrameworkCore.Entities;
 
@@ -40,8 +41,9 @@ internal sealed class RealmEntity : AggregateEntity
 
     UniqueSlug = @event.UniqueSlug.Value;
 
-    SigningKeyChangedBy = @event.GetActorId();
     SigningKey = @event.SigningKey.Value;
+    SigningKeyChangedBy = @event.GetActorId();
+    SigningKeyChangedOn = @event.OccurredOn.AsUniversalTime();
 
     SetUniqueNameSettings(@event.UniqueNameSetings);
     SetPasswordSettings(@event.PasswordSettings);
@@ -58,6 +60,8 @@ internal sealed class RealmEntity : AggregateEntity
     base.Apply(@event);
 
     SigningKey = @event.SigningKey.Value;
+    SigningKeyChangedBy = @event.GetActorId();
+    SigningKeyChangedOn = @event.OccurredOn.AsUniversalTime();
   }
 
   public void Apply(RealmUniqueSlugChanged @event)
