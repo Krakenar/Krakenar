@@ -2,14 +2,14 @@
 
 public record ChangeUserPasswordPayload
 {
-  public string? Current { get; set; }
+  public string Current { get; set; } = string.Empty;
   public string Password { get; set; } = string.Empty;
 
   public ChangeUserPasswordPayload()
   {
   }
 
-  public ChangeUserPasswordPayload(string password, string? current = null)
+  public ChangeUserPasswordPayload(string current, string password)
   {
     Current = current;
     Password = password;

@@ -1,4 +1,4 @@
-using Krakenar.Builders;
+﻿using Krakenar.Builders;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Actors;
 using Krakenar.Contracts.Contacts;
@@ -316,7 +316,7 @@ public class UserIntegrationTests : IntegrationTests
   {
     UserDto user = await _userService.ChangePasswordAsync(
       _user.EntityId,
-      new ChangeUserPasswordPayload(NextPassword, CurrentPassword));
+      new ChangeUserPasswordPayload(CurrentPassword, NextPassword));
     Assert.True(user.HasPassword);
 
     UserDto authenticated = await _userService.AuthenticateAsync(new AuthenticateUserPayload("ada", NextPassword));
