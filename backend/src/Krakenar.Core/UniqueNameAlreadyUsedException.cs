@@ -1,4 +1,5 @@
-﻿using Krakenar.Core.Fields;
+﻿using Krakenar.Core.Contents;
+using Krakenar.Core.Fields;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Roles;
 using Krakenar.Core.Templates;
@@ -8,6 +9,12 @@ namespace Krakenar.Core;
 
 public sealed class UniqueNameAlreadyUsedException : ConflictException
 {
+  public UniqueNameAlreadyUsedException(ContentType contentType, ContentTypeId conflictId)
+    : this(contentType.RealmId, ContentType.EntityType, contentType.EntityId, conflictId.EntityId, contentType.UniqueName.Value, nameof(ContentType.UniqueName))
+  {
+    RealmMismatchException.ThrowIfMismatch(contentType, conflictId);
+  }
+
   public UniqueNameAlreadyUsedException(FieldType fieldType, FieldTypeId conflictId)
     : this(fieldType.RealmId, FieldType.EntityType, fieldType.EntityId, conflictId.EntityId, fieldType.UniqueName.Value, nameof(FieldType.UniqueName))
   {
