@@ -47,5 +47,7 @@ public class RoleManager : IRoleManager
         throw new UniqueNameAlreadyUsedException(role, conflictId);
       }
     }
+
+    await RoleRepository.SaveAsync(role, cancellationToken);
   }
 }

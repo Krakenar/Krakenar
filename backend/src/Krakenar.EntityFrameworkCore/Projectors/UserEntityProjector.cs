@@ -22,7 +22,7 @@ internal sealed class UserEntityProjector : IProjector<UserId>
   {
     UserEntity? user = await _database.Users
       .Include(x => x.Identifiers)
-      .Include(x => x.Roles)
+      .Include(x => x.Roles).ThenInclude(x => x.Role)
       .SingleOrDefaultAsync(x => x.StreamId == userId.Value, cancellationToken);
     ActorEntity? actor = await _database.Actors.SingleOrDefaultAsync(x => x.Key == userId.Value, cancellationToken);
 

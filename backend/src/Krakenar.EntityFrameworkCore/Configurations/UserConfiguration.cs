@@ -77,6 +77,5 @@ internal sealed class UserConfiguration : AggregateConfiguration<UserEntity>, IE
     builder.HasOne(x => x.Realm).WithMany()
       .HasForeignKey(x => x.RealmId).HasPrincipalKey(x => x.RealmId)
       .OnDelete(DeleteBehavior.Restrict);
-    builder.HasMany(x => x.Roles).WithMany().UsingEntity<UserRoleEntity>();
   }
 }

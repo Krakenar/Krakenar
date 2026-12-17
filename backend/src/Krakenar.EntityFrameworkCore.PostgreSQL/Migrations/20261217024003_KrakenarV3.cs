@@ -381,8 +381,7 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
                 columns: table => new
                 {
                     ApiKeyId = table.Column<int>(type: "integer", nullable: false),
-                    RoleId = table.Column<int>(type: "integer", nullable: false),
-                    RolesRoleId = table.Column<int>(type: "integer", nullable: false)
+                    RoleId = table.Column<int>(type: "integer", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -397,13 +396,6 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
                     table.ForeignKey(
                         name: "FK_ApiKeyRoles_Roles_RoleId",
                         column: x => x.RoleId,
-                        principalSchema: "Identity",
-                        principalTable: "Roles",
-                        principalColumn: "RoleId",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_ApiKeyRoles_Roles_RolesRoleId",
-                        column: x => x.RolesRoleId,
                         principalSchema: "Identity",
                         principalTable: "Roles",
                         principalColumn: "RoleId",
@@ -675,12 +667,6 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
                 schema: "Identity",
                 table: "ApiKeyRoles",
                 column: "RoleId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_ApiKeyRoles_RolesRoleId",
-                schema: "Identity",
-                table: "ApiKeyRoles",
-                column: "RolesRoleId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_ApiKeys_AuthenticatedOn",

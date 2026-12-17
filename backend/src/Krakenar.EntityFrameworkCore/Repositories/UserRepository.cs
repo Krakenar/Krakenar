@@ -78,7 +78,7 @@ internal sealed class UserRepository : Repository, IUserRepository
   public async Task<IReadOnlyCollection<User>> LoadAsync(RoleId roleId, CancellationToken cancellationToken)
   {
     string[] streamIds = await _database.Users
-      .Where(x => x.Roles.Any(role => role.StreamId == roleId.Value))
+      .Where(x => x.Roles.Any(y => y.Role!.StreamId == roleId.Value))
       .Select(x => x.StreamId)
       .ToArrayAsync(cancellationToken);
     return await LoadAsync(streamIds.Select(streamId => new UserId(streamId)), cancellationToken);

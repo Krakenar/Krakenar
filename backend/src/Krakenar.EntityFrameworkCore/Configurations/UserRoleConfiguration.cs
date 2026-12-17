@@ -1,4 +1,4 @@
-using Krakenar.EntityFrameworkCore.Entities;
+﻿using Krakenar.EntityFrameworkCore.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -11,10 +11,10 @@ internal sealed class UserRoleConfiguration : IEntityTypeConfiguration<UserRoleE
     builder.ToTable(nameof(KrakenarContext.UserRoles), Schemas.Identity);
     builder.HasKey(x => new { x.UserId, x.RoleId });
 
-    builder.HasOne<UserEntity>().WithMany()
+    builder.HasOne(x => x.User).WithMany(x => x.Roles)
       .HasForeignKey(x => x.UserId).HasPrincipalKey(x => x.UserId)
       .OnDelete(DeleteBehavior.Cascade);
-    builder.HasOne<RoleEntity>().WithMany()
+    builder.HasOne(x => x.Role).WithMany()
       .HasForeignKey(x => x.RoleId).HasPrincipalKey(x => x.RoleId)
       .OnDelete(DeleteBehavior.Cascade);
   }
