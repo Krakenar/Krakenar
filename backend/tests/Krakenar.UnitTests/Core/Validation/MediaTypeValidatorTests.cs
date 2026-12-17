@@ -5,7 +5,7 @@ using MediaTypeNames = System.Net.Mime.MediaTypeNames;
 namespace Krakenar.Core.Validation;
 
 [Trait(Traits.Category, Categories.Unit)]
-public class TemplateContentTypeValidatorTests
+public class MediaTypeValidatorTests
 {
   private sealed record Model(string ContentType);
 
@@ -13,7 +13,7 @@ public class TemplateContentTypeValidatorTests
   {
     public ModelValidator(IEnumerable<string>? types = null)
     {
-      RuleFor(x => x.ContentType).SetValidator(new TemplateContentTypeValidator<Model>(types));
+      RuleFor(x => x.ContentType).SetValidator(new MediaTypeValidator<Model>(types));
     }
   }
 
@@ -31,7 +31,7 @@ public class TemplateContentTypeValidatorTests
     Assert.True(result.IsValid);
   }
 
-  [Theory(DisplayName = "IsValid: it should fail for unsupported types with TemplateContentTypeValidator error code.")]
+  [Theory(DisplayName = "IsValid: it should fail for unsupported types with MediaTypeValidator error code.")]
   [InlineData("")]
   [InlineData("application/json")]
   [InlineData("text/xml")]
@@ -44,7 +44,7 @@ public class TemplateContentTypeValidatorTests
     Assert.False(result.IsValid);
     ValidationFailure failure = Assert.Single(result.Errors);
     Assert.Equal(nameof(Model.ContentType), failure.PropertyName);
-    Assert.Equal("TemplateContentTypeValidator", failure.ErrorCode);
+    Assert.Equal("MediaTypeValidator", failure.ErrorCode);
     Assert.Contains(MediaTypeNames.Text.Html, failure.ErrorMessage);
     Assert.Contains(MediaTypeNames.Text.Plain, failure.ErrorMessage);
   }
@@ -52,7 +52,7 @@ public class TemplateContentTypeValidatorTests
   [Fact(DisplayName = "ctor: it should support custom allowed types and normalize them to lowercase.")]
   public void Given_CustomTypes_When_Validate_Then_UsesCustomTypes()
   {
-    TemplateContentTypeValidator<Model> propertyValidator = new(["Application/JSON", "Text/Markdown"]);
+    MediaTypeValidator<Model> propertyValidator = new(["Application/JSON", "Text/Markdown"]);
     Assert.Contains("application/json", propertyValidator.Types);
     Assert.Contains("text/markdown", propertyValidator.Types);
 
@@ -70,6 +70,6 @@ public class TemplateContentTypeValidatorTests
     ValidationResult result = validator.Validate(new Model(MediaTypeNames.Text.Plain));
 
     Assert.False(result.IsValid);
-    Assert.Contains(result.Errors, e => e.ErrorCode == "TemplateContentTypeValidator");
+    Assert.Contains(result.Errors, e => e.ErrorCode == "MediaTypeValidator");
   }
 }

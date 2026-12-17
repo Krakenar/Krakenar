@@ -1,5 +1,6 @@
 ﻿using Krakenar.Core.Actors;
 using Krakenar.Core.ApiKeys;
+using Krakenar.Core.Fields;
 using Krakenar.Core.Localization;
 using Krakenar.Core.Messages;
 using Krakenar.Core.Passwords;
@@ -70,6 +71,7 @@ public class PermissionService : IPermissionService
     switch (action)
     {
       case Actions.CreateApiKey:
+      case Actions.CreateFieldType:
       case Actions.CreateLanguage:
       case Actions.CreateOneTimePassword:
       case Actions.CreateRealm:

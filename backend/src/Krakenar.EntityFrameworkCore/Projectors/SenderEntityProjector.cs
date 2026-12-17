@@ -56,20 +56,20 @@ internal sealed class SenderEntityProjector : IProjector<SenderId>
       {
         switch (change)
         {
-          case SenderDeleted:
-            _database.Senders.Remove(sender);
-            break;
           case SenderDefaultChanged defaultChanged:
             sender.Apply(defaultChanged);
+            break;
+          case SenderDeleted:
+            _database.Senders.Remove(sender);
             break;
           case SenderEmailChanged emailChanged:
             sender.Apply(emailChanged);
             break;
-          case SenderPhoneChanged phoneChanged:
-            sender.Apply(phoneChanged);
-            break;
           case SenderMailgunSettingsChanged mailgunSettingsChanged:
             sender.Apply(mailgunSettingsChanged);
+            break;
+          case SenderPhoneChanged phoneChanged:
+            sender.Apply(phoneChanged);
             break;
           case SenderSendGridSettingsChanged sendGridSettingsChanged:
             sender.Apply(sendGridSettingsChanged);

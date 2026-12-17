@@ -48,6 +48,7 @@ public class EventSerializer : IEventSerializer
     AddConverter(new CustomIdentifierValueConverter());
     AddConverter(new DescriptionConverter());
     AddConverter(new DisplayNameConverter());
+    AddConverter(new FieldTypeIdConverter());
     AddConverter(new GenderConverter());
     AddConverter(new IdentifierConverter());
     AddConverter(new LanguageIdConverter());

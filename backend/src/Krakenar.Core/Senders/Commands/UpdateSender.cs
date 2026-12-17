@@ -41,6 +41,7 @@ internal sealed class UpdateSenderCommandHandler : ICommandHandler<UpdateSenderC
     SenderId senderId = new(_applicationContext.RealmId, command.Id);
     Sender sender = await _senderRepository.LoadAsync(senderId, cancellationToken)
       ?? throw new EntityNotFoundException(senderId, nameof(command.Id));
+    new UpdateSenderValidator(sender).ValidateAndThrow(payload);
     await _permissionService.CheckAsync(Actions.Update, sender, cancellationToken);
 
     Email? email = Email.TryCreate(payload.Email);
@@ -61,6 +62,15 @@ internal sealed class UpdateSenderCommandHandler : ICommandHandler<UpdateSenderC
       _applicationContext.Timestamp,
       _applicationContext.Party);
 
+    SetSettings(sender, payload);
+
+    await _senderRepository.SaveAsync(sender, cancellationToken);
+
+    return await _senderQuerier.ReadAsync(sender, cancellationToken);
+  }
+
+  private void SetSettings(Sender sender, UpdateSenderPayload payload)
+  {
     if (payload.Mailgun is not null)
     {
       MailgunSettings settings = _senderManager.CreateMailgunSettings(payload.Mailgun);
@@ -81,9 +91,5 @@ internal sealed class UpdateSenderCommandHandler : ICommandHandler<UpdateSenderC
       TwilioSettings settings = _senderManager.CreateTwilioSettings(payload.Twilio);
       sender.SetSettings(settings, _applicationContext.Timestamp, _applicationContext.Party);
     }
-
-    await _senderRepository.SaveAsync(sender, cancellationToken);
-
-    return await _senderQuerier.ReadAsync(sender, cancellationToken);
   }
 }

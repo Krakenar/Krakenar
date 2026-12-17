@@ -4,14 +4,14 @@ using MediaTypeNames = System.Net.Mime.MediaTypeNames;
 
 namespace Krakenar.Core.Validation;
 
-public sealed class TemplateContentTypeValidator<T> : IPropertyValidator<T, string>
+public sealed class MediaTypeValidator<T> : IPropertyValidator<T, string>
 {
-  public string Name { get; } = "TemplateContentTypeValidator";
+  public string Name { get; } = "MediaTypeValidator";
 
   private readonly FrozenSet<string> _types;
   public IReadOnlyCollection<string> Types => [.. _types];
 
-  public TemplateContentTypeValidator(IEnumerable<string>? types = null)
+  public MediaTypeValidator(IEnumerable<string>? types = null)
   {
     _types = (types ?? [MediaTypeNames.Text.Html, MediaTypeNames.Text.Plain]).Select(type => type.ToLowerInvariant()).ToFrozenSet(StringComparer.OrdinalIgnoreCase);
   }
