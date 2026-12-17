@@ -1,5 +1,4 @@
 using FluentValidation;
-using FluentValidation.Results;
 using Krakenar.Contracts.Fields;
 using Krakenar.Contracts.Settings;
 using Krakenar.Core.Validation;
@@ -8,44 +7,12 @@ namespace Krakenar.Core.Fields.Validators;
 
 public sealed class CreateOrReplaceFieldTypeValidator : AbstractValidator<CreateOrReplaceFieldTypePayload>
 {
-  private readonly bool _isCreate;
-
-  public CreateOrReplaceFieldTypeValidator(IUniqueNameSettings uniqueNameSettings, DataType? dataType = null)
+  public CreateOrReplaceFieldTypeValidator(IUniqueNameSettings uniqueNameSettings)
   {
     RuleFor(x => x.UniqueName).UniqueName(uniqueNameSettings);
     When(x => !string.IsNullOrWhiteSpace(x.DisplayName), () => RuleFor(x => x.DisplayName!).DisplayName());
     When(x => !string.IsNullOrWhiteSpace(x.Description), () => RuleFor(x => x.Description!).Description());
 
-    if (dataType.HasValue)
-    {
-      ConfigureReplace(dataType.Value);
-    }
-    else
-    {
-      _isCreate = true;
-      ConfigureCreate();
-    }
-  }
-
-  public override ValidationResult Validate(ValidationContext<CreateOrReplaceFieldTypePayload> context)
-  {
-    List<ValidationFailure> failures = new(capacity: 1);
-    if (_isCreate && GetDataType(context.InstanceToValidate) is null)
-    {
-      string properties = string.Join(", ", Enum.GetNames<DataType>());
-      failures.Add(new ValidationFailure
-      {
-        ErrorCode = nameof(CreateOrReplaceFieldTypeValidator),
-        ErrorMessage = $"Exactly one of the following properties must be provided: {properties}."
-      });
-    }
-
-    ValidationResult result = base.Validate(context);
-    return new ValidationResult(failures.Concat(result.Errors));
-  }
-
-  private void ConfigureCreate()
-  {
     When(x => x.Boolean is not null, () => RuleFor(x => x.Boolean!).SetValidator(new BooleanSettingsValidator()));
     When(x => x.DateTime is not null, () => RuleFor(x => x.DateTime!).SetValidator(new DateTimeSettingsValidator()));
     When(x => x.Number is not null, () => RuleFor(x => x.Number!).SetValidator(new NumberSettingsValidator()));
@@ -54,77 +21,73 @@ public sealed class CreateOrReplaceFieldTypeValidator : AbstractValidator<Create
     When(x => x.Select is not null, () => RuleFor(x => x.Select!).SetValidator(new SelectSettingsValidator()));
     When(x => x.String is not null, () => RuleFor(x => x.String!).SetValidator(new StringSettingsValidator()));
     When(x => x.Tags is not null, () => RuleFor(x => x.Tags!).SetValidator(new TagsSettingsValidator()));
+
+    RuleFor(x => x).Must(payload => GetDataType(payload).HasValue)
+      .WithErrorCode("DataTypeValidator")
+      .WithMessage($"Exactly one of the following properties must be provided: {string.Join(", ", Enum.GetNames<DataType>())}.");
   }
 
-  private void ConfigureReplace(DataType type)
+  public CreateOrReplaceFieldTypeValidator(FieldType fieldType)
   {
-    switch (type)
+    switch (fieldType.DataType)
     {
       case DataType.Boolean:
-        When(x => x.Boolean is not null, () => RuleFor(x => x.Boolean!).SetValidator(new BooleanSettingsValidator()))
-          .Otherwise(() => RuleFor(x => x.Boolean).NotNull());
+        RuleFor(x => x.Boolean).NotNull();
         break;
       case DataType.DateTime:
-        When(x => x.DateTime is not null, () => RuleFor(x => x.DateTime!).SetValidator(new DateTimeSettingsValidator()))
-          .Otherwise(() => RuleFor(x => x.DateTime).NotNull());
+        RuleFor(x => x.DateTime).NotNull();
         break;
       case DataType.Number:
-        When(x => x.Number is not null, () => RuleFor(x => x.Number!).SetValidator(new NumberSettingsValidator()))
-          .Otherwise(() => RuleFor(x => x.Number).NotNull());
+        RuleFor(x => x.Number).NotNull();
         break;
       case DataType.RelatedContent:
-        When(x => x.RelatedContent is not null, () => RuleFor(x => x.RelatedContent!).SetValidator(new RelatedContentSettingsValidator()))
-          .Otherwise(() => RuleFor(x => x.RelatedContent).NotNull());
+        RuleFor(x => x.RelatedContent).NotNull();
         break;
       case DataType.RichText:
-        When(x => x.RichText is not null, () => RuleFor(x => x.RichText!).SetValidator(new RichTextSettingsValidator()))
-          .Otherwise(() => RuleFor(x => x.RichText).NotNull());
+        RuleFor(x => x.RichText).NotNull();
         break;
       case DataType.Select:
-        When(x => x.Select is not null, () => RuleFor(x => x.Select!).SetValidator(new SelectSettingsValidator()))
-          .Otherwise(() => RuleFor(x => x.Select).NotNull());
+        RuleFor(x => x.Select).NotNull();
         break;
       case DataType.String:
-        When(x => x.String is not null, () => RuleFor(x => x.String!).SetValidator(new StringSettingsValidator()))
-          .Otherwise(() => RuleFor(x => x.String).NotNull());
+        RuleFor(x => x.String).NotNull();
         break;
       case DataType.Tags:
-        When(x => x.Tags is not null, () => RuleFor(x => x.Tags!).SetValidator(new TagsSettingsValidator()))
-          .Otherwise(() => RuleFor(x => x.Tags).NotNull());
+        RuleFor(x => x.Tags).NotNull();
         break;
       default:
-        throw new DataTypeNotSupportedException(type);
+        throw new DataTypeNotSupportedException(fieldType.DataType);
     }
 
-    if (type != DataType.Boolean)
+    if (fieldType.DataType != DataType.Boolean)
     {
       RuleFor(x => x.Boolean).Null();
     }
-    if (type != DataType.DateTime)
+    if (fieldType.DataType != DataType.DateTime)
     {
       RuleFor(x => x.DateTime).Null();
     }
-    if (type != DataType.Number)
+    if (fieldType.DataType != DataType.Number)
     {
       RuleFor(x => x.Number).Null();
     }
-    if (type != DataType.RelatedContent)
+    if (fieldType.DataType != DataType.RelatedContent)
     {
       RuleFor(x => x.RelatedContent).Null();
     }
-    if (type != DataType.RichText)
+    if (fieldType.DataType != DataType.RichText)
     {
       RuleFor(x => x.RichText).Null();
     }
-    if (type != DataType.Select)
+    if (fieldType.DataType != DataType.Select)
     {
       RuleFor(x => x.Select).Null();
     }
-    if (type != DataType.String)
+    if (fieldType.DataType != DataType.String)
     {
       RuleFor(x => x.String).Null();
     }
-    if (type != DataType.Tags)
+    if (fieldType.DataType != DataType.Tags)
     {
       RuleFor(x => x.Tags).Null();
     }

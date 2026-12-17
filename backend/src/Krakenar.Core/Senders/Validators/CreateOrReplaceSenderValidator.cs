@@ -21,10 +21,10 @@ public sealed class CreateOrReplaceSenderValidator : AbstractValidator<CreateOrR
 
     RuleFor(x => x).Must(payload => GetKind(payload).HasValue)
       .WithErrorCode("SenderKindValidator")
-      .WithMessage(p => $"Exactly one sender kind must be specified: {nameof(p.Email)} or {nameof(p.Phone)}.");
+      .WithMessage($"Exactly one sender kind must be specified: {nameof(CreateOrReplaceSenderPayload.Email)} or {nameof(CreateOrReplaceSenderPayload.Phone)}.");
     RuleFor(x => x).Must(payload => GetProvider(payload).HasValue)
       .WithErrorCode("SenderProviderValidator")
-      .WithMessage(p => $"Exactly one sender provider must be specified: {nameof(p.Mailgun)}, {nameof(p.SendGrid)}, {nameof(p.SmtpProvider)}, {nameof(p.Twilio)}.");
+      .WithMessage($"Exactly one sender provider must be specified: {nameof(CreateOrReplaceSenderPayload.Mailgun)}, {nameof(CreateOrReplaceSenderPayload.SendGrid)}, {nameof(CreateOrReplaceSenderPayload.SmtpProvider)}, {nameof(CreateOrReplaceSenderPayload.Twilio)}.");
     RuleFor(x => x).Must(HaveCompatibleKindAndProvider)
       .WithErrorCode("SenderValidator")
       .WithMessage("The sender kind and provider must be compatible.");

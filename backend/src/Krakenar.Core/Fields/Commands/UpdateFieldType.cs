@@ -35,12 +35,12 @@ internal sealed class UpdateFieldTypeCommandHandler : ICommandHandler<UpdateFiel
   public async Task<FieldTypeDto> HandleAsync(UpdateFieldTypeCommand command, CancellationToken cancellationToken)
   {
     UpdateFieldTypePayload payload = command.Payload;
+    new UpdateFieldTypeValidator(_applicationContext.UniqueNameSettings).ValidateAndThrow(payload);
 
     FieldTypeId fieldTypeId = new(_applicationContext.RealmId, command.Id);
     FieldType fieldType = await _fieldTypeRepository.LoadAsync(fieldTypeId, cancellationToken)
       ?? throw new EntityNotFoundException(fieldTypeId, nameof(command.Id));
-
-    new UpdateFieldTypeValidator(_applicationContext.UniqueNameSettings, fieldType.DataType).ValidateAndThrow(payload);
+    new UpdateFieldTypeValidator(fieldType).ValidateAndThrow(payload);
     await _permissionService.CheckAsync(Actions.Update, fieldType, cancellationToken);
 
     if (!string.IsNullOrWhiteSpace(payload.UniqueName))
@@ -49,11 +49,7 @@ internal sealed class UpdateFieldTypeCommandHandler : ICommandHandler<UpdateFiel
       fieldType.SetUniqueName(uniqueName, _applicationContext.Timestamp, _applicationContext.Party);
     }
 
-    FieldTypeSettings? settings = null!; // TODO(fpion): _fieldManager.CreateSettings(payload);
-    if (settings is not null)
-    {
-      fieldType.SetSettings(settings, _applicationContext.Timestamp, _applicationContext.Party);
-    }
+    SetSettings(fieldType, payload);
 
     fieldType.Update(
       payload.DisplayName is null ? null : new Optional<DisplayName>(DisplayName.TryCreate(payload.DisplayName.Value)),
@@ -64,5 +60,41 @@ internal sealed class UpdateFieldTypeCommandHandler : ICommandHandler<UpdateFiel
     await _fieldManager.SaveAsync(fieldType, cancellationToken);
 
     return await _fieldTypeQuerier.ReadAsync(fieldType, cancellationToken);
+  }
+
+  private void SetSettings(FieldType fieldType, UpdateFieldTypePayload payload)
+  {
+    if (payload.Boolean is not null)
+    {
+      fieldType.SetSettings(BooleanSettings.Create(payload.Boolean), _applicationContext.Timestamp, _applicationContext.Party);
+    }
+    if (payload.DateTime is not null)
+    {
+      fieldType.SetSettings(DateTimeSettings.Create(payload.DateTime), _applicationContext.Timestamp, _applicationContext.Party);
+    }
+    if (payload.Number is not null)
+    {
+      fieldType.SetSettings(NumberSettings.Create(payload.Number), _applicationContext.Timestamp, _applicationContext.Party);
+    }
+    if (payload.RelatedContent is not null)
+    {
+      fieldType.SetSettings(RelatedContentSettings.Create(payload.RelatedContent), _applicationContext.Timestamp, _applicationContext.Party);
+    }
+    if (payload.RichText is not null)
+    {
+      fieldType.SetSettings(RichTextSettings.Create(payload.RichText), _applicationContext.Timestamp, _applicationContext.Party);
+    }
+    if (payload.Select is not null)
+    {
+      fieldType.SetSettings(SelectSettings.Create(payload.Select.Options, payload.Select.IsMultiple), _applicationContext.Timestamp, _applicationContext.Party);
+    }
+    if (payload.String is not null)
+    {
+      fieldType.SetSettings(StringSettings.Create(payload.String), _applicationContext.Timestamp, _applicationContext.Party);
+    }
+    if (payload.Tags is not null)
+    {
+      fieldType.SetSettings(TagsSettings.Create(payload.Tags), _applicationContext.Timestamp, _applicationContext.Party);
+    }
   }
 }

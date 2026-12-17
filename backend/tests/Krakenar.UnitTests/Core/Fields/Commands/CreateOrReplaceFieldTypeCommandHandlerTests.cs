@@ -94,5 +94,26 @@ public class CreateOrReplaceFieldTypeCommandHandlerTests
 
     await Assert.ThrowsAsync<ValidationException>(
       () => _handler.HandleAsync(new CreateOrReplaceFieldTypeCommand(payload, Id: null), _cancellationToken));
+
+    _fieldTypeRepository.Verify(x => x.LoadAsync(It.IsAny<FieldTypeId>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
+
+  [Fact(DisplayName = "HandleAsync: it should throw ValidationException when replace payload settings mismatch the field type.")]
+  public async Task Given_MismatchedSettingsOnReplace_When_HandleAsync_Then_ValidationException()
+  {
+    Guid id = Guid.NewGuid();
+    FieldTypeId fieldTypeId = new(realmId: null, id);
+    FieldType existing = new(fieldTypeId, new UniqueName(_uniqueNameSettings, "Skills"), new BooleanSettings());
+    CreateOrReplaceFieldTypePayload payload = new("Skills") { Tags = new TagsSettingsDto() };
+
+    _fieldTypeRepository.Setup(x => x.LoadAsync(fieldTypeId, _cancellationToken)).ReturnsAsync(existing);
+
+    ValidationException exception = await Assert.ThrowsAsync<ValidationException>(
+      () => _handler.HandleAsync(new CreateOrReplaceFieldTypeCommand(payload, id), _cancellationToken));
+
+    Assert.Contains(exception.Errors, e => e.PropertyName == nameof(CreateOrReplaceFieldTypePayload.Boolean) && e.ErrorCode == "NotNullValidator");
+    Assert.Contains(exception.Errors, e => e.PropertyName == nameof(CreateOrReplaceFieldTypePayload.Tags) && e.ErrorCode == "NullValidator");
+    _permissionService.Verify(x => x.CheckAsync(Actions.Update, It.IsAny<FieldType>(), It.IsAny<CancellationToken>()), Times.Never);
+    _fieldManager.Verify(x => x.SaveAsync(It.IsAny<FieldType>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 }

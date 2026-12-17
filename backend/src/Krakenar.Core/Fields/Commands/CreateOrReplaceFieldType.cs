@@ -35,6 +35,7 @@ internal sealed class CreateOrReplaceFieldTypeCommandHandler : ICommandHandler<C
   public async Task<CreateOrReplaceFieldTypeResult> HandleAsync(CreateOrReplaceFieldTypeCommand command, CancellationToken cancellationToken)
   {
     CreateOrReplaceFieldTypePayload payload = command.Payload;
+    new CreateOrReplaceFieldTypeValidator(_applicationContext.UniqueNameSettings).ValidateAndThrow(payload);
 
     FieldTypeId fieldTypeId = FieldTypeId.NewId(_applicationContext.RealmId);
     FieldType? fieldType = null;
@@ -44,10 +45,8 @@ internal sealed class CreateOrReplaceFieldTypeCommandHandler : ICommandHandler<C
       fieldType = await _fieldTypeRepository.LoadAsync(fieldTypeId, cancellationToken);
     }
 
-    new CreateOrReplaceFieldTypeValidator(_applicationContext.UniqueNameSettings, fieldType?.DataType).ValidateAndThrow(payload);
-
     UniqueName uniqueName = new(_applicationContext.UniqueNameSettings, payload.UniqueName);
-    FieldTypeSettings settings = null!; // TODO(fpion): _fieldManager.CreateSettings(payload);
+    FieldTypeSettings settings = GetSettings(payload);
 
     bool created = false;
     if (fieldType is null)
@@ -59,6 +58,8 @@ internal sealed class CreateOrReplaceFieldTypeCommandHandler : ICommandHandler<C
     }
     else
     {
+      new CreateOrReplaceFieldTypeValidator(fieldType).ValidateAndThrow(payload);
+
       await _permissionService.CheckAsync(Actions.Update, fieldType, cancellationToken);
 
       fieldType.SetUniqueName(uniqueName, _applicationContext.Timestamp, _applicationContext.Party);
@@ -75,5 +76,43 @@ internal sealed class CreateOrReplaceFieldTypeCommandHandler : ICommandHandler<C
 
     FieldTypeDto dto = await _fieldTypeQuerier.ReadAsync(fieldType, cancellationToken);
     return new CreateOrReplaceFieldTypeResult(dto, created);
+  }
+
+  private static FieldTypeSettings GetSettings(CreateOrReplaceFieldTypePayload payload)
+  {
+    List<FieldTypeSettings> settings = new(capacity: 8);
+    if (payload.Boolean is not null)
+    {
+      settings.Add(BooleanSettings.Create(payload.Boolean));
+    }
+    if (payload.DateTime is not null)
+    {
+      settings.Add(DateTimeSettings.Create(payload.DateTime));
+    }
+    if (payload.Number is not null)
+    {
+      settings.Add(NumberSettings.Create(payload.Number));
+    }
+    if (payload.RelatedContent is not null)
+    {
+      settings.Add(RelatedContentSettings.Create(payload.RelatedContent));
+    }
+    if (payload.RichText is not null)
+    {
+      settings.Add(RichTextSettings.Create(payload.RichText));
+    }
+    if (payload.Select is not null)
+    {
+      settings.Add(SelectSettings.Create(payload.Select.Options, payload.Select.IsMultiple));
+    }
+    if (payload.String is not null)
+    {
+      settings.Add(StringSettings.Create(payload.String));
+    }
+    if (payload.Tags is not null)
+    {
+      settings.Add(TagsSettings.Create(payload.Tags));
+    }
+    return settings.Single();
   }
 }
