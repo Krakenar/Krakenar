@@ -60,15 +60,14 @@ public sealed class ContentType : AggregateRoot, IEntityProvider
   public bool HasField(Guid id) => TryGetField(id) is not null;
   public bool HasField(Identifier uniqueName) => TryGetField(uniqueName) is not null;
 
-  public bool RemoveField(Guid id, DateTime? removedOn = null, ActingParty? party = null)
+  public void RemoveField(Guid id, DateTime? removedOn = null, ActingParty? party = null)
   {
     if (!HasField(id))
     {
-      return false;
+      throw new FieldDefinitionNotFoundException(this, id.ToString(), "FieldId");
     }
 
     Raise(new ContentTypeFieldRemoved(id), removedOn, party);
-    return true;
   }
   private void Handle(ContentTypeFieldRemoved @event)
   {
@@ -132,6 +131,11 @@ public sealed class ContentType : AggregateRoot, IEntityProvider
     existingField = TryGetField(field.Id);
     if (existingField is null || existingField != field)
     {
+      if (existingField is not null && !existingField.FieldTypeId.Equals(field.FieldTypeId))
+      {
+        throw new FieldTypeCannotBeChangedException(this, field, existingField.FieldTypeId);
+      }
+
       Raise(new ContentTypeFieldChanged(field), changedOn, party);
     }
   }
@@ -171,21 +175,13 @@ public sealed class ContentType : AggregateRoot, IEntityProvider
     _uniqueName = @event.UniqueName;
   }
 
-  public void SwapFields(FieldDefinition first, FieldDefinition other, DateTime? switchedOn = null, ActingParty? party = null)
-    => SwapFields(first.Id, other.Id, switchedOn, party);
-  public void SwapFields(Guid first, Guid second, DateTime? swappedOn = null, ActingParty? party = null)
+  public void SwapFields(string first, string second, DateTime? swappedOn = null, ActingParty? party = null)
   {
-    if (first != second)
+    FieldDefinition firstField = ResolveField(first) ?? throw new FieldDefinitionNotFoundException(this, first, "First");
+    FieldDefinition secondField = ResolveField(second) ?? throw new FieldDefinitionNotFoundException(this, second, "Second");
+    if (firstField.Id != secondField.Id)
     {
-      if (!HasField(first))
-      {
-        throw new ArgumentException($"The field 'Id={first}' was not found on content type '{this}'.", nameof(first));
-      }
-      if (!HasField(second))
-      {
-        throw new ArgumentException($"The field 'Id={second}' was not found on content type '{this}'.", nameof(second));
-      }
-      Raise(new ContentTypeFieldsSwapped(first, second), swappedOn, party);
+      Raise(new ContentTypeFieldsSwapped(firstField.Id, secondField.Id), swappedOn, party);
     }
   }
   private void Handle(ContentTypeFieldsSwapped @event)

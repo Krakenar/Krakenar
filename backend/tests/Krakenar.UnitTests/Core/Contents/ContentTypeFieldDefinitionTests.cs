@@ -141,6 +141,34 @@ public class ContentTypeFieldDefinitionTests
     Assert.Single(contentType.Fields);
   }
 
+  [Fact(DisplayName = "SetField: it should throw FieldTypeCannotBeChangedException when FieldTypeId differs for an existing field.")]
+  public void Given_ExistingField_When_SetFieldWithDifferentFieldType_Then_FieldTypeCannotBeChangedException()
+  {
+    ContentType contentType = new ContentTypeBuilder().WithUniqueName("Article").Build();
+    FieldTypeId originalFieldTypeId = FieldTypeId.NewId(realmId: null);
+    FieldDefinition original = new FieldDefinitionBuilder()
+      .WithUniqueName("Title")
+      .WithFieldTypeId(originalFieldTypeId)
+      .Build();
+    contentType.SetField(original);
+    contentType.ClearChanges();
+
+    FieldTypeId attemptedFieldTypeId = FieldTypeId.NewId(realmId: null);
+    FieldDefinition updated = original with { FieldTypeId = attemptedFieldTypeId };
+
+    FieldTypeCannotBeChangedException exception = Assert.Throws<FieldTypeCannotBeChangedException>(
+      () => contentType.SetField(updated));
+
+    Assert.Equal(contentType.RealmId?.ToGuid(), exception.Data["RealmId"]);
+    Assert.Equal(contentType.EntityId, exception.Data["ContentTypeId"]);
+    Assert.Equal(original.Id, exception.Data["FieldDefinitionId"]);
+    Assert.Equal(originalFieldTypeId.EntityId, exception.Data["ExpectedFieldTypeId"]);
+    Assert.Equal(attemptedFieldTypeId.EntityId, exception.Data["AttemptedFieldTypeId"]);
+    Assert.Equal(nameof(FieldDefinition.FieldTypeId), exception.Data["PropertyName"]);
+    Assert.Equal(original, Assert.Single(contentType.Fields));
+    Assert.Empty(contentType.Changes);
+  }
+
   [Fact(DisplayName = "RemoveField: it should remove a field definition and raise ContentTypeFieldRemoved.")]
   public void Given_ExistingField_When_RemoveField_Then_Removed()
   {
@@ -151,29 +179,38 @@ public class ContentTypeFieldDefinitionTests
     contentType.SetField(second);
     contentType.ClearChanges();
 
-    Assert.True(contentType.RemoveField(first.Id));
+    DateTime removedOn = new(2026, 12, 18, 15, 30, 0, DateTimeKind.Utc);
+    contentType.RemoveField(first.Id, removedOn);
 
     Assert.Equal(second, Assert.Single(contentType.Fields));
     Assert.False(contentType.HasField(first.Id));
     Assert.True(contentType.HasField(second.Id));
     Assert.Equal(second, contentType.FindField(second.UniqueName));
+    Assert.Equal(removedOn, contentType.UpdatedOn);
 
     ContentTypeFieldRemoved @event = Assert.IsType<ContentTypeFieldRemoved>(Assert.Single(contentType.Changes));
     Assert.Equal(first.Id, @event.FieldId);
   }
 
-  [Fact(DisplayName = "RemoveField: it should return false when the field does not exist.")]
-  public void Given_MissingField_When_RemoveField_Then_False()
+  [Fact(DisplayName = "RemoveField: it should throw FieldDefinitionNotFoundException when the field does not exist.")]
+  public void Given_MissingField_When_RemoveField_Then_FieldDefinitionNotFoundException()
   {
     ContentType contentType = new ContentTypeBuilder().WithUniqueName("Article").Build();
     contentType.ClearChanges();
+    Guid missingId = _faker.Random.Guid();
 
-    Assert.False(contentType.RemoveField(_faker.Random.Guid()));
+    FieldDefinitionNotFoundException exception = Assert.Throws<FieldDefinitionNotFoundException>(
+      () => contentType.RemoveField(missingId));
+
+    Assert.Equal(contentType.RealmId?.ToGuid(), exception.Data["RealmId"]);
+    Assert.Equal(contentType.EntityId, exception.Data["ContentTypeId"]);
+    Assert.Equal(missingId.ToString(), exception.Data["AttemptedValue"]);
+    Assert.Equal("FieldId", exception.Data["PropertyName"]);
     Assert.Empty(contentType.Changes);
   }
 
-  [Fact(DisplayName = "SwapFields: it should swap two field definitions and raise ContentTypeFieldsSwapped.")]
-  public void Given_TwoFields_When_SwapFields_Then_OrderSwapped()
+  [Fact(DisplayName = "SwapFields: it should swap two field definitions by id and raise ContentTypeFieldsSwapped.")]
+  public void Given_TwoFields_When_SwapFieldsById_Then_OrderSwapped()
   {
     ContentType contentType = new ContentTypeBuilder().WithUniqueName("Article").Build();
     FieldDefinition first = new FieldDefinitionBuilder().WithUniqueName("Title").Build();
@@ -182,7 +219,7 @@ public class ContentTypeFieldDefinitionTests
     contentType.SetField(second);
     contentType.ClearChanges();
 
-    contentType.SwapFields(first, second);
+    contentType.SwapFields(first.Id.ToString(), second.Id.ToString());
 
     Assert.Equal([second, first], contentType.Fields);
     Assert.Equal(second, contentType.FindField(second.Id));
@@ -193,42 +230,83 @@ public class ContentTypeFieldDefinitionTests
     Assert.Equal(second.Id, @event.SecondId);
   }
 
-  [Fact(DisplayName = "SwapFields: it should be a no-op when both field ids are equal.")]
-  public void Given_SameFieldIds_When_SwapFields_Then_NoChanges()
+  [Fact(DisplayName = "SwapFields: it should swap two field definitions by unique name.")]
+  public void Given_TwoFields_When_SwapFieldsByUniqueName_Then_OrderSwapped()
+  {
+    ContentType contentType = new ContentTypeBuilder().WithUniqueName("Article").Build();
+    FieldDefinition first = new FieldDefinitionBuilder().WithUniqueName("Title").Build();
+    FieldDefinition second = new FieldDefinitionBuilder().WithUniqueName("Body").Build();
+    contentType.SetField(first);
+    contentType.SetField(second);
+    contentType.ClearChanges();
+
+    contentType.SwapFields("Title", "Body");
+
+    Assert.Equal([second, first], contentType.Fields);
+    ContentTypeFieldsSwapped @event = Assert.IsType<ContentTypeFieldsSwapped>(Assert.Single(contentType.Changes));
+    Assert.Equal(first.Id, @event.FirstId);
+    Assert.Equal(second.Id, @event.SecondId);
+  }
+
+  [Fact(DisplayName = "SwapFields: it should swap when resolving mixed id and unique name.")]
+  public void Given_TwoFields_When_SwapFieldsMixedResolvers_Then_OrderSwapped()
+  {
+    ContentType contentType = new ContentTypeBuilder().WithUniqueName("Article").Build();
+    FieldDefinition first = new FieldDefinitionBuilder().WithUniqueName("Title").Build();
+    FieldDefinition second = new FieldDefinitionBuilder().WithUniqueName("Body").Build();
+    contentType.SetField(first);
+    contentType.SetField(second);
+    contentType.ClearChanges();
+
+    contentType.SwapFields(first.Id.ToString(), "Body");
+
+    Assert.Equal([second, first], contentType.Fields);
+    Assert.IsType<ContentTypeFieldsSwapped>(Assert.Single(contentType.Changes));
+  }
+
+  [Fact(DisplayName = "SwapFields: it should be a no-op when both values resolve to the same field.")]
+  public void Given_SameField_When_SwapFields_Then_NoChanges()
   {
     ContentType contentType = new ContentTypeBuilder().WithUniqueName("Article").Build();
     FieldDefinition field = new FieldDefinitionBuilder().WithUniqueName("Title").Build();
     contentType.SetField(field);
     contentType.ClearChanges();
 
-    contentType.SwapFields(field.Id, field.Id);
+    contentType.SwapFields(field.Id.ToString(), "Title");
 
     Assert.Empty(contentType.Changes);
     Assert.Equal(field, Assert.Single(contentType.Fields));
   }
 
-  [Fact(DisplayName = "SwapFields: it should throw ArgumentException when the first field is missing.")]
-  public void Given_MissingFirstField_When_SwapFields_Then_ArgumentException()
+  [Fact(DisplayName = "SwapFields: it should throw FieldDefinitionNotFoundException when the first field is missing.")]
+  public void Given_MissingFirstField_When_SwapFields_Then_FieldDefinitionNotFoundException()
   {
     ContentType contentType = new ContentTypeBuilder().WithUniqueName("Article").Build();
     FieldDefinition field = new FieldDefinitionBuilder().WithUniqueName("Title").Build();
     contentType.SetField(field);
+    string missing = _faker.Random.Guid().ToString();
 
-    ArgumentException exception = Assert.Throws<ArgumentException>(
-      () => contentType.SwapFields(_faker.Random.Guid(), field.Id));
-    Assert.Equal("first", exception.ParamName);
+    FieldDefinitionNotFoundException exception = Assert.Throws<FieldDefinitionNotFoundException>(
+      () => contentType.SwapFields(missing, field.Id.ToString()));
+
+    Assert.Equal(contentType.EntityId, exception.Data["ContentTypeId"]);
+    Assert.Equal(missing, exception.Data["AttemptedValue"]);
+    Assert.Equal("First", exception.Data["PropertyName"]);
   }
 
-  [Fact(DisplayName = "SwapFields: it should throw ArgumentException when the second field is missing.")]
-  public void Given_MissingSecondField_When_SwapFields_Then_ArgumentException()
+  [Fact(DisplayName = "SwapFields: it should throw FieldDefinitionNotFoundException when the second field is missing.")]
+  public void Given_MissingSecondField_When_SwapFields_Then_FieldDefinitionNotFoundException()
   {
     ContentType contentType = new ContentTypeBuilder().WithUniqueName("Article").Build();
     FieldDefinition field = new FieldDefinitionBuilder().WithUniqueName("Title").Build();
     contentType.SetField(field);
 
-    ArgumentException exception = Assert.Throws<ArgumentException>(
-      () => contentType.SwapFields(field.Id, _faker.Random.Guid()));
-    Assert.Equal("second", exception.ParamName);
+    FieldDefinitionNotFoundException exception = Assert.Throws<FieldDefinitionNotFoundException>(
+      () => contentType.SwapFields("Title", "Missing"));
+
+    Assert.Equal(contentType.EntityId, exception.Data["ContentTypeId"]);
+    Assert.Equal("Missing", exception.Data["AttemptedValue"]);
+    Assert.Equal("Second", exception.Data["PropertyName"]);
   }
 
   [Fact(DisplayName = "FindField: it should throw InvalidOperationException when the field is missing.")]
