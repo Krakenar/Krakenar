@@ -1,6 +1,8 @@
-﻿using Krakenar.Contracts;
+﻿using FluentValidation;
+using Krakenar.Contracts;
 using Krakenar.Core.Actors;
 using Krakenar.Core.Contents.Events;
+using Krakenar.Core.Fields;
 using Krakenar.Core.Realms;
 
 namespace Krakenar.Core.Contents;
@@ -20,6 +22,11 @@ public sealed class ContentType : AggregateRoot, IEntityProvider
   public UniqueName UniqueName => _uniqueName ?? throw new InvalidOperationException("The content type has not been initialized.");
   public DisplayName? DisplayName { get; private set; }
   public Description? Description { get; private set; }
+
+  private readonly Dictionary<Guid, int> _fieldIdIndex = [];
+  private readonly Dictionary<Identifier, int> _fieldNameIndex = [];
+  private readonly List<FieldDefinition> _fields = [];
+  public IReadOnlyCollection<FieldDefinition> Fields => _fields.AsReadOnly();
 
   public ContentType() : base()
   {
@@ -45,7 +52,112 @@ public sealed class ContentType : AggregateRoot, IEntityProvider
     }
   }
 
+  public FieldDefinition FindField(Guid id) => TryGetField(id) ?? throw new InvalidOperationException($"The field 'Id={id}' could not be found.");
+  public FieldDefinition FindField(Identifier uniqueName) => TryGetField(uniqueName) ?? throw new InvalidOperationException($"The field 'UniqueName={uniqueName}' could not be found.");
+
   public EntityKey GetEntityKey() => new(EntityType, EntityId, RealmId);
+
+  public bool HasField(Guid id) => TryGetField(id) is not null;
+  public bool HasField(Identifier uniqueName) => TryGetField(uniqueName) is not null;
+
+  public bool RemoveField(Guid id, DateTime? removedOn = null, ActingParty? party = null)
+  {
+    if (!HasField(id))
+    {
+      return false;
+    }
+
+    Raise(new ContentTypeFieldRemoved(id), removedOn, party);
+    return true;
+  }
+  private void Handle(ContentTypeFieldRemoved @event)
+  {
+    int index = _fieldIdIndex[@event.FieldId];
+    FieldDefinition field = _fields[index];
+    _fields.RemoveAt(index);
+
+    _fieldIdIndex.Remove(@event.FieldId);
+    _fieldNameIndex.Remove(field.UniqueName);
+
+    foreach (Guid fieldId in _fieldIdIndex.Keys.ToList())
+    {
+      if (_fieldIdIndex[fieldId] > index)
+      {
+        _fieldIdIndex[fieldId]--;
+      }
+    }
+    foreach (Identifier uniqueName in _fieldNameIndex.Keys.ToList())
+    {
+      if (_fieldNameIndex[uniqueName] > index)
+      {
+        _fieldNameIndex[uniqueName]--;
+      }
+    }
+  }
+
+  public FieldDefinition? ResolveField(string idOrUniqueName)
+  {
+    if (Guid.TryParse(idOrUniqueName, out Guid id))
+    {
+      FieldDefinition? field = TryGetField(id);
+      if (field is not null)
+      {
+        return field;
+      }
+    }
+
+    try
+    {
+      return TryGetField(new Identifier(idOrUniqueName));
+    }
+    catch (ValidationException)
+    {
+      return null;
+    }
+  }
+
+  public void SetField(FieldDefinition field, DateTime? changedOn = null, ActingParty? party = null)
+  {
+    if (IsInvariant && !field.IsInvariant)
+    {
+      throw new IncompatibleFieldDefinitionException(this, field);
+    }
+
+    FieldDefinition? existingField = TryGetField(field.UniqueName);
+    if (existingField is not null && existingField.Id != field.Id)
+    {
+      throw new FieldUniqueNameAlreadyUsedException(this, field, existingField.Id);
+    }
+
+    existingField = TryGetField(field.Id);
+    if (existingField is null || existingField != field)
+    {
+      Raise(new ContentTypeFieldChanged(field), changedOn, party);
+    }
+  }
+  private void Handle(ContentTypeFieldChanged @event)
+  {
+    FieldDefinition field = @event.Field;
+    bool found = _fieldIdIndex.TryGetValue(field.Id, out int index);
+    if (found)
+    {
+      _fields[index] = field;
+
+      Identifier uniqueName = _fieldNameIndex.Single(x => x.Value == index).Key;
+      if (!Equals(uniqueName, field.UniqueName))
+      {
+        _fieldNameIndex.Remove(uniqueName);
+        _fieldNameIndex[field.UniqueName] = index;
+      }
+    }
+    else
+    {
+      index = _fields.Count;
+      _fields.Add(field);
+      _fieldIdIndex[field.Id] = index;
+      _fieldNameIndex[field.UniqueName] = index;
+    }
+  }
 
   public void SetUniqueName(UniqueName uniqueName, DateTime? changedOn = null, ActingParty? party = null)
   {
@@ -58,6 +170,44 @@ public sealed class ContentType : AggregateRoot, IEntityProvider
   {
     _uniqueName = @event.UniqueName;
   }
+
+  public void SwapFields(FieldDefinition first, FieldDefinition other, DateTime? switchedOn = null, ActingParty? party = null)
+    => SwapFields(first.Id, other.Id, switchedOn, party);
+  public void SwapFields(Guid first, Guid second, DateTime? swappedOn = null, ActingParty? party = null)
+  {
+    if (first != second)
+    {
+      if (!HasField(first))
+      {
+        throw new ArgumentException($"The field 'Id={first}' was not found on content type '{this}'.", nameof(first));
+      }
+      if (!HasField(second))
+      {
+        throw new ArgumentException($"The field 'Id={second}' was not found on content type '{this}'.", nameof(second));
+      }
+      Raise(new ContentTypeFieldsSwapped(first, second), swappedOn, party);
+    }
+  }
+  private void Handle(ContentTypeFieldsSwapped @event)
+  {
+    int firstIndex = _fieldIdIndex[@event.FirstId];
+    FieldDefinition source = _fields[firstIndex];
+
+    int secondIndex = _fieldIdIndex[@event.SecondId];
+    FieldDefinition destination = _fields[secondIndex];
+
+    _fields[firstIndex] = destination;
+    _fields[secondIndex] = source;
+
+    _fieldIdIndex[source.Id] = secondIndex;
+    _fieldIdIndex[destination.Id] = firstIndex;
+
+    _fieldNameIndex[source.UniqueName] = secondIndex;
+    _fieldNameIndex[destination.UniqueName] = firstIndex;
+  }
+
+  public FieldDefinition? TryGetField(Guid id) => _fieldIdIndex.TryGetValue(id, out int index) ? _fields[index] : null;
+  public FieldDefinition? TryGetField(Identifier uniqueName) => _fieldNameIndex.TryGetValue(uniqueName, out int index) ? _fields[index] : null;
 
   public void Update(
     bool? isInvariant,
