@@ -214,6 +214,9 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)");
 
+                    b.Property<int>("FieldCount")
+                        .HasColumnType("integer");
+
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
@@ -320,6 +323,73 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
                         .IsUnique();
 
                     b.ToTable("Events", "Krakenar");
+                });
+
+            modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.FieldDefinitionEntity", b =>
+                {
+                    b.Property<int>("FieldDefinitionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("FieldDefinitionId"));
+
+                    b.Property<int>("ContentTypeId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<string>("DisplayName")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<int>("FieldTypeId")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsIndexed")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsInvariant")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsRequired")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsUnique")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Placeholder")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("UniqueName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.HasKey("FieldDefinitionId");
+
+                    b.HasIndex("DisplayName");
+
+                    b.HasIndex("FieldTypeId");
+
+                    b.HasIndex("UniqueName");
+
+                    b.HasIndex("ContentTypeId", "Id")
+                        .IsUnique();
+
+                    b.HasIndex("ContentTypeId", "Order");
+
+                    b.HasIndex("ContentTypeId", "UniqueName")
+                        .IsUnique();
+
+                    b.ToTable("FieldDefinitions", "Content");
                 });
 
             modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.FieldTypeEntity", b =>
@@ -1626,6 +1696,25 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
                     b.Navigation("Realm");
                 });
 
+            modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.FieldDefinitionEntity", b =>
+                {
+                    b.HasOne("Krakenar.EntityFrameworkCore.Entities.ContentTypeEntity", "ContentType")
+                        .WithMany("Fields")
+                        .HasForeignKey("ContentTypeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Krakenar.EntityFrameworkCore.Entities.FieldTypeEntity", "FieldType")
+                        .WithMany()
+                        .HasForeignKey("FieldTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ContentType");
+
+                    b.Navigation("FieldType");
+                });
+
             modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.FieldTypeEntity", b =>
                 {
                     b.HasOne("Krakenar.EntityFrameworkCore.Entities.RealmEntity", "Realm")
@@ -1803,6 +1892,11 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
             modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.ApiKeyEntity", b =>
                 {
                     b.Navigation("Roles");
+                });
+
+            modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.ContentTypeEntity", b =>
+                {
+                    b.Navigation("Fields");
                 });
 
             modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.MessageEntity", b =>
