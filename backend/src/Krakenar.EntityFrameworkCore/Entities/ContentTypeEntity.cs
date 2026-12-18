@@ -1,4 +1,4 @@
-using Krakenar.Core.Actors;
+﻿using Krakenar.Core.Actors;
 using Krakenar.Core.Contents;
 using Krakenar.Core.Contents.Events;
 using Logitar;
@@ -20,6 +20,9 @@ internal sealed class ContentTypeEntity : AggregateEntity, IRealmScopedEntity
   public string? DisplayName { get; private set; }
   public string? Description { get; private set; }
 
+  public int FieldCount { get; private set; }
+  public List<FieldDefinitionEntity> Fields { get; private set; } = [];
+
   public ContentTypeEntity(ContentTypeId contentTypeId, int? realmId, ContentTypeCreated @event) : base(contentTypeId.StreamId, @event)
   {
     RealmId = realmId;
@@ -33,6 +36,52 @@ internal sealed class ContentTypeEntity : AggregateEntity, IRealmScopedEntity
 
   private ContentTypeEntity() : base()
   {
+  }
+
+  public void Apply(FieldTypeEntity fieldType, ContentTypeFieldChanged @event)
+  {
+    base.Apply(@event);
+
+    FieldDefinitionEntity? field = Fields.SingleOrDefault(x => x.Id == @event.Field.Id);
+    if (field is null)
+    {
+      Fields.Add(new FieldDefinitionEntity(this, fieldType, Fields.Count, @event));
+      FieldCount = Fields.Count;
+    }
+    else
+    {
+      field.Apply(fieldType, @event);
+    }
+  }
+
+  public void Apply(ContentTypeFieldRemoved @event)
+  {
+    base.Apply(@event);
+
+    FieldDefinitionEntity? field = Fields.SingleOrDefault(x => x.Id == @event.FieldId);
+    if (field is not null)
+    {
+      int order = field.Order;
+      Fields.Remove(field);
+      FieldCount = Fields.Count;
+
+      foreach (FieldDefinitionEntity other in Fields.Where(x => x.Order > order))
+      {
+        other.SetOrder(other.Order - 1);
+      }
+    }
+  }
+
+  public void Apply(ContentTypeFieldsSwapped @event)
+  {
+    base.Apply(@event);
+
+    FieldDefinitionEntity first = Fields.Single(x => x.Id == @event.FirstId);
+    FieldDefinitionEntity second = Fields.Single(x => x.Id == @event.SecondId);
+
+    int firstOrder = first.Order;
+    first.SetOrder(second.Order);
+    second.SetOrder(firstOrder);
   }
 
   public void Apply(ContentTypeUniqueNameChanged @event)
@@ -67,6 +116,13 @@ internal sealed class ContentTypeEntity : AggregateEntity, IRealmScopedEntity
     if (Realm is not null)
     {
       actorIds.AddRange(Realm.GetActorIds());
+    }
+    foreach (FieldDefinitionEntity field in Fields)
+    {
+      if (field.FieldType is not null)
+      {
+        actorIds.AddRange(field.FieldType.GetActorIds());
+      }
     }
     return actorIds;
   }

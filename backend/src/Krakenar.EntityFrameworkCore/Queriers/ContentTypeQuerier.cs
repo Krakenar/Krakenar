@@ -1,4 +1,4 @@
-using Krakenar.Contracts.Actors;
+﻿using Krakenar.Contracts.Actors;
 using Krakenar.Contracts.Contents;
 using Krakenar.Contracts.Search;
 using Krakenar.Core;
@@ -42,6 +42,7 @@ internal sealed class ContentTypeQuerier : IContentTypeQuerier
   {
     ContentTypeEntity? contentType = await _database.ContentTypes.AsNoTracking()
       .Include(x => x.Realm)
+      .Include(x => x.Fields).ThenInclude(x => x.FieldType)
       .SingleOrDefaultAsync(x => x.StreamId == id.Value, cancellationToken);
     return contentType is null ? null : await MapAsync(contentType, cancellationToken);
   }
@@ -49,6 +50,7 @@ internal sealed class ContentTypeQuerier : IContentTypeQuerier
   {
     ContentTypeEntity? contentType = await _database.ContentTypes.AsNoTracking()
       .Include(x => x.Realm)
+      .Include(x => x.Fields).ThenInclude(x => x.FieldType)
       .WhereRealm(_applicationContext.RealmId)
       .SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
     return contentType is null ? null : await MapAsync(contentType, cancellationToken);
@@ -57,6 +59,7 @@ internal sealed class ContentTypeQuerier : IContentTypeQuerier
   {
     ContentTypeEntity? contentType = await _database.ContentTypes.AsNoTracking()
       .Include(x => x.Realm)
+      .Include(x => x.Fields).ThenInclude(x => x.FieldType)
       .WhereRealm(_applicationContext.RealmId)
       .SingleOrDefaultAsync(x => x.UniqueNameNormalized == UniqueName.Normalize(uniqueName), cancellationToken);
     return contentType is null ? null : await MapAsync(contentType, cancellationToken);

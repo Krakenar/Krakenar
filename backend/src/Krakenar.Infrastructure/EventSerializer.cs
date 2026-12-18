@@ -57,6 +57,7 @@ public class EventSerializer : IEventSerializer
     AddConverter(new MessageIdConverter());
     AddConverter(new OneTimePasswordIdConverter());
     AddConverter(new PersonNameConverter());
+    AddConverter(new PlaceholderConverter());
     AddConverter(new RealmIdConverter());
     AddConverter(new RoleIdConverter());
     AddConverter(new SenderIdConverter());

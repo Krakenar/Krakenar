@@ -1,6 +1,7 @@
 using Krakenar.Core;
 using Krakenar.Core.Contents;
 using Krakenar.Core.Contents.Events;
+using Krakenar.Core.Fields;
 using Krakenar.EntityFrameworkCore.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,7 +20,9 @@ internal sealed class ContentTypeEntityProjector : IProjector<ContentTypeId>
 
   public async Task ProjectAsync(ContentTypeId contentTypeId, IEnumerable<DomainEvent> changes, CancellationToken cancellationToken)
   {
-    ContentTypeEntity? contentType = await _database.ContentTypes.SingleOrDefaultAsync(x => x.StreamId == contentTypeId.Value, cancellationToken);
+    ContentTypeEntity? contentType = await _database.ContentTypes
+      .Include(x => x.Fields)
+      .SingleOrDefaultAsync(x => x.StreamId == contentTypeId.Value, cancellationToken);
     foreach (DomainEvent change in changes.OrderBy(change => change.Version))
     {
       long expectedVersion = change.Version - 1;
@@ -49,6 +52,16 @@ internal sealed class ContentTypeEntityProjector : IProjector<ContentTypeId>
           case ContentTypeDeleted:
             _database.ContentTypes.Remove(contentType);
             break;
+          case ContentTypeFieldChanged fieldChanged:
+            FieldTypeEntity fieldType = await FindFieldTypeAsync(fieldChanged.Field.FieldTypeId, cancellationToken);
+            contentType.Apply(fieldType, fieldChanged);
+            break;
+          case ContentTypeFieldRemoved fieldRemoved:
+            contentType.Apply(fieldRemoved);
+            break;
+          case ContentTypeFieldsSwapped fieldsSwapped:
+            contentType.Apply(fieldsSwapped);
+            break;
           case ContentTypeUniqueNameChanged uniqueNameChanged:
             contentType.Apply(uniqueNameChanged);
             break;
@@ -60,5 +73,11 @@ internal sealed class ContentTypeEntityProjector : IProjector<ContentTypeId>
         }
       }
     }
+  }
+
+  private async Task<FieldTypeEntity> FindFieldTypeAsync(FieldTypeId fieldTypeId, CancellationToken cancellationToken)
+  {
+    return await _database.FieldTypes.SingleOrDefaultAsync(x => x.StreamId == fieldTypeId.Value, cancellationToken)
+      ?? throw new InvalidOperationException($"The field type entity 'StreamId={fieldTypeId}' was not found.");
   }
 }
