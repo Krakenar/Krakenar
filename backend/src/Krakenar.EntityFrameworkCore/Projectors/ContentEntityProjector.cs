@@ -9,12 +9,10 @@ namespace Krakenar.EntityFrameworkCore.Projectors;
 
 internal sealed class ContentEntityProjector : IProjector<ContentId>
 {
-  private readonly IApplicationContext _applicationContext;
   private readonly KrakenarContext _database;
 
-  public ContentEntityProjector(IApplicationContext applicationContext, KrakenarContext database)
+  public ContentEntityProjector(KrakenarContext database)
   {
-    _applicationContext = applicationContext;
     _database = database;
   }
 
@@ -36,7 +34,7 @@ internal sealed class ContentEntityProjector : IProjector<ContentId>
         }
 
         ContentTypeEntity contentType = await FindContentTypeAsync(created.ContentTypeId, cancellationToken);
-        content = new ContentEntity(contentId, _applicationContext.RealmRowId, contentType, created);
+        content = new ContentEntity(contentId, contentType, created);
         _database.Contents.Add(content);
       }
       else if (content is null)

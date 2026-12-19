@@ -1,0 +1,96 @@
+using Krakenar.Contracts;
+using Krakenar.Contracts.Contents;
+using Krakenar.Contracts.Search;
+using Krakenar.Core.Contents.Commands;
+using Krakenar.Core.Contents.Queries;
+using Logitar.CQRS;
+using Moq;
+
+namespace Krakenar.Core.Contents;
+
+[Trait(Traits.Category, Categories.Unit)]
+public class ContentServiceTests
+{
+  private readonly Mock<ICommandBus> _commandBus = new();
+  private readonly Mock<IQueryBus> _queryBus = new();
+  private readonly ContentService _service;
+
+  public ContentServiceTests()
+  {
+    _service = new ContentService(_commandBus.Object, _queryBus.Object);
+  }
+
+  [Fact(DisplayName = "CreateAsync: it should execute CreateContentCommand.")]
+  public async Task Given_Payload_When_CreateAsync_Then_CommandExecuted()
+  {
+    CreateContentPayload payload = new("Page", "Home");
+    ContentDto expected = new() { Id = Guid.NewGuid() };
+    using CancellationTokenSource cts = new();
+    Mock<IRequestOptions> options = new();
+    options.SetupGet(x => x.CancellationToken).Returns(cts.Token);
+
+    _commandBus.Setup(x => x.ExecuteAsync(It.Is<CreateContentCommand>(c => c.Payload == payload), cts.Token))
+      .ReturnsAsync(expected);
+
+    ContentDto result = await _service.CreateAsync(payload, options.Object);
+
+    Assert.Same(expected, result);
+  }
+
+  [Fact(DisplayName = "DeleteAsync: it should execute DeleteContentCommand.")]
+  public async Task Given_IdAndLanguage_When_DeleteAsync_Then_CommandExecuted()
+  {
+    Guid id = Guid.NewGuid();
+    ContentDto expected = new() { Id = id };
+
+    _commandBus.Setup(x => x.ExecuteAsync(It.Is<DeleteContentCommand>(c => c.Id == id && c.Language == "en"), default))
+      .ReturnsAsync(expected);
+
+    ContentDto result = await _service.DeleteAsync(id, "en", options: null);
+
+    Assert.Same(expected, result);
+  }
+
+  [Fact(DisplayName = "ReadAsync: it should execute ReadContentQuery.")]
+  public async Task Given_Id_When_ReadAsync_Then_QueryExecuted()
+  {
+    Guid id = Guid.NewGuid();
+    ContentDto expected = new() { Id = id };
+
+    _queryBus.Setup(x => x.ExecuteAsync(It.Is<ReadContentQuery>(q => q.Id == id), default))
+      .ReturnsAsync(expected);
+
+    ContentDto? result = await _service.ReadAsync(id, options: null);
+
+    Assert.Same(expected, result);
+  }
+
+  [Fact(DisplayName = "SaveLocaleAsync: it should execute SaveContentLocaleCommand.")]
+  public async Task Given_IdPayloadAndLanguage_When_SaveLocaleAsync_Then_CommandExecuted()
+  {
+    Guid id = Guid.NewGuid();
+    SaveContentLocalePayload payload = new("Home");
+    ContentDto expected = new() { Id = id };
+
+    _commandBus.Setup(x => x.ExecuteAsync(It.Is<SaveContentLocaleCommand>(c => c.Id == id && c.Payload == payload && c.Language == "fr"), default))
+      .ReturnsAsync(expected);
+
+    ContentDto result = await _service.SaveLocaleAsync(id, payload, "fr", options: null);
+
+    Assert.Same(expected, result);
+  }
+
+  [Fact(DisplayName = "SearchLocalesAsync: it should execute SearchContentLocalesQuery.")]
+  public async Task Given_Payload_When_SearchLocalesAsync_Then_QueryExecuted()
+  {
+    SearchContentLocalesPayload payload = new() { ContentTypeId = Guid.NewGuid() };
+    SearchResults<ContentLocaleDto> expected = new([], 0);
+
+    _queryBus.Setup(x => x.ExecuteAsync(It.Is<SearchContentLocalesQuery>(q => q.Payload == payload), default))
+      .ReturnsAsync(expected);
+
+    SearchResults<ContentLocaleDto> result = await _service.SearchLocalesAsync(payload, options: null);
+
+    Assert.Same(expected, result);
+  }
+}
