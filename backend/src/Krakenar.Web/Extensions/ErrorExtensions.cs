@@ -1,7 +1,6 @@
 ﻿using FluentValidation;
 using Krakenar.Contracts;
 using Krakenar.Core;
-using Krakenar.Core.Contents;
 using Krakenar.Core.Permissions;
 using Logitar;
 
@@ -23,7 +22,7 @@ internal static class ErrorExtensions
     {
       return StatusCodes.Status403Forbidden;
     }
-    if (exception is EntityNotFoundException or FieldDefinitionNotFoundException)
+    if (exception is NotFoundException)
     {
       return StatusCodes.Status404NotFound;
     }

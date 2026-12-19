@@ -42,7 +42,7 @@ internal sealed class ContentTypeQuerier : IContentTypeQuerier
   {
     ContentTypeEntity? contentType = await _database.ContentTypes.AsNoTracking()
       .Include(x => x.Realm)
-      .Include(x => x.Fields).ThenInclude(x => x.FieldType)
+      .Include(x => x.Fields).ThenInclude(x => x.FieldType).ThenInclude(x => x!.Realm)
       .SingleOrDefaultAsync(x => x.StreamId == id.Value, cancellationToken);
     return contentType is null ? null : await MapAsync(contentType, cancellationToken);
   }
@@ -50,7 +50,7 @@ internal sealed class ContentTypeQuerier : IContentTypeQuerier
   {
     ContentTypeEntity? contentType = await _database.ContentTypes.AsNoTracking()
       .Include(x => x.Realm)
-      .Include(x => x.Fields).ThenInclude(x => x.FieldType)
+      .Include(x => x.Fields).ThenInclude(x => x.FieldType).ThenInclude(x => x!.Realm)
       .WhereRealm(_applicationContext.RealmId)
       .SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
     return contentType is null ? null : await MapAsync(contentType, cancellationToken);
@@ -59,7 +59,7 @@ internal sealed class ContentTypeQuerier : IContentTypeQuerier
   {
     ContentTypeEntity? contentType = await _database.ContentTypes.AsNoTracking()
       .Include(x => x.Realm)
-      .Include(x => x.Fields).ThenInclude(x => x.FieldType)
+      .Include(x => x.Fields).ThenInclude(x => x.FieldType).ThenInclude(x => x!.Realm)
       .WhereRealm(_applicationContext.RealmId)
       .SingleOrDefaultAsync(x => x.UniqueNameNormalized == UniqueName.Normalize(uniqueName), cancellationToken);
     return contentType is null ? null : await MapAsync(contentType, cancellationToken);

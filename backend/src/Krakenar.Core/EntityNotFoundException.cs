@@ -2,7 +2,7 @@
 
 namespace Krakenar.Core;
 
-public sealed class EntityNotFoundException : Exception
+public sealed class EntityNotFoundException : NotFoundException
 {
   public EntityNotFoundException(IEntityProvider provider, string propertyName)
     : this(provider.GetEntityKey(), propertyName)

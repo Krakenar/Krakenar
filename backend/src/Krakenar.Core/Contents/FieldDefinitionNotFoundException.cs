@@ -1,6 +1,6 @@
 ﻿namespace Krakenar.Core.Contents;
 
-public sealed class FieldDefinitionNotFoundException : Exception
+public sealed class FieldDefinitionNotFoundException : NotFoundException
 {
   public FieldDefinitionNotFoundException(ContentType contentType, string attemptedValue, string propertyName)
     : base("The specified field definition was not found in the content type.")
