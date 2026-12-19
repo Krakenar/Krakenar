@@ -167,7 +167,6 @@ internal sealed class ContentQuerier : IContentQuerier
     return locales.Select(mapper.ToSearchContentLocale).ToList().AsReadOnly();
   }
 
-  #region TODO(fpion): refactor
   private static IEnumerable<ActorId> GetActorIds(ContentLocaleEntity locale)
   {
     HashSet<ActorId> actorIds = new(locale.GetActorIds());
@@ -181,5 +180,4 @@ internal sealed class ContentQuerier : IContentQuerier
     }
     return actorIds;
   }
-  #endregion
 }

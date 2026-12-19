@@ -1,5 +1,4 @@
 ﻿using FluentValidation;
-using FluentValidation.Results;
 using Krakenar.Contracts.Contents;
 using Krakenar.Core.Contents.Validators;
 using Krakenar.Core.Localization;
@@ -46,34 +45,7 @@ internal sealed class CreateContentCommandHandler : ICommandHandler<CreateConten
     await _permissionService.CheckAsync(Actions.CreateContent, cancellationToken);
 
     ContentType contentType = await _contentTypeManager.FindAsync(payload.ContentType, nameof(payload.ContentType), cancellationToken);
-
-    #region TODO(fpion): refactor
-    Language? language = null;
-    string? errorMessage = null;
-    if (string.IsNullOrWhiteSpace(payload.Language))
-    {
-      if (!contentType.IsInvariant)
-      {
-        errorMessage = $"'{nameof(payload.Language)}' cannot be null. The content type is not invariant.";
-      }
-    }
-    else if (contentType.IsInvariant)
-    {
-      errorMessage = $"'{nameof(payload.Language)}' must be null. The content type is invariant.";
-    }
-    else
-    {
-      language = await _languageManager.FindAsync(payload.Language, nameof(payload.Language), cancellationToken);
-    }
-    if (errorMessage is not null)
-    {
-      ValidationFailure failure = new(nameof(payload.Language), errorMessage, payload.Language)
-      {
-        ErrorCode = "InvariantValidator"
-      };
-      throw new ValidationException([failure]);
-    }
-    #endregion
+    IncompatibleContentLocaleException.ThrowIfNotCompatible(contentType, payload.Language, nameof(payload.Language));
 
     ContentId contentId = ContentId.NewId(_applicationContext.RealmId);
     if (payload.Id.HasValue)
@@ -92,8 +64,10 @@ internal sealed class CreateContentCommandHandler : ICommandHandler<CreateConten
     ContentLocale locale = new(uniqueName, displayName, description);
 
     Content content = new(contentId, contentType, locale, _applicationContext.Timestamp, _applicationContext.Party);
-    if (language is not null)
+
+    if (!string.IsNullOrWhiteSpace(payload.Language))
     {
+      Language language = await _languageManager.FindAsync(payload.Language, nameof(payload.Language), cancellationToken);
       content.SetLocale(language, locale, _applicationContext.Timestamp, _applicationContext.Party);
     }
 

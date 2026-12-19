@@ -1,5 +1,4 @@
 ﻿using FluentValidation;
-using FluentValidation.Results;
 using Krakenar.Contracts.Contents;
 using Krakenar.Core.Contents.Validators;
 using Krakenar.Core.Localization;
@@ -50,22 +49,9 @@ internal sealed class SaveContentLocaleCommandHandler : ICommandHandler<SaveCont
 
     ContentType contentType = await _contentTypeRepository.LoadAsync(content.ContentTypeId, cancellationToken)
       ?? throw new InvalidOperationException($"The content type 'Id={content.ContentTypeId}' was not loaded.");
-
-    Language? language = null;
-    if (!string.IsNullOrWhiteSpace(command.Language))
+    if (contentType.IsInvariant && !string.IsNullOrWhiteSpace(command.Language))
     {
-      if (contentType.IsInvariant)
-      {
-        #region TODO(fpion): refactor
-        ValidationFailure failure = new(nameof(command.Language), $"'{nameof(command.Language)}' must be null. The content type is invariant.", command.Language)
-        {
-          ErrorCode = "InvariantValidator"
-        };
-        throw new ValidationException([failure]);
-        #endregion
-      }
-
-      language = await _languageManager.FindAsync(command.Language, nameof(command.Language), cancellationToken);
+      throw new IncompatibleContentLocaleException(contentType, command.Language, nameof(command.Language));
     }
 
     UniqueName uniqueName = new(_applicationContext.UniqueNameSettings, payload.UniqueName);
@@ -73,12 +59,13 @@ internal sealed class SaveContentLocaleCommandHandler : ICommandHandler<SaveCont
     Description? description = Description.TryCreate(payload.Description);
     ContentLocale locale = new(uniqueName, displayName, description);
 
-    if (language is null)
+    if (string.IsNullOrWhiteSpace(command.Language))
     {
       content.SetInvariant(locale, _applicationContext.Timestamp, _applicationContext.Party);
     }
     else
     {
+      Language language = await _languageManager.FindAsync(command.Language, nameof(command.Language), cancellationToken);
       content.SetLocale(language, locale, _applicationContext.Timestamp, _applicationContext.Party);
     }
 
