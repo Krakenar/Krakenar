@@ -102,7 +102,34 @@ internal sealed class Mapper
       throw new ArgumentException("The realm is required.", nameof(source));
     }
 
+    foreach (FieldDefinitionEntity field in source.Fields.OrderBy(x => x.Order))
+    {
+      destination.Fields.Add(ToFieldDefinition(field));
+    }
+    destination.FieldCount = source.FieldCount;
+
     MapAggregate(source, destination);
+
+    return destination;
+  }
+
+  public FieldDefinitionDto ToFieldDefinition(FieldDefinitionEntity source)
+  {
+    FieldTypeEntity fieldType = source.FieldType ?? throw new ArgumentException("The field type is required.", nameof(source));
+    FieldDefinitionDto destination = new()
+    {
+      Id = source.Id,
+      Order = source.Order,
+      FieldType = ToFieldType(fieldType),
+      IsInvariant = source.IsInvariant,
+      IsRequired = source.IsRequired,
+      IsIndexed = source.IsIndexed,
+      IsUnique = source.IsUnique,
+      UniqueName = source.UniqueName,
+      DisplayName = source.DisplayName,
+      Description = source.Description,
+      Placeholder = source.Placeholder
+    };
 
     return destination;
   }

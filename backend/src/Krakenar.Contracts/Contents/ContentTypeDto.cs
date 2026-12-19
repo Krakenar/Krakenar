@@ -1,4 +1,5 @@
 using Krakenar.Contracts.Actors;
+using Krakenar.Contracts.Fields;
 using Krakenar.Contracts.Realms;
 
 namespace Krakenar.Contracts.Contents;
@@ -15,6 +16,9 @@ public class ContentTypeDto : IAggregateDto
   public string UniqueName { get; set; } = string.Empty;
   public string? DisplayName { get; set; }
   public string? Description { get; set; }
+
+  public int FieldCount { get; set; }
+  public List<FieldDefinitionDto> Fields { get; set; } = [];
 
   public ActorDto CreatedBy { get; set; } = new();
   public DateTime CreatedOn { get; set; }

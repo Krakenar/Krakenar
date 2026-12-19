@@ -25,6 +25,7 @@ public static class DependencyInjectionExtensions
   {
     ApiKeyService.Register(services);
     ContentTypeService.Register(services);
+    FieldDefinitionService.Register(services);
     FieldTypeService.Register(services);
     LanguageService.Register(services);
     MessageService.Register(services);

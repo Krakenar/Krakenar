@@ -22,7 +22,7 @@ internal static class ErrorExtensions
     {
       return StatusCodes.Status403Forbidden;
     }
-    if (exception is EntityNotFoundException)
+    if (exception is NotFoundException)
     {
       return StatusCodes.Status404NotFound;
     }

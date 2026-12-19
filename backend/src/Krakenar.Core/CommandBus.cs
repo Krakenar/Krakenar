@@ -13,7 +13,7 @@ public class CommandBus : Logitar.CQRS.CommandBus
   protected override bool ShouldRetry<TResult>(ICommand<TResult> command, Exception exception)
     => exception is not ConflictException
     && exception is not DomainException
-    && exception is not EntityNotFoundException
+    && exception is not NotFoundException
     && exception is not PermissionDeniedException
     && exception is not UnauthorizedException
     && exception is not ValidationException;
