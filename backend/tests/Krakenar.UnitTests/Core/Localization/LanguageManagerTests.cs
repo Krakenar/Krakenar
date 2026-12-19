@@ -1,3 +1,4 @@
+using Bogus;
 using Moq;
 
 namespace Krakenar.Core.Localization;
@@ -6,14 +7,63 @@ namespace Krakenar.Core.Localization;
 public class LanguageManagerTests
 {
   private readonly CancellationToken _cancellationToken = default;
+  private readonly Faker _faker = new();
 
+  private readonly Mock<IApplicationContext> _applicationContext = new();
   private readonly Mock<ILanguageQuerier> _languageQuerier = new();
   private readonly Mock<ILanguageRepository> _languageRepository = new();
   private readonly LanguageManager _manager;
 
   public LanguageManagerTests()
   {
-    _manager = new LanguageManager(_languageQuerier.Object, _languageRepository.Object);
+    _manager = new LanguageManager(_applicationContext.Object, _languageQuerier.Object, _languageRepository.Object);
+  }
+
+  [Fact(DisplayName = "FindAsync: it should load the language by LanguageId when the input is a Guid.")]
+  public async Task Given_GuidFound_When_FindAsync_Then_Returned()
+  {
+    Guid id = _faker.Random.Guid();
+    LanguageId languageId = new(realmId: null, id);
+    Language language = new(languageId, new Locale("en"));
+    _languageRepository.Setup(x => x.LoadAsync(languageId, _cancellationToken)).ReturnsAsync(language);
+
+    Language result = await _manager.FindAsync(id.ToString(), "Language", _cancellationToken);
+
+    Assert.Same(language, result);
+    _languageRepository.Verify(x => x.LoadAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
+
+  [Fact(DisplayName = "FindAsync: it should fall back to locale when not found by Guid.")]
+  public async Task Given_GuidNotFound_When_FindAsync_Then_FallbackToLocale()
+  {
+    string value = _faker.Random.Guid().ToString();
+    Language language = new(LanguageId.NewId(null), new Locale("fr"));
+    _languageRepository.Setup(x => x.LoadAsync(It.IsAny<LanguageId>(), _cancellationToken)).ReturnsAsync((Language?)null);
+    _languageRepository.Setup(x => x.LoadAsync(value, _cancellationToken)).ReturnsAsync(language);
+
+    Language result = await _manager.FindAsync(value, "Language", _cancellationToken);
+
+    Assert.Same(language, result);
+  }
+
+  [Fact(DisplayName = "FindAsync: it should load by locale.")]
+  public async Task Given_Locale_When_FindAsync_Then_Returned()
+  {
+    Language language = new(LanguageId.NewId(null), new Locale("en-US"));
+    _languageRepository.Setup(x => x.LoadAsync("en-US", _cancellationToken)).ReturnsAsync(language);
+
+    Language result = await _manager.FindAsync("en-US", "Language", _cancellationToken);
+
+    Assert.Same(language, result);
+  }
+
+  [Fact(DisplayName = "FindAsync: it should throw EntityNotFoundException when the language is not found.")]
+  public async Task Given_NotFound_When_FindAsync_Then_EntityNotFoundException()
+  {
+    _languageRepository.Setup(x => x.LoadAsync("missing", _cancellationToken)).ReturnsAsync((Language?)null);
+
+    await Assert.ThrowsAsync<EntityNotFoundException>(
+      () => _manager.FindAsync("missing", "Language", _cancellationToken));
   }
 
   [Fact(DisplayName = "SaveAsync: it should not query when the locale has not changed.")]

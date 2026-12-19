@@ -1,0 +1,16 @@
+﻿using Krakenar.Contracts.Contents;
+using Krakenar.Contracts.Search;
+using Krakenar.Core.Localization;
+
+namespace Krakenar.Core.Contents;
+
+public interface IContentQuerier
+{
+  Task<ContentId?> FindIdAsync(ContentTypeId contentTypeId, LanguageId? languageId, UniqueName uniqueName, CancellationToken cancellationToken = default);
+
+  Task<ContentDto> ReadAsync(Content content, CancellationToken cancellationToken = default);
+  Task<ContentDto?> ReadAsync(ContentId contentId, CancellationToken cancellationToken = default);
+  Task<ContentDto?> ReadAsync(Guid id, CancellationToken cancellationToken = default);
+
+  Task<SearchResults<ContentLocaleDto>> SearchLocalesAsync(SearchContentLocalesPayload payload, CancellationToken cancellationToken = default);
+}

@@ -71,6 +71,7 @@ public class PermissionService : IPermissionService
     switch (action)
     {
       case Actions.CreateApiKey:
+      case Actions.CreateContent:
       case Actions.CreateContentType:
       case Actions.CreateFieldType:
       case Actions.CreateLanguage:
