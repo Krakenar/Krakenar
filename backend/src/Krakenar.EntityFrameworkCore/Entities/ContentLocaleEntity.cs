@@ -10,10 +10,11 @@ internal sealed class ContentLocaleEntity
 {
   public int ContentLocaleId { get; private set; }
 
+  public ContentTypeEntity? ContentType { get; private set; }
+  public int ContentTypeId { get; private set; }
+
   public ContentEntity? Content { get; private set; }
   public int ContentId { get; private set; }
-
-  public int ContentTypeId { get; private set; }
 
   public LanguageEntity? Language { get; private set; }
   public int? LanguageId { get; private set; }
@@ -22,6 +23,8 @@ internal sealed class ContentLocaleEntity
   public string UniqueNameNormalized { get; private set; } = string.Empty;
   public string? DisplayName { get; private set; }
   public string? Description { get; private set; }
+
+  public string? FieldValues { get; private set; }
 
   public long Version { get; private set; }
 
@@ -38,9 +41,11 @@ internal sealed class ContentLocaleEntity
 
   public ContentLocaleEntity(ContentEntity content, LanguageEntity? language, ContentLocale locale, DomainEvent @event)
   {
+    ContentType = content.ContentType;
+    ContentTypeId = content.ContentTypeId;
+
     Content = content;
     ContentId = content.ContentId;
-    ContentTypeId = content.ContentTypeId;
 
     Language = language;
     LanguageId = language?.LanguageId;

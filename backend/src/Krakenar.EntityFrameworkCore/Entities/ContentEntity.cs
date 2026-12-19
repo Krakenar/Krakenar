@@ -18,10 +18,11 @@ internal sealed class ContentEntity : AggregateEntity, IRealmScopedEntity
 
   public List<ContentLocaleEntity> Locales { get; private set; } = [];
 
-  public ContentEntity(ContentId contentId, int? realmId, ContentTypeEntity contentType, ContentCreated @event)
+  public ContentEntity(ContentId contentId, ContentTypeEntity contentType, ContentCreated @event)
     : base(contentId.StreamId, @event)
   {
-    RealmId = realmId;
+    Realm = contentType.Realm;
+    RealmId = contentType.RealmId;
     Id = contentId.EntityId;
 
     ContentType = contentType;
