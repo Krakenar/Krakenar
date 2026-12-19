@@ -41,6 +41,7 @@ public static class DependencyInjectionExtensions
   {
     return services
       .AddScoped<IProjector<ApiKeyId>, ApiKeyEntityProjector>()
+      .AddScoped<IProjector<ContentId>, ContentEntityProjector>()
       .AddScoped<IProjector<ContentTypeId>, ContentTypeEntityProjector>()
       .AddScoped<IProjector<FieldTypeId>, FieldTypeEntityProjector>()
       .AddScoped<IProjector<LanguageId>, LanguageEntityProjector>()
@@ -58,6 +59,7 @@ public static class DependencyInjectionExtensions
   {
     return services
       .AddScoped<IApiKeyQuerier, ApiKeyQuerier>()
+      .AddScoped<IContentQuerier, ContentQuerier>()
       .AddScoped<IContentTypeQuerier, ContentTypeQuerier>()
       .AddScoped<IFieldTypeQuerier, FieldTypeQuerier>()
       .AddScoped<ILanguageQuerier, LanguageQuerier>()
@@ -75,6 +77,7 @@ public static class DependencyInjectionExtensions
   {
     return services
       .AddScoped<IApiKeyRepository, ApiKeyRepository>()
+      .AddScoped<IContentRepository, ContentRepository>()
       .AddScoped<IContentTypeRepository, ContentTypeRepository>()
       .AddScoped<IFieldTypeRepository, FieldTypeRepository>()
       .AddScoped<ILanguageRepository, LanguageRepository>()
