@@ -83,6 +83,94 @@ internal sealed class Mapper
     return destination;
   }
 
+  public ContentDto ToContent(ContentEntity source)
+  {
+    ContentTypeEntity contentType = source.ContentType ?? throw new ArgumentException("The content type is required.", nameof(source));
+    ContentDto destination = new()
+    {
+      ContentType = ToContentType(contentType)
+    };
+
+    ContentLocaleEntity invariant = source.Locales.Single(x => x.LanguageId is null);
+    destination.Invariant = ToContentLocale(invariant);
+
+    foreach (ContentLocaleEntity locale in source.Locales.Where(x => x.LanguageId.HasValue).OrderBy(x => x.Language!.Code))
+    {
+      destination.Locales.Add(ToContentLocale(locale));
+    }
+
+    if (source.Realm is not null)
+    {
+      destination.Realm = ToRealm(source.Realm);
+    }
+    else if (source.RealmId.HasValue)
+    {
+      throw new ArgumentException("The realm is required.", nameof(source));
+    }
+
+    MapAggregate(source, destination);
+
+    return destination;
+  }
+
+  public ContentLocaleDto ToContentLocale(ContentLocaleEntity source)
+  {
+    ContentLocaleDto destination = new()
+    {
+      UniqueName = source.UniqueName,
+      DisplayName = source.DisplayName,
+      Description = source.Description,
+      Version = source.Version,
+      CreatedBy = FindActor(source.CreatedBy is null ? null : new ActorId(source.CreatedBy)),
+      CreatedOn = source.CreatedOn.AsUniversalTime(),
+      UpdatedBy = FindActor(source.UpdatedBy is null ? null : new ActorId(source.UpdatedBy)),
+      UpdatedOn = source.UpdatedOn.AsUniversalTime(),
+      IsPublished = source.IsPublished,
+      PublishedVersion = source.PublishedVersion,
+      PublishedBy = TryFindActor(source.PublishedBy),
+      PublishedOn = source.PublishedOn?.AsUniversalTime()
+    };
+
+    if (source.Language is not null)
+    {
+      destination.Language = ToLanguage(source.Language);
+    }
+
+    return destination;
+  }
+
+  public ContentLocaleDto ToSearchContentLocale(ContentLocaleEntity source)
+  {
+    ContentEntity content = source.Content ?? throw new ArgumentException("The content is required.", nameof(source));
+
+    ContentLocaleDto destination = ToContentLocale(source);
+    destination.Content = ToContentSummary(content);
+    return destination;
+  }
+
+  public ContentDto ToContentSummary(ContentEntity source)
+  {
+    ContentTypeEntity contentType = source.ContentType ?? throw new ArgumentException("The content type is required.", nameof(source));
+
+    ContentDto destination = new()
+    {
+      ContentType = ToContentType(contentType)
+    };
+
+    if (source.Realm is not null)
+    {
+      destination.Realm = ToRealm(source.Realm);
+    }
+    else if (source.RealmId.HasValue)
+    {
+      throw new ArgumentException("The realm is required.", nameof(source));
+    }
+
+    MapAggregate(source, destination);
+
+    return destination;
+  }
+
   public ContentTypeDto ToContentType(ContentTypeEntity source)
   {
     ContentTypeDto destination = new()

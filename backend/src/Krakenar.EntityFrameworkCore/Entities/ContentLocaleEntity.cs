@@ -1,4 +1,4 @@
-using Krakenar.Core;
+﻿using Krakenar.Core;
 using Krakenar.Core.Actors;
 using Krakenar.Core.Contents;
 using Krakenar.EntityFrameworkCore.Projectors;
@@ -30,6 +30,11 @@ internal sealed class ContentLocaleEntity
 
   public string? UpdatedBy { get; private set; }
   public DateTime UpdatedOn { get; private set; }
+
+  public bool IsPublished { get; private set; }
+  public long? PublishedVersion { get; private set; }
+  public string? PublishedBy { get; private set; }
+  public DateTime? PublishedOn { get; private set; }
 
   public ContentLocaleEntity(ContentEntity content, LanguageEntity? language, ContentLocale locale, DomainEvent @event)
   {
