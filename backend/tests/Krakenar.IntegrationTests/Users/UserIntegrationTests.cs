@@ -193,7 +193,7 @@ public class UserIntegrationTests : IntegrationTests
     Assert.NotNull(user);
     Assert.Equal(_user.EntityId, user.Id);
     Assert.Equal(_user.UniqueName.Value, user.UniqueName);
-    Assert.Contains(user.CustomIdentifiers, item => item.Key == "employee_id" && item.Value == "E-100");
+    Assert.Equal("E-100", user.CustomIdentifiers["employee_id"]);
   }
 
   [Fact(DisplayName = "It should return the user found by unique name.")]
@@ -348,10 +348,10 @@ public class UserIntegrationTests : IntegrationTests
   public async Task Given_User_When_SaveAndRemoveIdentifier_Then_Persisted()
   {
     UserDto saved = await _userService.SaveIdentifierAsync(_user.EntityId, " badge ", new SaveUserIdentifierPayload(" B-42 "));
-    Assert.Contains(saved.CustomIdentifiers, item => item.Key == "badge" && item.Value == "B-42");
+    Assert.Equal("B-42", saved.CustomIdentifiers["badge"]);
 
     UserDto removed = await _userService.RemoveIdentifierAsync(_user.EntityId, "badge");
-    Assert.DoesNotContain(removed.CustomIdentifiers, item => item.Key == "badge");
+    Assert.False(removed.CustomIdentifiers.ContainsKey("badge"));
 
     User? persisted = await _userRepository.LoadAsync(_user.Id);
     Assert.NotNull(persisted);
