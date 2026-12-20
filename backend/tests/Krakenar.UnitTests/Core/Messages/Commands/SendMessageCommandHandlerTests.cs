@@ -358,7 +358,7 @@ public class SendMessageCommandHandlerTests
     => new(sender, template)
     {
       Recipients = [new RecipientPayload(new EmailPayload("ada@example.com"))],
-      Variables = [new VariableDto("first_name", "Ada")],
+      Variables = { ["first_name"] = "Ada" },
       Locale = "en",
       IsDemo = true
     };

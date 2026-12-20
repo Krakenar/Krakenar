@@ -21,7 +21,7 @@ public class MessageDto : IAggregateDto
   public LocaleDto? RequestedLocale { get; set; }
   public LocaleDto ResolvedLocale { get; set; } = new();
 
-  public List<VariableDto> Variables { get; set; } = [];
+  public Dictionary<string, string> Variables { get; set; } = [];
 
   public string? Subject { get; set; }
   public TemplateContentDto Body { get; set; } = new();
@@ -31,7 +31,6 @@ public class MessageDto : IAggregateDto
 
   public DateTime ScheduledOn { get; set; }
   public MessageStatus Status { get; set; }
-  public List<ResultData> Result { get; set; } = [];
 
   public ActorDto CreatedBy { get; set; } = new();
   public DateTime CreatedOn { get; set; }

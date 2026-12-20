@@ -331,7 +331,10 @@ internal sealed class Mapper
       Status = source.Status
     };
     destination.Recipients.AddRange(source.Recipients.Select(ToRecipient));
-    destination.Variables.AddRange(CustomAttributesHelper.Deserialize(source.Variables).Select(variable => new VariableDto(variable)));
+    foreach (KeyValuePair<string, string> variable in CustomAttributesHelper.Deserialize(source.Variables))
+    {
+      destination.Variables[variable.Key] = variable.Value;
+    }
     destination.Body.Type = source.BodyType;
     destination.Body.Text = source.BodyText;
 
