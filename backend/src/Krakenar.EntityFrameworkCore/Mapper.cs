@@ -687,7 +687,10 @@ internal sealed class Mapper
     {
       destination.CustomAttributes[customAttribute.Key] = customAttribute.Value;
     }
-    destination.CustomIdentifiers.AddRange(source.Identifiers.Select(identifier => new CustomIdentifierDto(identifier.Key, identifier.Value)));
+    foreach (UserIdentifierEntity identifier in source.Identifiers)
+    {
+      destination.CustomIdentifiers[identifier.Key] = identifier.Value;
+    }
 
     foreach (UserRoleEntity entity in source.Roles)
     {
