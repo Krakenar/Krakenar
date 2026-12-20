@@ -13,6 +13,8 @@ public sealed class KrakenarContext : DbContext
   internal DbSet<ApiKeyEntity> ApiKeys => Set<ApiKeyEntity>();
   internal DbSet<ApiKeyRoleEntity> ApiKeyRoles => Set<ApiKeyRoleEntity>();
   internal DbSet<BlacklistedTokenEntity> TokenBlacklist => Set<BlacklistedTokenEntity>();
+  internal DbSet<ContentEntity> Contents => Set<ContentEntity>();
+  internal DbSet<ContentLocaleEntity> ContentLocales => Set<ContentLocaleEntity>();
   internal DbSet<ContentTypeEntity> ContentTypes => Set<ContentTypeEntity>();
   internal DbSet<EventEntity> Events => Set<EventEntity>();
   internal DbSet<FieldDefinitionEntity> FieldDefinitions => Set<FieldDefinitionEntity>();

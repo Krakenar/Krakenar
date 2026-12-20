@@ -1,4 +1,4 @@
-namespace Krakenar.Core.Contents;
+﻿namespace Krakenar.Core.Contents;
 
 public interface IContentTypeRepository
 {
