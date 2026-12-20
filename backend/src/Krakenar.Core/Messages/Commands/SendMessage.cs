@@ -62,7 +62,7 @@ internal sealed class SendMessageCommandHandler : ICommandHandler<SendMessageCom
     int variableCapacity = payload.Variables.Count;
     Dictionary<Identifier, VariableValue> decryptedVariables = new(variableCapacity);
     Dictionary<Identifier, VariableValue> encryptedVariables = new(variableCapacity);
-    foreach (VariableDto variable in payload.Variables)
+    foreach (KeyValuePair<string, string> variable in payload.Variables)
     {
       Identifier key = new(variable.Key);
       VariableValue decryptedValue = new(variable.Value);

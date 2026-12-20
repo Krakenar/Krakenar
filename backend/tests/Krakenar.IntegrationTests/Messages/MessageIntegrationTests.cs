@@ -125,9 +125,8 @@ public class MessageIntegrationTests : IntegrationTests
     Assert.Equal("ada@example.com", recipient.Email?.Address);
     Assert.Equal("Ada", recipient.DisplayName);
 
-    VariableDto variable = Assert.Single(message.Variables);
-    Assert.Equal("first_name", variable.Key);
-    Assert.Equal("Ada", variable.Value);
+    Assert.Single(message.Variables);
+    Assert.Equal("Ada", message.Variables["first_name"]);
 
     Message? persisted = await _messageRepository.LoadAsync(new MessageId(Context.RealmId, id));
     Assert.NotNull(persisted);
@@ -146,7 +145,7 @@ public class MessageIntegrationTests : IntegrationTests
     SendMessagePayload payload = new(_sender.EntityId.ToString(), _template.UniqueName.Value)
     {
       Recipients = [new RecipientPayload(user.EntityId)],
-      Variables = [new VariableDto("first_name", "Ada")]
+      Variables = { ["first_name"] = "Ada" }
     };
 
     SendMessageResult result = await _messageService.SendAsync(payload);
@@ -210,7 +209,7 @@ public class MessageIntegrationTests : IntegrationTests
     SendMessageResult result = await _messageService.SendAsync(new SendMessagePayload(_sender.EntityId.ToString(), _template.EntityId.ToString())
     {
       Recipients = [new RecipientPayload(user.EntityId)],
-      Variables = [new VariableDto("first_name", "Ada")]
+      Variables = { ["first_name"] = "Ada" }
     });
     Guid id = Assert.Single(result.Ids);
 
@@ -373,7 +372,7 @@ public class MessageIntegrationTests : IntegrationTests
     SendMessagePayload payload = new(phoneSender.EntityId.ToString(), plainTemplate.UniqueName.Value)
     {
       Recipients = [new RecipientPayload(new PhonePayload(PhoneNumber, "CA"), "Ada")],
-      Variables = [new VariableDto("first_name", "Ada")]
+      Variables = { ["first_name"] = "Ada" }
     };
 
     IncompatibleSenderKindException exception = await Assert.ThrowsAsync<IncompatibleSenderKindException>(() => _messageService.SendAsync(payload));
@@ -406,7 +405,7 @@ public class MessageIntegrationTests : IntegrationTests
   private SendMessagePayload CreateSendPayload() => new("Email", "welcome")
   {
     Recipients = [new RecipientPayload(new EmailPayload("ada@example.com"), "Ada")],
-    Variables = [new VariableDto("first_name", "Ada")]
+    Variables = { ["first_name"] = "Ada" }
   };
 
   private Template CreateTemplate(string uniqueName, string displayName, string subject, TemplateContent content)

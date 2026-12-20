@@ -67,7 +67,7 @@ public class SendMessageValidatorTests
   {
     SendMessagePayload payload = CreateValidPayload() with
     {
-      Variables = [new VariableDto("1invalid", "value")]
+      Variables = new() { ["1invalid"] = "value" }
     };
 
     ValidationResult result = _validator.Validate(payload);
@@ -75,28 +75,11 @@ public class SendMessageValidatorTests
     Assert.Contains(result.Errors, e => e.PropertyName.Contains("Key") && e.ErrorCode == "IdentifierValidator");
   }
 
-  [Fact(DisplayName = "Validate: it should fail when variable keys are duplicated.")]
-  public void Given_DuplicateVariableKeys_When_Validate_Then_Invalid()
-  {
-    SendMessagePayload payload = CreateValidPayload() with
-    {
-      Variables =
-      [
-        new VariableDto("first_name", "Ada"),
-        new VariableDto("first_name", "Grace")
-      ]
-    };
-
-    ValidationResult result = _validator.Validate(payload);
-
-    Assert.Contains(result.Errors, e => e.PropertyName == nameof(SendMessagePayload.Variables) && e.ErrorCode == "VariablesValidator");
-  }
-
   private static SendMessagePayload CreateValidPayload(string sender = "Email")
     => new(sender, "Welcome")
     {
       Locale = "fr-CA",
-      Variables = [new VariableDto("first_name", "Ada")],
+      Variables = { ["first_name"] = "Ada" },
       Recipients = [new RecipientPayload(new EmailPayload("ada@example.com"))]
     };
 }

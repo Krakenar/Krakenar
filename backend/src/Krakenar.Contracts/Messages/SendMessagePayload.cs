@@ -10,7 +10,7 @@ public record SendMessagePayload
   public bool IgnoreUserLocale { get; set; }
   public string? Locale { get; set; }
 
-  public List<VariableDto> Variables { get; set; } = [];
+  public Dictionary<string, string> Variables { get; set; } = [];
 
   public bool IsDemo { get; set; }
   public bool IsDryRun { get; set; }

@@ -21,7 +21,7 @@ public class MessageDto : IAggregateDto
   public LocaleDto? RequestedLocale { get; set; }
   public LocaleDto ResolvedLocale { get; set; } = new();
 
-  public List<VariableDto> Variables { get; set; } = [];
+  public Dictionary<string, string> Variables { get; set; } = [];
 
   public string? Subject { get; set; }
   public TemplateContentDto Body { get; set; } = new();
