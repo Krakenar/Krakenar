@@ -31,7 +31,6 @@ public class MessageDto : IAggregateDto
 
   public DateTime ScheduledOn { get; set; }
   public MessageStatus Status { get; set; }
-  public List<ResultData> Result { get; set; } = [];
 
   public ActorDto CreatedBy { get; set; } = new();
   public DateTime CreatedOn { get; set; }
