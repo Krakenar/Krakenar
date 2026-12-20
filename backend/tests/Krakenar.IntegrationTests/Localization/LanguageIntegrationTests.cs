@@ -87,30 +87,30 @@ public class LanguageIntegrationTests : IntegrationTests
     UpdateLanguageTranslationsPayload payload = new()
     {
       Translations =
-      [
-        new TranslationUpdate("welcome", " Bienvenue "),
-        new TranslationUpdate("goodbye", "Au revoir")
-      ]
+      {
+        ["welcome"] = " Bienvenue ",
+        ["goodbye"] = "Au revoir"
+      }
     };
     LanguageDto language = await _languageService.UpdateTranslationsAsync(created.Language.Id, payload);
 
     Assert.Equal(2, language.Version);
-    Assert.Contains(language.Translations, translation => translation.Key == "welcome" && translation.Value == "Bienvenue");
-    Assert.Contains(language.Translations, translation => translation.Key == "goodbye" && translation.Value == "Au revoir");
+    Assert.Equal("Bienvenue", language.Translations["welcome"]);
+    Assert.Equal("Au revoir", language.Translations["goodbye"]);
 
     payload = new()
     {
       Translations =
-      [
-        new TranslationUpdate("welcome", "   "),
-        new TranslationUpdate("hello", "Bonjour")
-      ]
+      {
+        ["welcome"] = "   ",
+        ["hello"] = "Bonjour"
+      }
     };
     language = await _languageService.UpdateTranslationsAsync(created.Language.Id, payload);
     Assert.Equal(3, language.Version);
-    Assert.DoesNotContain(language.Translations, translation => translation.Key == "welcome");
-    Assert.Contains(language.Translations, translation => translation.Key == "goodbye" && translation.Value == "Au revoir");
-    Assert.Contains(language.Translations, translation => translation.Key == "hello" && translation.Value == "Bonjour");
+    Assert.False(language.Translations.ContainsKey("welcome"));
+    Assert.Equal("Au revoir", language.Translations["goodbye"]);
+    Assert.Equal("Bonjour", language.Translations["hello"]);
 
     Language? persisted = await _languageRepository.LoadAsync(new LanguageId(Context.RealmId, created.Language.Id));
     Assert.NotNull(persisted);

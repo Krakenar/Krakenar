@@ -298,7 +298,10 @@ internal sealed class Mapper
       IsDefault = source.IsDefault,
       Locale = new LocaleDto(source.Code)
     };
-    destination.Translations.AddRange(CustomAttributesHelper.Deserialize(source.Translations).Select(translation => new TranslationDto(translation)));
+    foreach (KeyValuePair<string, string> translation in CustomAttributesHelper.Deserialize(source.Translations))
+    {
+      destination.Translations[translation.Key] = translation.Value;
+    }
 
     if (source.Realm is not null)
     {
