@@ -4,19 +4,22 @@ public record RenewSessionPayload
 {
   public string RefreshToken { get; set; } = string.Empty;
 
-  public List<CustomAttributeDto> CustomAttributes { get; set; } = [];
+  public Dictionary<string, string> CustomAttributes { get; set; } = [];
 
   public RenewSessionPayload()
   {
   }
 
-  public RenewSessionPayload(string refreshToken, IEnumerable<CustomAttributeDto>? customAttributes = null)
+  public RenewSessionPayload(string refreshToken, IEnumerable<KeyValuePair<string, string>>? customAttributes = null)
   {
     RefreshToken = refreshToken;
 
     if (customAttributes is not null)
     {
-      CustomAttributes.AddRange(customAttributes);
+      foreach (KeyValuePair<string, string> customAttribute in customAttributes)
+      {
+        CustomAttributes[customAttribute.Key] = customAttribute.Value;
+      }
     }
   }
 }

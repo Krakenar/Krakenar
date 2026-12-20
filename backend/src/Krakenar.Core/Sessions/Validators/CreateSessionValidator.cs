@@ -10,7 +10,6 @@ public sealed class CreateSessionValidator : AbstractValidator<CreateSessionPayl
   {
     RuleFor(x => x.User).NotEmpty();
 
-    RuleFor(x => x.CustomAttributes).CustomAttributes();
     RuleForEach(x => x.CustomAttributes).SetValidator(new CustomAttributeValidator());
   }
 }

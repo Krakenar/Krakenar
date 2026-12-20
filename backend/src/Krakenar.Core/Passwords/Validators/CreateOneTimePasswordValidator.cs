@@ -13,7 +13,6 @@ public sealed class CreateOneTimePasswordValidator : AbstractValidator<CreateOne
     When(x => x.ExpiresOn.HasValue, () => RuleFor(x => x.ExpiresOn!.Value).Future());
     RuleFor(x => x.MaximumAttempts).GreaterThan(0);
 
-    RuleFor(x => x.CustomAttributes).CustomAttributes();
     RuleForEach(x => x.CustomAttributes).SetValidator(new CustomAttributeValidator());
   }
 }

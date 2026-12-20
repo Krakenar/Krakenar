@@ -40,7 +40,7 @@ public class CreateOrReplaceRealmValidatorTests
     CreateOrReplaceRealmPayload payload = new(" ")
     {
       DisplayName = new string('a', DisplayName.MaximumLength + 1),
-      CustomAttributes = [new CustomAttributeDto("1key", "value")]
+      CustomAttributes = { ["1key"] = "value" }
     };
 
     ValidationResult result = _validator.Validate(payload);

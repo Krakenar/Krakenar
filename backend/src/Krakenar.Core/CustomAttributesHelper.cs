@@ -1,6 +1,4 @@
-﻿using Krakenar.Contracts;
-
-namespace Krakenar.Core;
+﻿namespace Krakenar.Core;
 
 public static class CustomAttributesHelper
 {
@@ -35,19 +33,10 @@ public static class CustomAttributesHelper
     return customAttributes.Count < 1 ? null : JsonSerializer.Serialize(customAttributes);
   }
 
-  public static IEnumerable<CustomAttributeDto> ToCustomAttributes(string? value)
-  {
-    return ToCustomAttributes(Deserialize(value));
-  }
-  public static IEnumerable<CustomAttributeDto> ToCustomAttributes(IReadOnlyDictionary<string, string> customAttributes)
-  {
-    return customAttributes.Select(customAttribute => new CustomAttributeDto(customAttribute));
-  }
-
-  public static IReadOnlyDictionary<Identifier, CustomAttributeValue> ToDictionary(IEnumerable<CustomAttributeDto> customAttributes)
+  public static IReadOnlyDictionary<Identifier, CustomAttributeValue> ToDictionary(IEnumerable<KeyValuePair<string, string>> customAttributes)
   {
     Dictionary<Identifier, CustomAttributeValue> attributes = new(capacity: customAttributes.Count());
-    foreach (CustomAttributeDto customAttribute in customAttributes)
+    foreach (KeyValuePair<string, string> customAttribute in customAttributes)
     {
       Identifier key = new(customAttribute.Key);
       CustomAttributeValue value = new(customAttribute.Value);

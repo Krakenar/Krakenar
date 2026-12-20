@@ -66,7 +66,7 @@ public class CreateOrReplaceApiKeyCommandHandlerTests
     CreateOrReplaceApiKeyPayload payload = new("Integration Key")
     {
       Description = "Used by CI",
-      CustomAttributes = [new CustomAttributeDto("scope", "ci")]
+      CustomAttributes = { ["scope"] = "ci" }
     };
 
     CreateOrReplaceApiKeyResult result = await _handler.HandleAsync(new CreateOrReplaceApiKeyCommand(payload, Id: null), _cancellationToken);
@@ -99,7 +99,7 @@ public class CreateOrReplaceApiKeyCommandHandlerTests
   {
     CreateOrReplaceApiKeyPayload payload = new("   ")
     {
-      CustomAttributes = [new CustomAttributeDto("123_invalid", string.Empty)]
+      CustomAttributes = { ["123_invalid"] = string.Empty }
     };
 
     var exception = await Assert.ThrowsAsync<FluentValidation.ValidationException>(

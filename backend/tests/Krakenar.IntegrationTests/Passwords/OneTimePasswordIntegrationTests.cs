@@ -64,7 +64,7 @@ public class OneTimePasswordIntegrationTests : IntegrationTests
       Length = 6,
       ExpiresOn = DateTime.UtcNow.AddMinutes(10),
       MaximumAttempts = 3,
-      CustomAttributes = [new CustomAttributeDto("purpose", "signin")]
+      CustomAttributes = { ["purpose"] = "signin" }
     });
 
     Assert.False(string.IsNullOrWhiteSpace(created.Password));
@@ -73,7 +73,7 @@ public class OneTimePasswordIntegrationTests : IntegrationTests
     Assert.Equal(3, created.MaximumAttempts);
     Assert.Equal(0, created.AttemptCount);
     Assert.False(created.HasValidationSucceeded);
-    Assert.Contains(created.CustomAttributes, item => item.Key == "purpose" && item.Value == "signin");
+    Assert.Equal("signin", created.CustomAttributes["purpose"]);
     Assert.NotNull(created.Realm);
     Assert.Equal(Context.Realm!.Id.ToGuid(), created.Realm.Id);
 
@@ -93,12 +93,12 @@ public class OneTimePasswordIntegrationTests : IntegrationTests
 
     OneTimePasswordDto validated = await _oneTimePasswordService.ValidateAsync(created.Id, new ValidateOneTimePasswordPayload(created.Password!)
     {
-      CustomAttributes = [new CustomAttributeDto("device", "phone")]
+      CustomAttributes = { ["device"] = "phone" }
     });
     Assert.True(validated.HasValidationSucceeded);
     Assert.Equal(1, validated.AttemptCount);
     Assert.Null(validated.Password);
-    Assert.Contains(validated.CustomAttributes, item => item.Key == "device" && item.Value == "phone");
+    Assert.Equal("phone", validated.CustomAttributes["device"]);
 
     OneTimePasswordAlreadyUsedException exception = await Assert.ThrowsAsync<OneTimePasswordAlreadyUsedException>(
       () => _oneTimePasswordService.ValidateAsync(created.Id, new ValidateOneTimePasswordPayload(created.Password!)));

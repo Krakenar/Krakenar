@@ -1,4 +1,4 @@
-﻿using Krakenar.Builders;
+using Krakenar.Builders;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Actors;
 using Krakenar.Contracts.Realms;
@@ -53,7 +53,7 @@ public class RealmIntegrationTests : IntegrationTests
       Url = " https://atlas.example.com ",
       RequireUniqueEmail = true,
       RequireConfirmedAccount = true,
-      CustomAttributes = [new CustomAttributeDto("region", " east ")]
+      CustomAttributes = { ["region"] = " east " }
     };
 
     Guid id = Guid.NewGuid();
@@ -81,7 +81,7 @@ public class RealmIntegrationTests : IntegrationTests
       Url = "https://kraken.example.com",
       RequireUniqueEmail = true,
       RequireConfirmedAccount = false,
-      CustomAttributes = [new CustomAttributeDto("tier", "production")]
+      CustomAttributes = { ["tier"] = "production" }
     };
 
     CreateOrReplaceRealmResult result = await _realmService.CreateOrReplaceAsync(payload, _realm.Id.ToGuid());
@@ -104,7 +104,7 @@ public class RealmIntegrationTests : IntegrationTests
       Description = new Optional<string>("  Updated description.  "),
       Url = new Optional<string>(" https://updated.example.com "),
       RequireConfirmedAccount = false,
-      CustomAttributes = [new CustomAttributeDto("tier", "staging")]
+      CustomAttributes = new() { ["tier"] = "staging" }
     };
 
     RealmDto realm = await _realmService.UpdateAsync(_realm.Id.ToGuid(), payload);
@@ -113,7 +113,7 @@ public class RealmIntegrationTests : IntegrationTests
     Assert.Equal("Updated description.", realm.Description);
     Assert.Equal("https://updated.example.com", realm.Url);
     Assert.False(realm.RequireConfirmedAccount);
-    Assert.Contains(realm.CustomAttributes, item => item.Key == "tier" && item.Value == "staging");
+    Assert.Equal("staging", realm.CustomAttributes["tier"]);
 
     Realm? persisted = await _realmRepository.LoadAsync(_realm.Id);
     Assert.NotNull(persisted);
@@ -291,9 +291,9 @@ public class RealmIntegrationTests : IntegrationTests
     Assert.Equal(url, realm.Url);
     Assert.Equal(payload.RequireUniqueEmail, realm.RequireUniqueEmail);
     Assert.Equal(payload.RequireConfirmedAccount, realm.RequireConfirmedAccount);
-    foreach (CustomAttributeDto customAttribute in payload.CustomAttributes)
+    foreach (KeyValuePair<string, string> customAttribute in payload.CustomAttributes)
     {
-      Assert.Contains(realm.CustomAttributes, item => item.Key == customAttribute.Key.Trim() && item.Value == customAttribute.Value.Trim());
+      Assert.Equal(customAttribute.Value.Trim(), realm.CustomAttributes[customAttribute.Key.Trim()]);
     }
     AssertActor(realm.CreatedBy);
     Assert.Equal(Context.Timestamp.ToUniversalTime(), realm.CreatedOn, TimeSpan.FromSeconds(10));

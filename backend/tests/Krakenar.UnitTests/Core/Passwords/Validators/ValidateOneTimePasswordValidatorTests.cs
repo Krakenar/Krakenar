@@ -30,11 +30,11 @@ public class ValidateOneTimePasswordValidatorTests
   {
     ValidateOneTimePasswordPayload payload = new("123456")
     {
-      CustomAttributes = [new CustomAttributeDto("valid_key", "")]
+      CustomAttributes = { ["valid_key"] = "" }
     };
 
     ValidationResult result = _validator.Validate(payload);
 
-    Assert.Contains(result.Errors, e => e.PropertyName == "CustomAttributes[0].Value");
+    Assert.Contains(result.Errors, e => e.PropertyName.Contains("Value"));
   }
 }

@@ -1,9 +1,8 @@
-﻿using FluentValidation;
-using Krakenar.Contracts;
+using FluentValidation;
 
 namespace Krakenar.Core.Validation;
 
-public sealed class CustomAttributeValidator : AbstractValidator<CustomAttributeDto>
+public sealed class CustomAttributeValidator : AbstractValidator<KeyValuePair<string, string>>
 {
   public CustomAttributeValidator()
   {

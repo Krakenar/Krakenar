@@ -19,17 +19,17 @@ public static class HttpContextExtensions
   private const string SubjectKey = "Subject";
   private const string UserKey = "User";
 
-  public static IReadOnlyCollection<CustomAttributeDto> GetSessionCustomAttributes(this HttpContext context)
+  public static IReadOnlyDictionary<string, string> GetSessionCustomAttributes(this HttpContext context)
   {
-    List<CustomAttributeDto> customAttributes = new(capacity: 2)
+    Dictionary<string, string> customAttributes = new(capacity: 2)
     {
-      new("AdditionalInformation", context.GetAdditionalInformation())
+      ["AdditionalInformation"] = context.GetAdditionalInformation()
     };
 
     string? ipAddress = context.GetClientIpAddress();
     if (ipAddress is not null)
     {
-      customAttributes.Add(new("IpAddress", ipAddress));
+      customAttributes["IpAddress"] = ipAddress;
     }
 
     return customAttributes.AsReadOnly();

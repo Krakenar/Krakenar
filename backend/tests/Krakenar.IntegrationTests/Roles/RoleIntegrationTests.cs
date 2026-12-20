@@ -60,7 +60,7 @@ public class RoleIntegrationTests : IntegrationTests
       UniqueName = "editor",
       DisplayName = " Editor ",
       Description = "  This is the role for document editors.  ",
-      CustomAttributes = [new CustomAttributeDto("scope", "articles")]
+      CustomAttributes = { ["scope"] = "articles" }
     };
 
     Guid id = Guid.NewGuid();
@@ -87,7 +87,7 @@ public class RoleIntegrationTests : IntegrationTests
       UniqueName = "administrator",
       DisplayName = "Platform Administrator",
       Description = "  Full access to the realm.  ",
-      CustomAttributes = [new CustomAttributeDto("scope", "platform")]
+      CustomAttributes = { ["scope"] = "platform" }
     };
 
     CreateOrReplaceRoleResult result = await _roleService.CreateOrReplaceAsync(payload, _role.EntityId);
@@ -113,7 +113,7 @@ public class RoleIntegrationTests : IntegrationTests
       UniqueName = "moderator",
       DisplayName = new Optional<string>(" Moderator "),
       Description = new Optional<string>("  Can moderate content.  "),
-      CustomAttributes = [new CustomAttributeDto("scope", "comments")]
+      CustomAttributes = new() { ["scope"] = "comments" }
     };
 
     RoleDto role = await _roleService.UpdateAsync(_role.EntityId, payload);
@@ -375,7 +375,7 @@ public class RoleIntegrationTests : IntegrationTests
     string uniqueName,
     string? displayName,
     string? description,
-    IEnumerable<CustomAttributeDto>? customAttributes = null)
+    IReadOnlyDictionary<string, string>? customAttributes = null)
   {
     Assert.Equal(id, role.Id);
     Assert.Equal(expectedVersion, role.Version);
@@ -387,10 +387,10 @@ public class RoleIntegrationTests : IntegrationTests
 
     if (customAttributes is not null)
     {
-      Assert.Equal(customAttributes.Count(), role.CustomAttributes.Count);
-      foreach (CustomAttributeDto customAttribute in customAttributes)
+      Assert.Equal(customAttributes.Count, role.CustomAttributes.Count);
+      foreach (KeyValuePair<string, string> customAttribute in customAttributes)
       {
-        Assert.Contains(role.CustomAttributes, item => item.Key == customAttribute.Key && item.Value == customAttribute.Value);
+        Assert.Equal(customAttribute.Value, role.CustomAttributes[customAttribute.Key]);
       }
     }
 

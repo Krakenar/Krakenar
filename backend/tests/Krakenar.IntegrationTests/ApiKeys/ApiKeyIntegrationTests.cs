@@ -65,7 +65,7 @@ public class ApiKeyIntegrationTests : IntegrationTests
       DisplayName = " Service key ",
       Description = "  Used by the worker.  ",
       ExpiresOn = Context.Timestamp.AddDays(30),
-      CustomAttributes = [new CustomAttributeDto("scope", "worker")]
+      CustomAttributes = { ["scope"] = "worker" }
     };
 
     Guid id = Guid.NewGuid();
@@ -78,7 +78,7 @@ public class ApiKeyIntegrationTests : IntegrationTests
     Assert.Equal("Used by the worker.", apiKey.Description);
     Assert.NotNull(apiKey.ExpiresOn);
     Assert.False(string.IsNullOrWhiteSpace(apiKey.XApiKey));
-    Assert.Contains(apiKey.CustomAttributes, item => item.Key == "scope" && item.Value == "worker");
+    Assert.Equal("worker", apiKey.CustomAttributes["scope"]);
     Assert.NotNull(apiKey.Realm);
     Assert.Equal(Context.Realm!.Id.ToGuid(), apiKey.Realm.Id);
 
@@ -97,7 +97,7 @@ public class ApiKeyIntegrationTests : IntegrationTests
     {
       DisplayName = "Renamed key",
       Description = "Updated description",
-      CustomAttributes = [new CustomAttributeDto("scope", "cli")]
+      CustomAttributes = { ["scope"] = "cli" }
     };
 
     CreateOrReplaceApiKeyResult result = await _apiKeyService.CreateOrReplaceAsync(payload, _apiKey.EntityId);
@@ -120,7 +120,7 @@ public class ApiKeyIntegrationTests : IntegrationTests
       DisplayName = "Updated key",
       Description = new Optional<string>("  Updated description.  "),
       ExpiresOn = new Optional<DateTime?>(Context.Timestamp.AddDays(7)),
-      CustomAttributes = [new CustomAttributeDto("scope", "api")]
+      CustomAttributes = new() { ["scope"] = "api" }
     };
 
     ApiKeyDto apiKey = await _apiKeyService.UpdateAsync(_apiKey.EntityId, payload);

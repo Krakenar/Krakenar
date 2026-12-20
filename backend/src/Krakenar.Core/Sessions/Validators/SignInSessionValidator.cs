@@ -11,7 +11,6 @@ public sealed class SignInSessionValidator : AbstractValidator<SignInSessionPayl
     RuleFor(x => x.Username).NotEmpty();
     RuleFor(x => x.Password).NotEmpty();
 
-    RuleFor(x => x.CustomAttributes).CustomAttributes();
     RuleForEach(x => x.CustomAttributes).SetValidator(new CustomAttributeValidator());
   }
 }

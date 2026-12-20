@@ -28,7 +28,7 @@ public class CreateOrReplaceRoleValidatorTests
     {
       DisplayName = "Editors",
       Description = "People who edit.",
-      CustomAttributes = [new CustomAttributeDto("team", "core")]
+      CustomAttributes = { ["team"] = "core" }
     };
 
     Assert.True(_validator.Validate(payload).IsValid);
@@ -40,7 +40,7 @@ public class CreateOrReplaceRoleValidatorTests
     CreateOrReplaceRolePayload payload = new(" ")
     {
       DisplayName = new string('a', DisplayName.MaximumLength + 1),
-      CustomAttributes = [new CustomAttributeDto("key", "   ")]
+      CustomAttributes = { ["key"] = "   " }
     };
 
     ValidationResult result = _validator.Validate(payload);
