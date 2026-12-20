@@ -1,5 +1,4 @@
 using FluentValidation.Results;
-using Krakenar.Contracts.Localization;
 
 namespace Krakenar.Core.Localization.Validators;
 
@@ -14,9 +13,9 @@ public class TranslationValidatorTests
   [InlineData("Hello", null)]
   public void Given_ValidKey_When_Validate_Then_Valid(string key, string? value)
   {
-    TranslationUpdate update = new(key, value);
+    KeyValuePair<string, string?> translation = new(key, value);
 
-    ValidationResult result = _validator.Validate(update);
+    ValidationResult result = _validator.Validate(translation);
 
     Assert.True(result.IsValid);
   }
@@ -28,24 +27,24 @@ public class TranslationValidatorTests
   [InlineData("bad-key")]
   public void Given_InvalidKey_When_Validate_Then_Invalid(string key)
   {
-    TranslationUpdate update = new(key, "value");
+    KeyValuePair<string, string?> translation = new(key, "value");
 
-    ValidationResult result = _validator.Validate(update);
+    ValidationResult result = _validator.Validate(translation);
 
     Assert.False(result.IsValid);
-    Assert.Contains(result.Errors, e => e.PropertyName == nameof(TranslationUpdate.Key));
+    Assert.Contains(result.Errors, e => e.PropertyName == "Key");
   }
 
   [Fact(DisplayName = "Validate: it should enforce Identifier.MaximumLength boundary on Key.")]
   public void Given_KeyAtAndOverMaxLength_When_Validate_Then_BoundaryEnforced()
   {
-    TranslationUpdate atMax = new(new string('a', Identifier.MaximumLength), "value");
-    TranslationUpdate overMax = new(new string('a', Identifier.MaximumLength + 1), "value");
+    KeyValuePair<string, string?> atMax = new(new string('a', Identifier.MaximumLength), "value");
+    KeyValuePair<string, string?> overMax = new(new string('a', Identifier.MaximumLength + 1), "value");
 
     Assert.True(_validator.Validate(atMax).IsValid);
 
     ValidationResult overResult = _validator.Validate(overMax);
     Assert.False(overResult.IsValid);
-    Assert.Contains(overResult.Errors, e => e.PropertyName == nameof(TranslationUpdate.Key) && e.ErrorCode == "MaximumLengthValidator");
+    Assert.Contains(overResult.Errors, e => e.PropertyName == "Key" && e.ErrorCode == "MaximumLengthValidator");
   }
 }

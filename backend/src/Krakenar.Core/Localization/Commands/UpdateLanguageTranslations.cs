@@ -38,7 +38,7 @@ internal sealed class UpdateLanguageTranslationsCommandHandler : ICommandHandler
     await _permissionService.CheckAsync(Actions.Update, language, cancellationToken);
 
     Dictionary<Identifier, TranslationValue?> translations = new(capacity: payload.Translations.Count);
-    foreach (TranslationUpdate translation in payload.Translations)
+    foreach (KeyValuePair<string, string?> translation in payload.Translations)
     {
       Identifier key = new(translation.Key);
       TranslationValue? value = TranslationValue.TryCreate(translation.Value);

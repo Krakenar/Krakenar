@@ -2,5 +2,5 @@
 
 public record UpdateLanguageTranslationsPayload
 {
-  public List<TranslationUpdate> Translations { get; set; } = [];
+  public Dictionary<string, string?> Translations { get; set; } = [];
 }
