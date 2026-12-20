@@ -24,7 +24,7 @@ public record CreateOrReplaceUserPayload
   public string? Profile { get; set; }
   public string? Website { get; set; }
 
-  public List<CustomAttributeDto> CustomAttributes { get; set; } = [];
+  public Dictionary<string, string> CustomAttributes { get; set; } = [];
 
   public CreateOrReplaceUserPayload()
   {

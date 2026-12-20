@@ -37,7 +37,7 @@ public class UpdateRealmValidatorTests
       PasswordSettings = new PasswordSettingsDto(),
       RequireUniqueEmail = true,
       RequireConfirmedAccount = false,
-      CustomAttributes = [new CustomAttributeDto("tier", "gold")]
+      CustomAttributes = new() { ["tier"] = "gold" }
     };
 
     Assert.True(_validator.Validate(payload).IsValid);
@@ -53,7 +53,7 @@ public class UpdateRealmValidatorTests
       Url = new Optional<string>("not-a-url"),
       UniqueNameSettings = new UniqueNameSettingsDto(string.Empty),
       PasswordSettings = new PasswordSettingsDto(1, 8, true, true, true, true, string.Empty),
-      CustomAttributes = [new CustomAttributeDto("1key", "value")]
+      CustomAttributes = new() { ["1key"] = "value" }
     };
 
     ValidationResult result = _validator.Validate(payload);

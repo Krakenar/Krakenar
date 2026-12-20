@@ -42,7 +42,7 @@ public class UpdateUserValidatorTests
       Locale = new Optional<string>("fr-CA"),
       TimeZone = new Optional<string>("America/Toronto"),
       Website = new Optional<string>("https://example.com"),
-      CustomAttributes = [new CustomAttributeDto("team", "core")]
+      CustomAttributes = new() { ["team"] = "core" }
     };
 
     Assert.True(_validator.Validate(payload).IsValid);
@@ -62,7 +62,7 @@ public class UpdateUserValidatorTests
       Locale = new Optional<string>("not-a-locale"),
       TimeZone = new Optional<string>("Mars/Phobos"),
       Picture = new Optional<string>("ftp://example.com/a.png"),
-      CustomAttributes = [new CustomAttributeDto("1key", "value")]
+      CustomAttributes = new() { ["1key"] = "value" }
     };
 
     ValidationResult result = _validator.Validate(payload);

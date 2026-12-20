@@ -30,7 +30,7 @@ public class UpdateRoleValidatorTests
       UniqueName = "admin",
       DisplayName = new Optional<string>("Editors"),
       Description = new Optional<string>("People who edit."),
-      CustomAttributes = [new CustomAttributeDto("team", "core")]
+      CustomAttributes = new() { ["team"] = "core" }
     };
 
     Assert.True(_validator.Validate(payload).IsValid);
@@ -43,7 +43,7 @@ public class UpdateRoleValidatorTests
     {
       UniqueName = "admin user",
       DisplayName = new Optional<string>(new string('a', DisplayName.MaximumLength + 1)),
-      CustomAttributes = [new CustomAttributeDto("1key", "value")]
+      CustomAttributes = new() { ["1key"] = "value" }
     };
 
     ValidationResult result = _validator.Validate(payload);

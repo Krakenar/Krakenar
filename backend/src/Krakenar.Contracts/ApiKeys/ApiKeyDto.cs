@@ -20,7 +20,7 @@ public class ApiKeyDto : IAggregateDto
 
   public DateTime? AuthenticatedOn { get; set; }
 
-  public List<CustomAttributeDto> CustomAttributes { get; set; } = [];
+  public Dictionary<string, string> CustomAttributes { get; set; } = [];
   public List<RoleDto> Roles { get; set; } = [];
 
   public ActorDto CreatedBy { get; set; } = new();

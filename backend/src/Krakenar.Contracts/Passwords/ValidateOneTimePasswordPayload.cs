@@ -4,7 +4,7 @@ public record ValidateOneTimePasswordPayload
 {
   public string Password { get; set; } = string.Empty;
 
-  public List<CustomAttributeDto> CustomAttributes { get; set; } = [];
+  public Dictionary<string, string> CustomAttributes { get; set; } = [];
 
   public ValidateOneTimePasswordPayload()
   {

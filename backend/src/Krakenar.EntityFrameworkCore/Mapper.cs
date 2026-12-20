@@ -61,7 +61,11 @@ internal sealed class Mapper
       ExpiresOn = source.ExpiresOn?.AsUniversalTime(),
       AuthenticatedOn = source.AuthenticatedOn?.AsUniversalTime()
     };
-    destination.CustomAttributes.AddRange(CustomAttributesHelper.ToCustomAttributes(source.CustomAttributes));
+
+    foreach (KeyValuePair<string, string> customAttribute in CustomAttributesHelper.Deserialize(source.CustomAttributes))
+    {
+      destination.CustomAttributes[customAttribute.Key] = customAttribute.Value;
+    }
 
     foreach (ApiKeyRoleEntity entity in source.Roles)
     {
@@ -386,7 +390,11 @@ internal sealed class Mapper
       AttemptCount = source.AttemptCount,
       HasValidationSucceeded = source.HasValidationSucceeded
     };
-    destination.CustomAttributes.AddRange(CustomAttributesHelper.ToCustomAttributes(source.CustomAttributes));
+
+    foreach (KeyValuePair<string, string> customAttribute in CustomAttributesHelper.Deserialize(source.CustomAttributes))
+    {
+      destination.CustomAttributes[customAttribute.Key] = customAttribute.Value;
+    }
 
     if (source.Realm is not null)
     {
@@ -432,7 +440,11 @@ internal sealed class Mapper
     destination.PasswordSettings.RequireUppercase = source.PasswordsRequireUppercase;
     destination.PasswordSettings.RequireDigit = source.PasswordsRequireDigit;
     destination.PasswordSettings.HashingStrategy = source.PasswordHashingStrategy;
-    destination.CustomAttributes.AddRange(CustomAttributesHelper.ToCustomAttributes(source.CustomAttributes));
+
+    foreach (KeyValuePair<string, string> customAttribute in CustomAttributesHelper.Deserialize(source.CustomAttributes))
+    {
+      destination.CustomAttributes[customAttribute.Key] = customAttribute.Value;
+    }
 
     MapAggregate(source, destination);
 
@@ -489,7 +501,11 @@ internal sealed class Mapper
       DisplayName = source.DisplayName,
       Description = source.Description
     };
-    destination.CustomAttributes.AddRange(CustomAttributesHelper.ToCustomAttributes(source.CustomAttributes));
+
+    foreach (KeyValuePair<string, string> customAttribute in CustomAttributesHelper.Deserialize(source.CustomAttributes))
+    {
+      destination.CustomAttributes[customAttribute.Key] = customAttribute.Value;
+    }
 
     if (source.Realm is not null)
     {
@@ -575,7 +591,11 @@ internal sealed class Mapper
       SignedOutBy = TryFindActor(source.SignedOutBy),
       SignedOutOn = source.SignedOutOn?.AsUniversalTime()
     };
-    destination.CustomAttributes.AddRange(CustomAttributesHelper.ToCustomAttributes(source.CustomAttributes));
+
+    foreach (KeyValuePair<string, string> customAttribute in CustomAttributesHelper.Deserialize(source.CustomAttributes))
+    {
+      destination.CustomAttributes[customAttribute.Key] = customAttribute.Value;
+    }
 
     MapAggregate(source, destination);
 
@@ -663,7 +683,10 @@ internal sealed class Mapper
       };
     }
 
-    destination.CustomAttributes.AddRange(CustomAttributesHelper.ToCustomAttributes(source.CustomAttributes));
+    foreach (KeyValuePair<string, string> customAttribute in CustomAttributesHelper.Deserialize(source.CustomAttributes))
+    {
+      destination.CustomAttributes[customAttribute.Key] = customAttribute.Value;
+    }
     destination.CustomIdentifiers.AddRange(source.Identifiers.Select(identifier => new CustomIdentifierDto(identifier.Key, identifier.Value)));
 
     foreach (UserRoleEntity entity in source.Roles)

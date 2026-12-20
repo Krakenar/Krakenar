@@ -1,5 +1,4 @@
 ﻿using Bogus;
-using Krakenar.Contracts;
 
 namespace Krakenar.Core;
 
@@ -50,7 +49,7 @@ public class CustomAttributesHelperTests
   [Fact(DisplayName = "ToDictionary: it should copy the custom attributes.")]
   public void Given_CustomAttributes_When_ToDictionary_Then_Copied()
   {
-    CustomAttributeDto[] customAttributes =
+    KeyValuePair<string, string>[] customAttributes =
     [
       new(Key(), _faker.Commerce.Product()),
       new(Key(), _faker.Random.Bool().ToString())
@@ -59,7 +58,7 @@ public class CustomAttributesHelperTests
     IReadOnlyDictionary<Identifier, CustomAttributeValue> dictionary = CustomAttributesHelper.ToDictionary(customAttributes);
 
     Assert.Equal(customAttributes.Length, dictionary.Count);
-    foreach (CustomAttributeDto customAttribute in customAttributes)
+    foreach (KeyValuePair<string, string> customAttribute in customAttributes)
     {
       Assert.Equal(customAttribute.Value, dictionary[new Identifier(customAttribute.Key)].Value);
     }
@@ -71,7 +70,7 @@ public class CustomAttributesHelperTests
     string key = Key();
     string first = _faker.Lorem.Word();
     string last = first + "x";
-    CustomAttributeDto[] customAttributes =
+    KeyValuePair<string, string>[] customAttributes =
     [
       new(key, first),
       new(key, last)
@@ -86,7 +85,7 @@ public class CustomAttributesHelperTests
   [Fact(DisplayName = "ToDictionary: it should trim the key and the value.")]
   public void Given_PaddedText_When_ToDictionary_Then_Trimmed()
   {
-    CustomAttributeDto spaced = new("  key  ", "  value  ");
+    KeyValuePair<string, string> spaced = new("  key  ", "  value  ");
 
     IReadOnlyDictionary<Identifier, CustomAttributeValue> dictionary = CustomAttributesHelper.ToDictionary([spaced]);
 

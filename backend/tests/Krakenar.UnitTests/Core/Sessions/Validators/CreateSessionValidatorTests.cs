@@ -1,6 +1,5 @@
 using Bogus;
 using FluentValidation;
-using Krakenar.Contracts;
 using Krakenar.Contracts.Sessions;
 
 namespace Krakenar.Core.Sessions.Validators;
@@ -14,7 +13,7 @@ public class CreateSessionValidatorTests
   [Fact(DisplayName = "It should accept a payload with a user identifier.")]
   public void Given_ValidPayload_When_Validate_Then_Valid()
   {
-    CreateSessionPayload payload = new(_faker.Internet.UserName(), isPersistent: true, [new CustomAttributeDto(Key(), _faker.Lorem.Word())]);
+    CreateSessionPayload payload = new(_faker.Internet.UserName(), isPersistent: true, new Dictionary<string, string> { [Key()] = _faker.Lorem.Word() });
 
     Assert.True(_validator.Validate(payload).IsValid);
   }
@@ -42,7 +41,7 @@ public class CreateSessionValidatorTests
   {
     CreateSessionPayload payload = new(_faker.Internet.UserName())
     {
-      CustomAttributes = [new CustomAttributeDto(string.Empty, _faker.Lorem.Word())]
+      CustomAttributes = { [string.Empty] = _faker.Lorem.Word() }
     };
 
     Assert.Contains(_validator.Validate(payload).Errors, error => error.PropertyName.StartsWith("CustomAttributes"));

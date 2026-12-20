@@ -14,7 +14,7 @@ public class RoleDto : IAggregateDto
   public string? DisplayName { get; set; }
   public string? Description { get; set; }
 
-  public List<CustomAttributeDto> CustomAttributes { get; set; } = [];
+  public Dictionary<string, string> CustomAttributes { get; set; } = [];
 
   public ActorDto CreatedBy { get; set; } = new();
   public DateTime CreatedOn { get; set; }

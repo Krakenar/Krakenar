@@ -1,6 +1,5 @@
 using Bogus;
 using FluentValidation;
-using Krakenar.Contracts;
 using Krakenar.Contracts.Sessions;
 
 namespace Krakenar.Core.Sessions.Validators;
@@ -14,7 +13,7 @@ public class RenewSessionValidatorTests
   [Fact(DisplayName = "It should accept a payload with a refresh token.")]
   public void Given_ValidPayload_When_Validate_Then_Valid()
   {
-    RenewSessionPayload payload = new(_faker.Random.AlphaNumeric(32), [new CustomAttributeDto(Key(), _faker.Lorem.Word())]);
+    RenewSessionPayload payload = new(_faker.Random.AlphaNumeric(32), new Dictionary<string, string> { [Key()] = _faker.Lorem.Word() });
 
     Assert.True(_validator.Validate(payload).IsValid);
   }
@@ -40,7 +39,7 @@ public class RenewSessionValidatorTests
   {
     RenewSessionPayload payload = new(_faker.Random.AlphaNumeric(24))
     {
-      CustomAttributes = [new CustomAttributeDto("bad key", "value")]
+      CustomAttributes = { ["bad key"] = "value" }
     };
 
     Assert.False(_validator.Validate(payload).IsValid);

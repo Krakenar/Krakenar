@@ -1,5 +1,4 @@
 ﻿using FluentValidation;
-using Krakenar.Contracts;
 using Krakenar.Contracts.Settings;
 
 namespace Krakenar.Core.Validation;
@@ -9,11 +8,6 @@ public static class ValidationExtensions
   public static IRuleBuilderOptions<T, string> CustomAttributeValue<T>(this IRuleBuilder<T, string> ruleBuilder)
   {
     return ruleBuilder.NotEmpty();
-  }
-
-  public static IRuleBuilderOptions<T, IEnumerable<CustomAttributeDto>> CustomAttributes<T>(this IRuleBuilder<T, IEnumerable<CustomAttributeDto>> ruleBuilder)
-  {
-    return ruleBuilder.SetValidator(new CustomAttributesValidator<T>());
   }
 
   public static IRuleBuilderOptions<T, string> CustomIdentifierValue<T>(this IRuleBuilder<T, string> ruleBuilder)

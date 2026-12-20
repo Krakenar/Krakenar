@@ -24,5 +24,5 @@ public record UpdateUserPayload
   public Optional<string>? Profile { get; set; }
   public Optional<string>? Website { get; set; }
 
-  public List<CustomAttributeDto>? CustomAttributes { get; set; }
+  public Dictionary<string, string>? CustomAttributes { get; set; }
 }
