@@ -7,7 +7,6 @@ using Krakenar.Core.Contents;
 using Krakenar.Core.Localization;
 using Krakenar.EntityFrameworkCore.Entities;
 using Krakenar.Infrastructure.Actors;
-using Logitar;
 using Microsoft.EntityFrameworkCore;
 
 namespace Krakenar.EntityFrameworkCore.Queriers;
@@ -147,7 +146,7 @@ internal sealed class ContentQuerier : IContentQuerier
     query = query.Skip(payload.Offset).Take(payload.Limit);
 
     ContentLocaleEntity[] entities = await query.ToArrayAsync(cancellationToken);
-    IReadOnlyCollection<ContentLocaleDto> locales = await MapLocalesAsync(entities, cancellationToken);
+    IReadOnlyCollection<ContentLocaleDto> locales = await MapAsync(entities, cancellationToken);
 
     return new SearchResults<ContentLocaleDto>(locales, total);
   }
@@ -159,25 +158,11 @@ internal sealed class ContentQuerier : IContentQuerier
     return mapper.ToContent(content);
   }
 
-  private async Task<IReadOnlyCollection<ContentLocaleDto>> MapLocalesAsync(IEnumerable<ContentLocaleEntity> locales, CancellationToken cancellationToken)
+  private async Task<IReadOnlyCollection<ContentLocaleDto>> MapAsync(IEnumerable<ContentLocaleEntity> locales, CancellationToken cancellationToken)
   {
-    IEnumerable<ActorId> actorIds = locales.SelectMany(GetActorIds);
+    IEnumerable<ActorId> actorIds = locales.SelectMany(locale => locale.GetActorIds(skipContent: false));
     IReadOnlyDictionary<ActorId, ActorDto> actors = await _actorService.FindAsync(actorIds, cancellationToken);
     Mapper mapper = new(actors);
     return locales.Select(mapper.ToSearchContentLocale).ToList().AsReadOnly();
-  }
-
-  private static IEnumerable<ActorId> GetActorIds(ContentLocaleEntity locale)
-  {
-    HashSet<ActorId> actorIds = new(locale.GetActorIds());
-    if (locale.Content is not null)
-    {
-      actorIds.AddRange(locale.Content.GetActorIds());
-    }
-    if (locale.Language is not null)
-    {
-      actorIds.AddRange(locale.Language.GetActorIds());
-    }
-    return actorIds;
   }
 }

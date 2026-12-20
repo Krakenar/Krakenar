@@ -61,7 +61,8 @@ internal sealed class ContentEntity : AggregateEntity, IRealmScopedEntity
     }
   }
 
-  public override IReadOnlyCollection<ActorId> GetActorIds()
+  public override IReadOnlyCollection<ActorId> GetActorIds() => GetActorIds(skipLocales: false);
+  public IReadOnlyCollection<ActorId> GetActorIds(bool skipLocales)
   {
     HashSet<ActorId> actorIds = new(base.GetActorIds());
     if (Realm is not null)
@@ -72,12 +73,11 @@ internal sealed class ContentEntity : AggregateEntity, IRealmScopedEntity
     {
       actorIds.AddRange(ContentType.GetActorIds());
     }
-    foreach (ContentLocaleEntity locale in Locales)
+    if (!skipLocales)
     {
-      actorIds.AddRange(locale.GetActorIds());
-      if (locale.Language is not null)
+      foreach (ContentLocaleEntity locale in Locales)
       {
-        actorIds.AddRange(locale.Language.GetActorIds());
+        actorIds.AddRange(locale.GetActorIds(skipContent: true));
       }
     }
     return actorIds;

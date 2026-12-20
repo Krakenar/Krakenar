@@ -12,21 +12,18 @@ internal sealed class ContentLocaleConfiguration : IEntityTypeConfiguration<Cont
     builder.ToTable(nameof(KrakenarContext.ContentLocales), Schemas.Content);
     builder.HasKey(x => x.ContentLocaleId);
 
-    #region TODO(fpion): refactor
-    builder.HasIndex(x => new { x.ContentTypeId, x.UniqueNameNormalized })
-      .IsUnique()
-      .HasFilter("\"LanguageId\" IS NULL");
-    builder.HasIndex(x => new { x.ContentTypeId, x.LanguageId, x.UniqueNameNormalized })
-      .IsUnique()
-      .HasFilter("\"LanguageId\" IS NOT NULL");
-    #endregion
+    builder.HasIndex(x => new { x.ContentId, x.LanguageId }).IsUnique();
     builder.HasIndex(x => x.UniqueName);
+    builder.HasIndex(x => new { x.ContentTypeId, x.LanguageId, x.UniqueNameNormalized }).IsUnique();
     builder.HasIndex(x => x.DisplayName);
 
     builder.Property(x => x.UniqueName).HasMaxLength(UniqueName.MaximumLength);
     builder.Property(x => x.UniqueNameNormalized).HasMaxLength(UniqueName.MaximumLength);
     builder.Property(x => x.DisplayName).HasMaxLength(DisplayName.MaximumLength);
 
+    builder.HasOne(x => x.ContentType).WithMany()
+      .HasForeignKey(x => x.ContentTypeId).HasPrincipalKey(x => x.ContentTypeId)
+      .OnDelete(DeleteBehavior.Restrict);
     builder.HasOne(x => x.Content).WithMany(x => x.Locales)
       .HasForeignKey(x => x.ContentId).HasPrincipalKey(x => x.ContentId)
       .OnDelete(DeleteBehavior.Cascade);

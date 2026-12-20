@@ -72,9 +72,17 @@ internal sealed class ContentLocaleEntity
     UpdatedOn = @event.OccurredOn.AsUniversalTime();
   }
 
-  public IReadOnlyCollection<ActorId> GetActorIds()
+  public IReadOnlyCollection<ActorId> GetActorIds(bool skipContent)
   {
-    HashSet<ActorId> actorIds = new(capacity: 2);
+    HashSet<ActorId> actorIds = [];
+    if (!skipContent && Content is not null)
+    {
+      actorIds.AddRange(Content.GetActorIds(skipLocales: true));
+    }
+    if (Language is not null)
+    {
+      actorIds.AddRange(Language.GetActorIds());
+    }
     if (CreatedBy is not null)
     {
       actorIds.Add(new ActorId(CreatedBy));
@@ -82,6 +90,10 @@ internal sealed class ContentLocaleEntity
     if (UpdatedBy is not null)
     {
       actorIds.Add(new ActorId(UpdatedBy));
+    }
+    if (PublishedBy is not null)
+    {
+      actorIds.Add(new ActorId(PublishedBy));
     }
     return actorIds;
   }
