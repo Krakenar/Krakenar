@@ -61,6 +61,22 @@ public class ContentManagerTests
     _contentRepository.Verify(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 
+  [Fact(DisplayName = "SaveAsync: it should check uniqueness when the invariant unique name changed.")]
+  public async Task Given_InvariantChanged_When_SaveAsync_Then_QuerierCalledForInvariant()
+  {
+    Content content = new ContentBuilder().WithUniqueName("Home").Build();
+    content.ClearChanges();
+    ContentLocale locale = new(TestValues.UniqueName("About"));
+    content.SetInvariant(locale);
+    _contentQuerier.Setup(x => x.FindIdAsync(content.ContentTypeId, null, locale.UniqueName, _cancellationToken))
+      .ReturnsAsync((ContentId?)null);
+
+    await _manager.SaveAsync(content, _cancellationToken);
+
+    _contentQuerier.Verify(x => x.FindIdAsync(content.ContentTypeId, null, locale.UniqueName, _cancellationToken), Times.Once);
+    _contentRepository.Verify(x => x.SaveAsync(content, _cancellationToken), Times.Once);
+  }
+
   [Fact(DisplayName = "SaveAsync: it should check uniqueness for a changed language locale.")]
   public async Task Given_LocaleChanged_When_SaveAsync_Then_QuerierCalledForLanguage()
   {

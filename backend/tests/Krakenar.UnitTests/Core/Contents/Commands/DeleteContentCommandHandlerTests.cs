@@ -104,4 +104,37 @@ public class DeleteContentCommandHandlerTests
     Assert.True(content.IsDeleted);
     _languageManager.Verify(x => x.FindAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
   }
+
+  [Fact(DisplayName = "HandleAsync: it should throw ContentLocaleNotFoundException when the locale does not exist.")]
+  public async Task Given_MissingLocale_When_HandleAsync_Then_ContentLocaleNotFoundException()
+  {
+    Guid id = _faker.Random.Guid();
+    Language language = new(LanguageId.NewId(null), new Locale("en"));
+    ContentType contentType = new ContentTypeBuilder().WithUniqueName("Page").Build();
+    Content content = new ContentBuilder().WithContentType(contentType).WithId(id).WithUniqueName("Home").Build();
+    _contentRepository.Setup(x => x.LoadAsync(new ContentId(realmId: null, id), _cancellationToken)).ReturnsAsync(content);
+    _languageManager.Setup(x => x.FindAsync("en", "Language", _cancellationToken)).ReturnsAsync(language);
+
+    var exception = await Assert.ThrowsAsync<ContentLocaleNotFoundException>(
+      () => _handler.HandleAsync(new DeleteContentCommand(id, "en"), _cancellationToken));
+
+    Assert.Equal(content.EntityId, exception.Data["ContentId"]);
+    Assert.Equal(language.EntityId, exception.Data["LanguageId"]);
+    _contentRepository.Verify(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
+
+  [Fact(DisplayName = "HandleAsync: it should throw EntityNotFoundException when the language is not found.")]
+  public async Task Given_MissingLanguage_When_HandleAsync_Then_EntityNotFoundException()
+  {
+    Guid id = _faker.Random.Guid();
+    Content content = new ContentBuilder().WithId(id).WithUniqueName("Home").Build();
+    _contentRepository.Setup(x => x.LoadAsync(new ContentId(realmId: null, id), _cancellationToken)).ReturnsAsync(content);
+    _languageManager.Setup(x => x.FindAsync("en", "Language", _cancellationToken))
+      .ThrowsAsync(new EntityNotFoundException(realmId: null, Language.EntityType, "en", "Language"));
+
+    await Assert.ThrowsAsync<EntityNotFoundException>(
+      () => _handler.HandleAsync(new DeleteContentCommand(id, "en"), _cancellationToken));
+
+    _contentRepository.Verify(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
 }

@@ -40,6 +40,17 @@ public class SaveContentLocaleValidatorTests
     Assert.True(_validator.Validate(payload).IsValid);
   }
 
+  [Fact(DisplayName = "It should accept a display name at the maximum length.")]
+  public void Given_MaxDisplayName_When_Validate_Then_Valid()
+  {
+    SaveContentLocalePayload payload = new("Home")
+    {
+      DisplayName = new string('a', DisplayName.MaximumLength)
+    };
+
+    Assert.True(_validator.Validate(payload).IsValid);
+  }
+
   [Fact(DisplayName = "It should reject an empty unique name.")]
   public void Given_EmptyUniqueName_When_Validate_Then_Error()
   {

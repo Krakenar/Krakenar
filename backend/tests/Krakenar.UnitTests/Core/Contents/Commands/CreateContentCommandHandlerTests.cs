@@ -132,32 +132,78 @@ public class CreateContentCommandHandlerTests
     _contentManager.Verify(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 
-  [Fact(DisplayName = "It should throw ValidationException when language is missing for a non-invariant content type.")]
-  public async Task Given_MissingLanguage_When_HandleAsync_Then_ValidationException()
+  [Fact(DisplayName = "It should treat a blank language as missing.")]
+  public async Task Given_BlankLanguageOnInvariant_When_HandleAsync_Then_Created()
+  {
+    ContentType contentType = new ContentTypeBuilder().WithUniqueName("Settings").WithIsInvariant().Build();
+    CreateContentPayload payload = new("Settings", "Home") { Language = "   " };
+    ContentDto dto = new() { Id = _faker.Random.Guid() };
+    _contentTypeManager.Setup(x => x.FindAsync("Settings", nameof(payload.ContentType), _cancellationToken)).ReturnsAsync(contentType);
+    _contentQuerier.Setup(x => x.ReadAsync(It.IsAny<Content>(), _cancellationToken)).ReturnsAsync(dto);
+
+    ContentDto result = await _handler.HandleAsync(new CreateContentCommand(payload), _cancellationToken);
+
+    Assert.Same(dto, result);
+    _languageManager.Verify(x => x.FindAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    _contentManager.Verify(x => x.SaveAsync(It.Is<Content>(c => c.Locales.Count == 0), _cancellationToken), Times.Once);
+  }
+
+  [Fact(DisplayName = "It should throw IncompatibleContentLocaleException when language is missing for a non-invariant content type.")]
+  public async Task Given_MissingLanguage_When_HandleAsync_Then_IncompatibleContentLocaleException()
   {
     ContentType contentType = new ContentTypeBuilder().WithUniqueName("Page").Build();
     CreateContentPayload payload = new("Page", "Home");
     _contentTypeManager.Setup(x => x.FindAsync("Page", nameof(payload.ContentType), _cancellationToken)).ReturnsAsync(contentType);
 
-    var exception = await Assert.ThrowsAsync<FluentValidation.ValidationException>(
+    var exception = await Assert.ThrowsAsync<IncompatibleContentLocaleException>(
       () => _handler.HandleAsync(new CreateContentCommand(payload), _cancellationToken));
 
-    Assert.Contains(exception.Errors, e => e.PropertyName == nameof(payload.Language) && e.ErrorCode == "InvariantValidator");
+    Assert.Equal(contentType.EntityId, exception.Data["ContentTypeId"]);
+    Assert.Equal(nameof(payload.Language), exception.Data["PropertyName"]);
     _contentManager.Verify(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 
-  [Fact(DisplayName = "It should throw ValidationException when language is provided for an invariant content type.")]
-  public async Task Given_LanguageOnInvariant_When_HandleAsync_Then_ValidationException()
+  [Fact(DisplayName = "It should throw IncompatibleContentLocaleException when language is provided for an invariant content type.")]
+  public async Task Given_LanguageOnInvariant_When_HandleAsync_Then_IncompatibleContentLocaleException()
   {
     ContentType contentType = new ContentTypeBuilder().WithUniqueName("Settings").WithIsInvariant().Build();
     CreateContentPayload payload = new("Settings", "Home") { Language = "en" };
     _contentTypeManager.Setup(x => x.FindAsync("Settings", nameof(payload.ContentType), _cancellationToken)).ReturnsAsync(contentType);
 
-    var exception = await Assert.ThrowsAsync<FluentValidation.ValidationException>(
+    var exception = await Assert.ThrowsAsync<IncompatibleContentLocaleException>(
       () => _handler.HandleAsync(new CreateContentCommand(payload), _cancellationToken));
 
-    Assert.Contains(exception.Errors, e => e.PropertyName == nameof(payload.Language) && e.ErrorCode == "InvariantValidator");
+    Assert.Equal("en", exception.Data["Language"]);
+    Assert.Equal(nameof(payload.Language), exception.Data["PropertyName"]);
     _languageManager.Verify(x => x.FindAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
+
+  [Fact(DisplayName = "It should throw EntityNotFoundException when the content type is not found.")]
+  public async Task Given_MissingContentType_When_HandleAsync_Then_EntityNotFoundException()
+  {
+    CreateContentPayload payload = new("Missing", "Home");
+    _contentTypeManager.Setup(x => x.FindAsync("Missing", nameof(payload.ContentType), _cancellationToken))
+      .ThrowsAsync(new EntityNotFoundException(realmId: null, ContentType.EntityType, "Missing", nameof(payload.ContentType)));
+
+    await Assert.ThrowsAsync<EntityNotFoundException>(
+      () => _handler.HandleAsync(new CreateContentCommand(payload), _cancellationToken));
+
+    _contentManager.Verify(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
+
+  [Fact(DisplayName = "It should throw EntityNotFoundException when the language is not found.")]
+  public async Task Given_MissingLanguage_When_HandleAsync_Then_EntityNotFoundException()
+  {
+    ContentType contentType = new ContentTypeBuilder().WithUniqueName("Page").Build();
+    CreateContentPayload payload = new("Page", "Home") { Language = "en" };
+    _contentTypeManager.Setup(x => x.FindAsync("Page", nameof(payload.ContentType), _cancellationToken)).ReturnsAsync(contentType);
+    _languageManager.Setup(x => x.FindAsync("en", nameof(payload.Language), _cancellationToken))
+      .ThrowsAsync(new EntityNotFoundException(realmId: null, Language.EntityType, "en", nameof(payload.Language)));
+
+    await Assert.ThrowsAsync<EntityNotFoundException>(
+      () => _handler.HandleAsync(new CreateContentCommand(payload), _cancellationToken));
+
+    _contentManager.Verify(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 
   [Fact(DisplayName = "It should throw ValidationException when the payload is invalid.")]

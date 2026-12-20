@@ -44,4 +44,13 @@ public class ContentLocaleTests
 
     Assert.NotEqual(left, right);
   }
+
+  [Fact(DisplayName = "Equals: it should differ when display name differs.")]
+  public void Given_DifferentDisplayName_When_Equals_Then_False()
+  {
+    ContentLocale left = new(TestValues.UniqueName("Home"), new DisplayName("Home"));
+    ContentLocale right = new(TestValues.UniqueName("Home"), new DisplayName("Homepage"));
+
+    Assert.NotEqual(left, right);
+  }
 }

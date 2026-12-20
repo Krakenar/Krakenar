@@ -41,4 +41,15 @@ public class ReadContentQueryHandlerTests
 
     Assert.Null(content);
   }
+
+  [Fact(DisplayName = "It should accept Guid.Empty.")]
+  public async Task Given_EmptyId_When_HandleAsync_Then_Queried()
+  {
+    _contentQuerier.Setup(x => x.ReadAsync(Guid.Empty, _cancellationToken)).ReturnsAsync((ContentDto?)null);
+
+    ContentDto? content = await _handler.HandleAsync(new ReadContentQuery(Guid.Empty), _cancellationToken);
+
+    Assert.Null(content);
+    _contentQuerier.Verify(x => x.ReadAsync(Guid.Empty, _cancellationToken), Times.Once);
+  }
 }

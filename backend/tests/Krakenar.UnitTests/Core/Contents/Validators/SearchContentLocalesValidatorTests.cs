@@ -52,6 +52,49 @@ public class SearchContentLocalesValidatorTests
     Assert.Contains(result.Errors, error => error.PropertyName == nameof(payload.Limit) && error.ErrorCode == "InclusiveBetweenValidator");
   }
 
+  [Fact(DisplayName = "It should accept the maximum identifier count.")]
+  public void Given_MaxIds_When_Validate_Then_Valid()
+  {
+    SearchContentLocalesPayload payload = new()
+    {
+      Ids = Enumerable.Range(0, SearchValidator<ContentSort>.MaximumIdCount).Select(_ => Guid.NewGuid()).ToList()
+    };
+
+    Assert.True(_validator.Validate(payload).IsValid);
+  }
+
+  [Fact(DisplayName = "It should reject too many identifiers.")]
+  public void Given_OverMaxIds_When_Validate_Then_Error()
+  {
+    SearchContentLocalesPayload payload = new()
+    {
+      Ids = Enumerable.Range(0, SearchValidator<ContentSort>.MaximumIdCount + 1).Select(_ => Guid.NewGuid()).ToList()
+    };
+
+    ValidationResult result = _validator.Validate(payload);
+
+    Assert.Contains(result.Errors, error => error.PropertyName == nameof(payload.Ids) && error.ErrorCode == "IdsValidator");
+  }
+
+  [Fact(DisplayName = "It should reject too many sort options.")]
+  public void Given_OverMaxSort_When_Validate_Then_Error()
+  {
+    SearchContentLocalesPayload payload = new()
+    {
+      Sort =
+      [
+        new SortOption<ContentSort>(ContentSort.CreatedOn),
+        new SortOption<ContentSort>(ContentSort.DisplayName),
+        new SortOption<ContentSort>(ContentSort.UniqueName),
+        new SortOption<ContentSort>(ContentSort.UpdatedOn)
+      ]
+    };
+
+    ValidationResult result = _validator.Validate(payload);
+
+    Assert.Contains(result.Errors, error => error.PropertyName == nameof(payload.Sort) && error.ErrorCode == "MaximumSortValidator");
+  }
+
   [Fact(DisplayName = "It should reject duplicate sort fields.")]
   public void Given_DuplicateSort_When_Validate_Then_Error()
   {

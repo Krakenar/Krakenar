@@ -37,6 +37,20 @@ public class ContentServiceTests
     Assert.Same(expected, result);
   }
 
+  [Fact(DisplayName = "CreateAsync: it should use the default cancellation token when options are omitted.")]
+  public async Task Given_NoOptions_When_CreateAsync_Then_DefaultCancellationToken()
+  {
+    CreateContentPayload payload = new("Page", "Home");
+    ContentDto expected = new() { Id = Guid.NewGuid() };
+
+    _commandBus.Setup(x => x.ExecuteAsync(It.Is<CreateContentCommand>(c => c.Payload == payload), default))
+      .ReturnsAsync(expected);
+
+    ContentDto result = await _service.CreateAsync(payload, options: null);
+
+    Assert.Same(expected, result);
+  }
+
   [Fact(DisplayName = "DeleteAsync: it should execute DeleteContentCommand.")]
   public async Task Given_IdAndLanguage_When_DeleteAsync_Then_CommandExecuted()
   {

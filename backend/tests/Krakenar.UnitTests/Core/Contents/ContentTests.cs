@@ -72,12 +72,35 @@ public class ContentTests
     Assert.Throws<RealmMismatchException>(() => new Content(contentId, contentType, locale));
   }
 
+  [Theory(DisplayName = "Constructor: it should keep the provided createdOn, including its DateTimeKind.")]
+  [InlineData(DateTimeKind.Utc)]
+  [InlineData(DateTimeKind.Local)]
+  [InlineData(DateTimeKind.Unspecified)]
+  public void Given_CreatedOnKind_When_Constructed_Then_CreatedOnPreserved(DateTimeKind kind)
+  {
+    DateTime createdOn = DateTime.SpecifyKind(new DateTime(2026, 12, 20, 10, 0, 0), kind);
+    Content content = new ContentBuilder().WithUniqueName("Home").WithCreatedOn(createdOn).Build();
+
+    Assert.Equal(createdOn, content.CreatedOn);
+    Assert.Equal(kind, content.CreatedOn.Kind);
+    Assert.Equal(createdOn, content.UpdatedOn);
+  }
+
   [Fact(DisplayName = "Invariant: it should throw InvalidOperationException when not initialized.")]
   public void Given_NotInitialized_When_Invariant_Then_InvalidOperationException()
   {
     Content content = new();
 
     Assert.Throws<InvalidOperationException>(() => content.Invariant);
+  }
+
+  [Fact(DisplayName = "HasLocale: it should return false when the locale is missing.")]
+  public void Given_MissingLocale_When_HasLocale_Then_False()
+  {
+    Content content = new ContentBuilder().WithUniqueName("Home").Build();
+
+    Assert.False(content.HasLocale(LanguageId.NewId(null)));
+    Assert.Null(content.TryGetLocale(LanguageId.NewId(null)));
   }
 
   [Fact(DisplayName = "Delete: it should delete the content and raise ContentDeleted.")]
@@ -192,6 +215,21 @@ public class ContentTests
 
     Assert.Equal(2, content.Version);
     Assert.Empty(content.Changes);
+  }
+
+  [Fact(DisplayName = "SetLocale: it should accept a LanguageId in the same realm.")]
+  public void Given_LanguageId_When_SetLocale_Then_LocaleAdded()
+  {
+    ContentType contentType = new ContentTypeBuilder().WithUniqueName("Page").Build();
+    Content content = new ContentBuilder().WithContentType(contentType).WithUniqueName("Home").Build();
+    content.ClearChanges();
+    LanguageId languageId = LanguageId.NewId(null);
+    ContentLocale locale = new(TestValues.UniqueName("Home"));
+
+    content.SetLocale(languageId, locale);
+
+    Assert.True(content.HasLocale(languageId));
+    Assert.Equal(locale, content.FindLocale(languageId));
   }
 
   [Fact(DisplayName = "SetLocale: it should throw RealmMismatchException when the language belongs to another realm.")]

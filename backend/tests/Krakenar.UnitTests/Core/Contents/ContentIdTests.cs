@@ -28,6 +28,15 @@ public class ContentIdTests
     Assert.Equal(realmId, key.RealmId);
   }
 
+  [Fact(DisplayName = "Equals: it should not equal null or another type.")]
+  public void Given_OtherObject_When_Equals_Then_False()
+  {
+    ContentId id = ContentId.NewId(null);
+
+    Assert.False(id.Equals(null));
+    Assert.False(id.Equals(id.Value));
+  }
+
   [Fact(DisplayName = "NewId: it should create a unique ContentId with optional null RealmId.")]
   public void Given_NullRealmId_When_NewId_Then_CreatedWithoutRealm()
   {

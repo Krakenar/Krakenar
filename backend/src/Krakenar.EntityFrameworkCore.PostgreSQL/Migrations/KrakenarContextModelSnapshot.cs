@@ -192,6 +192,143 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
                     b.ToTable("TokenBlacklist", "Identity");
                 });
 
+            modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.ContentEntity", b =>
+                {
+                    b.Property<int>("ContentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ContentId"));
+
+                    b.Property<int>("ContentTypeId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("RealmId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("StreamId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateTime>("UpdatedOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("Version")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("ContentId");
+
+                    b.HasIndex("ContentTypeId");
+
+                    b.HasIndex("CreatedOn");
+
+                    b.HasIndex("StreamId")
+                        .IsUnique();
+
+                    b.HasIndex("UpdatedOn");
+
+                    b.HasIndex("RealmId", "Id")
+                        .IsUnique();
+
+                    b.ToTable("Contents", "Content");
+                });
+
+            modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.ContentLocaleEntity", b =>
+                {
+                    b.Property<int>("ContentLocaleId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ContentLocaleId"));
+
+                    b.Property<int>("ContentId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ContentTypeId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<string>("DisplayName")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("FieldValues")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsPublished")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("LanguageId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PublishedBy")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("PublishedOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long?>("PublishedVersion")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("UniqueName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("UniqueNameNormalized")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("UpdatedOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("Version")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("ContentLocaleId");
+
+                    b.HasIndex("DisplayName");
+
+                    b.HasIndex("LanguageId");
+
+                    b.HasIndex("UniqueName");
+
+                    b.HasIndex("ContentId", "LanguageId")
+                        .IsUnique();
+
+                    b.HasIndex("ContentTypeId", "LanguageId", "UniqueNameNormalized")
+                        .IsUnique();
+
+                    b.ToTable("ContentLocales", "Content");
+                });
+
             modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.ContentTypeEntity", b =>
                 {
                     b.Property<int>("ContentTypeId")
@@ -1686,6 +1823,50 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
                     b.Navigation("Role");
                 });
 
+            modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.ContentEntity", b =>
+                {
+                    b.HasOne("Krakenar.EntityFrameworkCore.Entities.ContentTypeEntity", "ContentType")
+                        .WithMany()
+                        .HasForeignKey("ContentTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Krakenar.EntityFrameworkCore.Entities.RealmEntity", "Realm")
+                        .WithMany()
+                        .HasForeignKey("RealmId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("ContentType");
+
+                    b.Navigation("Realm");
+                });
+
+            modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.ContentLocaleEntity", b =>
+                {
+                    b.HasOne("Krakenar.EntityFrameworkCore.Entities.ContentEntity", "Content")
+                        .WithMany("Locales")
+                        .HasForeignKey("ContentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Krakenar.EntityFrameworkCore.Entities.ContentTypeEntity", "ContentType")
+                        .WithMany()
+                        .HasForeignKey("ContentTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Krakenar.EntityFrameworkCore.Entities.LanguageEntity", "Language")
+                        .WithMany()
+                        .HasForeignKey("LanguageId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Content");
+
+                    b.Navigation("ContentType");
+
+                    b.Navigation("Language");
+                });
+
             modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.ContentTypeEntity", b =>
                 {
                     b.HasOne("Krakenar.EntityFrameworkCore.Entities.RealmEntity", "Realm")
@@ -1892,6 +2073,11 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
             modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.ApiKeyEntity", b =>
                 {
                     b.Navigation("Roles");
+                });
+
+            modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.ContentEntity", b =>
+                {
+                    b.Navigation("Locales");
                 });
 
             modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.ContentTypeEntity", b =>
