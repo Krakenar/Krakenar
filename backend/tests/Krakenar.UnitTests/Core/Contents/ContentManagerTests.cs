@@ -25,7 +25,7 @@ public class ContentManagerTests
     _contentQuerier.Setup(x => x.FindIdAsync(content.ContentTypeId, null, content.Invariant.UniqueName, _cancellationToken))
       .ReturnsAsync((ContentId?)null);
 
-    await _manager.SaveAsync(content, _cancellationToken);
+    await _manager.SaveAsync(content, cancellationToken: _cancellationToken);
 
     _contentQuerier.Verify(x => x.FindIdAsync(content.ContentTypeId, null, content.Invariant.UniqueName, _cancellationToken), Times.Once);
     _contentRepository.Verify(x => x.SaveAsync(content, _cancellationToken), Times.Once);
@@ -38,7 +38,7 @@ public class ContentManagerTests
     _contentQuerier.Setup(x => x.FindIdAsync(content.ContentTypeId, null, content.Invariant.UniqueName, _cancellationToken))
       .ReturnsAsync(content.Id);
 
-    await _manager.SaveAsync(content, _cancellationToken);
+    await _manager.SaveAsync(content, cancellationToken: _cancellationToken);
 
     _contentRepository.Verify(x => x.SaveAsync(content, _cancellationToken), Times.Once);
   }
@@ -52,7 +52,7 @@ public class ContentManagerTests
       .ReturnsAsync(conflictId);
 
     var exception = await Assert.ThrowsAsync<ContentUniqueNameAlreadyUsedException>(
-      () => _manager.SaveAsync(content, _cancellationToken));
+      () => _manager.SaveAsync(content, cancellationToken: _cancellationToken));
 
     Assert.Equal(content.EntityId, exception.Data["ContentId"]);
     Assert.Equal(conflictId.EntityId, exception.Data["ConflictId"]);
@@ -71,7 +71,7 @@ public class ContentManagerTests
     _contentQuerier.Setup(x => x.FindIdAsync(content.ContentTypeId, null, locale.UniqueName, _cancellationToken))
       .ReturnsAsync((ContentId?)null);
 
-    await _manager.SaveAsync(content, _cancellationToken);
+    await _manager.SaveAsync(content, cancellationToken: _cancellationToken);
 
     _contentQuerier.Verify(x => x.FindIdAsync(content.ContentTypeId, null, locale.UniqueName, _cancellationToken), Times.Once);
     _contentRepository.Verify(x => x.SaveAsync(content, _cancellationToken), Times.Once);
@@ -89,7 +89,7 @@ public class ContentManagerTests
     _contentQuerier.Setup(x => x.FindIdAsync(content.ContentTypeId, language.Id, locale.UniqueName, _cancellationToken))
       .ReturnsAsync((ContentId?)null);
 
-    await _manager.SaveAsync(content, _cancellationToken);
+    await _manager.SaveAsync(content, cancellationToken: _cancellationToken);
 
     _contentQuerier.Verify(x => x.FindIdAsync(content.ContentTypeId, language.Id, locale.UniqueName, _cancellationToken), Times.Once);
     _contentQuerier.Verify(x => x.FindIdAsync(content.ContentTypeId, null, It.IsAny<UniqueName>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -111,7 +111,7 @@ public class ContentManagerTests
     _contentQuerier.Setup(x => x.FindIdAsync(content.ContentTypeId, language.Id, content.FindLocale(language.Id).UniqueName, _cancellationToken))
       .ReturnsAsync((ContentId?)null);
 
-    await _manager.SaveAsync(content, _cancellationToken);
+    await _manager.SaveAsync(content, cancellationToken: _cancellationToken);
 
     _contentQuerier.Verify(x => x.FindIdAsync(content.ContentTypeId, null, content.Invariant.UniqueName, _cancellationToken), Times.Once);
     _contentQuerier.Verify(x => x.FindIdAsync(content.ContentTypeId, language.Id, content.FindLocale(language.Id).UniqueName, _cancellationToken), Times.Once);
@@ -124,7 +124,7 @@ public class ContentManagerTests
     Content content = new ContentBuilder().WithUniqueName("Home").Build();
     content.ClearChanges();
 
-    await _manager.SaveAsync(content, _cancellationToken);
+    await _manager.SaveAsync(content, cancellationToken: _cancellationToken);
 
     _contentQuerier.Verify(x => x.FindIdAsync(It.IsAny<ContentTypeId>(), It.IsAny<LanguageId?>(), It.IsAny<UniqueName>(), It.IsAny<CancellationToken>()), Times.Never);
     _contentRepository.Verify(x => x.SaveAsync(content, _cancellationToken), Times.Once);
@@ -144,7 +144,7 @@ public class ContentManagerTests
       .ReturnsAsync(conflictId);
 
     var exception = await Assert.ThrowsAsync<ContentUniqueNameAlreadyUsedException>(
-      () => _manager.SaveAsync(content, _cancellationToken));
+      () => _manager.SaveAsync(content, cancellationToken: _cancellationToken));
 
     Assert.Equal(language.EntityId, exception.Data["LanguageId"]);
     Assert.Equal(conflictId.EntityId, exception.Data["ConflictId"]);

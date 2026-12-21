@@ -1,11 +1,11 @@
-using Krakenar.Core.Contents.Events;
+﻿using Krakenar.Core.Contents.Events;
 using Krakenar.Core.Localization;
 
 namespace Krakenar.Core.Contents;
 
 public interface IContentManager
 {
-  Task SaveAsync(Content content, CancellationToken cancellationToken = default);
+  Task SaveAsync(Content content, ContentType? contentType = null, CancellationToken cancellationToken = default);
 }
 
 public class ContentManager : IContentManager
@@ -19,7 +19,7 @@ public class ContentManager : IContentManager
     ContentRepository = contentRepository;
   }
 
-  public virtual async Task SaveAsync(Content content, CancellationToken cancellationToken)
+  public virtual async Task SaveAsync(Content content, ContentType? contentType = null, CancellationToken cancellationToken = default)
   {
     HashSet<LanguageId?> languageIds = [];
     foreach (DomainEvent change in content.Changes)

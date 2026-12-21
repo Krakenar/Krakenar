@@ -51,7 +51,7 @@ public sealed class RelatedContentValueValidator : IFieldValueValidator
     {
       if (!contentTypeIds.TryGetValue(contentId, out Guid contentTypeId))
       {
-        ValidationFailure failure = new(propertyName, "The content could not be found.", contentId)
+        ValidationFailure failure = new(propertyName, "The content was not found.", contentId)
         {
           CustomState = new { AttemptedValue = contentId },
           ErrorCode = "ContentValidator"

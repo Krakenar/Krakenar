@@ -74,7 +74,7 @@ internal sealed class LanguageQuerier : ILanguageQuerier
       .Include(x => x.Realm)
       .WhereRealm(_applicationContext.RealmId)
       .SingleOrDefaultAsync(x => x.IsDefault, cancellationToken)
-      ?? throw new InvalidOperationException($"The default language entity for realm 'Id={_applicationContext.RealmId?.Value ?? "<null>"}' could not be found.");
+      ?? throw new InvalidOperationException($"The default language entity for realm 'Id={_applicationContext.RealmId?.Value ?? "<null>"}' was not found.");
     return await MapAsync(language, cancellationToken);
   }
 

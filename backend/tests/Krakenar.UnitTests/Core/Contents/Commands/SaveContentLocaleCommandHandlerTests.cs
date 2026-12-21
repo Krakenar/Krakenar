@@ -37,7 +37,7 @@ public class SaveContentLocaleCommandHandlerTests
 
     _applicationContext.SetupGet(x => x.UniqueNameSettings).Returns(new UniqueNameSettings());
     _permissionService.Setup(x => x.CheckAsync(It.IsAny<string>(), It.IsAny<object?>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
-    _contentManager.Setup(x => x.SaveAsync(It.IsAny<Content>(), _cancellationToken)).Returns(Task.CompletedTask);
+    _contentManager.Setup(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<ContentType>(), _cancellationToken)).Returns(Task.CompletedTask);
     _contentRepository.Setup(x => x.LoadAsync(It.IsAny<ContentId>(), _cancellationToken)).ReturnsAsync((Content?)null);
   }
 
@@ -64,7 +64,7 @@ public class SaveContentLocaleCommandHandlerTests
     Assert.Equal("Site Settings", content.Invariant.DisplayName?.Value);
     Assert.Equal("Updated.", content.Invariant.Description?.Value);
     _permissionService.Verify(x => x.CheckAsync(Actions.Update, content, _cancellationToken), Times.Once);
-    _contentManager.Verify(x => x.SaveAsync(content, _cancellationToken), Times.Once);
+    _contentManager.Verify(x => x.SaveAsync(content, It.IsAny<ContentType>(), _cancellationToken), Times.Once);
     _languageManager.Verify(x => x.FindAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 
@@ -87,7 +87,7 @@ public class SaveContentLocaleCommandHandlerTests
     Assert.Same(dto, result);
     Assert.True(content.HasLocale(language.Id));
     Assert.Equal("Accueil", content.FindLocale(language.Id).UniqueName.Value);
-    _contentManager.Verify(x => x.SaveAsync(content, _cancellationToken), Times.Once);
+    _contentManager.Verify(x => x.SaveAsync(content, It.IsAny<ContentType>(), _cancellationToken), Times.Once);
   }
 
   [Fact(DisplayName = "It should throw EntityNotFoundException when the content is not found.")]
@@ -119,7 +119,7 @@ public class SaveContentLocaleCommandHandlerTests
     Assert.Same(dto, result);
     Assert.Equal("Homepage", content.Invariant.UniqueName.Value);
     _languageManager.Verify(x => x.FindAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
-    _contentManager.Verify(x => x.SaveAsync(content, _cancellationToken), Times.Once);
+    _contentManager.Verify(x => x.SaveAsync(content, It.IsAny<ContentType>(), _cancellationToken), Times.Once);
   }
 
   [Fact(DisplayName = "It should treat a blank language as omitted.")]
@@ -158,7 +158,7 @@ public class SaveContentLocaleCommandHandlerTests
     Assert.Equal("en", exception.Data["Language"]);
     Assert.Equal("Language", exception.Data["PropertyName"]);
     _languageManager.Verify(x => x.FindAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
-    _contentManager.Verify(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<CancellationToken>()), Times.Never);
+    _contentManager.Verify(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<ContentType>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 
   [Fact(DisplayName = "It should throw EntityNotFoundException when the language is not found.")]
@@ -176,7 +176,7 @@ public class SaveContentLocaleCommandHandlerTests
     await Assert.ThrowsAsync<EntityNotFoundException>(
       () => _handler.HandleAsync(new SaveContentLocaleCommand(id, payload, "en"), _cancellationToken));
 
-    _contentManager.Verify(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<CancellationToken>()), Times.Never);
+    _contentManager.Verify(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<ContentType>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 
   [Fact(DisplayName = "It should throw ValidationException when the payload is invalid.")]

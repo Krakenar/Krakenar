@@ -24,6 +24,19 @@ internal sealed class ContentQuerier : IContentQuerier
     _database = database;
   }
 
+  public async Task<IReadOnlyDictionary<Guid, Guid>> FindContentTypeIdsAsync(IEnumerable<Guid> contentIds, CancellationToken cancellationToken)
+  {
+    HashSet<Guid> distinctIds = [.. contentIds];
+    return await _database.Contents.AsNoTracking()
+      .WhereRealm(_applicationContext.RealmId)
+      .Where(x => distinctIds.Contains(x.Id))
+      .Select(x => new
+      {
+        ContentId = x.Id,
+        ContentTypeId = x.ContentType!.Id
+      })
+      .ToDictionaryAsync(x => x.ContentId, x => x.ContentTypeId, cancellationToken);
+  }
   public async Task<ContentId?> FindIdAsync(ContentTypeId contentTypeId, LanguageId? languageId, UniqueName uniqueName, CancellationToken cancellationToken)
   {
     IQueryable<ContentLocaleEntity> query = _database.ContentLocales.AsNoTracking()

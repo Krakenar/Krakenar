@@ -42,7 +42,7 @@ public sealed class ResolveRealm
         ResolvedRealm? realm = await realmQuerier.ResolveAsync(value);
         if (realm is null)
         {
-          ErrorDto error = new("RealmNotFound", "The specified realm could not be found.");
+          ErrorDto error = new("RealmNotFound", "The specified realm was not found.");
           error.Data["Realm"] = value;
           error.Data["Header"] = Headers.Realm;
           await WriteResponseAsync(context, StatusCodes.Status404NotFound, error);

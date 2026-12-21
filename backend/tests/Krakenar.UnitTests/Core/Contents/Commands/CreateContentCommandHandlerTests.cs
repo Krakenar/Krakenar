@@ -38,7 +38,7 @@ public class CreateContentCommandHandlerTests
 
     _applicationContext.SetupGet(x => x.UniqueNameSettings).Returns(new UniqueNameSettings());
     _permissionService.Setup(x => x.CheckAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
-    _contentManager.Setup(x => x.SaveAsync(It.IsAny<Content>(), _cancellationToken)).Returns(Task.CompletedTask);
+    _contentManager.Setup(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<ContentType>(), _cancellationToken)).Returns(Task.CompletedTask);
     _contentRepository.Setup(x => x.LoadAsync(It.IsAny<ContentId>(), _cancellationToken)).ReturnsAsync((Content?)null);
   }
 
@@ -56,8 +56,8 @@ public class CreateContentCommandHandlerTests
     _contentQuerier.Setup(x => x.ReadAsync(It.IsAny<Content>(), _cancellationToken)).ReturnsAsync(dto);
 
     Content? saved = null;
-    _contentManager.Setup(x => x.SaveAsync(It.IsAny<Content>(), _cancellationToken))
-      .Callback<Content, CancellationToken>((content, _) => saved = content)
+    _contentManager.Setup(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<ContentType>(), _cancellationToken))
+      .Callback<Content, ContentType?, CancellationToken>((content, _, _) => saved = content)
       .Returns(Task.CompletedTask);
 
     ContentDto result = await _handler.HandleAsync(new CreateContentCommand(payload), _cancellationToken);
@@ -70,7 +70,7 @@ public class CreateContentCommandHandlerTests
     Assert.Empty(saved.Locales);
     Assert.Equal(contentType.Id, saved.ContentTypeId);
     _permissionService.Verify(x => x.CheckAsync(Actions.CreateContent, _cancellationToken), Times.Once);
-    _contentManager.Verify(x => x.SaveAsync(saved, _cancellationToken), Times.Once);
+    _contentManager.Verify(x => x.SaveAsync(saved, It.IsAny<ContentType>(), _cancellationToken), Times.Once);
     _languageManager.Verify(x => x.FindAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 
@@ -84,8 +84,8 @@ public class CreateContentCommandHandlerTests
     Content? saved = null;
     _contentTypeManager.Setup(x => x.FindAsync("Page", nameof(payload.ContentType), _cancellationToken)).ReturnsAsync(contentType);
     _languageManager.Setup(x => x.FindAsync("en", nameof(payload.Language), _cancellationToken)).ReturnsAsync(language);
-    _contentManager.Setup(x => x.SaveAsync(It.IsAny<Content>(), _cancellationToken))
-      .Callback<Content, CancellationToken>((content, _) => saved = content)
+    _contentManager.Setup(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<ContentType>(), _cancellationToken))
+      .Callback<Content, ContentType?, CancellationToken>((content, _, _) => saved = content)
       .Returns(Task.CompletedTask);
     _contentQuerier.Setup(x => x.ReadAsync(It.IsAny<Content>(), _cancellationToken)).ReturnsAsync(dto);
 
@@ -111,7 +111,7 @@ public class CreateContentCommandHandlerTests
 
     Assert.Equal(id, result.Id);
     _contentRepository.Verify(x => x.LoadAsync(new ContentId(realmId: null, id), _cancellationToken), Times.Once);
-    _contentManager.Verify(x => x.SaveAsync(It.Is<Content>(c => c.EntityId == id), _cancellationToken), Times.Once);
+    _contentManager.Verify(x => x.SaveAsync(It.Is<Content>(c => c.EntityId == id), It.IsAny<ContentType>(), _cancellationToken), Times.Once);
   }
 
   [Fact(DisplayName = "It should throw ContentIdAlreadyUsedException when the ID is already used.")]
@@ -129,7 +129,7 @@ public class CreateContentCommandHandlerTests
 
     Assert.Equal(id, exception.Data["ContentId"]);
     Assert.Equal(nameof(payload.Id), exception.Data["PropertyName"]);
-    _contentManager.Verify(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<CancellationToken>()), Times.Never);
+    _contentManager.Verify(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<ContentType>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 
   [Fact(DisplayName = "It should treat a blank language as missing.")]
@@ -145,7 +145,7 @@ public class CreateContentCommandHandlerTests
 
     Assert.Same(dto, result);
     _languageManager.Verify(x => x.FindAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
-    _contentManager.Verify(x => x.SaveAsync(It.Is<Content>(c => c.Locales.Count == 0), _cancellationToken), Times.Once);
+    _contentManager.Verify(x => x.SaveAsync(It.Is<Content>(c => c.Locales.Count == 0), It.IsAny<ContentType>(), _cancellationToken), Times.Once);
   }
 
   [Fact(DisplayName = "It should throw IncompatibleContentLocaleException when language is missing for a non-invariant content type.")]
@@ -160,7 +160,7 @@ public class CreateContentCommandHandlerTests
 
     Assert.Equal(contentType.EntityId, exception.Data["ContentTypeId"]);
     Assert.Equal(nameof(payload.Language), exception.Data["PropertyName"]);
-    _contentManager.Verify(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<CancellationToken>()), Times.Never);
+    _contentManager.Verify(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<ContentType>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 
   [Fact(DisplayName = "It should throw IncompatibleContentLocaleException when language is provided for an invariant content type.")]
@@ -188,7 +188,7 @@ public class CreateContentCommandHandlerTests
     await Assert.ThrowsAsync<EntityNotFoundException>(
       () => _handler.HandleAsync(new CreateContentCommand(payload), _cancellationToken));
 
-    _contentManager.Verify(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<CancellationToken>()), Times.Never);
+    _contentManager.Verify(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<ContentType>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 
   [Fact(DisplayName = "It should throw EntityNotFoundException when the language is not found.")]
@@ -203,7 +203,7 @@ public class CreateContentCommandHandlerTests
     await Assert.ThrowsAsync<EntityNotFoundException>(
       () => _handler.HandleAsync(new CreateContentCommand(payload), _cancellationToken));
 
-    _contentManager.Verify(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<CancellationToken>()), Times.Never);
+    _contentManager.Verify(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<ContentType>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 
   [Fact(DisplayName = "It should throw ValidationException when the payload is invalid.")]
