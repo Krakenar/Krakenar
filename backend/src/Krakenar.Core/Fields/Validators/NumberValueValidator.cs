@@ -12,7 +12,7 @@ public sealed class NumberValueValidator : IFieldValueValidator
     _settings = settings;
   }
 
-  public Task<ValidationResult> ValidateAsync(FieldValue fieldValue, string propertyName, CancellationToken cancellationToken)
+  public Task<ValidationResult> ValidateAsync(FieldValue fieldValue, CancellationToken cancellationToken)
   {
     List<ValidationFailure> failures = new(capacity: 2);
 
@@ -21,7 +21,7 @@ public sealed class NumberValueValidator : IFieldValueValidator
     {
       if (number < _settings.MinimumValue)
       {
-        ValidationFailure failure = new(propertyName, $"The value must be greater than or equal to {_settings.MinimumValue}.", attemptedValue)
+        ValidationFailure failure = new("FieldValues", $"The value must be greater than or equal to {_settings.MinimumValue}.", attemptedValue)
         {
           CustomState = new { _settings.MinimumValue }, // TODO(fpion): typed object
           ErrorCode = "GreaterThanOrEqualValidator"
@@ -30,7 +30,7 @@ public sealed class NumberValueValidator : IFieldValueValidator
       }
       if (number > _settings.MaximumValue)
       {
-        ValidationFailure failure = new(propertyName, $"The value must be less than or equal to {_settings.MaximumValue}.", attemptedValue)
+        ValidationFailure failure = new("FieldValues", $"The value must be less than or equal to {_settings.MaximumValue}.", attemptedValue)
         {
           CustomState = new { _settings.MaximumValue }, // TODO(fpion): typed object
           ErrorCode = "LessThanOrEqualValidator"
@@ -40,7 +40,7 @@ public sealed class NumberValueValidator : IFieldValueValidator
     }
     else
     {
-      ValidationFailure failure = new(propertyName, "The value is not a valid number.", attemptedValue)
+      ValidationFailure failure = new("FieldValues", "The value is not a valid number.", attemptedValue)
       {
         ErrorCode = nameof(NumberValueValidator)
       };

@@ -12,7 +12,7 @@ public sealed class TagsValueValidator : IFieldValueValidator
     _settings = settings;
   }
 
-  public Task<ValidationResult> ValidateAsync(FieldValue fieldValue, string propertyName, CancellationToken cancellationToken)
+  public Task<ValidationResult> ValidateAsync(FieldValue fieldValue, CancellationToken cancellationToken)
   {
     List<ValidationFailure> failures = new(capacity: 1);
 
@@ -27,7 +27,7 @@ public sealed class TagsValueValidator : IFieldValueValidator
     }
     if (tags is null || tags.Count < 1)
     {
-      ValidationFailure failure = new(propertyName, "The value must be a JSON-serialized non-empty string array.", attemptedValue)
+      ValidationFailure failure = new("FieldValues", "The value must be a JSON-serialized non-empty string array.", attemptedValue)
       {
         ErrorCode = nameof(TagsValueValidator)
       };

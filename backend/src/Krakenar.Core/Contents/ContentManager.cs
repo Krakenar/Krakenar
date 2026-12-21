@@ -116,7 +116,7 @@ public class ContentManager : IContentManager
       {
         FieldType fieldType = fieldTypes[fieldDefinition.FieldTypeId];
         IFieldValueValidator validator = FieldValueValidatorFactory.Create(fieldType);
-        ValidationResult result = await validator.ValidateAsync(fieldValue.Value, propertyName: "FieldValues", cancellationToken); // TODO(fpion): remove property name
+        ValidationResult result = await validator.ValidateAsync(fieldValue.Value, cancellationToken);
         failures.AddRange(result.Errors); // TODO(fpion): are results complete?
 
         if (fieldDefinition.IsUnique)

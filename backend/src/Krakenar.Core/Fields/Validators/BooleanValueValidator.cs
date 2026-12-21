@@ -12,14 +12,14 @@ public sealed class BooleanValueValidator : IFieldValueValidator
     _settings = settings;
   }
 
-  public Task<ValidationResult> ValidateAsync(FieldValue fieldValue, string propertyName, CancellationToken cancellationToken)
+  public Task<ValidationResult> ValidateAsync(FieldValue fieldValue, CancellationToken cancellationToken)
   {
     List<ValidationFailure> failures = new(capacity: 1);
 
     string attemptedValue = fieldValue.Value;
     if (!bool.TryParse(attemptedValue, out _))
     {
-      ValidationFailure failure = new(propertyName, "The value is not a valid boolean.", attemptedValue)
+      ValidationFailure failure = new("FieldValues", "The value is not a valid boolean.", attemptedValue)
       {
         ErrorCode = nameof(BooleanValueValidator)
       };

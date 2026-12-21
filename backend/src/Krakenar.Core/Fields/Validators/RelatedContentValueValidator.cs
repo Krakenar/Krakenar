@@ -15,7 +15,7 @@ public sealed class RelatedContentValueValidator : IFieldValueValidator
     _settings = settings;
   }
 
-  public async Task<ValidationResult> ValidateAsync(FieldValue fieldValue, string propertyName, CancellationToken cancellationToken)
+  public async Task<ValidationResult> ValidateAsync(FieldValue fieldValue, CancellationToken cancellationToken)
   {
     string attemptedValue = fieldValue.Value;
     IReadOnlyCollection<Guid>? contentIds = null;
@@ -28,7 +28,7 @@ public sealed class RelatedContentValueValidator : IFieldValueValidator
     }
     if (contentIds is null || contentIds.Count < 1)
     {
-      ValidationFailure failure = new(propertyName, "The value must be a JSON-serialized non-empty content ID array.", attemptedValue)
+      ValidationFailure failure = new("FieldValues", "The value must be a JSON-serialized non-empty content ID array.", attemptedValue)
       {
         ErrorCode = nameof(RelatedContentValueValidator)
       };
@@ -36,7 +36,7 @@ public sealed class RelatedContentValueValidator : IFieldValueValidator
     }
     else if (contentIds.Count > 1 && !_settings.IsMultiple)
     {
-      ValidationFailure failure = new(propertyName, "Only one content may be selected.", attemptedValue)
+      ValidationFailure failure = new("FieldValues", "Only one content may be selected.", attemptedValue)
       {
         ErrorCode = "MultipleValidator"
       };
@@ -51,7 +51,7 @@ public sealed class RelatedContentValueValidator : IFieldValueValidator
     {
       if (!contentTypeIds.TryGetValue(contentId, out Guid contentTypeId))
       {
-        ValidationFailure failure = new(propertyName, "The content was not found.", contentId)
+        ValidationFailure failure = new("FieldValues", "The content was not found.", contentId)
         {
           CustomState = new { AttemptedValue = contentId }, // TODO(fpion): typed object
           ErrorCode = "ContentValidator"
@@ -61,7 +61,7 @@ public sealed class RelatedContentValueValidator : IFieldValueValidator
       else if (contentTypeId != expectedContentTypeId)
       {
         string errorMessage = $"The content type 'Id={contentTypeId}' does not match the expected content type 'Id={expectedContentTypeId}'.";
-        ValidationFailure failure = new(propertyName, errorMessage, contentId)
+        ValidationFailure failure = new("FieldValues", errorMessage, contentId)
         {
           CustomState = new
           {

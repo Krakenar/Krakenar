@@ -12,7 +12,7 @@ public sealed class SelectValueValidator : IFieldValueValidator
     _settings = settings;
   }
 
-  public Task<ValidationResult> ValidateAsync(FieldValue field, string propertyName, CancellationToken cancellationToken)
+  public Task<ValidationResult> ValidateAsync(FieldValue field, CancellationToken cancellationToken)
   {
     string attemptedValue = field.Value;
     IReadOnlyCollection<string>? values = null;
@@ -25,7 +25,7 @@ public sealed class SelectValueValidator : IFieldValueValidator
     }
     if (values is null || values.Count < 1)
     {
-      ValidationFailure failure = new(propertyName, "The value must be a JSON-serialized non-empty string array.", attemptedValue)
+      ValidationFailure failure = new("FieldValues", "The value must be a JSON-serialized non-empty string array.", attemptedValue)
       {
         ErrorCode = nameof(SelectValueValidator)
       };
@@ -33,7 +33,7 @@ public sealed class SelectValueValidator : IFieldValueValidator
     }
     else if (values.Count > 1 && !_settings.IsMultiple)
     {
-      ValidationFailure failure = new(propertyName, "Only one option may be selected.", attemptedValue)
+      ValidationFailure failure = new("FieldValues", "Only one option may be selected.", attemptedValue)
       {
         ErrorCode = "MultipleValidator"
       };
@@ -47,7 +47,7 @@ public sealed class SelectValueValidator : IFieldValueValidator
     {
       if (!allowedValues.Contains(value))
       {
-        ValidationFailure failure = new(propertyName, $"The value should be one of the following: {string.Join(", ", allowedValues)}.", value)
+        ValidationFailure failure = new("FieldValues", $"The value should be one of the following: {string.Join(", ", allowedValues)}.", value)
         {
           CustomState = new
           {

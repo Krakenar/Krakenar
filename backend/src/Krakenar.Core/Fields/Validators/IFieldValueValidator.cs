@@ -1,8 +1,8 @@
-using FluentValidation.Results;
+﻿using FluentValidation.Results;
 
 namespace Krakenar.Core.Fields.Validators;
 
 public interface IFieldValueValidator
 {
-  Task<ValidationResult> ValidateAsync(FieldValue fieldValue, string propertyName, CancellationToken cancellationToken = default);
+  Task<ValidationResult> ValidateAsync(FieldValue fieldValue, CancellationToken cancellationToken = default);
 }
