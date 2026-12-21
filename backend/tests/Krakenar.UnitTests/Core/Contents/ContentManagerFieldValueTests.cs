@@ -126,6 +126,28 @@ public class ContentManagerFieldValueTests
     Assert.Equal("home", failure.AttemptedValue);
   }
 
+  [Fact(DisplayName = "SaveAsync: it should allow a missing required field when saving a draft.")]
+  public async Task Given_MissingRequiredFieldOnDraft_When_SaveAsync_Then_Saved()
+  {
+    FieldType fieldType = new(FieldTypeId.NewId(null), TestValues.UniqueName("Title"), new StringSettings());
+    FieldDefinition field = new FieldDefinitionBuilder()
+      .WithFieldTypeId(fieldType.Id)
+      .WithUniqueName("Title")
+      .WithIsInvariant()
+      .WithIsRequired()
+      .Build();
+    ContentType contentType = new ContentTypeBuilder().WithUniqueName("Page").WithIsInvariant().Build();
+    contentType.SetField(field);
+    contentType.ClearChanges();
+
+    Content content = new(ContentId.NewId(null), contentType, new ContentLocale(TestValues.UniqueName("Home")));
+    SetupFieldTypes(fieldType);
+
+    await _manager.SaveAsync(content, contentType, _cancellationToken);
+
+    _contentRepository.Verify(x => x.SaveAsync(content, _cancellationToken), Times.Once);
+  }
+
   [Fact(DisplayName = "SaveAsync: it should throw FieldValueConflictException when a unique field conflicts.")]
   public async Task Given_UniqueConflict_When_SaveAsync_Then_FieldValueConflictException()
   {

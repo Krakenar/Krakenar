@@ -119,4 +119,25 @@ public class CreateContentFieldValueTests
     Assert.Contains(exception.Errors, e => e is UndefinedFieldFailure && e.ErrorCode == "FieldDefinitionValidator");
     _contentManager.Verify(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<ContentType>(), It.IsAny<CancellationToken>()), Times.Never);
   }
+
+  [Fact(DisplayName = "It should throw ValidationException when a field value is blank.")]
+  public async Task Given_BlankFieldValue_When_HandleAsync_Then_ValidationException()
+  {
+    FieldDefinition field = new FieldDefinitionBuilder().WithUniqueName("Title").WithIsInvariant().Build();
+    ContentType contentType = new ContentTypeBuilder().WithUniqueName("Page").WithIsInvariant().Build();
+    contentType.SetField(field);
+    contentType.ClearChanges();
+
+    CreateContentPayload payload = new("Page", "Home")
+    {
+      FieldValues = { [field.UniqueName.Value] = "   " }
+    };
+    _contentTypeManager.Setup(x => x.FindAsync("Page", nameof(payload.ContentType), _cancellationToken)).ReturnsAsync(contentType);
+
+    ValidationException exception = await Assert.ThrowsAsync<ValidationException>(
+      () => _handler.HandleAsync(new CreateContentCommand(payload), _cancellationToken));
+
+    Assert.Contains(exception.Errors, e => e.ErrorCode == "NotEmptyValidator");
+    _contentManager.Verify(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<ContentType>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
 }

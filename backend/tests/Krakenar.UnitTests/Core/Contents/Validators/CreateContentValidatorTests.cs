@@ -98,16 +98,27 @@ public class CreateContentValidatorTests
     Assert.True(_validator.Validate(payload).IsValid);
   }
 
-  [Fact(DisplayName = "It should reject field values with an empty key or value.")]
-  public void Given_InvalidFieldValues_When_Validate_Then_Errors()
+  [Fact(DisplayName = "It should reject field values with an empty key.")]
+  public void Given_EmptyFieldKey_When_Validate_Then_Error()
   {
     CreateContentPayload payload = new("Page", "Home")
     {
-      FieldValues =
-      {
-        [""] = "Hello",
-        ["Title"] = " "
-      }
+      FieldValues = { [""] = "Hello" }
+    };
+
+    ValidationResult result = _validator.Validate(payload);
+
+    Assert.Contains(result.Errors, error => error.ErrorCode == "NotEmptyValidator");
+  }
+
+  [Theory(DisplayName = "It should reject blank field values.")]
+  [InlineData("")]
+  [InlineData("   ")]
+  public void Given_BlankFieldValue_When_Validate_Then_Error(string value)
+  {
+    CreateContentPayload payload = new("Page", "Home")
+    {
+      FieldValues = { ["Title"] = value }
     };
 
     ValidationResult result = _validator.Validate(payload);
