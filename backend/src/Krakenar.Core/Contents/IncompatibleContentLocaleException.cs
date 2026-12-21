@@ -1,6 +1,6 @@
 ﻿namespace Krakenar.Core.Contents;
 
-public sealed class IncompatibleContentLocaleException : Exception
+public sealed class IncompatibleContentLocaleException : ConflictException
 {
   public IncompatibleContentLocaleException(ContentType contentType, string? language, string propertyName)
     : base(GetMessage(contentType))
