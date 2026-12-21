@@ -1,4 +1,6 @@
 using Krakenar.Builders;
+using Krakenar.Core.Fields;
+using Krakenar.Core.Fields.Validators;
 using Krakenar.Core.Localization;
 using Moq;
 
@@ -11,11 +13,23 @@ public class ContentManagerTests
 
   private readonly Mock<IContentQuerier> _contentQuerier = new();
   private readonly Mock<IContentRepository> _contentRepository = new();
+  private readonly Mock<IContentTypeRepository> _contentTypeRepository = new();
+  private readonly Mock<IFieldTypeRepository> _fieldTypeRepository = new();
+  private readonly Mock<IFieldValueValidatorFactory> _fieldValueValidatorFactory = new();
   private readonly ContentManager _manager;
 
   public ContentManagerTests()
   {
-    _manager = new ContentManager(_contentQuerier.Object, _contentRepository.Object);
+    _manager = new ContentManager(
+      _contentQuerier.Object,
+      _contentRepository.Object,
+      _contentTypeRepository.Object,
+      _fieldTypeRepository.Object,
+      _fieldValueValidatorFactory.Object);
+
+    _contentTypeRepository
+      .Setup(x => x.LoadAsync(It.IsAny<ContentTypeId>(), _cancellationToken))
+      .ReturnsAsync((ContentTypeId id, CancellationToken _) => new ContentTypeBuilder().WithId(id.EntityId).Build());
   }
 
   [Fact(DisplayName = "SaveAsync: it should succeed when no conflicting content exists.")]
