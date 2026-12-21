@@ -7,11 +7,13 @@ namespace Krakenar.Core.Fields.Validators;
 public sealed class RelatedContentValueValidator : IFieldValueValidator
 {
   private readonly IContentQuerier _contentQuerier;
+  private readonly FieldSettingsState<IRelatedContentSettings> _customState;
   private readonly IRelatedContentSettings _settings;
 
-  public RelatedContentValueValidator(IContentQuerier contentQuerier, IRelatedContentSettings settings)
+  public RelatedContentValueValidator(IContentQuerier contentQuerier, FieldDefinition fieldDefinition, IRelatedContentSettings settings)
   {
     _contentQuerier = contentQuerier;
+    _customState = FieldSettingsState<IRelatedContentSettings>.Create(fieldDefinition, settings);
     _settings = settings;
   }
 
@@ -30,6 +32,7 @@ public sealed class RelatedContentValueValidator : IFieldValueValidator
     {
       ValidationFailure failure = new("FieldValues", "The value must be a JSON-serialized non-empty content ID array.", attemptedValue)
       {
+        CustomState = _customState,
         ErrorCode = nameof(RelatedContentValueValidator)
       };
       return new ValidationResult([failure]);
@@ -38,6 +41,7 @@ public sealed class RelatedContentValueValidator : IFieldValueValidator
     {
       ValidationFailure failure = new("FieldValues", "Only one content may be selected.", attemptedValue)
       {
+        CustomState = _customState,
         ErrorCode = "MultipleValidator"
       };
       return new ValidationResult([failure]);
@@ -51,25 +55,22 @@ public sealed class RelatedContentValueValidator : IFieldValueValidator
     {
       if (!contentTypeIds.TryGetValue(contentId, out Guid contentTypeId))
       {
-        ValidationFailure failure = new("FieldValues", "The content was not found.", contentId)
+        ValidationFailure failure = new("FieldValues", $"The content 'Id={contentId}' was not found.", attemptedValue)
         {
-          CustomState = new { AttemptedValue = contentId }, // TODO(fpion): typed object
+          CustomState = RelatedContentNotFoundState.Create(_customState, contentId),
           ErrorCode = "ContentValidator"
         };
         failures.Add(failure);
       }
       else if (contentTypeId != expectedContentTypeId)
       {
-        string errorMessage = $"The content type 'Id={contentTypeId}' does not match the expected content type 'Id={expectedContentTypeId}'.";
-        ValidationFailure failure = new("FieldValues", errorMessage, contentId)
+        ValidationFailure failure = new()
         {
-          CustomState = new
-          {
-            AttemptedValue = contentId,
-            ExpectedContentTypeId = expectedContentTypeId,
-            ActualContentTypeId = contentTypeId
-          }, // TODO(fpion): typed object
-          ErrorCode = "ContentTypeValidator"
+          AttemptedValue = attemptedValue,
+          CustomState = RelatedContentMismatchState.Create(_customState, contentTypeId, contentId),
+          ErrorCode = "ContentTypeValidator",
+          ErrorMessage = $"The content type 'Id={contentTypeId}' does not match the expected content type 'Id={expectedContentTypeId}'.",
+          PropertyName = "FieldValues"
         };
         failures.Add(failure);
       }

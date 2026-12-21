@@ -8,7 +8,7 @@ public sealed class UrlValidator<T> : IPropertyValidator<T, string>
   public string Name { get; } = "UrlValidator";
 
   private readonly FrozenSet<string> _schemes;
-  public IReadOnlyCollection<string> Schemes => [.. _schemes];
+  public IReadOnlyCollection<string> Schemes => _schemes.AsReadOnly();
 
   public UrlValidator(IEnumerable<string>? schemes = null)
   {

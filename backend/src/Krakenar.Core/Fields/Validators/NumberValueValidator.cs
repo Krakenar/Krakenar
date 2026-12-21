@@ -5,10 +5,12 @@ namespace Krakenar.Core.Fields.Validators;
 
 public sealed class NumberValueValidator : IFieldValueValidator
 {
+  private readonly FieldSettingsState<INumberSettings> _customState;
   private readonly INumberSettings _settings;
 
-  public NumberValueValidator(INumberSettings settings)
+  public NumberValueValidator(FieldDefinition fieldDefinition, INumberSettings settings)
   {
+    _customState = FieldSettingsState<INumberSettings>.Create(fieldDefinition, settings);
     _settings = settings;
   }
 
@@ -23,7 +25,7 @@ public sealed class NumberValueValidator : IFieldValueValidator
       {
         ValidationFailure failure = new("FieldValues", $"The value must be greater than or equal to {_settings.MinimumValue}.", attemptedValue)
         {
-          CustomState = new { _settings.MinimumValue }, // TODO(fpion): typed object
+          CustomState = _customState,
           ErrorCode = "GreaterThanOrEqualValidator"
         };
         failures.Add(failure);
@@ -32,7 +34,7 @@ public sealed class NumberValueValidator : IFieldValueValidator
       {
         ValidationFailure failure = new("FieldValues", $"The value must be less than or equal to {_settings.MaximumValue}.", attemptedValue)
         {
-          CustomState = new { _settings.MaximumValue }, // TODO(fpion): typed object
+          CustomState = _customState,
           ErrorCode = "LessThanOrEqualValidator"
         };
         failures.Add(failure);
@@ -42,6 +44,7 @@ public sealed class NumberValueValidator : IFieldValueValidator
     {
       ValidationFailure failure = new("FieldValues", "The value is not a valid number.", attemptedValue)
       {
+        CustomState = _customState,
         ErrorCode = nameof(NumberValueValidator)
       };
       failures.Add(failure);

@@ -1,15 +1,16 @@
 ﻿using FluentValidation.Results;
 using Krakenar.Contracts.Fields.Settings;
-using System.Text.RegularExpressions;
 
 namespace Krakenar.Core.Fields.Validators;
 
 public sealed class StringValueValidator : IFieldValueValidator
 {
+  private readonly FieldSettingsState<IStringSettings> _customState;
   private readonly IStringSettings _settings;
 
-  public StringValueValidator(IStringSettings settings)
+  public StringValueValidator(FieldDefinition fieldDefinition, IStringSettings settings)
   {
+    _customState = FieldSettingsState<IStringSettings>.Create(fieldDefinition, settings);
     _settings = settings;
   }
 
@@ -22,7 +23,7 @@ public sealed class StringValueValidator : IFieldValueValidator
     {
       ValidationFailure failure = new("FieldValues", $"The length of the value must be at least {_settings.MinimumLength} characters.", attemptedValue)
       {
-        CustomState = new { _settings.MinimumLength }, // TODO(fpion): typed object
+        CustomState = _customState,
         ErrorCode = "MinimumLengthValidator"
       };
       failures.Add(failure);
@@ -31,7 +32,7 @@ public sealed class StringValueValidator : IFieldValueValidator
     {
       ValidationFailure failure = new("FieldValues", $"The length of the value may not exceed {_settings.MaximumLength} characters.", attemptedValue)
       {
-        CustomState = new { _settings.MaximumLength }, // TODO(fpion): typed object
+        CustomState = _customState,
         ErrorCode = "MaximumLengthValidator"
       };
       failures.Add(failure);
@@ -40,7 +41,7 @@ public sealed class StringValueValidator : IFieldValueValidator
     {
       ValidationFailure failure = new("FieldValues", $"The value must match the pattern '{_settings.Pattern}'.", attemptedValue)
       {
-        CustomState = new { _settings.Pattern }, // TODO(fpion): typed object
+        CustomState = _customState,
         ErrorCode = "RegularExpressionValidator"
       };
       failures.Add(failure);

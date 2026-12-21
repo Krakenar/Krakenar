@@ -5,10 +5,12 @@ namespace Krakenar.Core.Fields.Validators;
 
 public sealed class RichTextValueValidator : IFieldValueValidator
 {
+  private readonly FieldSettingsState<IRichTextSettings> _customState;
   private readonly IRichTextSettings _settings;
 
-  public RichTextValueValidator(IRichTextSettings settings)
+  public RichTextValueValidator(FieldDefinition fieldDefinition, IRichTextSettings settings)
   {
+    _customState = FieldSettingsState<IRichTextSettings>.Create(fieldDefinition, settings);
     _settings = settings;
   }
 
@@ -21,7 +23,7 @@ public sealed class RichTextValueValidator : IFieldValueValidator
     {
       ValidationFailure failure = new("FieldValues", $"The length of the value must be at least {_settings.MinimumLength} characters.", attemptedValue)
       {
-        CustomState = new { _settings.MinimumLength }, // TODO(fpion): typed object
+        CustomState = _customState,
         ErrorCode = "MinimumLengthValidator"
       };
       failures.Add(failure);
@@ -30,7 +32,7 @@ public sealed class RichTextValueValidator : IFieldValueValidator
     {
       ValidationFailure failure = new("FieldValues", $"The length of the value may not exceed {_settings.MaximumLength} characters.", attemptedValue)
       {
-        CustomState = new { _settings.MaximumLength }, // TODO(fpion): typed object
+        CustomState = _customState,
         ErrorCode = "MaximumLengthValidator"
       };
       failures.Add(failure);

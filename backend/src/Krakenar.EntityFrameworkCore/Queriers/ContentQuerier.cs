@@ -25,7 +25,7 @@ internal sealed class ContentQuerier : IContentQuerier
     _database = database;
   }
 
-  public async Task<IReadOnlyDictionary<Guid, ContentId>> FindConflictsAsync(
+  public async Task<IReadOnlyCollection<FieldValueConflict>> FindConflictsAsync(
     ContentTypeId contentTypeId,
     ContentId contentId,
     LanguageId? languageId,
@@ -33,11 +33,11 @@ internal sealed class ContentQuerier : IContentQuerier
     IReadOnlyDictionary<Guid, FieldValue> fieldValues,
     CancellationToken cancellationToken)
   {
-    return new Dictionary<Guid, ContentId>().AsReadOnly(); // TODO(fpion): implement
+    return new List<FieldValueConflict>().AsReadOnly(); // TODO(fpion): implement
   }
   public async Task<IReadOnlyDictionary<Guid, Guid>> FindContentTypeIdsAsync(IEnumerable<Guid> contentIds, CancellationToken cancellationToken)
   {
-    HashSet<Guid> distinctIds = [.. contentIds];
+    HashSet<Guid> distinctIds = contentIds.ToHashSet();
     return await _database.Contents.AsNoTracking()
       .WhereRealm(_applicationContext.RealmId)
       .Where(x => distinctIds.Contains(x.Id))

@@ -115,9 +115,9 @@ public class ContentManager : IContentManager
       else
       {
         FieldType fieldType = fieldTypes[fieldDefinition.FieldTypeId];
-        IFieldValueValidator validator = FieldValueValidatorFactory.Create(fieldType);
+        IFieldValueValidator validator = FieldValueValidatorFactory.Create(fieldDefinition, fieldType);
         ValidationResult result = await validator.ValidateAsync(fieldValue.Value, cancellationToken);
-        failures.AddRange(result.Errors); // TODO(fpion): are results complete?
+        failures.AddRange(result.Errors);
 
         if (fieldDefinition.IsUnique)
         {
@@ -134,7 +134,7 @@ public class ContentManager : IContentManager
     if (uniqueValues.Count > 0)
     {
       ContentStatus status = isPublished ? ContentStatus.Published : ContentStatus.Latest;
-      IReadOnlyDictionary<Guid, ContentId> conflicts = await ContentQuerier.FindConflictsAsync(
+      IReadOnlyCollection<FieldValueConflict> conflicts = await ContentQuerier.FindConflictsAsync(
         contentType.Id,
         contentId,
         languageId,
@@ -143,14 +143,14 @@ public class ContentManager : IContentManager
         cancellationToken);
       if (conflicts.Count > 0)
       {
-        foreach (KeyValuePair<Guid, ContentId> conflict in conflicts)
+        List<FieldConflictFailure> conflictFailures = new(capacity: conflicts.Count);
+        foreach (FieldValueConflict conflict in conflicts)
         {
-          // Field ID
-          // Field Name
-          // Field Value
-          // Conflict Content ID
+          FieldDefinition fieldDefinition = contentType.FindField(conflict.FieldDefinitionId);
+          FieldValue fieldValue = uniqueValues[conflict.FieldDefinitionId];
+          conflictFailures.Add(new FieldConflictFailure(fieldDefinition, fieldValue, conflict.ContentId));
         }
-        // TODO(fpion): throw
+        throw new FieldValueConflictException(contentId, languageId, conflictFailures);
       }
     }
   }

@@ -8,7 +8,7 @@ public sealed class IncompatibleFieldFailure : ValidationFailure
   {
     AttemptedValue = fieldValue.Value;
     CustomState = FieldDefinitionState.Create(fieldDefinition);
-    ErrorCode = "IncompatibleFieldValidator";
+    ErrorCode = "InvariantFieldValidator";
     ErrorMessage = fieldDefinition.IsInvariant
       ? "The field is defined as invariant, but was provided for localized content."
       : "The field is defined as localized, but was provided for invariant content.";

@@ -7,7 +7,7 @@ namespace Krakenar.Core.Contents;
 
 public interface IContentQuerier
 {
-  Task<IReadOnlyDictionary<Guid, ContentId>> FindConflictsAsync(
+  Task<IReadOnlyCollection<FieldValueConflict>> FindConflictsAsync(
     ContentTypeId contentTypeId,
     ContentId contentId,
     LanguageId? languageId,

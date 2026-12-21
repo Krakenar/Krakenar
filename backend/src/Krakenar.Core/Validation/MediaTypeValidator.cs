@@ -9,7 +9,7 @@ public sealed class MediaTypeValidator<T> : IPropertyValidator<T, string>
   public string Name { get; } = "MediaTypeValidator";
 
   private readonly FrozenSet<string> _types;
-  public IReadOnlyCollection<string> Types => [.. _types];
+  public IReadOnlyCollection<string> Types => _types.AsReadOnly();
 
   public MediaTypeValidator(IEnumerable<string>? types = null)
   {

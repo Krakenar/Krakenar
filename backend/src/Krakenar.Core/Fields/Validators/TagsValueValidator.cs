@@ -5,11 +5,11 @@ namespace Krakenar.Core.Fields.Validators;
 
 public sealed class TagsValueValidator : IFieldValueValidator
 {
-  private readonly ITagsSettings _settings;
+  private readonly FieldSettingsState<ITagsSettings> _customState;
 
-  public TagsValueValidator(ITagsSettings settings)
+  public TagsValueValidator(FieldDefinition fieldDefinition, ITagsSettings settings)
   {
-    _settings = settings;
+    _customState = FieldSettingsState<ITagsSettings>.Create(fieldDefinition, settings);
   }
 
   public Task<ValidationResult> ValidateAsync(FieldValue fieldValue, CancellationToken cancellationToken)
@@ -29,6 +29,7 @@ public sealed class TagsValueValidator : IFieldValueValidator
     {
       ValidationFailure failure = new("FieldValues", "The value must be a JSON-serialized non-empty string array.", attemptedValue)
       {
+        CustomState = _customState,
         ErrorCode = nameof(TagsValueValidator)
       };
       failures.Add(failure);

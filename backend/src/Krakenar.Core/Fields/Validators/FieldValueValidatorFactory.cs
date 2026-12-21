@@ -1,4 +1,4 @@
-using Krakenar.Contracts.Fields;
+﻿using Krakenar.Contracts.Fields;
 using Krakenar.Core.Contents;
 using Krakenar.Core.Fields.Settings;
 
@@ -6,7 +6,7 @@ namespace Krakenar.Core.Fields.Validators;
 
 public interface IFieldValueValidatorFactory
 {
-  IFieldValueValidator Create(FieldType fieldType);
+  IFieldValueValidator Create(FieldDefinition fieldDefinition, FieldType fieldType);
 }
 
 public class FieldValueValidatorFactory : IFieldValueValidatorFactory
@@ -18,16 +18,24 @@ public class FieldValueValidatorFactory : IFieldValueValidatorFactory
     ContentQuerier = contentQuerier;
   }
 
-  public virtual IFieldValueValidator Create(FieldType fieldType) => fieldType.DataType switch
+  public virtual IFieldValueValidator Create(FieldDefinition fieldDefinition, FieldType fieldType)
   {
-    DataType.Boolean => new BooleanValueValidator((BooleanSettings)fieldType.Settings),
-    DataType.DateTime => new DateTimeValueValidator((DateTimeSettings)fieldType.Settings),
-    DataType.Number => new NumberValueValidator((NumberSettings)fieldType.Settings),
-    DataType.RelatedContent => new RelatedContentValueValidator(ContentQuerier, (RelatedContentSettings)fieldType.Settings),
-    DataType.RichText => new RichTextValueValidator((RichTextSettings)fieldType.Settings),
-    DataType.Select => new SelectValueValidator((SelectSettings)fieldType.Settings),
-    DataType.String => new StringValueValidator((StringSettings)fieldType.Settings),
-    DataType.Tags => new TagsValueValidator((TagsSettings)fieldType.Settings),
-    _ => throw new DataTypeNotSupportedException(fieldType.DataType),
-  };
+    if (!fieldDefinition.FieldTypeId.Equals(fieldType.Id))
+    {
+      throw new ArgumentException("The field type must match the field definition.", nameof(fieldType));
+    }
+
+    return fieldType.DataType switch
+    {
+      DataType.Boolean => new BooleanValueValidator(fieldDefinition, (BooleanSettings)fieldType.Settings),
+      DataType.DateTime => new DateTimeValueValidator(fieldDefinition, (DateTimeSettings)fieldType.Settings),
+      DataType.Number => new NumberValueValidator(fieldDefinition, (NumberSettings)fieldType.Settings),
+      DataType.RelatedContent => new RelatedContentValueValidator(ContentQuerier, fieldDefinition, (RelatedContentSettings)fieldType.Settings),
+      DataType.RichText => new RichTextValueValidator(fieldDefinition, (RichTextSettings)fieldType.Settings),
+      DataType.Select => new SelectValueValidator(fieldDefinition, (SelectSettings)fieldType.Settings),
+      DataType.String => new StringValueValidator(fieldDefinition, (StringSettings)fieldType.Settings),
+      DataType.Tags => new TagsValueValidator(fieldDefinition, (TagsSettings)fieldType.Settings),
+      _ => throw new DataTypeNotSupportedException(fieldType.DataType),
+    };
+  }
 }

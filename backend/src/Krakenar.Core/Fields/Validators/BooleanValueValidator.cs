@@ -5,11 +5,11 @@ namespace Krakenar.Core.Fields.Validators;
 
 public sealed class BooleanValueValidator : IFieldValueValidator
 {
-  private readonly IBooleanSettings _settings;
+  private readonly FieldSettingsState<IBooleanSettings> _customState;
 
-  public BooleanValueValidator(IBooleanSettings settings)
+  public BooleanValueValidator(FieldDefinition fieldDefinition, IBooleanSettings settings)
   {
-    _settings = settings;
+    _customState = FieldSettingsState<IBooleanSettings>.Create(fieldDefinition, settings);
   }
 
   public Task<ValidationResult> ValidateAsync(FieldValue fieldValue, CancellationToken cancellationToken)
@@ -21,6 +21,7 @@ public sealed class BooleanValueValidator : IFieldValueValidator
     {
       ValidationFailure failure = new("FieldValues", "The value is not a valid boolean.", attemptedValue)
       {
+        CustomState = _customState,
         ErrorCode = nameof(BooleanValueValidator)
       };
       failures.Add(failure);
