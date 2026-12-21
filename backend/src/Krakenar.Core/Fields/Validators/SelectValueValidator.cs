@@ -53,7 +53,7 @@ public sealed class SelectValueValidator : IFieldValueValidator
           {
             AttemptedValue = value,
             AllowedValues = allowedValues
-          },
+          }, // TODO(fpion): typed object
           ErrorCode = "OptionValidator"
         };
         failures.Add(failure);

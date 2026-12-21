@@ -1,4 +1,6 @@
-﻿namespace Krakenar.Contracts.Senders;
+﻿using Krakenar.Contracts.Senders;
+
+namespace Krakenar.Core.Senders;
 
 public sealed class SenderKindNotSupportedException : NotSupportedException
 {

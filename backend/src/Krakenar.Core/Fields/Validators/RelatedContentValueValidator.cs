@@ -53,7 +53,7 @@ public sealed class RelatedContentValueValidator : IFieldValueValidator
       {
         ValidationFailure failure = new(propertyName, "The content was not found.", contentId)
         {
-          CustomState = new { AttemptedValue = contentId },
+          CustomState = new { AttemptedValue = contentId }, // TODO(fpion): typed object
           ErrorCode = "ContentValidator"
         };
         failures.Add(failure);
@@ -68,7 +68,7 @@ public sealed class RelatedContentValueValidator : IFieldValueValidator
             AttemptedValue = contentId,
             ExpectedContentTypeId = expectedContentTypeId,
             ActualContentTypeId = contentTypeId
-          },
+          }, // TODO(fpion): typed object
           ErrorCode = "ContentTypeValidator"
         };
         failures.Add(failure);

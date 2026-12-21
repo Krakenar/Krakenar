@@ -1,7 +1,7 @@
 ﻿using FluentValidation;
 using Krakenar.Core.Validation;
 
-namespace Krakenar.Core.Contents.Validators;
+namespace Krakenar.Core.Fields.Validators;
 
 public sealed class FieldValueValidator : AbstractValidator<KeyValuePair<string, string>>
 {

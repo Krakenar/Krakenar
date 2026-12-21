@@ -3,6 +3,7 @@ using FluentValidation.Results;
 using Krakenar.Contracts.Contents;
 using Krakenar.Core.Contents.Validators;
 using Krakenar.Core.Fields;
+using Krakenar.Core.Fields.Validators;
 using Krakenar.Core.Localization;
 using Krakenar.Core.Permissions;
 using Logitar.CQRS;
@@ -66,13 +67,14 @@ internal sealed class SaveContentLocaleCommandHandler : ICommandHandler<SaveCont
     foreach (KeyValuePair<string, string> fieldValue in payload.FieldValues)
     {
       FieldDefinition? field = contentType.ResolveField(fieldValue.Key);
+      FieldValue value = new(fieldValue.Value);
       if (field is null)
       {
-        failures.Add(new UndefinedFieldFailure(contentType, fieldValue.Key, nameof(payload.FieldValues)));
+        failures.Add(new UndefinedFieldFailure(contentType, fieldValue.Key, value));
       }
       else
       {
-        fieldValues[field.Id] = new FieldValue(fieldValue.Value);
+        fieldValues[field.Id] = value;
       }
     }
     if (failures.Count > 0)

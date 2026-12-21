@@ -23,7 +23,7 @@ public sealed class NumberValueValidator : IFieldValueValidator
       {
         ValidationFailure failure = new(propertyName, $"The value must be greater than or equal to {_settings.MinimumValue}.", attemptedValue)
         {
-          CustomState = new { _settings.MinimumValue },
+          CustomState = new { _settings.MinimumValue }, // TODO(fpion): typed object
           ErrorCode = "GreaterThanOrEqualValidator"
         };
         failures.Add(failure);
@@ -32,7 +32,7 @@ public sealed class NumberValueValidator : IFieldValueValidator
       {
         ValidationFailure failure = new(propertyName, $"The value must be less than or equal to {_settings.MaximumValue}.", attemptedValue)
         {
-          CustomState = new { _settings.MaximumValue },
+          CustomState = new { _settings.MaximumValue }, // TODO(fpion): typed object
           ErrorCode = "LessThanOrEqualValidator"
         };
         failures.Add(failure);

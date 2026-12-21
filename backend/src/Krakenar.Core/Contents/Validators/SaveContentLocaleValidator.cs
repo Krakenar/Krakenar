@@ -1,6 +1,7 @@
 ﻿using FluentValidation;
 using Krakenar.Contracts.Contents;
 using Krakenar.Contracts.Settings;
+using Krakenar.Core.Fields.Validators;
 using Krakenar.Core.Validation;
 
 namespace Krakenar.Core.Contents.Validators;

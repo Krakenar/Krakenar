@@ -4,6 +4,7 @@ using Krakenar.Contracts.Search;
 using Krakenar.Core;
 using Krakenar.Core.Actors;
 using Krakenar.Core.Contents;
+using Krakenar.Core.Fields;
 using Krakenar.Core.Localization;
 using Krakenar.EntityFrameworkCore.Entities;
 using Krakenar.Infrastructure.Actors;
@@ -24,6 +25,16 @@ internal sealed class ContentQuerier : IContentQuerier
     _database = database;
   }
 
+  public async Task<IReadOnlyDictionary<Guid, ContentId>> FindConflictsAsync(
+    ContentTypeId contentTypeId,
+    ContentId contentId,
+    LanguageId? languageId,
+    ContentStatus status,
+    IReadOnlyDictionary<Guid, FieldValue> fieldValues,
+    CancellationToken cancellationToken)
+  {
+    return new Dictionary<Guid, ContentId>().AsReadOnly(); // TODO(fpion): implement
+  }
   public async Task<IReadOnlyDictionary<Guid, Guid>> FindContentTypeIdsAsync(IEnumerable<Guid> contentIds, CancellationToken cancellationToken)
   {
     HashSet<Guid> distinctIds = [.. contentIds];

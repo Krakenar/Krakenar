@@ -1,6 +1,6 @@
-﻿using Krakenar.Core.Fields;
+﻿using Krakenar.Core.Contents;
 
-namespace Krakenar.Core.Contents;
+namespace Krakenar.Core.Fields;
 
 public sealed class FieldTypeCannotBeChangedException : ConflictException
 {

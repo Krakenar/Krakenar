@@ -22,7 +22,7 @@ public sealed class StringValueValidator : IFieldValueValidator
     {
       ValidationFailure failure = new(propertyName, $"The length of the value must be at least {_settings.MinimumLength} characters.", attemptedValue)
       {
-        CustomState = new { _settings.MinimumLength },
+        CustomState = new { _settings.MinimumLength }, // TODO(fpion): typed object
         ErrorCode = "MinimumLengthValidator"
       };
       failures.Add(failure);
@@ -31,7 +31,7 @@ public sealed class StringValueValidator : IFieldValueValidator
     {
       ValidationFailure failure = new(propertyName, $"The length of the value may not exceed {_settings.MaximumLength} characters.", attemptedValue)
       {
-        CustomState = new { _settings.MaximumLength },
+        CustomState = new { _settings.MaximumLength }, // TODO(fpion): typed object
         ErrorCode = "MaximumLengthValidator"
       };
       failures.Add(failure);
@@ -40,7 +40,7 @@ public sealed class StringValueValidator : IFieldValueValidator
     {
       ValidationFailure failure = new(propertyName, $"The value must match the pattern '{_settings.Pattern}'.", attemptedValue)
       {
-        CustomState = new { _settings.Pattern },
+        CustomState = new { _settings.Pattern }, // TODO(fpion): typed object
         ErrorCode = "RegularExpressionValidator"
       };
       failures.Add(failure);

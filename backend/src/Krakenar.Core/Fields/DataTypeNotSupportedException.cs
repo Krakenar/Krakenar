@@ -1,4 +1,6 @@
-namespace Krakenar.Contracts.Fields;
+﻿using Krakenar.Contracts.Fields;
+
+namespace Krakenar.Core.Fields;
 
 public sealed class DataTypeNotSupportedException : NotSupportedException
 {

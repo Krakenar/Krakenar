@@ -17,6 +17,7 @@ using Krakenar.Contracts.Templates;
 using Krakenar.Contracts.Users;
 using Krakenar.Core;
 using Krakenar.Core.Actors;
+using Krakenar.Core.Fields;
 using Krakenar.Core.Senders;
 using Krakenar.EntityFrameworkCore.Entities;
 using Logitar;
