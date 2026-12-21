@@ -78,6 +78,7 @@ internal sealed class UpdateFieldTypeCommandHandler : ICommandHandler<UpdateFiel
     }
     if (payload.RelatedContent is not null)
     {
+      // TODO(fpion): validate content type exists
       fieldType.SetSettings(RelatedContentSettings.Create(payload.RelatedContent), _applicationContext.Timestamp, _applicationContext.Party);
     }
     if (payload.RichText is not null)

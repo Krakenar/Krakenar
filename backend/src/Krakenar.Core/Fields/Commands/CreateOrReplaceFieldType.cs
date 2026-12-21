@@ -95,6 +95,7 @@ internal sealed class CreateOrReplaceFieldTypeCommandHandler : ICommandHandler<C
     }
     if (payload.RelatedContent is not null)
     {
+      // TODO(fpion): validate content type exists
       settings.Add(RelatedContentSettings.Create(payload.RelatedContent));
     }
     if (payload.RichText is not null)
