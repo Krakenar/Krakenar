@@ -1,6 +1,8 @@
 ﻿using FluentValidation;
+using FluentValidation.Results;
 using Krakenar.Contracts.Contents;
 using Krakenar.Core.Contents.Validators;
+using Krakenar.Core.Fields;
 using Krakenar.Core.Localization;
 using Krakenar.Core.Permissions;
 using Logitar.CQRS;
@@ -57,7 +59,28 @@ internal sealed class SaveContentLocaleCommandHandler : ICommandHandler<SaveCont
     UniqueName uniqueName = new(_applicationContext.UniqueNameSettings, payload.UniqueName);
     DisplayName? displayName = DisplayName.TryCreate(payload.DisplayName);
     Description? description = Description.TryCreate(payload.Description);
-    ContentLocale locale = new(uniqueName, displayName, description);
+
+    int capacity = payload.FieldValues.Count;
+    Dictionary<Guid, FieldValue> fieldValues = new(capacity);
+    List<ValidationFailure> failures = new(capacity);
+    foreach (KeyValuePair<string, string> fieldValue in payload.FieldValues)
+    {
+      FieldDefinition? field = contentType.ResolveField(fieldValue.Key);
+      if (field is null)
+      {
+        failures.Add(new UndefinedFieldFailure(contentType, fieldValue.Key, nameof(payload.FieldValues)));
+      }
+      else
+      {
+        fieldValues[field.Id] = new FieldValue(fieldValue.Value);
+      }
+    }
+    if (failures.Count > 0)
+    {
+      throw new ValidationException(failures);
+    }
+
+    ContentLocale locale = new(uniqueName, displayName, description, fieldValues.AsReadOnly());
 
     if (string.IsNullOrWhiteSpace(command.Language))
     {
@@ -69,7 +92,7 @@ internal sealed class SaveContentLocaleCommandHandler : ICommandHandler<SaveCont
       content.SetLocale(language, locale, _applicationContext.Timestamp, _applicationContext.Party);
     }
 
-    await _contentManager.SaveAsync(content, cancellationToken);
+    await _contentManager.SaveAsync(content, contentType, cancellationToken);
 
     return await _contentQuerier.ReadAsync(content, cancellationToken);
   }
