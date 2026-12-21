@@ -18,21 +18,6 @@ public static class CustomAttributesHelper
     return true;
   }
 
-  public static IReadOnlyDictionary<string, string> Deserialize(string? value)
-  {
-    Dictionary<string, string> customAttributes = (value is null ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(value)) ?? [];
-    return customAttributes.AsReadOnly();
-  }
-
-  public static string? Serialize(IReadOnlyDictionary<Identifier, CustomAttributeValue> customAttributes)
-  {
-    return Serialize(customAttributes.ToDictionary(customAttribute => customAttribute.Key.Value, customAttribute => customAttribute.Value.Value));
-  }
-  public static string? Serialize(IReadOnlyDictionary<string, string> customAttributes)
-  {
-    return customAttributes.Count < 1 ? null : JsonSerializer.Serialize(customAttributes);
-  }
-
   public static IReadOnlyDictionary<Identifier, CustomAttributeValue> ToDictionary(IEnumerable<KeyValuePair<string, string>> customAttributes)
   {
     Dictionary<Identifier, CustomAttributeValue> attributes = new(capacity: customAttributes.Count());

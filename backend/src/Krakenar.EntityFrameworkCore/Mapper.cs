@@ -20,6 +20,7 @@ using Krakenar.Core.Actors;
 using Krakenar.Core.Fields;
 using Krakenar.Core.Senders;
 using Krakenar.EntityFrameworkCore.Entities;
+using Krakenar.EntityFrameworkCore.Serializers;
 using Logitar;
 
 namespace Krakenar.EntityFrameworkCore;
@@ -60,13 +61,9 @@ internal sealed class Mapper
       DisplayName = source.DisplayName,
       Description = source.Description,
       ExpiresOn = source.ExpiresOn?.AsUniversalTime(),
-      AuthenticatedOn = source.AuthenticatedOn?.AsUniversalTime()
+      AuthenticatedOn = source.AuthenticatedOn?.AsUniversalTime(),
+      CustomAttributes = CustomAttributesSerializer.Deserialize(source.CustomAttributes)
     };
-
-    foreach (KeyValuePair<string, string> customAttribute in CustomAttributesHelper.Deserialize(source.CustomAttributes))
-    {
-      destination.CustomAttributes[customAttribute.Key] = customAttribute.Value;
-    }
 
     foreach (ApiKeyRoleEntity entity in source.Roles)
     {
@@ -125,6 +122,7 @@ internal sealed class Mapper
       UniqueName = source.UniqueName,
       DisplayName = source.DisplayName,
       Description = source.Description,
+      FieldValues = FieldValuesSerializer.Deserialize(source.FieldValues),
       Version = source.Version,
       CreatedBy = FindActor(source.CreatedBy is null ? null : new ActorId(source.CreatedBy)),
       CreatedOn = source.CreatedOn.AsUniversalTime(),
@@ -297,12 +295,9 @@ internal sealed class Mapper
     LanguageDto destination = new()
     {
       IsDefault = source.IsDefault,
-      Locale = new LocaleDto(source.Code)
+      Locale = new LocaleDto(source.Code),
+      Translations = TranslationsSerializer.Deserialize(source.Translations)
     };
-    foreach (KeyValuePair<string, string> translation in CustomAttributesHelper.Deserialize(source.Translations))
-    {
-      destination.Translations[translation.Key] = translation.Value;
-    }
 
     if (source.Realm is not null)
     {
@@ -325,6 +320,7 @@ internal sealed class Mapper
       IgnoreUserLocale = source.IgnoreUserLocale,
       RequestedLocale = source.RequestedLocale is null ? null : new LocaleDto(source.RequestedLocale),
       ResolvedLocale = new LocaleDto(source.ResolvedLocale),
+      Variables = VariablesSerializer.Deserialize(source.Variables),
       Subject = source.Subject,
       IsDemo = source.IsDemo,
       IsDryRun = source.IsDryRun,
@@ -332,10 +328,6 @@ internal sealed class Mapper
       Status = source.Status
     };
     destination.Recipients.AddRange(source.Recipients.Select(ToRecipient));
-    foreach (KeyValuePair<string, string> variable in CustomAttributesHelper.Deserialize(source.Variables))
-    {
-      destination.Variables[variable.Key] = variable.Value;
-    }
     destination.Body.Type = source.BodyType;
     destination.Body.Text = source.BodyText;
 
@@ -395,13 +387,9 @@ internal sealed class Mapper
       ExpiresOn = source.ExpiresOn?.AsUniversalTime(),
       MaximumAttempts = source.MaximumAttempts,
       AttemptCount = source.AttemptCount,
-      HasValidationSucceeded = source.HasValidationSucceeded
+      HasValidationSucceeded = source.HasValidationSucceeded,
+      CustomAttributes = CustomAttributesSerializer.Deserialize(source.CustomAttributes)
     };
-
-    foreach (KeyValuePair<string, string> customAttribute in CustomAttributesHelper.Deserialize(source.CustomAttributes))
-    {
-      destination.CustomAttributes[customAttribute.Key] = customAttribute.Value;
-    }
 
     if (source.Realm is not null)
     {
@@ -437,7 +425,8 @@ internal sealed class Mapper
       SigningKeyChangedBy = FindActor(source.SigningKeyChangedBy),
       SigningKeyChangedOn = source.SigningKeyChangedOn.AsUniversalTime(),
       RequireUniqueEmail = source.RequireUniqueEmail,
-      RequireConfirmedAccount = source.RequireConfirmedAccount
+      RequireConfirmedAccount = source.RequireConfirmedAccount,
+      CustomAttributes = CustomAttributesSerializer.Deserialize(source.CustomAttributes)
     };
     destination.UniqueNameSettings.AllowedCharacters = source.AllowedUniqueNameCharacters;
     destination.PasswordSettings.RequiredLength = source.RequiredPasswordLength;
@@ -447,11 +436,6 @@ internal sealed class Mapper
     destination.PasswordSettings.RequireUppercase = source.PasswordsRequireUppercase;
     destination.PasswordSettings.RequireDigit = source.PasswordsRequireDigit;
     destination.PasswordSettings.HashingStrategy = source.PasswordHashingStrategy;
-
-    foreach (KeyValuePair<string, string> customAttribute in CustomAttributesHelper.Deserialize(source.CustomAttributes))
-    {
-      destination.CustomAttributes[customAttribute.Key] = customAttribute.Value;
-    }
 
     MapAggregate(source, destination);
 
@@ -506,13 +490,9 @@ internal sealed class Mapper
     {
       UniqueName = source.UniqueName,
       DisplayName = source.DisplayName,
-      Description = source.Description
+      Description = source.Description,
+      CustomAttributes = CustomAttributesSerializer.Deserialize(source.CustomAttributes)
     };
-
-    foreach (KeyValuePair<string, string> customAttribute in CustomAttributesHelper.Deserialize(source.CustomAttributes))
-    {
-      destination.CustomAttributes[customAttribute.Key] = customAttribute.Value;
-    }
 
     if (source.Realm is not null)
     {
@@ -596,13 +576,9 @@ internal sealed class Mapper
       IsPersistent = source.IsPersistent,
       IsActive = source.IsActive,
       SignedOutBy = TryFindActor(source.SignedOutBy),
-      SignedOutOn = source.SignedOutOn?.AsUniversalTime()
+      SignedOutOn = source.SignedOutOn?.AsUniversalTime(),
+      CustomAttributes = CustomAttributesSerializer.Deserialize(source.CustomAttributes)
     };
-
-    foreach (KeyValuePair<string, string> customAttribute in CustomAttributesHelper.Deserialize(source.CustomAttributes))
-    {
-      destination.CustomAttributes[customAttribute.Key] = customAttribute.Value;
-    }
 
     MapAggregate(source, destination);
 
@@ -659,7 +635,8 @@ internal sealed class Mapper
       Picture = source.Picture,
       Profile = source.Profile,
       Website = source.Website,
-      AuthenticatedOn = source.AuthenticatedOn?.AsUniversalTime()
+      AuthenticatedOn = source.AuthenticatedOn?.AsUniversalTime(),
+      CustomAttributes = CustomAttributesSerializer.Deserialize(source.CustomAttributes)
     };
 
     if (source.AddressStreet is not null && source.AddressLocality is not null && source.AddressCountry is not null && source.AddressFormatted is not null)
@@ -690,10 +667,6 @@ internal sealed class Mapper
       };
     }
 
-    foreach (KeyValuePair<string, string> customAttribute in CustomAttributesHelper.Deserialize(source.CustomAttributes))
-    {
-      destination.CustomAttributes[customAttribute.Key] = customAttribute.Value;
-    }
     foreach (UserIdentifierEntity identifier in source.Identifiers)
     {
       destination.CustomIdentifiers[identifier.Key] = identifier.Value;

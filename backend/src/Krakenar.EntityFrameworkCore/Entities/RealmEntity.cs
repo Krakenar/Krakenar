@@ -1,9 +1,9 @@
-﻿using Krakenar.Core;
-using Krakenar.Core.Actors;
+﻿using Krakenar.Core.Actors;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Realms.Events;
 using Krakenar.Core.Settings;
 using Krakenar.EntityFrameworkCore.Projectors;
+using Krakenar.EntityFrameworkCore.Serializers;
 using Logitar;
 
 namespace Krakenar.EntityFrameworkCore.Entities;
@@ -107,7 +107,7 @@ internal sealed class RealmEntity : AggregateEntity
 
     if (@event.CustomAttributes is not null)
     {
-      CustomAttributes = CustomAttributesHelper.Serialize(@event.CustomAttributes);
+      CustomAttributes = CustomAttributesSerializer.Serialize(@event.CustomAttributes);
     }
   }
 

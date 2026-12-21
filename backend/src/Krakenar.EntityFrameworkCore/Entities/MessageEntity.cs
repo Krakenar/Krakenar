@@ -4,6 +4,7 @@ using Krakenar.Core.Actors;
 using Krakenar.Core.Messages;
 using Krakenar.Core.Messages.Events;
 using Krakenar.Core.Users;
+using Krakenar.EntityFrameworkCore.Serializers;
 using Logitar;
 
 namespace Krakenar.EntityFrameworkCore.Entities;
@@ -91,7 +92,7 @@ internal sealed class MessageEntity : AggregateEntity, IRealmScopedEntity
 
     if (@event.Variables is not null && @event.Variables.Count > 0)
     {
-      Variables = JsonSerializer.Serialize(@event.Variables.ToDictionary(x => x.Key.Value, x => x.Value.Value));
+      Variables = VariablesSerializer.Serialize(@event.Variables);
     }
 
     Subject = @event.MessageSubject?.Value;
