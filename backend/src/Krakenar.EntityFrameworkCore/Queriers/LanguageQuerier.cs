@@ -25,14 +25,14 @@ internal sealed class LanguageQuerier : ILanguageQuerier
 
   public async Task<bool> DefaultExistsAsync(CancellationToken cancellationToken)
   {
-    return await _database.Languages.AsNoTracking()
+    return await _database.Languages
       .WhereRealm(_applicationContext.RealmId)
       .AnyAsync(x => x.IsDefault, cancellationToken);
   }
 
   public async Task<LanguageId?> FindIdAsync(Locale locale, CancellationToken cancellationToken)
   {
-    string? streamId = await _database.Languages.AsNoTracking()
+    string? streamId = await _database.Languages
       .WhereRealm(_applicationContext.RealmId)
       .Where(x => x.CodeNormalized == locale.CodeNormalized)
       .Select(x => x.StreamId)

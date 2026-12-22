@@ -25,7 +25,7 @@ internal sealed class SenderQuerier : ISenderQuerier
 
   public async Task<int> CountAsync(SenderKind kind, CancellationToken cancellationToken)
   {
-    return await _database.Senders.AsNoTracking()
+    return await _database.Senders
       .WhereRealm(_applicationContext.RealmId)
       .Where(x => x.Kind == kind)
       .CountAsync(cancellationToken);
@@ -33,7 +33,7 @@ internal sealed class SenderQuerier : ISenderQuerier
 
   public async Task<bool> DefaultExistsAsync(SenderKind kind, CancellationToken cancellationToken)
   {
-    return await _database.Senders.AsNoTracking()
+    return await _database.Senders
       .WhereRealm(_applicationContext.RealmId)
       .AnyAsync(x => x.Kind == kind && x.IsDefault, cancellationToken);
   }

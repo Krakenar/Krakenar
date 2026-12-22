@@ -54,7 +54,7 @@ internal sealed class ContentQuerier : IContentQuerier
   public async Task<IReadOnlyDictionary<Guid, Guid>> FindContentTypeIdsAsync(IEnumerable<Guid> contentIds, CancellationToken cancellationToken)
   {
     HashSet<Guid> distinctIds = contentIds.ToHashSet();
-    return await _database.Contents.AsNoTracking()
+    return await _database.Contents
       .WhereRealm(_applicationContext.RealmId)
       .Where(x => distinctIds.Contains(x.Id))
       .Select(x => new
@@ -66,7 +66,7 @@ internal sealed class ContentQuerier : IContentQuerier
   }
   public async Task<ContentId?> FindIdAsync(ContentTypeId contentTypeId, LanguageId? languageId, UniqueName uniqueName, CancellationToken cancellationToken)
   {
-    IQueryable<ContentLocaleEntity> query = _database.ContentLocales.AsNoTracking()
+    IQueryable<ContentLocaleEntity> query = _database.ContentLocales
       .Where(x => x.Content!.ContentType!.StreamId == contentTypeId.Value && x.UniqueNameNormalized == uniqueName.Normalized);
     if (languageId is null)
     {
@@ -88,7 +88,7 @@ internal sealed class ContentQuerier : IContentQuerier
   }
   public async Task<ContentDto?> ReadAsync(ContentId id, CancellationToken cancellationToken)
   {
-    ContentEntity? entity = await _database.Contents.AsNoTracking()
+    ContentEntity? entity = await _database.Contents.AsNoTracking().AsSplitQuery()
       .Include(x => x.Realm)
       .Include(x => x.ContentType).ThenInclude(x => x!.Realm)
       .Include(x => x.ContentType!).ThenInclude(x => x.Fields).ThenInclude(x => x.FieldType).ThenInclude(x => x!.Realm)
@@ -98,7 +98,7 @@ internal sealed class ContentQuerier : IContentQuerier
   }
   public async Task<ContentDto?> ReadAsync(Guid id, CancellationToken cancellationToken)
   {
-    ContentEntity? entity = await _database.Contents.AsNoTracking()
+    ContentEntity? entity = await _database.Contents.AsNoTracking().AsSplitQuery()
       .Include(x => x.Realm)
       .Include(x => x.ContentType).ThenInclude(x => x!.Realm)
       .Include(x => x.ContentType!).ThenInclude(x => x.Fields).ThenInclude(x => x.FieldType).ThenInclude(x => x!.Realm)

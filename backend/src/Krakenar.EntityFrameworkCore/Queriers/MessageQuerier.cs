@@ -30,7 +30,7 @@ internal sealed class MessageQuerier : IMessageQuerier
   }
   public async Task<MessageDto?> ReadAsync(MessageId id, CancellationToken cancellationToken)
   {
-    MessageEntity? message = await _database.Messages.AsNoTracking().AsSplitQuery()
+    MessageEntity? message = await _database.Messages.AsNoTracking()
       .Include(x => x.Realm)
       .Include(x => x.Sender)
       .Include(x => x.Recipients).ThenInclude(x => x.User)
@@ -40,7 +40,7 @@ internal sealed class MessageQuerier : IMessageQuerier
   }
   public async Task<MessageDto?> ReadAsync(Guid id, CancellationToken cancellationToken)
   {
-    MessageEntity? message = await _database.Messages.AsNoTracking().AsSplitQuery()
+    MessageEntity? message = await _database.Messages.AsNoTracking()
       .Include(x => x.Realm)
       .Include(x => x.Sender)
       .Include(x => x.Recipients).ThenInclude(x => x.User)
