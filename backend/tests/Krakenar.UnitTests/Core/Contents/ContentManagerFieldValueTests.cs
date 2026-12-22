@@ -14,8 +14,10 @@ public class ContentManagerFieldValueTests
 {
   private readonly CancellationToken _cancellationToken = default;
 
+  private readonly Mock<IApplicationContext> _applicationContext = new();
   private readonly Mock<IContentQuerier> _contentQuerier = new();
   private readonly Mock<IContentRepository> _contentRepository = new();
+  private readonly Mock<IContentTypeQuerier> _contentTypeQuerier = new();
   private readonly Mock<IContentTypeRepository> _contentTypeRepository = new();
   private readonly Mock<IFieldTypeRepository> _fieldTypeRepository = new();
   private readonly ContentManager _manager;
@@ -23,8 +25,10 @@ public class ContentManagerFieldValueTests
   public ContentManagerFieldValueTests()
   {
     _manager = new ContentManager(
+      _applicationContext.Object,
       _contentQuerier.Object,
       _contentRepository.Object,
+      _contentTypeQuerier.Object,
       _contentTypeRepository.Object,
       _fieldTypeRepository.Object,
       new FieldValueValidatorFactory(_contentQuerier.Object));

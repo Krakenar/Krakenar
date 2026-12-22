@@ -9,29 +9,67 @@ namespace Krakenar.Core.Contents;
 
 public interface IContentManager
 {
+  Task<ContentType> FindAsync(string idOrUniqueName, string propertyName, CancellationToken cancellationToken = default);
+  Task SaveAsync(ContentType contentType, CancellationToken cancellationToken = default);
   Task SaveAsync(Content content, ContentType? contentType = null, CancellationToken cancellationToken = default);
 }
 
 public class ContentManager : IContentManager
 {
+  protected virtual IApplicationContext ApplicationContext { get; }
   protected virtual IContentQuerier ContentQuerier { get; }
   protected virtual IContentRepository ContentRepository { get; }
+  protected virtual IContentTypeQuerier ContentTypeQuerier { get; }
   protected virtual IContentTypeRepository ContentTypeRepository { get; }
   protected virtual IFieldTypeRepository FieldTypeRepository { get; }
   protected virtual IFieldValueValidatorFactory FieldValueValidatorFactory { get; }
 
   public ContentManager(
+    IApplicationContext applicationContext,
     IContentQuerier contentQuerier,
     IContentRepository contentRepository,
+    IContentTypeQuerier contentTypeQuerier,
     IContentTypeRepository contentTypeRepository,
     IFieldTypeRepository fieldTypeRepository,
     IFieldValueValidatorFactory fieldValueValidatorFactory)
   {
+    ApplicationContext = applicationContext;
     ContentQuerier = contentQuerier;
     ContentRepository = contentRepository;
+    ContentTypeQuerier = contentTypeQuerier;
     ContentTypeRepository = contentTypeRepository;
     FieldTypeRepository = fieldTypeRepository;
     FieldValueValidatorFactory = fieldValueValidatorFactory;
+  }
+
+  public virtual async Task<ContentType> FindAsync(string idOrUniqueName, string propertyName, CancellationToken cancellationToken)
+  {
+    if (Guid.TryParse(idOrUniqueName, out Guid entityId))
+    {
+      ContentTypeId contentTypeId = new(ApplicationContext.RealmId, entityId);
+      ContentType? contentType = await ContentTypeRepository.LoadAsync(contentTypeId, cancellationToken);
+      if (contentType is not null)
+      {
+        return contentType;
+      }
+    }
+
+    return await ContentTypeRepository.LoadAsync(idOrUniqueName, cancellationToken)
+      ?? throw new EntityNotFoundException(ApplicationContext.RealmId, ContentType.EntityType, idOrUniqueName, propertyName);
+  }
+
+  public virtual async Task SaveAsync(ContentType contentType, CancellationToken cancellationToken)
+  {
+    if (contentType.Changes.Any(change => change is ContentTypeCreated || change is ContentTypeUniqueNameChanged))
+    {
+      ContentTypeId? conflictId = await ContentTypeQuerier.FindIdAsync(contentType.UniqueName.Value, cancellationToken);
+      if (conflictId is not null && !Equals(conflictId, contentType.Id))
+      {
+        throw new UniqueNameAlreadyUsedException(contentType, conflictId);
+      }
+    }
+
+    await ContentTypeRepository.SaveAsync(contentType, cancellationToken);
   }
 
   public virtual async Task SaveAsync(Content content, ContentType? contentType = null, CancellationToken cancellationToken = default)

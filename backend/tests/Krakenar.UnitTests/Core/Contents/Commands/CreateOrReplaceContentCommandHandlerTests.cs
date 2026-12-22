@@ -20,7 +20,6 @@ public class CreateOrReplaceContentCommandHandlerTests
   private readonly Mock<IContentManager> _contentManager = new();
   private readonly Mock<IContentQuerier> _contentQuerier = new();
   private readonly Mock<IContentRepository> _contentRepository = new();
-  private readonly Mock<IContentTypeManager> _contentTypeManager = new();
   private readonly Mock<IPermissionService> _permissionService = new();
 
   private readonly CreateOrReplaceContentCommandHandler _handler;
@@ -32,7 +31,6 @@ public class CreateOrReplaceContentCommandHandlerTests
       _contentManager.Object,
       _contentQuerier.Object,
       _contentRepository.Object,
-      _contentTypeManager.Object,
       _permissionService.Object);
 
     _applicationContext.SetupGet(x => x.UniqueNameSettings).Returns(new UniqueNameSettings());
@@ -53,7 +51,7 @@ public class CreateOrReplaceContentCommandHandlerTests
     };
     ContentDto dto = new() { Id = _faker.Random.Guid() };
     Content? saved = null;
-    _contentTypeManager.Setup(x => x.FindAsync("Settings", nameof(payload.ContentType), _cancellationToken)).ReturnsAsync(contentType);
+    _contentManager.Setup(x => x.FindAsync("Settings", nameof(payload.ContentType), _cancellationToken)).ReturnsAsync(contentType);
     _contentQuerier.Setup(x => x.ReadAsync(It.IsAny<Content>(), _cancellationToken)).ReturnsAsync(dto);
     _contentManager.Setup(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<ContentType>(), _cancellationToken))
       .Callback<Content, ContentType?, CancellationToken>((content, _, _) => saved = content)
@@ -80,7 +78,7 @@ public class CreateOrReplaceContentCommandHandlerTests
     Guid id = _faker.Random.Guid();
     ContentType contentType = new ContentTypeBuilder().WithUniqueName("Page").WithIsInvariant().Build();
     CreateOrReplaceContentPayload payload = new("Page", "Home");
-    _contentTypeManager.Setup(x => x.FindAsync("Page", nameof(payload.ContentType), _cancellationToken)).ReturnsAsync(contentType);
+    _contentManager.Setup(x => x.FindAsync("Page", nameof(payload.ContentType), _cancellationToken)).ReturnsAsync(contentType);
     _contentQuerier.Setup(x => x.ReadAsync(It.IsAny<Content>(), _cancellationToken)).ReturnsAsync(new ContentDto { Id = id });
 
     CreateOrReplaceContentResult result = await _handler.HandleAsync(new CreateOrReplaceContentCommand(payload, id), _cancellationToken);
@@ -105,7 +103,7 @@ public class CreateOrReplaceContentCommandHandlerTests
     };
     ContentDto dto = new() { Id = id, Invariant = new ContentLocaleDto { UniqueName = "NewName" } };
     _contentRepository.Setup(x => x.LoadAsync(new ContentId(realmId: null, id), _cancellationToken)).ReturnsAsync(content);
-    _contentTypeManager.Setup(x => x.FindAsync("Page", nameof(payload.ContentType), _cancellationToken)).ReturnsAsync(contentType);
+    _contentManager.Setup(x => x.FindAsync("Page", nameof(payload.ContentType), _cancellationToken)).ReturnsAsync(contentType);
     _contentQuerier.Setup(x => x.ReadAsync(content, _cancellationToken)).ReturnsAsync(dto);
 
     CreateOrReplaceContentResult result = await _handler.HandleAsync(new CreateOrReplaceContentCommand(payload, id), _cancellationToken);
@@ -133,7 +131,7 @@ public class CreateOrReplaceContentCommandHandlerTests
       FieldValues = { [field.UniqueName.Value] = " Hello " }
     };
     Content? saved = null;
-    _contentTypeManager.Setup(x => x.FindAsync("Page", nameof(payload.ContentType), _cancellationToken)).ReturnsAsync(contentType);
+    _contentManager.Setup(x => x.FindAsync("Page", nameof(payload.ContentType), _cancellationToken)).ReturnsAsync(contentType);
     _contentQuerier.Setup(x => x.ReadAsync(It.IsAny<Content>(), _cancellationToken)).ReturnsAsync(new ContentDto());
     _contentManager.Setup(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<ContentType>(), _cancellationToken))
       .Callback<Content, ContentType?, CancellationToken>((content, _, _) => saved = content)
@@ -156,7 +154,7 @@ public class CreateOrReplaceContentCommandHandlerTests
     Content content = new ContentBuilder().WithContentType(originalType).WithId(id).WithUniqueName("Home").Build();
     CreateOrReplaceContentPayload payload = new("Article", "Home");
     _contentRepository.Setup(x => x.LoadAsync(new ContentId(realmId: null, id), _cancellationToken)).ReturnsAsync(content);
-    _contentTypeManager.Setup(x => x.FindAsync("Article", nameof(payload.ContentType), _cancellationToken)).ReturnsAsync(otherType);
+    _contentManager.Setup(x => x.FindAsync("Article", nameof(payload.ContentType), _cancellationToken)).ReturnsAsync(otherType);
 
     ContentTypeCannotBeChangedException exception = await Assert.ThrowsAsync<ContentTypeCannotBeChangedException>(
       () => _handler.HandleAsync(new CreateOrReplaceContentCommand(payload, id), _cancellationToken));
@@ -171,7 +169,7 @@ public class CreateOrReplaceContentCommandHandlerTests
   public async Task Given_MissingContentType_When_HandleAsync_Then_EntityNotFoundException()
   {
     CreateOrReplaceContentPayload payload = new("Missing", "Home");
-    _contentTypeManager.Setup(x => x.FindAsync("Missing", nameof(payload.ContentType), _cancellationToken))
+    _contentManager.Setup(x => x.FindAsync("Missing", nameof(payload.ContentType), _cancellationToken))
       .ThrowsAsync(new EntityNotFoundException(realmId: null, ContentType.EntityType, "Missing", nameof(payload.ContentType)));
 
     await Assert.ThrowsAsync<EntityNotFoundException>(
@@ -188,7 +186,7 @@ public class CreateOrReplaceContentCommandHandlerTests
     {
       FieldValues = { ["Missing"] = "value" }
     };
-    _contentTypeManager.Setup(x => x.FindAsync("Page", nameof(payload.ContentType), _cancellationToken)).ReturnsAsync(contentType);
+    _contentManager.Setup(x => x.FindAsync("Page", nameof(payload.ContentType), _cancellationToken)).ReturnsAsync(contentType);
 
     FluentValidation.ValidationException exception = await Assert.ThrowsAsync<FluentValidation.ValidationException>(
       () => _handler.HandleAsync(new CreateOrReplaceContentCommand(payload, Id: null), _cancellationToken));
@@ -208,6 +206,6 @@ public class CreateOrReplaceContentCommandHandlerTests
     Assert.Contains(exception.Errors, e => e.PropertyName == nameof(payload.ContentType));
     Assert.Contains(exception.Errors, e => e.PropertyName == nameof(payload.UniqueName));
     _permissionService.Verify(x => x.CheckAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
-    _contentTypeManager.Verify(x => x.FindAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    _contentManager.Verify(x => x.FindAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 }

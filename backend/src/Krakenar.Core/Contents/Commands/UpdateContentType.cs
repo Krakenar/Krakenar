@@ -12,20 +12,20 @@ public sealed record UpdateContentTypeCommand(Guid Id, UpdateContentTypePayload 
 internal sealed class UpdateContentTypeCommandHandler : ICommandHandler<UpdateContentTypeCommand, ContentTypeDto>
 {
   private readonly IApplicationContext _applicationContext;
-  private readonly IContentTypeManager _contentTypeManager;
+  private readonly IContentManager _contentManager;
   private readonly IContentTypeQuerier _contentTypeQuerier;
   private readonly IContentTypeRepository _contentTypeRepository;
   private readonly IPermissionService _permissionService;
 
   public UpdateContentTypeCommandHandler(
     IApplicationContext applicationContext,
-    IContentTypeManager contentTypeManager,
+    IContentManager contentManager,
     IContentTypeQuerier contentTypeQuerier,
     IContentTypeRepository contentTypeRepository,
     IPermissionService permissionService)
   {
     _applicationContext = applicationContext;
-    _contentTypeManager = contentTypeManager;
+    _contentManager = contentManager;
     _contentTypeQuerier = contentTypeQuerier;
     _contentTypeRepository = contentTypeRepository;
     _permissionService = permissionService;
@@ -53,7 +53,7 @@ internal sealed class UpdateContentTypeCommandHandler : ICommandHandler<UpdateCo
       _applicationContext.Timestamp,
       _applicationContext.Party);
 
-    await _contentTypeManager.SaveAsync(contentType, cancellationToken);
+    await _contentManager.SaveAsync(contentType, cancellationToken);
 
     return await _contentTypeQuerier.ReadAsync(contentType, cancellationToken);
   }

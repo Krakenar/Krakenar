@@ -12,20 +12,20 @@ public sealed record CreateOrReplaceContentTypeCommand(CreateOrReplaceContentTyp
 internal sealed class CreateOrReplaceContentTypeCommandHandler : ICommandHandler<CreateOrReplaceContentTypeCommand, CreateOrReplaceContentTypeResult>
 {
   private readonly IApplicationContext _applicationContext;
-  private readonly IContentTypeManager _contentTypeManager;
+  private readonly IContentManager _contentManager;
   private readonly IContentTypeQuerier _contentTypeQuerier;
   private readonly IContentTypeRepository _contentTypeRepository;
   private readonly IPermissionService _permissionService;
 
   public CreateOrReplaceContentTypeCommandHandler(
     IApplicationContext applicationContext,
-    IContentTypeManager contentTypeManager,
+    IContentManager contentManager,
     IContentTypeQuerier contentTypeQuerier,
     IContentTypeRepository contentTypeRepository,
     IPermissionService permissionService)
   {
     _applicationContext = applicationContext;
-    _contentTypeManager = contentTypeManager;
+    _contentManager = contentManager;
     _contentTypeQuerier = contentTypeQuerier;
     _contentTypeRepository = contentTypeRepository;
     _permissionService = permissionService;
@@ -68,7 +68,7 @@ internal sealed class CreateOrReplaceContentTypeCommandHandler : ICommandHandler
       _applicationContext.Timestamp,
       _applicationContext.Party);
 
-    await _contentTypeManager.SaveAsync(contentType, cancellationToken);
+    await _contentManager.SaveAsync(contentType, cancellationToken);
 
     ContentTypeDto dto = await _contentTypeQuerier.ReadAsync(contentType, cancellationToken);
     return new CreateOrReplaceContentTypeResult(dto, created);
