@@ -1,4 +1,4 @@
-using Krakenar.Core.Contents.Events;
+﻿using Krakenar.Core.Contents.Events;
 
 namespace Krakenar.Core.Contents;
 
@@ -8,7 +8,7 @@ public interface IContentTypeManager
   Task SaveAsync(ContentType contentType, CancellationToken cancellationToken = default);
 }
 
-public class ContentTypeManager : IContentTypeManager
+public class ContentTypeManager : IContentTypeManager // TODO(fpion): merge with ContentManager
 {
   protected virtual IApplicationContext ApplicationContext { get; }
   protected virtual IContentTypeQuerier ContentTypeQuerier { get; }

@@ -6,9 +6,9 @@ using Krakenar.Core.Validation;
 
 namespace Krakenar.Core.Contents.Validators;
 
-public sealed class CreateContentValidator : AbstractValidator<CreateContentPayload>
+public sealed class CreateOrReplaceContentValidator : AbstractValidator<CreateOrReplaceContentPayload>
 {
-  public CreateContentValidator(IUniqueNameSettings uniqueNameSettings)
+  public CreateOrReplaceContentValidator(IUniqueNameSettings uniqueNameSettings)
   {
     RuleFor(x => x.ContentType).NotEmpty();
 

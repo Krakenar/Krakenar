@@ -20,33 +20,34 @@ public class ContentServiceTests
     _service = new ContentService(_commandBus.Object, _queryBus.Object);
   }
 
-  [Fact(DisplayName = "CreateAsync: it should execute CreateContentCommand.")]
-  public async Task Given_Payload_When_CreateAsync_Then_CommandExecuted()
+  [Fact(DisplayName = "CreateOrReplaceAsync: it should execute CreateOrReplaceContentCommand.")]
+  public async Task Given_Payload_When_CreateOrReplaceAsync_Then_CommandExecuted()
   {
-    CreateContentPayload payload = new("Page", "Home");
-    ContentDto expected = new() { Id = Guid.NewGuid() };
+    CreateOrReplaceContentPayload payload = new("Page", "Home");
+    Guid id = Guid.NewGuid();
+    CreateOrReplaceContentResult expected = new(new ContentDto { Id = id }, Created: true);
     using CancellationTokenSource cts = new();
     Mock<IRequestOptions> options = new();
     options.SetupGet(x => x.CancellationToken).Returns(cts.Token);
 
-    _commandBus.Setup(x => x.ExecuteAsync(It.Is<CreateContentCommand>(c => c.Payload == payload), cts.Token))
+    _commandBus.Setup(x => x.ExecuteAsync(It.Is<CreateOrReplaceContentCommand>(c => c.Payload == payload && c.Id == id), cts.Token))
       .ReturnsAsync(expected);
 
-    ContentDto result = await _service.CreateAsync(payload, options.Object);
+    CreateOrReplaceContentResult result = await _service.CreateOrReplaceAsync(payload, id, options.Object);
 
     Assert.Same(expected, result);
   }
 
-  [Fact(DisplayName = "CreateAsync: it should use the default cancellation token when options are omitted.")]
-  public async Task Given_NoOptions_When_CreateAsync_Then_DefaultCancellationToken()
+  [Fact(DisplayName = "CreateOrReplaceAsync: it should use the default cancellation token when options are omitted.")]
+  public async Task Given_NoOptions_When_CreateOrReplaceAsync_Then_DefaultCancellationToken()
   {
-    CreateContentPayload payload = new("Page", "Home");
-    ContentDto expected = new() { Id = Guid.NewGuid() };
+    CreateOrReplaceContentPayload payload = new("Page", "Home");
+    CreateOrReplaceContentResult expected = new(new ContentDto { Id = Guid.NewGuid() }, Created: true);
 
-    _commandBus.Setup(x => x.ExecuteAsync(It.Is<CreateContentCommand>(c => c.Payload == payload), default))
+    _commandBus.Setup(x => x.ExecuteAsync(It.Is<CreateOrReplaceContentCommand>(c => c.Payload == payload && c.Id == null), default))
       .ReturnsAsync(expected);
 
-    ContentDto result = await _service.CreateAsync(payload, options: null);
+    CreateOrReplaceContentResult result = await _service.CreateOrReplaceAsync(payload, id: null, options: null);
 
     Assert.Same(expected, result);
   }
@@ -80,16 +81,34 @@ public class ContentServiceTests
   }
 
   [Fact(DisplayName = "SaveLocaleAsync: it should execute SaveContentLocaleCommand.")]
-  public async Task Given_IdPayloadAndLanguage_When_SaveLocaleAsync_Then_CommandExecuted()
+  public async Task Given_IdLanguageAndPayload_When_SaveLocaleAsync_Then_CommandExecuted()
   {
     Guid id = Guid.NewGuid();
     SaveContentLocalePayload payload = new("Home");
     ContentDto expected = new() { Id = id };
 
-    _commandBus.Setup(x => x.ExecuteAsync(It.Is<SaveContentLocaleCommand>(c => c.Id == id && c.Payload == payload && c.Language == "fr"), default))
+    _commandBus.Setup(x => x.ExecuteAsync(It.Is<SaveContentLocaleCommand>(c => c.Id == id && c.Language == "fr" && c.Payload == payload), default))
       .ReturnsAsync(expected);
 
-    ContentDto result = await _service.SaveLocaleAsync(id, payload, "fr", options: null);
+    ContentDto result = await _service.SaveLocaleAsync(id, "fr", payload, options: null);
+
+    Assert.Same(expected, result);
+  }
+
+  [Fact(DisplayName = "SaveLocaleAsync: it should forward the request cancellation token.")]
+  public async Task Given_Options_When_SaveLocaleAsync_Then_CancellationTokenForwarded()
+  {
+    Guid id = Guid.NewGuid();
+    SaveContentLocalePayload payload = new("Home");
+    ContentDto expected = new() { Id = id };
+    using CancellationTokenSource cts = new();
+    Mock<IRequestOptions> options = new();
+    options.SetupGet(x => x.CancellationToken).Returns(cts.Token);
+
+    _commandBus.Setup(x => x.ExecuteAsync(It.Is<SaveContentLocaleCommand>(c => c.Id == id && c.Language == "en" && c.Payload == payload), cts.Token))
+      .ReturnsAsync(expected);
+
+    ContentDto result = await _service.SaveLocaleAsync(id, "en", payload, options.Object);
 
     Assert.Same(expected, result);
   }
