@@ -18,7 +18,12 @@ internal sealed class EventStore : IEventStore
 
   public void Append(StreamId streamId, IEnumerable<DomainEvent> events)
   {
-    _database.Events.AddRange(events.OrderBy(@event => @event.Version).Select(@event => new EventEntity(streamId, @event, _serializer)));
+    foreach (DomainEvent change in events.OrderBy(@event => @event.Version))
+    {
+      EventEntity @event = new(streamId, change, _serializer);
+      _database.Events.Add(@event);
+      _database.Outbox.Add(new OutboxEntity(@event));
+    }
   }
 
   public async Task<IReadOnlyCollection<DomainEvent>> FetchAsync(StreamId streamId, CancellationToken cancellationToken)
