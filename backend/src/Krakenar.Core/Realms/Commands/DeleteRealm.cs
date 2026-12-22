@@ -34,8 +34,6 @@ internal sealed class DeleteRealmCommandHandler : ICommandHandler<DeleteRealmCom
 
     RealmDto dto = await _realmQuerier.ReadAsync(realm, cancellationToken);
 
-    // TODO(fpion): delete everything!
-
     realm.Delete(_applicationContext.Timestamp, _applicationContext.Party);
     await _realmRepository.SaveAsync(realm, cancellationToken);
 

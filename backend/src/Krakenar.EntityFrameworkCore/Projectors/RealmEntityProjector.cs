@@ -45,7 +45,7 @@ internal sealed class RealmEntityProjector : IProjector<RealmId>
         switch (change)
         {
           case RealmDeleted:
-            _database.Realms.Remove(realm);
+            await DeleteAsync(realm, cancellationToken);
             break;
           case RealmSigningKeyRotated signingKeyRotated:
             realm.Apply(signingKeyRotated);
@@ -61,5 +61,34 @@ internal sealed class RealmEntityProjector : IProjector<RealmId>
         }
       }
     }
+  }
+
+  private async Task DeleteAsync(RealmEntity realm, CancellationToken cancellationToken)
+  {
+    // Contents
+    await _database.Contents.Where(x => x.RealmId == realm.RealmId).ExecuteDeleteAsync(cancellationToken);
+    await _database.ContentTypes.Where(x => x.RealmId == realm.RealmId).ExecuteDeleteAsync(cancellationToken);
+    await _database.FieldTypes.Where(x => x.RealmId == realm.RealmId).ExecuteDeleteAsync(cancellationToken);
+
+    // Messaging
+    await _database.Messages.Where(x => x.RealmId == realm.RealmId).ExecuteDeleteAsync(cancellationToken);
+    await _database.Templates.Where(x => x.RealmId == realm.RealmId).ExecuteDeleteAsync(cancellationToken);
+    await _database.Senders.Where(x => x.RealmId == realm.RealmId).ExecuteDeleteAsync(cancellationToken);
+
+    // Localization
+    await _database.Languages.Where(x => x.RealmId == realm.RealmId).ExecuteDeleteAsync(cancellationToken);
+
+    // Identity
+    await _database.Sessions.Where(x => x.RealmId == realm.RealmId).ExecuteDeleteAsync(cancellationToken);
+    await _database.OneTimePasswords.Where(x => x.RealmId == realm.RealmId).ExecuteDeleteAsync(cancellationToken);
+    await _database.Users.Where(x => x.RealmId == realm.RealmId).ExecuteDeleteAsync(cancellationToken);
+    await _database.ApiKeys.Where(x => x.RealmId == realm.RealmId).ExecuteDeleteAsync(cancellationToken);
+    await _database.Roles.Where(x => x.RealmId == realm.RealmId).ExecuteDeleteAsync(cancellationToken);
+
+    await _database.Actors.Where(x => x.RealmId == realm.RealmId).ExecuteUpdateAsync(
+      setters => setters.SetProperty(x => x.IsDeleted, true).SetProperty(x => x.RealmId, (int?)null),
+      cancellationToken);
+
+    _database.Realms.Remove(realm);
   }
 }
