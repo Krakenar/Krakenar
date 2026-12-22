@@ -43,18 +43,18 @@ public sealed class ContentController : ControllerBase
   }
 
   [HttpPut("{id}")]
-  public async Task<ActionResult<ContentDto>> ReplaceAsync(Guid id, [FromBody] CreateOrReplaceContentPayload payload, CancellationToken cancellationToken)
+  public async Task<ActionResult<ContentDto>> ReplaceAsync(Guid id, [FromBody] CreateOrReplaceContentPayload payload, string? language, CancellationToken cancellationToken)
   {
     CreateOrReplaceContentResult result = await _contentService.CreateOrReplaceAsync(payload, id, new RequestOptions(cancellationToken));
     return ToActionResult(result);
   }
 
-  //[HttpPut("{id}")]
-  //public async Task<ActionResult<ContentDto>> SaveLocaleAsync(Guid id, [FromBody] SaveContentLocalePayload payload, string? language, CancellationToken cancellationToken)
-  //{
-  //  ContentDto content = await _contentService.SaveLocaleAsync(id, payload, language, new RequestOptions(cancellationToken));
-  //  return Ok(content);
-  //}
+  [HttpPut("{id}/locales/{language}")]
+  public async Task<ActionResult<ContentDto>> SaveLocaleAsync(Guid id, string language, [FromBody] SaveContentLocalePayload payload, CancellationToken cancellationToken)
+  {
+    ContentDto content = await _contentService.SaveLocaleAsync(id, language, payload, new RequestOptions(cancellationToken));
+    return Ok(content);
+  }
 
   [HttpGet]
   public async Task<ActionResult<SearchResults<ContentLocaleDto>>> SearchAsync([FromQuery] SearchContentLocalesParameters parameters, CancellationToken cancellationToken)

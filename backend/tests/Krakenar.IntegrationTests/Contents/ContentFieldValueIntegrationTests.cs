@@ -105,10 +105,10 @@ public class ContentFieldValueIntegrationTests : IntegrationTests
     {
       FieldValues = { [_articleTitle.UniqueName.Value] = "Clean Architecture" }
     })).Content;
-    ContentDto content = await _contentService.SaveLocaleAsync(created.Id, new SaveContentLocalePayload("clean-architecture")
+    ContentDto content = await _contentService.SaveLocaleAsync(created.Id, _english.Locale.Code, new SaveContentLocalePayload("clean-architecture")
     {
       FieldValues = { [_articleBody.UniqueName.Value] = "An article body." }
-    }, _english.Locale.Code);
+    });
 
     Assert.Equal("Clean Architecture", content.Invariant.FieldValues[_articleTitle.Id]);
     Assert.DoesNotContain(_articleBody.Id, content.Invariant.FieldValues.Keys);
@@ -124,8 +124,8 @@ public class ContentFieldValueIntegrationTests : IntegrationTests
     Assert.Equal("An article body.", Assert.Single(read.Locales).FieldValues[_articleBody.Id]);
   }
 
-  [Fact(DisplayName = "It should replace field values when saving a content locale.")]
-  public async Task Given_ExistingContent_When_SaveLocale_Then_FieldValuesReplaced()
+  [Fact(DisplayName = "It should replace field values when replacing invariant content.")]
+  public async Task Given_ExistingContent_When_Replace_Then_FieldValuesReplaced()
   {
     ContentDto created = (await _contentService.CreateOrReplaceAsync(new CreateOrReplaceContentPayload(_pageType.UniqueName.Value, "about")
     {
@@ -136,7 +136,7 @@ public class ContentFieldValueIntegrationTests : IntegrationTests
       }
     })).Content;
 
-    SaveContentLocalePayload payload = new("about")
+    CreateOrReplaceContentPayload payload = new(_pageType.UniqueName.Value, "about")
     {
       FieldValues =
       {
@@ -145,7 +145,9 @@ public class ContentFieldValueIntegrationTests : IntegrationTests
       }
     };
 
-    ContentDto content = await _contentService.SaveLocaleAsync(created.Id, payload);
+    CreateOrReplaceContentResult result = await _contentService.CreateOrReplaceAsync(payload, created.Id);
+    Assert.False(result.Created);
+    ContentDto content = result.Content;
 
     Assert.Equal("About Us", content.Invariant.FieldValues[_pageTitle.Id]);
     Assert.Equal("about-us", content.Invariant.FieldValues[_pageSlug.Id]);
@@ -154,6 +156,32 @@ public class ContentFieldValueIntegrationTests : IntegrationTests
     Assert.NotNull(read);
     Assert.Equal("About Us", read.Invariant.FieldValues[_pageTitle.Id]);
     Assert.Equal("about-us", read.Invariant.FieldValues[_pageSlug.Id]);
+  }
+
+  [Fact(DisplayName = "It should replace locale field values when saving a content locale.")]
+  public async Task Given_ExistingLocale_When_SaveLocale_Then_FieldValuesReplaced()
+  {
+    ContentDto created = (await _contentService.CreateOrReplaceAsync(new CreateOrReplaceContentPayload(_articleType.UniqueName.Value, "hexagonal")
+    {
+      FieldValues = { [_articleTitle.UniqueName.Value] = "Hexagonal" }
+    })).Content;
+    await _contentService.SaveLocaleAsync(created.Id, _english.Locale.Code, new SaveContentLocalePayload("hexagonal")
+    {
+      FieldValues = { [_articleBody.UniqueName.Value] = "Old body." }
+    });
+
+    ContentDto content = await _contentService.SaveLocaleAsync(created.Id, _english.Locale.Code, new SaveContentLocalePayload("hexagonal")
+    {
+      FieldValues = { [_articleBody.UniqueName.Value] = "New body." }
+    });
+
+    ContentLocaleDto locale = Assert.Single(content.Locales);
+    Assert.Equal("New body.", locale.FieldValues[_articleBody.Id]);
+    Assert.Equal("Hexagonal", content.Invariant.FieldValues[_articleTitle.Id]);
+
+    ContentDto? read = await _contentService.ReadAsync(created.Id);
+    Assert.NotNull(read);
+    Assert.Equal("New body.", Assert.Single(read.Locales).FieldValues[_articleBody.Id]);
   }
 
   [Fact(DisplayName = "It should return field values when searching content locales.")]

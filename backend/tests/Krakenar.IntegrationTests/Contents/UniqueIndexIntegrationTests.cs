@@ -122,10 +122,10 @@ public class UniqueIndexIntegrationTests : IntegrationTests
   {
     ContentDto content = await CreateArticleAsync("hexagonal", "Hexagonal", "SKU-EN", _english.Locale.Code);
 
-    await _contentService.SaveLocaleAsync(content.Id, new SaveContentLocalePayload("architecture-hexagonale")
+    await _contentService.SaveLocaleAsync(content.Id, _french.Locale.Code, new SaveContentLocalePayload("architecture-hexagonale")
     {
       FieldValues = { [_articleSku.UniqueName.Value] = "SKU-FR" }
-    }, _french.Locale.Code);
+    });
 
     UniqueIndexEntity[] indices = await LoadUniqueIndexesAsync(content.Id);
     Assert.Equal(3, indices.Length);
@@ -135,14 +135,14 @@ public class UniqueIndexIntegrationTests : IntegrationTests
   }
 
   [Fact(DisplayName = "It should update UniqueIndex rows when an invariant is modified.")]
-  public async Task Given_UniqueInvariant_When_SaveLocale_Then_UniqueIndexUpdated()
+  public async Task Given_UniqueInvariant_When_Replace_Then_UniqueIndexUpdated()
   {
     ContentDto content = await CreatePageAsync("about", slug: "about");
 
-    await _contentService.SaveLocaleAsync(content.Id, new SaveContentLocalePayload("about")
+    await _contentService.CreateOrReplaceAsync(new CreateOrReplaceContentPayload(_pageType.UniqueName.Value, "about")
     {
       FieldValues = { [_pageSlug.UniqueName.Value] = "about-us" }
-    });
+    }, content.Id);
 
     UniqueIndexEntity index = Assert.Single(await LoadUniqueIndexesAsync(content.Id));
     Assert.Equal("about-us", index.Value);
@@ -156,10 +156,10 @@ public class UniqueIndexIntegrationTests : IntegrationTests
   {
     ContentDto content = await CreateArticleAsync("onion", "Onion", "SKU-OLD", _english.Locale.Code);
 
-    await _contentService.SaveLocaleAsync(content.Id, new SaveContentLocalePayload("onion")
+    await _contentService.SaveLocaleAsync(content.Id, _english.Locale.Code, new SaveContentLocalePayload("onion")
     {
       FieldValues = { [_articleSku.UniqueName.Value] = "SKU-NEW" }
-    }, _english.Locale.Code);
+    });
 
     UniqueIndexEntity locale = Assert.Single(
       await LoadUniqueIndexesAsync(content.Id),
@@ -169,26 +169,26 @@ public class UniqueIndexIntegrationTests : IntegrationTests
   }
 
   [Fact(DisplayName = "It should keep the UniqueIndex row when a content saves its own unique value.")]
-  public async Task Given_OwnUniqueValue_When_SaveLocale_Then_UniqueIndexKept()
+  public async Task Given_OwnUniqueValue_When_Replace_Then_UniqueIndexKept()
   {
     ContentDto content = await CreatePageAsync("contact", slug: "contact");
 
-    await _contentService.SaveLocaleAsync(content.Id, new SaveContentLocalePayload("contact")
+    await _contentService.CreateOrReplaceAsync(new CreateOrReplaceContentPayload(_pageType.UniqueName.Value, "contact")
     {
       FieldValues = { [_pageSlug.UniqueName.Value] = "contact" }
-    });
+    }, content.Id);
 
     UniqueIndexEntity index = Assert.Single(await LoadUniqueIndexesAsync(content.Id));
     Assert.Equal("contact", index.Value);
   }
 
-  [Fact(DisplayName = "It should remove UniqueIndex rows when a unique field value is cleared on save.")]
-  public async Task Given_UniqueFieldValue_When_ClearedOnSave_Then_UniqueIndexRemoved()
+  [Fact(DisplayName = "It should remove UniqueIndex rows when a unique field value is cleared on replace.")]
+  public async Task Given_UniqueFieldValue_When_ClearedOnReplace_Then_UniqueIndexRemoved()
   {
     ContentDto content = await CreatePageAsync("careers", slug: "careers");
     Assert.Single(await LoadUniqueIndexesAsync(content.Id));
 
-    await _contentService.SaveLocaleAsync(content.Id, new SaveContentLocalePayload("careers"));
+    await _contentService.CreateOrReplaceAsync(new CreateOrReplaceContentPayload(_pageType.UniqueName.Value, "careers"), content.Id);
 
     Assert.Empty(await LoadUniqueIndexesAsync(content.Id));
   }
@@ -197,10 +197,10 @@ public class UniqueIndexIntegrationTests : IntegrationTests
   public async Task Given_UniqueLocale_When_DeleteLocale_Then_UniqueIndexCascaded()
   {
     ContentDto content = await CreateArticleAsync("ddd", "DDD", "SKU-DDD-EN", _english.Locale.Code);
-    await _contentService.SaveLocaleAsync(content.Id, new SaveContentLocalePayload("conception-domaine")
+    await _contentService.SaveLocaleAsync(content.Id, _french.Locale.Code, new SaveContentLocalePayload("conception-domaine")
     {
       FieldValues = { [_articleSku.UniqueName.Value] = "SKU-DDD-FR" }
-    }, _french.Locale.Code);
+    });
 
     Assert.Equal(3, (await LoadUniqueIndexesAsync(content.Id)).Length);
 
@@ -217,10 +217,10 @@ public class UniqueIndexIntegrationTests : IntegrationTests
   public async Task Given_UniqueContent_When_DeleteContent_Then_UniqueIndexCascaded()
   {
     ContentDto content = await CreateArticleAsync("cqrs", "CQRS", "SKU-CQRS", _english.Locale.Code);
-    await _contentService.SaveLocaleAsync(content.Id, new SaveContentLocalePayload("cqrs-fr")
+    await _contentService.SaveLocaleAsync(content.Id, _french.Locale.Code, new SaveContentLocalePayload("cqrs-fr")
     {
       FieldValues = { [_articleSku.UniqueName.Value] = "SKU-CQRS-FR" }
-    }, _french.Locale.Code);
+    });
 
     Assert.Equal(3, (await LoadUniqueIndexesAsync(content.Id)).Length);
 
@@ -301,16 +301,16 @@ public class UniqueIndexIntegrationTests : IntegrationTests
   }
 
   [Fact(DisplayName = "It should throw FieldValueConflictException when updating to a unique value already used by another content.")]
-  public async Task Given_UniqueValueUsedByOtherContent_When_SaveLocale_Then_FieldValueConflictException()
+  public async Task Given_UniqueValueUsedByOtherContent_When_Replace_Then_FieldValueConflictException()
   {
     await CreatePageAsync("taken", slug: "taken-slug");
     ContentDto other = await CreatePageAsync("free", slug: "free-slug");
 
     FieldValueConflictException exception = await Assert.ThrowsAsync<FieldValueConflictException>(
-      () => _contentService.SaveLocaleAsync(other.Id, new SaveContentLocalePayload("free")
+      () => _contentService.CreateOrReplaceAsync(new CreateOrReplaceContentPayload(_pageType.UniqueName.Value, "free")
       {
         FieldValues = { [_pageSlug.UniqueName.Value] = "taken-slug" }
-      }));
+      }, other.Id));
 
     Assert.Equal(other.Id, exception.Data["ContentId"]);
     UniqueIndexEntity index = Assert.Single(await LoadUniqueIndexesAsync(other.Id));
@@ -348,7 +348,7 @@ public class UniqueIndexIntegrationTests : IntegrationTests
       locale.FieldValues[_articleBody.UniqueName.Value] = body;
     }
 
-    return await _contentService.SaveLocaleAsync(content.Id, locale, language);
+    return await _contentService.SaveLocaleAsync(content.Id, language, locale);
   }
 
   private async Task<UniqueIndexEntity[]> LoadUniqueIndexesAsync(Guid contentId)

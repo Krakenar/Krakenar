@@ -112,10 +112,10 @@ public class FieldIndexIntegrationTests : IntegrationTests
   {
     ContentDto content = await CreateArticleAsync("hexagonal", "Hexagonal", "English body.");
 
-    await _contentService.SaveLocaleAsync(content.Id, new SaveContentLocalePayload("architecture-hexagonale")
+    await _contentService.SaveLocaleAsync(content.Id, _french.Locale.Code, new SaveContentLocalePayload("architecture-hexagonale")
     {
       FieldValues = { [_articleBody.UniqueName.Value] = "Corps français." }
-    }, _french.Locale.Code);
+    });
 
     FieldIndexEntity[] indices = await LoadFieldIndexesAsync(content.Id);
     Assert.Equal(3, indices.Length);
@@ -125,17 +125,17 @@ public class FieldIndexIntegrationTests : IntegrationTests
   }
 
   [Fact(DisplayName = "It should update FieldIndex rows when an invariant is modified.")]
-  public async Task Given_IndexedInvariant_When_SaveLocale_Then_FieldIndexUpdated()
+  public async Task Given_IndexedInvariant_When_Replace_Then_FieldIndexUpdated()
   {
     ContentDto content = (await _contentService.CreateOrReplaceAsync(new CreateOrReplaceContentPayload(_pageType.UniqueName.Value, "about")
     {
       FieldValues = { [_pageTitle.UniqueName.Value] = "About" }
     })).Content;
 
-    await _contentService.SaveLocaleAsync(content.Id, new SaveContentLocalePayload("about")
+    await _contentService.CreateOrReplaceAsync(new CreateOrReplaceContentPayload(_pageType.UniqueName.Value, "about")
     {
       FieldValues = { [_pageTitle.UniqueName.Value] = "About Us" }
-    });
+    }, content.Id);
 
     FieldIndexEntity index = Assert.Single(await LoadFieldIndexesAsync(content.Id));
     Assert.Equal("About Us", index.String);
@@ -147,10 +147,10 @@ public class FieldIndexIntegrationTests : IntegrationTests
   {
     ContentDto content = await CreateArticleAsync("onion", "Onion", "Old body.");
 
-    await _contentService.SaveLocaleAsync(content.Id, new SaveContentLocalePayload("onion")
+    await _contentService.SaveLocaleAsync(content.Id, _english.Locale.Code, new SaveContentLocalePayload("onion")
     {
       FieldValues = { [_articleBody.UniqueName.Value] = "New body." }
-    }, _english.Locale.Code);
+    });
 
     FieldIndexEntity locale = Assert.Single(
       await LoadFieldIndexesAsync(content.Id),
@@ -158,8 +158,8 @@ public class FieldIndexIntegrationTests : IntegrationTests
     Assert.Equal("New body.", locale.String);
   }
 
-  [Fact(DisplayName = "It should remove FieldIndex rows when an indexed field value is cleared on save.")]
-  public async Task Given_IndexedFieldValue_When_ClearedOnSave_Then_FieldIndexRemoved()
+  [Fact(DisplayName = "It should remove FieldIndex rows when an indexed field value is cleared on replace.")]
+  public async Task Given_IndexedFieldValue_When_ClearedOnReplace_Then_FieldIndexRemoved()
   {
     ContentDto content = (await _contentService.CreateOrReplaceAsync(new CreateOrReplaceContentPayload(_pageType.UniqueName.Value, "contact")
     {
@@ -167,7 +167,7 @@ public class FieldIndexIntegrationTests : IntegrationTests
     })).Content;
     Assert.Single(await LoadFieldIndexesAsync(content.Id));
 
-    await _contentService.SaveLocaleAsync(content.Id, new SaveContentLocalePayload("contact"));
+    await _contentService.CreateOrReplaceAsync(new CreateOrReplaceContentPayload(_pageType.UniqueName.Value, "contact"), content.Id);
 
     Assert.Empty(await LoadFieldIndexesAsync(content.Id));
   }
@@ -176,10 +176,10 @@ public class FieldIndexIntegrationTests : IntegrationTests
   public async Task Given_IndexedLocale_When_DeleteLocale_Then_FieldIndexCascaded()
   {
     ContentDto content = await CreateArticleAsync("ddd", "DDD", "English body.");
-    await _contentService.SaveLocaleAsync(content.Id, new SaveContentLocalePayload("conception-domaine")
+    await _contentService.SaveLocaleAsync(content.Id, _french.Locale.Code, new SaveContentLocalePayload("conception-domaine")
     {
       FieldValues = { [_articleBody.UniqueName.Value] = "Corps français." }
-    }, _french.Locale.Code);
+    });
 
     Assert.Equal(3, (await LoadFieldIndexesAsync(content.Id)).Length);
 
@@ -196,10 +196,10 @@ public class FieldIndexIntegrationTests : IntegrationTests
   public async Task Given_IndexedContent_When_DeleteContent_Then_FieldIndexCascaded()
   {
     ContentDto content = await CreateArticleAsync("cqrs", "CQRS", "English body.");
-    await _contentService.SaveLocaleAsync(content.Id, new SaveContentLocalePayload("cqrs-fr")
+    await _contentService.SaveLocaleAsync(content.Id, _french.Locale.Code, new SaveContentLocalePayload("cqrs-fr")
     {
       FieldValues = { [_articleBody.UniqueName.Value] = "Corps français." }
-    }, _french.Locale.Code);
+    });
 
     Assert.Equal(3, (await LoadFieldIndexesAsync(content.Id)).Length);
 
@@ -225,7 +225,7 @@ public class FieldIndexIntegrationTests : IntegrationTests
       locale.FieldValues[_articleSummary.UniqueName.Value] = summary;
     }
 
-    return await _contentService.SaveLocaleAsync(content.Id, locale, _english.Locale.Code);
+    return await _contentService.SaveLocaleAsync(content.Id, _english.Locale.Code, locale);
   }
 
   private async Task<FieldIndexEntity[]> LoadFieldIndexesAsync(Guid contentId)

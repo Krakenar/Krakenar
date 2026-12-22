@@ -1,16 +1,14 @@
 ﻿using FluentValidation;
-using FluentValidation.Results;
 using Krakenar.Contracts.Contents;
 using Krakenar.Core.Contents.Validators;
 using Krakenar.Core.Fields;
-using Krakenar.Core.Fields.Validators;
 using Krakenar.Core.Localization;
 using Krakenar.Core.Permissions;
 using Logitar.CQRS;
 
 namespace Krakenar.Core.Contents.Commands;
 
-public sealed record SaveContentLocaleCommand(Guid Id, SaveContentLocalePayload Payload, string? Language) : ICommand<ContentDto>;
+public sealed record SaveContentLocaleCommand(Guid Id, string Language, SaveContentLocalePayload Payload) : ICommand<ContentDto>;
 
 internal sealed class SaveContentLocaleCommandHandler : ICommandHandler<SaveContentLocaleCommand, ContentDto>
 {
@@ -52,47 +50,20 @@ internal sealed class SaveContentLocaleCommandHandler : ICommandHandler<SaveCont
 
     ContentType contentType = await _contentTypeRepository.LoadAsync(content.ContentTypeId, cancellationToken)
       ?? throw new InvalidOperationException($"The content type 'Id={content.ContentTypeId}' was not loaded.");
-    if (contentType.IsInvariant && !string.IsNullOrWhiteSpace(command.Language))
+    if (contentType.IsInvariant)
     {
       throw new IncompatibleContentLocaleException(contentType, command.Language, nameof(command.Language));
     }
 
-    UniqueName uniqueName = new(_applicationContext.UniqueNameSettings, payload.UniqueName);
-    DisplayName? displayName = DisplayName.TryCreate(payload.DisplayName);
-    Description? description = Description.TryCreate(payload.Description);
+    Language language = await _languageManager.FindAsync(command.Language, nameof(command.Language), cancellationToken);
 
-    int capacity = payload.FieldValues.Count;
-    Dictionary<Guid, FieldValue> fieldValues = new(capacity);
-    List<ValidationFailure> failures = new(capacity);
-    foreach (KeyValuePair<string, string> fieldValue in payload.FieldValues)
-    {
-      FieldDefinition? field = contentType.ResolveField(fieldValue.Key);
-      FieldValue value = new(fieldValue.Value);
-      if (field is null)
-      {
-        failures.Add(new UndefinedFieldFailure(contentType, fieldValue.Key, value));
-      }
-      else
-      {
-        fieldValues[field.Id] = value;
-      }
-    }
-    if (failures.Count > 0)
-    {
-      throw new ValidationException(failures);
-    }
+    ContentLocale locale = new(
+      new UniqueName(_applicationContext.UniqueNameSettings, payload.UniqueName),
+      DisplayName.TryCreate(payload.DisplayName),
+      Description.TryCreate(payload.Description),
+      FieldHelper.ToDictionary(payload.FieldValues, contentType));
 
-    ContentLocale locale = new(uniqueName, displayName, description, fieldValues.AsReadOnly());
-
-    if (string.IsNullOrWhiteSpace(command.Language))
-    {
-      content.SetInvariant(locale, _applicationContext.Timestamp, _applicationContext.Party);
-    }
-    else
-    {
-      Language language = await _languageManager.FindAsync(command.Language, nameof(command.Language), cancellationToken);
-      content.SetLocale(language, locale, _applicationContext.Timestamp, _applicationContext.Party);
-    }
+    content.SetLocale(language, locale, _applicationContext.Timestamp, _applicationContext.Party);
 
     await _contentManager.SaveAsync(content, contentType, cancellationToken);
 

@@ -1,9 +1,7 @@
 ﻿using FluentValidation;
-using FluentValidation.Results;
 using Krakenar.Contracts.Contents;
 using Krakenar.Core.Contents.Validators;
 using Krakenar.Core.Fields;
-using Krakenar.Core.Fields.Validators;
 using Krakenar.Core.Permissions;
 using Logitar.CQRS;
 
@@ -55,7 +53,7 @@ internal sealed class CreateOrReplaceContentCommandHandler : ICommandHandler<Cre
       new UniqueName(_applicationContext.UniqueNameSettings, payload.UniqueName),
       DisplayName.TryCreate(payload.DisplayName),
       Description.TryCreate(payload.Description),
-      GetFieldValues(payload, contentType));
+      FieldHelper.ToDictionary(payload.FieldValues, contentType));
 
     bool created = false;
     if (content is null)
@@ -81,33 +79,5 @@ internal sealed class CreateOrReplaceContentCommandHandler : ICommandHandler<Cre
 
     ContentDto dto = await _contentQuerier.ReadAsync(content, cancellationToken);
     return new CreateOrReplaceContentResult(dto, created);
-  }
-
-  private static Dictionary<Guid, FieldValue> GetFieldValues(CreateOrReplaceContentPayload payload, ContentType contentType)
-  {
-    int capacity = payload.FieldValues.Count;
-    Dictionary<Guid, FieldValue> fieldValues = new(capacity);
-    List<ValidationFailure> failures = new(capacity);
-
-    foreach (KeyValuePair<string, string> fieldValue in payload.FieldValues)
-    {
-      FieldDefinition? field = contentType.ResolveField(fieldValue.Key);
-      FieldValue value = new(fieldValue.Value);
-      if (field is null)
-      {
-        failures.Add(new UndefinedFieldFailure(contentType, fieldValue.Key, value));
-      }
-      else
-      {
-        fieldValues[field.Id] = value;
-      }
-    }
-
-    if (failures.Count > 0)
-    {
-      throw new ValidationException(failures);
-    }
-
-    return fieldValues;
   }
 }

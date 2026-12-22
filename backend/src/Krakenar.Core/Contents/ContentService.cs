@@ -1,4 +1,4 @@
-using Krakenar.Contracts;
+﻿using Krakenar.Contracts;
 using Krakenar.Contracts.Contents;
 using Krakenar.Contracts.Search;
 using Krakenar.Core.Contents.Commands;
@@ -50,9 +50,9 @@ public class ContentService : IContentService
     return await QueryBus.ExecuteAsync(query, options?.CancellationToken ?? default);
   }
 
-  public virtual async Task<ContentDto> SaveLocaleAsync(Guid id, SaveContentLocalePayload payload, string? language, IRequestOptions? options)
+  public virtual async Task<ContentDto> SaveLocaleAsync(Guid id, string language, SaveContentLocalePayload payload, IRequestOptions? options)
   {
-    SaveContentLocaleCommand command = new(id, payload, language);
+    SaveContentLocaleCommand command = new(id, language, payload);
     return await CommandBus.ExecuteAsync(command, options?.CancellationToken ?? default);
   }
 
