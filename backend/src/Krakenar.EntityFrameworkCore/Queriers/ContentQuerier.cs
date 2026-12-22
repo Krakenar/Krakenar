@@ -33,7 +33,23 @@ internal sealed class ContentQuerier : IContentQuerier
     IReadOnlyDictionary<Guid, FieldValue> fieldValues,
     CancellationToken cancellationToken)
   {
-    return new List<FieldValueConflict>().AsReadOnly(); // TODO(fpion): implement
+    HashSet<string> keys = fieldValues.Select(UniqueIndexEntity.CreateKey).ToHashSet();
+
+    var conflicts = await _database.UniqueIndex
+      .WhereRealm(_applicationContext.RealmId)
+      .Where(x => x.ContentType!.StreamId == contentTypeId.Value
+        && (languageId == null ? x.LanguageId == null : x.Language!.StreamId == languageId.Value)
+        && x.Status == status
+        && keys.Contains(x.Key)
+        && x.Content!.StreamId != contentId.Value)
+      .Select(x => new
+      {
+        FieldDefinitionId = x.FieldDefinition!.Id,
+        ContentId = x.Content!.StreamId
+      })
+      .ToArrayAsync(cancellationToken);
+
+    return conflicts.Select(conflict => new FieldValueConflict(conflict.FieldDefinitionId, new ContentId(conflict.ContentId))).ToList().AsReadOnly();
   }
   public async Task<IReadOnlyDictionary<Guid, Guid>> FindContentTypeIdsAsync(IEnumerable<Guid> contentIds, CancellationToken cancellationToken)
   {

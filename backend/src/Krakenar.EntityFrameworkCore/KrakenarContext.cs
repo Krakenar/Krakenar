@@ -29,6 +29,7 @@ public sealed class KrakenarContext : DbContext
   internal DbSet<SenderEntity> Senders => Set<SenderEntity>();
   internal DbSet<SessionEntity> Sessions => Set<SessionEntity>();
   internal DbSet<TemplateEntity> Templates => Set<TemplateEntity>();
+  internal DbSet<UniqueIndexEntity> UniqueIndex => Set<UniqueIndexEntity>();
   internal DbSet<UserEntity> Users => Set<UserEntity>();
   internal DbSet<UserIdentifierEntity> UserIdentifiers => Set<UserIdentifierEntity>();
   internal DbSet<UserRoleEntity> UserRoles => Set<UserRoleEntity>();

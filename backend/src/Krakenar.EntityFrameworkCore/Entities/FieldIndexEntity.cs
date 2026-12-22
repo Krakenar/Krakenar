@@ -5,7 +5,7 @@ using Logitar;
 
 namespace Krakenar.EntityFrameworkCore.Entities;
 
-internal sealed class FieldIndexEntity
+internal sealed class FieldIndexEntity : IRealmScopedEntity
 {
   public const int MaximumLength = byte.MaxValue;
 
