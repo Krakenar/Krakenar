@@ -15,7 +15,7 @@ public class CreateOrReplaceContentTypeCommandHandlerTests
   private readonly Faker _faker = new();
 
   private readonly Mock<IApplicationContext> _applicationContext = new();
-  private readonly Mock<IContentTypeManager> _contentTypeManager = new();
+  private readonly Mock<IContentManager> _contentManager = new();
   private readonly Mock<IContentTypeQuerier> _contentTypeQuerier = new();
   private readonly Mock<IContentTypeRepository> _contentTypeRepository = new();
   private readonly Mock<IPermissionService> _permissionService = new();
@@ -26,7 +26,7 @@ public class CreateOrReplaceContentTypeCommandHandlerTests
   {
     _handler = new CreateOrReplaceContentTypeCommandHandler(
       _applicationContext.Object,
-      _contentTypeManager.Object,
+      _contentManager.Object,
       _contentTypeQuerier.Object,
       _contentTypeRepository.Object,
       _permissionService.Object);
@@ -34,7 +34,7 @@ public class CreateOrReplaceContentTypeCommandHandlerTests
     _applicationContext.SetupGet(x => x.UniqueNameSettings).Returns(new UniqueNameSettings());
     _permissionService.Setup(x => x.CheckAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
     _permissionService.Setup(x => x.CheckAsync(It.IsAny<string>(), It.IsAny<object?>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
-    _contentTypeManager.Setup(x => x.SaveAsync(It.IsAny<ContentType>(), _cancellationToken)).Returns(Task.CompletedTask);
+    _contentManager.Setup(x => x.SaveAsync(It.IsAny<ContentType>(), _cancellationToken)).Returns(Task.CompletedTask);
     _contentTypeRepository.Setup(x => x.LoadAsync(It.IsAny<ContentTypeId>(), _cancellationToken)).ReturnsAsync((ContentType?)null);
   }
 
@@ -54,7 +54,7 @@ public class CreateOrReplaceContentTypeCommandHandlerTests
     Assert.True(result.Created);
     Assert.Same(dto, result.ContentType);
     _permissionService.Verify(x => x.CheckAsync(Actions.CreateContentType, _cancellationToken), Times.Once);
-    _contentTypeManager.Verify(x => x.SaveAsync(
+    _contentManager.Verify(x => x.SaveAsync(
       It.Is<ContentType>(c => c.UniqueName.Value == "BlogArticle"
         && !c.IsInvariant
         && c.DisplayName!.Value == "Blog Article"
@@ -69,7 +69,7 @@ public class CreateOrReplaceContentTypeCommandHandlerTests
     ContentTypeDto dto = new() { UniqueName = "Settings", IsInvariant = true };
     _contentTypeQuerier.Setup(x => x.ReadAsync(It.IsAny<ContentType>(), _cancellationToken)).ReturnsAsync(dto);
     ContentType? saved = null;
-    _contentTypeManager.Setup(x => x.SaveAsync(It.IsAny<ContentType>(), _cancellationToken))
+    _contentManager.Setup(x => x.SaveAsync(It.IsAny<ContentType>(), _cancellationToken))
       .Callback<ContentType, CancellationToken>((contentType, _) => saved = contentType)
       .Returns(Task.CompletedTask);
 
@@ -95,7 +95,7 @@ public class CreateOrReplaceContentTypeCommandHandlerTests
 
     Assert.True(result.Created);
     _contentTypeRepository.Verify(x => x.LoadAsync(new ContentTypeId(realmId: null, id), _cancellationToken), Times.Once);
-    _contentTypeManager.Verify(x => x.SaveAsync(It.Is<ContentType>(c => c.EntityId == id), _cancellationToken), Times.Once);
+    _contentManager.Verify(x => x.SaveAsync(It.Is<ContentType>(c => c.EntityId == id), _cancellationToken), Times.Once);
   }
 
   [Fact(DisplayName = "It should replace an existing content type when found by ID.")]
@@ -122,7 +122,7 @@ public class CreateOrReplaceContentTypeCommandHandlerTests
     Assert.False(contentType.IsInvariant);
     _permissionService.Verify(x => x.CheckAsync(Actions.Update, contentType, _cancellationToken), Times.Once);
     _permissionService.Verify(x => x.CheckAsync(Actions.CreateContentType, It.IsAny<CancellationToken>()), Times.Never);
-    _contentTypeManager.Verify(x => x.SaveAsync(contentType, _cancellationToken), Times.Once);
+    _contentManager.Verify(x => x.SaveAsync(contentType, _cancellationToken), Times.Once);
   }
 
   [Fact(DisplayName = "It should replace IsInvariant on an existing content type.")]
@@ -141,7 +141,7 @@ public class CreateOrReplaceContentTypeCommandHandlerTests
     Assert.False(result.Created);
     Assert.True(contentType.IsInvariant);
     Assert.Contains(contentType.Changes, change => change is ContentTypeUpdated updated && updated.IsInvariant == true);
-    _contentTypeManager.Verify(x => x.SaveAsync(contentType, _cancellationToken), Times.Once);
+    _contentManager.Verify(x => x.SaveAsync(contentType, _cancellationToken), Times.Once);
   }
 
   [Fact(DisplayName = "It should switch an invariant content type back to variant when replaced with IsInvariant false.")]
@@ -166,6 +166,6 @@ public class CreateOrReplaceContentTypeCommandHandlerTests
     await Assert.ThrowsAsync<FluentValidation.ValidationException>(
       () => _handler.HandleAsync(new CreateOrReplaceContentTypeCommand(payload, Id: null), _cancellationToken));
 
-    _contentTypeManager.Verify(x => x.SaveAsync(It.IsAny<ContentType>(), It.IsAny<CancellationToken>()), Times.Never);
+    _contentManager.Verify(x => x.SaveAsync(It.IsAny<ContentType>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 }

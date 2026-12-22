@@ -15,7 +15,7 @@ public class UpdateContentTypeCommandHandlerTests
   private readonly Faker _faker = new();
 
   private readonly Mock<IApplicationContext> _applicationContext = new();
-  private readonly Mock<IContentTypeManager> _contentTypeManager = new();
+  private readonly Mock<IContentManager> _contentManager = new();
   private readonly Mock<IContentTypeQuerier> _contentTypeQuerier = new();
   private readonly Mock<IContentTypeRepository> _contentTypeRepository = new();
   private readonly Mock<IPermissionService> _permissionService = new();
@@ -26,14 +26,14 @@ public class UpdateContentTypeCommandHandlerTests
   {
     _handler = new UpdateContentTypeCommandHandler(
       _applicationContext.Object,
-      _contentTypeManager.Object,
+      _contentManager.Object,
       _contentTypeQuerier.Object,
       _contentTypeRepository.Object,
       _permissionService.Object);
 
     _applicationContext.SetupGet(x => x.UniqueNameSettings).Returns(new UniqueNameSettings());
     _permissionService.Setup(x => x.CheckAsync(It.IsAny<string>(), It.IsAny<object?>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
-    _contentTypeManager.Setup(x => x.SaveAsync(It.IsAny<ContentType>(), _cancellationToken)).Returns(Task.CompletedTask);
+    _contentManager.Setup(x => x.SaveAsync(It.IsAny<ContentType>(), _cancellationToken)).Returns(Task.CompletedTask);
     _contentTypeRepository.Setup(x => x.LoadAsync(It.IsAny<ContentTypeId>(), _cancellationToken)).ReturnsAsync((ContentType?)null);
   }
 
@@ -46,7 +46,7 @@ public class UpdateContentTypeCommandHandlerTests
       () => _handler.HandleAsync(new UpdateContentTypeCommand(id, new UpdateContentTypePayload()), _cancellationToken));
 
     _permissionService.Verify(x => x.CheckAsync(It.IsAny<string>(), It.IsAny<object?>(), It.IsAny<CancellationToken>()), Times.Never);
-    _contentTypeManager.Verify(x => x.SaveAsync(It.IsAny<ContentType>(), It.IsAny<CancellationToken>()), Times.Never);
+    _contentManager.Verify(x => x.SaveAsync(It.IsAny<ContentType>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 
   [Fact(DisplayName = "It should update the content type and return the DTO.")]
@@ -75,7 +75,7 @@ public class UpdateContentTypeCommandHandlerTests
     Assert.Equal("Article", contentType.DisplayName?.Value);
     Assert.Equal("A blog article.", contentType.Description?.Value);
     _permissionService.Verify(x => x.CheckAsync(Actions.Update, contentType, _cancellationToken), Times.Once);
-    _contentTypeManager.Verify(x => x.SaveAsync(contentType, _cancellationToken), Times.Once);
+    _contentManager.Verify(x => x.SaveAsync(contentType, _cancellationToken), Times.Once);
   }
 
   [Fact(DisplayName = "It should update IsInvariant to false.")]

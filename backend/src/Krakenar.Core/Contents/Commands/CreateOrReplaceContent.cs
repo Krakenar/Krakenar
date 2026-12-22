@@ -15,7 +15,6 @@ internal sealed class CreateOrReplaceContentCommandHandler : ICommandHandler<Cre
   private readonly IContentManager _contentManager;
   private readonly IContentQuerier _contentQuerier;
   private readonly IContentRepository _contentRepository;
-  private readonly IContentTypeManager _contentTypeManager;
   private readonly IPermissionService _permissionService;
 
   public CreateOrReplaceContentCommandHandler(
@@ -23,14 +22,12 @@ internal sealed class CreateOrReplaceContentCommandHandler : ICommandHandler<Cre
     IContentManager contentManager,
     IContentQuerier contentQuerier,
     IContentRepository contentRepository,
-    IContentTypeManager contentTypeManager,
     IPermissionService permissionService)
   {
     _applicationContext = applicationContext;
     _contentManager = contentManager;
     _contentQuerier = contentQuerier;
     _contentRepository = contentRepository;
-    _contentTypeManager = contentTypeManager;
     _permissionService = permissionService;
   }
 
@@ -47,7 +44,7 @@ internal sealed class CreateOrReplaceContentCommandHandler : ICommandHandler<Cre
       content = await _contentRepository.LoadAsync(contentId, cancellationToken);
     }
 
-    ContentType contentType = await _contentTypeManager.FindAsync(payload.ContentType, nameof(payload.ContentType), cancellationToken);
+    ContentType contentType = await _contentManager.FindAsync(payload.ContentType, nameof(payload.ContentType), cancellationToken);
 
     ContentLocale invariant = new(
       new UniqueName(_applicationContext.UniqueNameSettings, payload.UniqueName),

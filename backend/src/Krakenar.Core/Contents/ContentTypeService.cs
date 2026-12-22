@@ -13,7 +13,6 @@ public class ContentTypeService : IContentTypeService
   public static void Register(IServiceCollection services)
   {
     services.AddTransient<IContentTypeService, ContentTypeService>();
-    services.AddTransient<IContentTypeManager, ContentTypeManager>();
     services.AddTransient<ICommandHandler<CreateOrReplaceContentTypeCommand, CreateOrReplaceContentTypeResult>, CreateOrReplaceContentTypeCommandHandler>();
     services.AddTransient<ICommandHandler<DeleteContentTypeCommand, ContentTypeDto>, DeleteContentTypeCommandHandler>();
     services.AddTransient<ICommandHandler<UpdateContentTypeCommand, ContentTypeDto>, UpdateContentTypeCommandHandler>();
