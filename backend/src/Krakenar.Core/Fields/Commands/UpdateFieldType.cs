@@ -1,6 +1,7 @@
 ﻿using FluentValidation;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Fields;
+using Krakenar.Core.Contents;
 using Krakenar.Core.Fields.Settings;
 using Krakenar.Core.Fields.Validators;
 using Krakenar.Core.Permissions;
@@ -13,6 +14,7 @@ public sealed record UpdateFieldTypeCommand(Guid Id, UpdateFieldTypePayload Payl
 internal sealed class UpdateFieldTypeCommandHandler : ICommandHandler<UpdateFieldTypeCommand, FieldTypeDto>
 {
   private readonly IApplicationContext _applicationContext;
+  private readonly IContentTypeQuerier _contentTypeQuerier;
   private readonly IFieldManager _fieldManager;
   private readonly IFieldTypeQuerier _fieldTypeQuerier;
   private readonly IFieldTypeRepository _fieldTypeRepository;
@@ -20,12 +22,14 @@ internal sealed class UpdateFieldTypeCommandHandler : ICommandHandler<UpdateFiel
 
   public UpdateFieldTypeCommandHandler(
     IApplicationContext applicationContext,
+    IContentTypeQuerier contentTypeQuerier,
     IFieldManager fieldManager,
     IFieldTypeQuerier fieldTypeQuerier,
     IFieldTypeRepository fieldTypeRepository,
     IPermissionService permissionService)
   {
     _applicationContext = applicationContext;
+    _contentTypeQuerier = contentTypeQuerier;
     _fieldManager = fieldManager;
     _fieldTypeQuerier = fieldTypeQuerier;
     _fieldTypeRepository = fieldTypeRepository;
@@ -49,7 +53,7 @@ internal sealed class UpdateFieldTypeCommandHandler : ICommandHandler<UpdateFiel
       fieldType.SetUniqueName(uniqueName, _applicationContext.Timestamp, _applicationContext.Party);
     }
 
-    SetSettings(fieldType, payload);
+    await SetSettingsAsync(fieldType, payload, cancellationToken);
 
     fieldType.Update(
       payload.DisplayName is null ? null : new Optional<DisplayName>(DisplayName.TryCreate(payload.DisplayName.Value)),
@@ -62,7 +66,7 @@ internal sealed class UpdateFieldTypeCommandHandler : ICommandHandler<UpdateFiel
     return await _fieldTypeQuerier.ReadAsync(fieldType, cancellationToken);
   }
 
-  private void SetSettings(FieldType fieldType, UpdateFieldTypePayload payload)
+  private async Task SetSettingsAsync(FieldType fieldType, UpdateFieldTypePayload payload, CancellationToken cancellationToken)
   {
     if (payload.Boolean is not null)
     {
@@ -78,7 +82,12 @@ internal sealed class UpdateFieldTypeCommandHandler : ICommandHandler<UpdateFiel
     }
     if (payload.RelatedContent is not null)
     {
-      // TODO(fpion): validate content type exists
+      if (!await _contentTypeQuerier.ExistsAsync(payload.RelatedContent.ContentTypeId, cancellationToken))
+      {
+        ContentTypeId contentTypeId = new(_applicationContext.RealmId, payload.RelatedContent.ContentTypeId);
+        string propertyName = string.Join('.', nameof(payload.RelatedContent), nameof(payload.RelatedContent.ContentTypeId));
+        throw new EntityNotFoundException(contentTypeId, propertyName);
+      }
       fieldType.SetSettings(RelatedContentSettings.Create(payload.RelatedContent), _applicationContext.Timestamp, _applicationContext.Party);
     }
     if (payload.RichText is not null)

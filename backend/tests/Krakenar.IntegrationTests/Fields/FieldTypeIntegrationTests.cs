@@ -1,9 +1,11 @@
+using Krakenar.Builders;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Actors;
 using Krakenar.Contracts.Fields;
 using Krakenar.Contracts.Fields.Settings;
 using Krakenar.Contracts.Search;
 using Krakenar.Core;
+using Krakenar.Core.Contents;
 using Krakenar.Core.Encryption;
 using Krakenar.Core.Fields;
 using Krakenar.Core.Fields.Settings;
@@ -17,6 +19,7 @@ namespace Krakenar.Fields;
 [Trait(Traits.Category, Categories.Integration)]
 public class FieldTypeIntegrationTests : IntegrationTests
 {
+  private readonly IContentTypeRepository _contentTypeRepository;
   private readonly IEncryptionManager _encryptionManager;
   private readonly IFieldTypeRepository _fieldTypeRepository;
   private readonly IFieldTypeService _fieldTypeService;
@@ -24,10 +27,12 @@ public class FieldTypeIntegrationTests : IntegrationTests
   private readonly IRealmRepository _realmRepository;
   private readonly ITokenManager _tokenManager;
 
+  private ContentType _contentType = null!;
   private FieldType _fieldType = null!;
 
   public FieldTypeIntegrationTests()
   {
+    _contentTypeRepository = ServiceProvider.GetRequiredService<IContentTypeRepository>();
     _encryptionManager = ServiceProvider.GetRequiredService<IEncryptionManager>();
     _fieldTypeRepository = ServiceProvider.GetRequiredService<IFieldTypeRepository>();
     _fieldTypeService = ServiceProvider.GetRequiredService<IFieldTypeService>();
@@ -39,6 +44,9 @@ public class FieldTypeIntegrationTests : IntegrationTests
   public override async Task InitializeAsync()
   {
     await base.InitializeAsync();
+
+    _contentType = CreateContentType("article");
+    await _contentTypeRepository.SaveAsync(_contentType);
 
     _fieldType = CreateFieldType("boolean", "Boolean", "A boolean field.", new BooleanSettings());
     await _fieldTypeRepository.SaveAsync(_fieldType);
@@ -292,6 +300,155 @@ public class FieldTypeIntegrationTests : IntegrationTests
     Assert.Equal("shared", result.FieldType.UniqueName);
   }
 
+  [Fact(DisplayName = "It should create a related-content field type when the content type exists.")]
+  public async Task Given_ExistingContentType_When_CreateRelatedContent_Then_Created()
+  {
+    CreateOrReplaceFieldTypePayload payload = new("author")
+    {
+      DisplayName = "Author",
+      RelatedContent = new RelatedContentSettingsDto(_contentType.EntityId, isMultiple: true)
+    };
+
+    CreateOrReplaceFieldTypeResult result = await _fieldTypeService.CreateOrReplaceAsync(payload);
+    Assert.True(result.Created);
+    AssertFieldType(result.FieldType, result.FieldType.Id, "author", "Author", description: null, DataType.RelatedContent);
+    Assert.NotNull(result.FieldType.RelatedContent);
+    Assert.Equal(_contentType.EntityId, result.FieldType.RelatedContent.ContentTypeId);
+    Assert.True(result.FieldType.RelatedContent.IsMultiple);
+
+    FieldType? persisted = await _fieldTypeRepository.LoadAsync("author");
+    Assert.NotNull(persisted);
+    RelatedContentSettings settings = Assert.IsType<RelatedContentSettings>(persisted.Settings);
+    Assert.Equal(_contentType.EntityId, settings.ContentTypeId);
+    Assert.True(settings.IsMultiple);
+  }
+
+  [Fact(DisplayName = "It should replace a related-content field type when the content type exists.")]
+  public async Task Given_ExistingContentType_When_ReplaceRelatedContent_Then_Replaced()
+  {
+    FieldType related = CreateFieldType("author", "Author", "Related author.", new RelatedContentSettings(_contentType.EntityId));
+    await _fieldTypeRepository.SaveAsync(related);
+
+    ContentType page = CreateContentType("page");
+    await _contentTypeRepository.SaveAsync(page);
+
+    CreateOrReplaceFieldTypePayload payload = new("writer")
+    {
+      DisplayName = "Writer",
+      RelatedContent = new RelatedContentSettingsDto(page.EntityId, isMultiple: false)
+    };
+
+    CreateOrReplaceFieldTypeResult result = await _fieldTypeService.CreateOrReplaceAsync(payload, related.EntityId);
+    Assert.False(result.Created);
+    Assert.Equal(page.EntityId, result.FieldType.RelatedContent?.ContentTypeId);
+    Assert.False(result.FieldType.RelatedContent?.IsMultiple);
+
+    FieldType? persisted = await _fieldTypeRepository.LoadAsync(related.Id);
+    Assert.NotNull(persisted);
+    RelatedContentSettings settings = Assert.IsType<RelatedContentSettings>(persisted.Settings);
+    Assert.Equal(page.EntityId, settings.ContentTypeId);
+    Assert.False(settings.IsMultiple);
+  }
+
+  [Fact(DisplayName = "It should update related-content settings when the content type exists.")]
+  public async Task Given_ExistingContentType_When_UpdateRelatedContent_Then_Updated()
+  {
+    FieldType related = CreateFieldType("author", "Author", "Related author.", new RelatedContentSettings(_contentType.EntityId));
+    await _fieldTypeRepository.SaveAsync(related);
+
+    FieldTypeDto fieldType = await _fieldTypeService.UpdateAsync(related.EntityId, new UpdateFieldTypePayload
+    {
+      RelatedContent = new RelatedContentSettingsDto(_contentType.EntityId, isMultiple: true)
+    });
+    Assert.True(fieldType.RelatedContent?.IsMultiple);
+
+    FieldType? persisted = await _fieldTypeRepository.LoadAsync(related.Id);
+    Assert.NotNull(persisted);
+    RelatedContentSettings settings = Assert.IsType<RelatedContentSettings>(persisted.Settings);
+    Assert.Equal(_contentType.EntityId, settings.ContentTypeId);
+    Assert.True(settings.IsMultiple);
+  }
+
+  [Fact(DisplayName = "It should throw EntityNotFoundException when creating a related-content field type for a missing content type.")]
+  public async Task Given_MissingContentType_When_CreateRelatedContent_Then_EntityNotFoundException()
+  {
+    Guid contentTypeId = Guid.NewGuid();
+    CreateOrReplaceFieldTypePayload payload = new("author")
+    {
+      RelatedContent = new RelatedContentSettingsDto(contentTypeId)
+    };
+
+    EntityNotFoundException exception = await Assert.ThrowsAsync<EntityNotFoundException>(
+      () => _fieldTypeService.CreateOrReplaceAsync(payload));
+    AssertContentTypeNotFound(exception, contentTypeId);
+    Assert.Null(await _fieldTypeRepository.LoadAsync("author"));
+  }
+
+  [Fact(DisplayName = "It should throw EntityNotFoundException when replacing a related-content field type for a missing content type.")]
+  public async Task Given_MissingContentType_When_ReplaceRelatedContent_Then_EntityNotFoundException()
+  {
+    FieldType related = CreateFieldType("author", "Author", "Related author.", new RelatedContentSettings(_contentType.EntityId));
+    await _fieldTypeRepository.SaveAsync(related);
+
+    Guid contentTypeId = Guid.NewGuid();
+    EntityNotFoundException exception = await Assert.ThrowsAsync<EntityNotFoundException>(
+      () => _fieldTypeService.CreateOrReplaceAsync(
+        new CreateOrReplaceFieldTypePayload("writer") { RelatedContent = new RelatedContentSettingsDto(contentTypeId) },
+        related.EntityId));
+    AssertContentTypeNotFound(exception, contentTypeId);
+
+    FieldType? persisted = await _fieldTypeRepository.LoadAsync(related.Id);
+    Assert.NotNull(persisted);
+    Assert.Equal("author", persisted.UniqueName.Value);
+    RelatedContentSettings settings = Assert.IsType<RelatedContentSettings>(persisted.Settings);
+    Assert.Equal(_contentType.EntityId, settings.ContentTypeId);
+  }
+
+  [Fact(DisplayName = "It should throw EntityNotFoundException when updating related-content settings for a missing content type.")]
+  public async Task Given_MissingContentType_When_UpdateRelatedContent_Then_EntityNotFoundException()
+  {
+    FieldType related = CreateFieldType("author", "Author", "Related author.", new RelatedContentSettings(_contentType.EntityId));
+    await _fieldTypeRepository.SaveAsync(related);
+
+    Guid contentTypeId = Guid.NewGuid();
+    EntityNotFoundException exception = await Assert.ThrowsAsync<EntityNotFoundException>(
+      () => _fieldTypeService.UpdateAsync(related.EntityId, new UpdateFieldTypePayload
+      {
+        RelatedContent = new RelatedContentSettingsDto(contentTypeId)
+      }));
+    AssertContentTypeNotFound(exception, contentTypeId);
+
+    FieldType? persisted = await _fieldTypeRepository.LoadAsync(related.Id);
+    Assert.NotNull(persisted);
+    RelatedContentSettings settings = Assert.IsType<RelatedContentSettings>(persisted.Settings);
+    Assert.Equal(_contentType.EntityId, settings.ContentTypeId);
+  }
+
+  [Fact(DisplayName = "It should throw EntityNotFoundException when the related content type belongs to another realm.")]
+  public async Task Given_OtherRealmContentType_When_CreateRelatedContent_Then_EntityNotFoundException()
+  {
+    Realm otherRealm = await CreateRealmAsync("other");
+    ContentType foreign = await SaveContentTypeInRealmAsync(otherRealm, "foreign");
+
+    EntityNotFoundException exception = await Assert.ThrowsAsync<EntityNotFoundException>(
+      () => _fieldTypeService.CreateOrReplaceAsync(new CreateOrReplaceFieldTypePayload("author")
+      {
+        RelatedContent = new RelatedContentSettingsDto(foreign.EntityId)
+      }));
+    AssertContentTypeNotFound(exception, foreign.EntityId);
+    Assert.Null(await _fieldTypeRepository.LoadAsync("author"));
+  }
+
+  private ContentType CreateContentType(string uniqueName)
+  {
+    return new ContentTypeBuilder()
+      .WithRealm(Context.Realm)
+      .WithUniqueName(uniqueName)
+      .WithCreatedOn(Context.Timestamp)
+      .WithParty(Context.Party)
+      .Build();
+  }
+
   private FieldType CreateFieldType(string uniqueName, string displayName, string description, FieldTypeSettings settings)
   {
     FieldType fieldType = new(
@@ -332,6 +489,14 @@ public class FieldTypeIntegrationTests : IntegrationTests
     Assert.Equal("admin", actor.DisplayName);
   }
 
+  private void AssertContentTypeNotFound(EntityNotFoundException exception, Guid contentTypeId)
+  {
+    Assert.Equal(Context.RealmId?.ToGuid(), exception.Data["RealmId"]);
+    Assert.Equal(ContentType.EntityType, exception.Data["EntityType"]);
+    Assert.Equal(contentTypeId.ToString(), exception.Data["AttemptedValue"]);
+    Assert.Equal("RelatedContent.ContentTypeId", exception.Data["PropertyName"]);
+  }
+
   private void AssertUniqueNameConflict(UniqueNameAlreadyUsedException exception, Guid entityId, Guid conflictId, string uniqueName)
   {
     Assert.Equal(Context.RealmId, exception.Data["RealmId"]);
@@ -368,6 +533,18 @@ public class FieldTypeIntegrationTests : IntegrationTests
 
     await UseRealmAsync(original);
     return fieldType;
+  }
+
+  private async Task<ContentType> SaveContentTypeInRealmAsync(Realm realm, string uniqueName)
+  {
+    Realm original = Context.Realm!;
+    await UseRealmAsync(realm);
+
+    ContentType contentType = CreateContentType(uniqueName);
+    await _contentTypeRepository.SaveAsync(contentType);
+
+    await UseRealmAsync(original);
+    return contentType;
   }
 
   private async Task UseRealmAsync(Realm realm)
