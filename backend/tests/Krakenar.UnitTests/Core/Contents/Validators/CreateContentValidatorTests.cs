@@ -86,4 +86,43 @@ public class CreateContentValidatorTests
 
     Assert.Contains(result.Errors, error => error.PropertyName == nameof(payload.UniqueName) && error.ErrorCode == "MaximumLengthValidator");
   }
+
+  [Fact(DisplayName = "It should accept field values with a non-empty key and value.")]
+  public void Given_ValidFieldValues_When_Validate_Then_Valid()
+  {
+    CreateContentPayload payload = new("Page", "Home")
+    {
+      FieldValues = { ["Title"] = "Hello" }
+    };
+
+    Assert.True(_validator.Validate(payload).IsValid);
+  }
+
+  [Fact(DisplayName = "It should reject field values with an empty key.")]
+  public void Given_EmptyFieldKey_When_Validate_Then_Error()
+  {
+    CreateContentPayload payload = new("Page", "Home")
+    {
+      FieldValues = { [""] = "Hello" }
+    };
+
+    ValidationResult result = _validator.Validate(payload);
+
+    Assert.Contains(result.Errors, error => error.ErrorCode == "NotEmptyValidator");
+  }
+
+  [Theory(DisplayName = "It should reject blank field values.")]
+  [InlineData("")]
+  [InlineData("   ")]
+  public void Given_BlankFieldValue_When_Validate_Then_Error(string value)
+  {
+    CreateContentPayload payload = new("Page", "Home")
+    {
+      FieldValues = { ["Title"] = value }
+    };
+
+    ValidationResult result = _validator.Validate(payload);
+
+    Assert.Contains(result.Errors, error => error.ErrorCode == "NotEmptyValidator");
+  }
 }

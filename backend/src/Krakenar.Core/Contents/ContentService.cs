@@ -3,6 +3,7 @@ using Krakenar.Contracts.Contents;
 using Krakenar.Contracts.Search;
 using Krakenar.Core.Contents.Commands;
 using Krakenar.Core.Contents.Queries;
+using Krakenar.Core.Fields.Validators;
 using Logitar.CQRS;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -14,6 +15,7 @@ public class ContentService : IContentService
   {
     services.AddTransient<IContentService, ContentService>();
     services.AddTransient<IContentManager, ContentManager>();
+    services.AddTransient<IFieldValueValidatorFactory, FieldValueValidatorFactory>();
     services.AddTransient<ICommandHandler<CreateContentCommand, ContentDto>, CreateContentCommandHandler>();
     services.AddTransient<ICommandHandler<DeleteContentCommand, ContentDto>, DeleteContentCommandHandler>();
     services.AddTransient<ICommandHandler<SaveContentLocaleCommand, ContentDto>, SaveContentLocaleCommandHandler>();

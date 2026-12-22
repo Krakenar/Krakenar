@@ -2,6 +2,7 @@
 using Krakenar.Core.Actors;
 using Krakenar.Core.Contents;
 using Krakenar.EntityFrameworkCore.Projectors;
+using Krakenar.EntityFrameworkCore.Serializers;
 using Logitar;
 
 namespace Krakenar.EntityFrameworkCore.Entities;
@@ -66,6 +67,7 @@ internal sealed class ContentLocaleEntity
     UniqueNameNormalized = locale.UniqueName.Normalized;
     DisplayName = locale.DisplayName?.Value;
     Description = locale.Description?.Value;
+    FieldValues = FieldValuesSerializer.Serialize(locale.FieldValues);
 
     Version = @event.Version;
     UpdatedBy = @event.GetActorId();

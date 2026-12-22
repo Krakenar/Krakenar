@@ -49,7 +49,7 @@ public sealed class Content : AggregateRoot, IEntityProvider
   }
 
   public ContentLocale FindLocale(LanguageId languageId) => TryGetLocale(languageId)
-    ?? throw new InvalidOperationException($"The content locale 'LanguageId={languageId}' could not be found.");
+    ?? throw new InvalidOperationException($"The content locale 'LanguageId={languageId}' was not found.");
 
   public EntityKey GetEntityKey() => new(EntityType, EntityId, RealmId);
 

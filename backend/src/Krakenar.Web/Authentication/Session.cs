@@ -25,7 +25,7 @@ internal sealed class SessionAuthenticationHandler : AuthenticationHandler<Sessi
       SessionDto? session = await _sessionService.ReadAsync(sessionId.Value);
       if (session is null)
       {
-        return Fail($"The session 'Id={sessionId}' could not be found.");
+        return Fail($"The session 'Id={sessionId}' was not found.");
       }
       else if (!session.IsActive)
       {

@@ -4,6 +4,7 @@ using Krakenar.Contracts.Search;
 using Krakenar.Core;
 using Krakenar.Core.Actors;
 using Krakenar.Core.Contents;
+using Krakenar.Core.Fields;
 using Krakenar.Core.Localization;
 using Krakenar.EntityFrameworkCore.Entities;
 using Krakenar.Infrastructure.Actors;
@@ -24,6 +25,29 @@ internal sealed class ContentQuerier : IContentQuerier
     _database = database;
   }
 
+  public async Task<IReadOnlyCollection<FieldValueConflict>> FindConflictsAsync(
+    ContentTypeId contentTypeId,
+    ContentId contentId,
+    LanguageId? languageId,
+    ContentStatus status,
+    IReadOnlyDictionary<Guid, FieldValue> fieldValues,
+    CancellationToken cancellationToken)
+  {
+    return new List<FieldValueConflict>().AsReadOnly(); // TODO(fpion): implement
+  }
+  public async Task<IReadOnlyDictionary<Guid, Guid>> FindContentTypeIdsAsync(IEnumerable<Guid> contentIds, CancellationToken cancellationToken)
+  {
+    HashSet<Guid> distinctIds = contentIds.ToHashSet();
+    return await _database.Contents.AsNoTracking()
+      .WhereRealm(_applicationContext.RealmId)
+      .Where(x => distinctIds.Contains(x.Id))
+      .Select(x => new
+      {
+        ContentId = x.Id,
+        ContentTypeId = x.ContentType!.Id
+      })
+      .ToDictionaryAsync(x => x.ContentId, x => x.ContentTypeId, cancellationToken);
+  }
   public async Task<ContentId?> FindIdAsync(ContentTypeId contentTypeId, LanguageId? languageId, UniqueName uniqueName, CancellationToken cancellationToken)
   {
     IQueryable<ContentLocaleEntity> query = _database.ContentLocales.AsNoTracking()

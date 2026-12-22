@@ -1,7 +1,8 @@
-using Krakenar.Core;
+﻿using Krakenar.Core;
 using Krakenar.Core.Actors;
 using Krakenar.Core.Passwords;
 using Krakenar.Core.Passwords.Events;
+using Krakenar.EntityFrameworkCore.Serializers;
 using Logitar;
 
 namespace Krakenar.EntityFrameworkCore.Entities;
@@ -43,7 +44,7 @@ internal sealed class OneTimePasswordEntity : AggregateEntity, IRealmScopedEntit
 
     if (@event.CustomAttributes is not null)
     {
-      CustomAttributes = CustomAttributesHelper.Serialize(@event.CustomAttributes);
+      CustomAttributes = CustomAttributesSerializer.Serialize(@event.CustomAttributes);
     }
   }
 
@@ -88,11 +89,11 @@ internal sealed class OneTimePasswordEntity : AggregateEntity, IRealmScopedEntit
 
   private void MergeCustomAttributes(IReadOnlyDictionary<Identifier, CustomAttributeValue> changes)
   {
-    Dictionary<string, string> customAttributes = new(CustomAttributesHelper.Deserialize(CustomAttributes));
+    Dictionary<string, string> customAttributes = CustomAttributesSerializer.Deserialize(CustomAttributes);
     foreach (KeyValuePair<Identifier, CustomAttributeValue> customAttribute in changes)
     {
       customAttributes[customAttribute.Key.Value] = customAttribute.Value.Value;
     }
-    CustomAttributes = CustomAttributesHelper.Serialize(customAttributes);
+    CustomAttributes = CustomAttributesSerializer.Serialize(customAttributes);
   }
 }

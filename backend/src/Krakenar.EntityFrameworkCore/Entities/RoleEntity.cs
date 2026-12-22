@@ -1,7 +1,7 @@
-﻿using Krakenar.Core;
-using Krakenar.Core.Actors;
+﻿using Krakenar.Core.Actors;
 using Krakenar.Core.Roles;
 using Krakenar.Core.Roles.Events;
+using Krakenar.EntityFrameworkCore.Serializers;
 using Logitar;
 
 namespace Krakenar.EntityFrameworkCore.Entities;
@@ -57,7 +57,7 @@ internal sealed class RoleEntity : AggregateEntity, IRealmScopedEntity
 
     if (@event.CustomAttributes is not null)
     {
-      CustomAttributes = CustomAttributesHelper.Serialize(@event.CustomAttributes);
+      CustomAttributes = CustomAttributesSerializer.Serialize(@event.CustomAttributes);
     }
   }
 

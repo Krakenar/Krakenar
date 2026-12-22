@@ -49,8 +49,6 @@ public class SenderDto : IAggregateDto
       case SenderKind.Phone:
         value.Append(Phone?.E164Formatted);
         break;
-      default:
-        throw new SenderKindNotSupportedException(Kind);
     }
     if (DisplayName is not null)
     {

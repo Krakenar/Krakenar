@@ -45,7 +45,7 @@ public sealed class ResolveSubject
         UserDto? user = await userService.ReadAsync(parsed ? id : null, value, customIdentifier);
         if (user is null)
         {
-          ErrorDto error = new("UserNotFound", "The specified user could not be found.");
+          ErrorDto error = new("UserNotFound", "The specified user was not found.");
           error.Data["Realm"] = context.GetRealm()?.Id;
           error.Data["User"] = value;
           error.Data["Header"] = Headers.Subject;
