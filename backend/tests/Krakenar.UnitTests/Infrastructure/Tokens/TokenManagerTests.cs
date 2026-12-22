@@ -1,8 +1,8 @@
-using Krakenar.Core.Tokens;
-using Krakenar.Infrastructure.Tokens;
+﻿using Krakenar.Core.Tokens;
 using Logitar.Security.Claims;
 using Microsoft.IdentityModel.Tokens;
 using Moq;
+using System.Text;
 
 namespace Krakenar.Infrastructure.Tokens;
 
@@ -60,13 +60,138 @@ public class TokenManagerTests
     Assert.Equal("user-2", principal.FindFirst(Rfc7519ClaimNames.Subject)?.Value);
   }
 
-  [Fact(DisplayName = "ValidateAsync: it should throw when the signing secret does not match.")]
-  public async Task Given_WrongSecret_When_Validate_Then_SecurityTokenException()
+  [Fact(DisplayName = "ValidateAsync: it should throw InvalidTokenException when the token is malformed.")]
+  public async Task Given_MalformedToken_When_Validate_Then_InvalidTokenException()
   {
-    string token = await _manager.CreateAsync(new ClaimsIdentity([new Claim("sub", "x")]), _secret, _cancellationToken);
+    InvalidTokenException exception = await Assert.ThrowsAsync<InvalidTokenException>(
+      () => _manager.ValidateAsync("not-a-jwt", _secret, _cancellationToken));
+    AssertInvalidToken<SecurityTokenMalformedException>(exception);
+  }
 
-    await Assert.ThrowsAnyAsync<SecurityTokenException>(
+  [Fact(DisplayName = "ValidateAsync: it should throw InvalidTokenException when the token is well formed but the algorithm is incorrect.")]
+  public async Task Given_IncorrectAlgorithm_When_Validate_Then_InvalidTokenException()
+  {
+    string token = await CreateTokenAsync();
+    string rewritten = RewriteHeader(token, """{"alg":"RS256","typ":"JWT"}""");
+
+    InvalidTokenException exception = await Assert.ThrowsAsync<InvalidTokenException>(
+      () => _manager.ValidateAsync(rewritten, _secret, _cancellationToken));
+    AssertInvalidToken<SecurityTokenSignatureKeyNotFoundException>(exception);
+  }
+
+  [Fact(DisplayName = "ValidateAsync: it should throw InvalidTokenException when the token has no signature.")]
+  public async Task Given_UnsignedToken_When_Validate_Then_InvalidTokenException()
+  {
+    InvalidTokenException exception = await Assert.ThrowsAsync<InvalidTokenException>(
+      () => _manager.ValidateAsync(CreateUnsignedToken(), _secret, _cancellationToken));
+    AssertInvalidToken<SecurityTokenInvalidSignatureException>(exception);
+  }
+
+  [Fact(DisplayName = "ValidateAsync: it should throw InvalidTokenException when the signing secret does not match.")]
+  public async Task Given_WrongSecret_When_Validate_Then_InvalidTokenException()
+  {
+    string token = await CreateTokenAsync();
+
+    InvalidTokenException exception = await Assert.ThrowsAsync<InvalidTokenException>(
       () => _manager.ValidateAsync(token, new string('x', SigningKey.MinimumLength), _cancellationToken));
+    AssertInvalidToken<SecurityTokenSignatureKeyNotFoundException>(exception);
+  }
+
+  [Fact(DisplayName = "ValidateAsync: it should throw InvalidTokenException when the audience is incorrect.")]
+  public async Task Given_WrongAudience_When_Validate_Then_InvalidTokenException()
+  {
+    string token = await _manager.CreateAsync(CreateSubject(), _secret, new CreateTokenOptions { Audience = "krakenar-api" }, _cancellationToken);
+
+    InvalidTokenException exception = await Assert.ThrowsAsync<InvalidTokenException>(
+      () => _manager.ValidateAsync(token, _secret, new ValidateTokenOptions { ValidAudiences = ["other-api"] }, _cancellationToken));
+    AssertInvalidToken<SecurityTokenInvalidAudienceException>(exception);
+  }
+
+  [Fact(DisplayName = "ValidateAsync: it should throw InvalidTokenException when the required audience is missing.")]
+  public async Task Given_MissingAudience_When_Validate_Then_InvalidTokenException()
+  {
+    string token = await CreateTokenAsync();
+
+    InvalidTokenException exception = await Assert.ThrowsAsync<InvalidTokenException>(
+      () => _manager.ValidateAsync(token, _secret, new ValidateTokenOptions { ValidAudiences = ["krakenar-api"] }, _cancellationToken));
+    AssertInvalidToken<SecurityTokenInvalidAudienceException>(exception);
+  }
+
+  [Fact(DisplayName = "ValidateAsync: it should throw InvalidTokenException when the issuer is incorrect.")]
+  public async Task Given_WrongIssuer_When_Validate_Then_InvalidTokenException()
+  {
+    string token = await _manager.CreateAsync(CreateSubject(), _secret, new CreateTokenOptions { Issuer = "krakenar" }, _cancellationToken);
+
+    InvalidTokenException exception = await Assert.ThrowsAsync<InvalidTokenException>(
+      () => _manager.ValidateAsync(token, _secret, new ValidateTokenOptions { ValidIssuers = ["other-issuer"] }, _cancellationToken));
+    AssertInvalidToken<SecurityTokenInvalidIssuerException>(exception);
+  }
+
+  [Fact(DisplayName = "ValidateAsync: it should throw InvalidTokenException when the required issuer is missing.")]
+  public async Task Given_MissingIssuer_When_Validate_Then_InvalidTokenException()
+  {
+    string token = await CreateTokenAsync();
+
+    InvalidTokenException exception = await Assert.ThrowsAsync<InvalidTokenException>(
+      () => _manager.ValidateAsync(token, _secret, new ValidateTokenOptions { ValidIssuers = ["krakenar"] }, _cancellationToken));
+    AssertInvalidToken<SecurityTokenInvalidIssuerException>(exception);
+  }
+
+  [Fact(DisplayName = "ValidateAsync: it should throw InvalidTokenException when the token is expired.")]
+  public async Task Given_ExpiredToken_When_Validate_Then_InvalidTokenException()
+  {
+    string token = await _manager.CreateAsync(CreateSubject(), _secret, new CreateTokenOptions
+    {
+      IssuedAt = DateTime.UtcNow.AddMinutes(-20),
+      NotBefore = DateTime.UtcNow.AddMinutes(-20),
+      Expires = DateTime.UtcNow.AddMinutes(-10)
+    }, _cancellationToken);
+
+    InvalidTokenException exception = await Assert.ThrowsAsync<InvalidTokenException>(
+      () => _manager.ValidateAsync(token, _secret, _cancellationToken));
+    AssertInvalidToken<SecurityTokenExpiredException>(exception);
+  }
+
+  [Fact(DisplayName = "ValidateAsync: it should throw InvalidTokenException when the token is not yet valid.")]
+  public async Task Given_NotYetValidToken_When_Validate_Then_InvalidTokenException()
+  {
+    string token = await _manager.CreateAsync(CreateSubject(), _secret, new CreateTokenOptions
+    {
+      NotBefore = DateTime.UtcNow.AddMinutes(10),
+      Expires = DateTime.UtcNow.AddMinutes(20)
+    }, _cancellationToken);
+
+    InvalidTokenException exception = await Assert.ThrowsAsync<InvalidTokenException>(
+      () => _manager.ValidateAsync(token, _secret, _cancellationToken));
+    AssertInvalidToken<SecurityTokenNotYetValidException>(exception);
+  }
+
+  [Fact(DisplayName = "ValidateAsync: it should throw InvalidTokenException when the token type is incorrect.")]
+  public async Task Given_WrongType_When_Validate_Then_InvalidTokenException()
+  {
+    string token = await _manager.CreateAsync(CreateSubject(), _secret, new CreateTokenOptions { Type = "at+jwt" }, _cancellationToken);
+
+    InvalidTokenException exception = await Assert.ThrowsAsync<InvalidTokenException>(
+      () => _manager.ValidateAsync(token, _secret, new ValidateTokenOptions { ValidTypes = ["JWT"] }, _cancellationToken));
+    AssertInvalidToken<SecurityTokenInvalidTypeException>(exception);
+  }
+
+  [Fact(DisplayName = "ValidateAsync: it should throw InvalidTokenException when the payload was tampered.")]
+  public async Task Given_TamperedPayload_When_Validate_Then_InvalidTokenException()
+  {
+    string token = await CreateTokenAsync();
+    string[] parts = token.Split('.');
+    string tampered = $"{parts[0]}.{Base64UrlEncoder.Encode(Encoding.UTF8.GetBytes("""{"sub":"hacked"}"""))}.{parts[2]}";
+
+    InvalidTokenException exception = await Assert.ThrowsAsync<InvalidTokenException>(
+      () => _manager.ValidateAsync(tampered, _secret, _cancellationToken));
+    AssertInvalidToken<SecurityTokenSignatureKeyNotFoundException>(exception);
+  }
+
+  [Fact(DisplayName = "ValidateAsync: it should throw ArgumentNullException when the token is empty.")]
+  public async Task Given_EmptyToken_When_Validate_Then_ArgumentNullException()
+  {
+    await Assert.ThrowsAsync<ArgumentNullException>(() => _manager.ValidateAsync(string.Empty, _secret, _cancellationToken));
   }
 
   [Fact(DisplayName = "ValidateAsync: it should throw SecurityTokenBlacklistedException when a jti is blacklisted.")]
@@ -123,5 +248,31 @@ public class TokenManagerTests
     string secret = _manager.GenerateSecret();
 
     Assert.True(secret.Length >= SigningKey.MinimumLength);
+  }
+
+  private Task<string> CreateTokenAsync()
+  {
+    return _manager.CreateAsync(CreateSubject(), _secret, _cancellationToken);
+  }
+
+  private static ClaimsIdentity CreateSubject() => new([new Claim(Rfc7519ClaimNames.Subject, "user-1")]);
+
+  private static void AssertInvalidToken<TInner>(InvalidTokenException exception) where TInner : Exception
+  {
+    Assert.Equal("The specified token is not valid.", exception.Message);
+    Assert.IsType<TInner>(exception.InnerException);
+  }
+
+  private static string RewriteHeader(string token, string headerJson)
+  {
+    string[] parts = token.Split('.');
+    return $"{Base64UrlEncoder.Encode(Encoding.UTF8.GetBytes(headerJson))}.{parts[1]}.{parts[2]}";
+  }
+
+  private static string CreateUnsignedToken()
+  {
+    string header = Base64UrlEncoder.Encode(Encoding.UTF8.GetBytes("""{"alg":"none","typ":"JWT"}"""));
+    string payload = Base64UrlEncoder.Encode(Encoding.UTF8.GetBytes("""{"sub":"user-1"}"""));
+    return $"{header}.{payload}.";
   }
 }

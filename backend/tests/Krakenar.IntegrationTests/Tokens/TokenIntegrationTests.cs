@@ -1,4 +1,4 @@
-using Krakenar.Contracts.Contacts;
+﻿using Krakenar.Contracts.Contacts;
 using Krakenar.Contracts.Tokens;
 using Krakenar.Core.Encryption;
 using Krakenar.Core.Realms;
@@ -83,8 +83,43 @@ public class TokenIntegrationTests : IntegrationTests
     Assert.Equal("user-42", validated.Subject);
   }
 
-  [Fact(DisplayName = "It should reject a token signed with another secret.")]
-  public async Task Given_WrongSecret_When_Validate_Then_SecurityTokenException()
+  [Fact(DisplayName = "It should throw InvalidTokenException when the token is malformed.")]
+  public async Task Given_MalformedToken_When_Validate_Then_InvalidTokenException()
+  {
+    InvalidTokenException exception = await Assert.ThrowsAsync<InvalidTokenException>(
+      () => _tokenService.ValidateAsync(new ValidateTokenPayload("not-a-jwt")));
+    AssertInvalidToken<SecurityTokenMalformedException>(exception);
+  }
+
+  [Fact(DisplayName = "It should throw InvalidTokenException when the token is well formed but the algorithm is incorrect.")]
+  public async Task Given_IncorrectAlgorithm_When_Validate_Then_InvalidTokenException()
+  {
+    CreatedToken created = await _tokenService.CreateAsync(new CreateTokenPayload
+    {
+      Subject = "user-42",
+      LifetimeSeconds = 300
+    });
+    string[] parts = created.Token.Split('.');
+    string rewritten = $"{Base64UrlEncoder.Encode(Encoding.UTF8.GetBytes("""{"alg":"RS256","typ":"JWT"}"""))}.{parts[1]}.{parts[2]}";
+
+    InvalidTokenException exception = await Assert.ThrowsAsync<InvalidTokenException>(
+      () => _tokenService.ValidateAsync(new ValidateTokenPayload(rewritten)));
+    AssertInvalidToken<SecurityTokenSignatureKeyNotFoundException>(exception);
+  }
+
+  [Fact(DisplayName = "It should throw InvalidTokenException when the token has no signature.")]
+  public async Task Given_UnsignedToken_When_Validate_Then_InvalidTokenException()
+  {
+    string header = Base64UrlEncoder.Encode(Encoding.UTF8.GetBytes("""{"alg":"none","typ":"JWT"}"""));
+    string payload = Base64UrlEncoder.Encode(Encoding.UTF8.GetBytes("""{"sub":"user-42"}"""));
+
+    InvalidTokenException exception = await Assert.ThrowsAsync<InvalidTokenException>(
+      () => _tokenService.ValidateAsync(new ValidateTokenPayload($"{header}.{payload}.")));
+    AssertInvalidToken<SecurityTokenInvalidSignatureException>(exception);
+  }
+
+  [Fact(DisplayName = "It should throw InvalidTokenException when the token is signed with another secret.")]
+  public async Task Given_WrongSecret_When_Validate_Then_InvalidTokenException()
   {
     CreatedToken created = await _tokenService.CreateAsync(new CreateTokenPayload
     {
@@ -93,9 +128,82 @@ public class TokenIntegrationTests : IntegrationTests
       LifetimeSeconds = 300
     });
 
-    InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
+    InvalidTokenException exception = await Assert.ThrowsAsync<InvalidTokenException>(
       () => _tokenService.ValidateAsync(new ValidateTokenPayload(created.Token)));
-    Assert.IsAssignableFrom<SecurityTokenException>(exception.InnerException);
+    AssertInvalidToken<SecurityTokenSignatureKeyNotFoundException>(exception);
+  }
+
+  [Fact(DisplayName = "It should throw InvalidTokenException when the audience is incorrect.")]
+  public async Task Given_WrongAudience_When_Validate_Then_InvalidTokenException()
+  {
+    CreatedToken created = await _tokenService.CreateAsync(new CreateTokenPayload
+    {
+      Subject = "user-42",
+      Audience = "kraken",
+      LifetimeSeconds = 300
+    });
+
+    InvalidTokenException exception = await Assert.ThrowsAsync<InvalidTokenException>(
+      () => _tokenService.ValidateAsync(new ValidateTokenPayload(created.Token) { Audience = "other" }));
+    AssertInvalidToken<SecurityTokenInvalidAudienceException>(exception);
+  }
+
+  [Fact(DisplayName = "It should throw InvalidTokenException when the issuer is incorrect.")]
+  public async Task Given_WrongIssuer_When_Validate_Then_InvalidTokenException()
+  {
+    CreatedToken created = await _tokenService.CreateAsync(new CreateTokenPayload
+    {
+      Subject = "user-42",
+      Issuer = "kraken",
+      LifetimeSeconds = 300
+    });
+
+    InvalidTokenException exception = await Assert.ThrowsAsync<InvalidTokenException>(
+      () => _tokenService.ValidateAsync(new ValidateTokenPayload(created.Token) { Issuer = "other" }));
+    AssertInvalidToken<SecurityTokenInvalidIssuerException>(exception);
+  }
+
+  [Fact(DisplayName = "It should throw InvalidTokenException when the token is expired.")]
+  public async Task Given_ExpiredToken_When_Validate_Then_InvalidTokenException()
+  {
+    string token = await CreateExpiredTokenAsync();
+
+    InvalidTokenException exception = await Assert.ThrowsAsync<InvalidTokenException>(
+      () => _tokenService.ValidateAsync(new ValidateTokenPayload(token)));
+    AssertInvalidToken<SecurityTokenExpiredException>(exception);
+  }
+
+  [Fact(DisplayName = "It should throw InvalidTokenException when the token is not yet valid.")]
+  public async Task Given_NotYetValidToken_When_Validate_Then_InvalidTokenException()
+  {
+    string secret = _encryptionManager.Decrypt(Context.SigningKey.Value);
+    string token = await _tokenManager.CreateAsync(
+      new ClaimsIdentity([new Claim("sub", "user-42")]),
+      secret,
+      new CreateTokenOptions
+      {
+        NotBefore = DateTime.UtcNow.AddMinutes(10),
+        Expires = DateTime.UtcNow.AddMinutes(20)
+      });
+
+    InvalidTokenException exception = await Assert.ThrowsAsync<InvalidTokenException>(
+      () => _tokenService.ValidateAsync(new ValidateTokenPayload(token)));
+    AssertInvalidToken<SecurityTokenNotYetValidException>(exception);
+  }
+
+  [Fact(DisplayName = "It should throw InvalidTokenException when the token type is incorrect.")]
+  public async Task Given_WrongType_When_Validate_Then_InvalidTokenException()
+  {
+    CreatedToken created = await _tokenService.CreateAsync(new CreateTokenPayload
+    {
+      Subject = "user-42",
+      Type = "at+jwt",
+      LifetimeSeconds = 300
+    });
+
+    InvalidTokenException exception = await Assert.ThrowsAsync<InvalidTokenException>(
+      () => _tokenService.ValidateAsync(new ValidateTokenPayload(created.Token) { Type = "JWT" }));
+    AssertInvalidToken<SecurityTokenInvalidTypeException>(exception);
   }
 
   [Fact(DisplayName = "It should validate a token from another realm when the original secret is supplied.")]
@@ -111,15 +219,35 @@ public class TokenIntegrationTests : IntegrationTests
     Realm otherRealm = await CreateRealmAsync("other");
     await UseRealmAsync(otherRealm);
 
-    InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
+    InvalidTokenException exception = await Assert.ThrowsAsync<InvalidTokenException>(
       () => _tokenService.ValidateAsync(new ValidateTokenPayload(created.Token)));
-    Assert.IsAssignableFrom<SecurityTokenException>(exception.InnerException);
+    AssertInvalidToken<SecurityTokenSignatureKeyNotFoundException>(exception);
 
     ValidatedToken validated = await _tokenService.ValidateAsync(new ValidateTokenPayload(created.Token)
     {
       Secret = secret
     });
     Assert.Equal("user-42", validated.Subject);
+  }
+
+  private async Task<string> CreateExpiredTokenAsync()
+  {
+    string secret = _encryptionManager.Decrypt(Context.SigningKey.Value);
+    return await _tokenManager.CreateAsync(
+      new ClaimsIdentity([new Claim("sub", "user-42")]),
+      secret,
+      new CreateTokenOptions
+      {
+        IssuedAt = DateTime.UtcNow.AddMinutes(-20),
+        NotBefore = DateTime.UtcNow.AddMinutes(-20),
+        Expires = DateTime.UtcNow.AddMinutes(-10)
+      });
+  }
+
+  private static void AssertInvalidToken<TInner>(InvalidTokenException exception) where TInner : Exception
+  {
+    Assert.Equal("The specified token is not valid.", exception.Message);
+    Assert.IsType<TInner>(exception.InnerException);
   }
 
   private async Task<Realm> CreateRealmAsync(string uniqueSlug)

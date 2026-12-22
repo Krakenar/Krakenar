@@ -72,7 +72,15 @@ public class TokenManager : ITokenManager
       validationParameters.ValidTypes = options.ValidTypes;
     }
 
-    ClaimsPrincipal principal = TokenHandler.ValidateToken(token, validationParameters, out SecurityToken securityToken);
+    ClaimsPrincipal principal;
+    try
+    {
+      principal = TokenHandler.ValidateToken(token, validationParameters, out SecurityToken securityToken);
+    }
+    catch (Exception innerException) when (innerException is SecurityTokenArgumentException or SecurityTokenException)
+    {
+      throw new InvalidTokenException(innerException);
+    }
 
     HashSet<string> tokenIds = principal.FindAll(Rfc7519ClaimNames.TokenId).Select(claim => claim.Value).ToHashSet();
     if (tokenIds.Count > 0)
