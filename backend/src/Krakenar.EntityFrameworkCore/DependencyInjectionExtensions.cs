@@ -1,5 +1,6 @@
 ﻿using Krakenar.Core.ApiKeys;
 using Krakenar.Core.Contents;
+using Krakenar.Core.Dashboard;
 using Krakenar.Core.Fields;
 using Krakenar.Core.Localization;
 using Krakenar.Core.Messages;
@@ -61,6 +62,7 @@ public static class DependencyInjectionExtensions
       .AddScoped<IApiKeyQuerier, ApiKeyQuerier>()
       .AddScoped<IContentQuerier, ContentQuerier>()
       .AddScoped<IContentTypeQuerier, ContentTypeQuerier>()
+      .AddScoped<IDashboardQuerier, DashboardQuerier>()
       .AddScoped<IFieldTypeQuerier, FieldTypeQuerier>()
       .AddScoped<ILanguageQuerier, LanguageQuerier>()
       .AddScoped<IMessageQuerier, MessageQuerier>()
