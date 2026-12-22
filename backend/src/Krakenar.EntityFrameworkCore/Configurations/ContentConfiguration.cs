@@ -14,6 +14,7 @@ internal sealed class ContentConfiguration : AggregateConfiguration<ContentEntit
     builder.HasKey(x => x.ContentId);
 
     builder.HasIndex(x => new { x.RealmId, x.Id }).IsUnique();
+    builder.HasIndex(x => x.ContentTypeId);
 
     builder.HasOne(x => x.Realm).WithMany()
       .HasForeignKey(x => x.RealmId).HasPrincipalKey(x => x.RealmId)
