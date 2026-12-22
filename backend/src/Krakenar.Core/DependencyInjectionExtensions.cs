@@ -1,5 +1,6 @@
 ﻿using Krakenar.Core.ApiKeys;
 using Krakenar.Core.Contents;
+using Krakenar.Core.Dashboard;
 using Krakenar.Core.Fields;
 using Krakenar.Core.Localization;
 using Krakenar.Core.Messages;
@@ -26,6 +27,7 @@ public static class DependencyInjectionExtensions
     ApiKeyService.Register(services);
     ContentService.Register(services);
     ContentTypeService.Register(services);
+    DashboardService.Register(services);
     FieldDefinitionService.Register(services);
     FieldTypeService.Register(services);
     LanguageService.Register(services);
