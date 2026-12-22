@@ -6,7 +6,7 @@ namespace Krakenar.EntityFrameworkCore.Entities;
 
 internal sealed class EventEntity
 {
-  public int EventId { get; private set; }
+  public long EventId { get; private set; }
   public Guid Id { get; private set; }
 
   public string StreamId { get; private set; } = string.Empty;
@@ -18,6 +18,8 @@ internal sealed class EventEntity
 
   public string Type { get; private set; } = string.Empty;
   public string Data { get; private set; } = string.Empty;
+
+  public OutboxEntity? Outbox { get; private set; }
 
   public EventEntity(StreamId streamId, DomainEvent @event, IEventSerializer serializer, Guid? id = null)
   {

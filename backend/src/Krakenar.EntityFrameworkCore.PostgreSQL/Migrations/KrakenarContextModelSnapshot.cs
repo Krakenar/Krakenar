@@ -418,11 +418,11 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
 
             modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.EventEntity", b =>
                 {
-                    b.Property<int>("EventId")
+                    b.Property<long>("EventId")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
+                        .HasColumnType("bigint");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("EventId"));
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("EventId"));
 
                     b.Property<string>("Data")
                         .IsRequired()
@@ -1041,6 +1041,31 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
                         .IsUnique();
 
                     b.ToTable("OneTimePasswords", "Identity");
+                });
+
+            modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.OutboxEntity", b =>
+                {
+                    b.Property<long>("EventId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Error")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("ExpiresOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("NextAttemptOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("PublishedOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("EventId");
+
+                    b.ToTable("Outbox", "Krakenar");
                 });
 
             modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.PublishedContentEntity", b =>
@@ -2259,6 +2284,17 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.OutboxEntity", b =>
+                {
+                    b.HasOne("Krakenar.EntityFrameworkCore.Entities.EventEntity", "Event")
+                        .WithOne("Outbox")
+                        .HasForeignKey("Krakenar.EntityFrameworkCore.Entities.OutboxEntity", "EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Event");
+                });
+
             modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.PublishedContentEntity", b =>
                 {
                     b.HasOne("Krakenar.EntityFrameworkCore.Entities.ContentEntity", "Content")
@@ -2481,6 +2517,11 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
             modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.ContentTypeEntity", b =>
                 {
                     b.Navigation("Fields");
+                });
+
+            modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.EventEntity", b =>
+                {
+                    b.Navigation("Outbox");
                 });
 
             modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.MessageEntity", b =>
