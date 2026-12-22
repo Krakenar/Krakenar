@@ -66,6 +66,37 @@ public class ContentServiceTests
     Assert.Same(expected, result);
   }
 
+  [Fact(DisplayName = "PublishAsync: it should execute PublishContentCommand.")]
+  public async Task Given_IdAndLanguage_When_PublishAsync_Then_CommandExecuted()
+  {
+    Guid id = Guid.NewGuid();
+    ContentDto expected = new() { Id = id };
+
+    _commandBus.Setup(x => x.ExecuteAsync(It.Is<PublishContentCommand>(c => c.Id == id && c.Language == "en"), default))
+      .ReturnsAsync(expected);
+
+    ContentDto result = await _service.PublishAsync(id, "en", options: null);
+
+    Assert.Same(expected, result);
+  }
+
+  [Fact(DisplayName = "PublishAsync: it should forward the request cancellation token.")]
+  public async Task Given_Options_When_PublishAsync_Then_CancellationTokenForwarded()
+  {
+    Guid id = Guid.NewGuid();
+    ContentDto expected = new() { Id = id };
+    using CancellationTokenSource cts = new();
+    Mock<IRequestOptions> options = new();
+    options.SetupGet(x => x.CancellationToken).Returns(cts.Token);
+
+    _commandBus.Setup(x => x.ExecuteAsync(It.Is<PublishContentCommand>(c => c.Id == id && c.Language == null), cts.Token))
+      .ReturnsAsync(expected);
+
+    ContentDto result = await _service.PublishAsync(id, language: null, options.Object);
+
+    Assert.Same(expected, result);
+  }
+
   [Fact(DisplayName = "ReadAsync: it should execute ReadContentQuery.")]
   public async Task Given_Id_When_ReadAsync_Then_QueryExecuted()
   {
@@ -123,6 +154,37 @@ public class ContentServiceTests
       .ReturnsAsync(expected);
 
     SearchResults<ContentLocaleDto> result = await _service.SearchLocalesAsync(payload, options: null);
+
+    Assert.Same(expected, result);
+  }
+
+  [Fact(DisplayName = "UnpublishAsync: it should execute UnpublishContentCommand.")]
+  public async Task Given_IdAndLanguage_When_UnpublishAsync_Then_CommandExecuted()
+  {
+    Guid id = Guid.NewGuid();
+    ContentDto expected = new() { Id = id };
+
+    _commandBus.Setup(x => x.ExecuteAsync(It.Is<UnpublishContentCommand>(c => c.Id == id && c.Language == "invariant"), default))
+      .ReturnsAsync(expected);
+
+    ContentDto result = await _service.UnpublishAsync(id, "invariant", options: null);
+
+    Assert.Same(expected, result);
+  }
+
+  [Fact(DisplayName = "UnpublishAsync: it should forward the request cancellation token.")]
+  public async Task Given_Options_When_UnpublishAsync_Then_CancellationTokenForwarded()
+  {
+    Guid id = Guid.NewGuid();
+    ContentDto expected = new() { Id = id };
+    using CancellationTokenSource cts = new();
+    Mock<IRequestOptions> options = new();
+    options.SetupGet(x => x.CancellationToken).Returns(cts.Token);
+
+    _commandBus.Setup(x => x.ExecuteAsync(It.Is<UnpublishContentCommand>(c => c.Id == id && c.Language == "fr"), cts.Token))
+      .ReturnsAsync(expected);
+
+    ContentDto result = await _service.UnpublishAsync(id, "fr", options.Object);
 
     Assert.Same(expected, result);
   }

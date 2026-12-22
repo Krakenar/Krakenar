@@ -85,6 +85,12 @@ public class ContentManager : IContentManager
         case ContentLocaleChanged localeChanged:
           languageIds.Add(localeChanged.LanguageId);
           break;
+        case ContentLocalePublished localePublished:
+          languageIds.Add(localePublished.LanguageId);
+          break;
+        case ContentLocaleRemoved localeRemoved:
+          languageIds.Remove(localeRemoved.LanguageId);
+          break;
       }
     }
 
@@ -107,7 +113,7 @@ public class ContentManager : IContentManager
           throw new ContentUniqueNameAlreadyUsedException(content, languageId, conflictId, locale.UniqueName);
         }
 
-        bool isPublished = false; // TODO(fpion): content.GetStatus(languageId) == ContentStatus.Latest
+        bool isPublished = content.GetStatus(languageId) == ContentStatus.Latest;
         await ValidateAsync(contentType, fieldTypes, content.Id, languageId, locale, isPublished, cancellationToken);
       }
     }

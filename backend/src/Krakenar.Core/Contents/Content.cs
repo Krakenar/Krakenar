@@ -17,9 +17,11 @@ public sealed class Content : AggregateRoot, IEntityProvider
   public ContentTypeId ContentTypeId { get; private set; } = null!;
 
   private ContentLocale? _invariant = null;
+  private ContentStatus? _invariantStatus = null;
   public ContentLocale Invariant => _invariant ?? throw new InvalidOperationException("The content has not been initialized.");
 
   private readonly Dictionary<LanguageId, ContentLocale> _locales = [];
+  private readonly Dictionary<LanguageId, ContentStatus> _localeStatuses = [];
   public IReadOnlyDictionary<LanguageId, ContentLocale> Locales => _locales.AsReadOnly();
 
   public Content() : base()
@@ -48,12 +50,66 @@ public sealed class Content : AggregateRoot, IEntityProvider
     }
   }
 
+  public ContentLocale FindLocale(Language language) => FindLocale(language.Id);
   public ContentLocale FindLocale(LanguageId languageId) => TryGetLocale(languageId)
     ?? throw new InvalidOperationException($"The content locale 'LanguageId={languageId}' was not found.");
 
   public EntityKey GetEntityKey() => new(EntityType, EntityId, RealmId);
 
+  public ContentStatus? GetInvariantStatus() => _invariantStatus;
+  public ContentStatus? GetLocaleStatus(Language language) => GetLocaleStatus(language.Id);
+  public ContentStatus? GetLocaleStatus(LanguageId languageId) => _localeStatuses.TryGetValue(languageId, out ContentStatus status) ? status : null;
+  public ContentStatus? GetStatus(Language? language) => GetStatus(language?.Id);
+  public ContentStatus? GetStatus(LanguageId? languageId) => languageId is null ? GetInvariantStatus() : GetLocaleStatus(languageId);
+
+  public bool HasLocale(Language language) => HasLocale(language.Id);
   public bool HasLocale(LanguageId languageId) => _locales.ContainsKey(languageId);
+
+  public bool IsInvariantPublished() => _invariantStatus.HasValue;
+  public bool IsLocalePublished(Language language) => IsLocalePublished(language.Id);
+  public bool IsLocalePublished(LanguageId languageId) => _localeStatuses.ContainsKey(languageId);
+  public bool IsPublished(Language? language) => IsPublished(language?.Id);
+  public bool IsPublished(LanguageId? languageId) => languageId is null ? IsInvariantPublished() : IsLocalePublished(languageId);
+
+  public void Publish(DateTime? publishedOn = null, ActingParty? party = null)
+  {
+    PublishInvariant(publishedOn, party);
+
+    foreach (LanguageId languageId in _locales.Keys)
+    {
+      PublishLocale(languageId, publishedOn, party);
+    }
+  }
+  public void PublishInvariant(DateTime? publishedOn = null, ActingParty? party = null)
+  {
+    if (_invariantStatus != ContentStatus.Latest)
+    {
+      Raise(new ContentLocalePublished(LanguageId: null), publishedOn, party);
+    }
+  }
+  public void PublishLocale(Language language, DateTime? publishedOn = null, ActingParty? party = null) => PublishLocale(language.Id, publishedOn, party);
+  public void PublishLocale(LanguageId languageId, DateTime? publishedOn = null, ActingParty? party = null)
+  {
+    if (!HasLocale(languageId))
+    {
+      throw new ContentLocaleNotFoundException(this, languageId);
+    }
+    else if (GetLocaleStatus(languageId) != ContentStatus.Latest)
+    {
+      Raise(new ContentLocalePublished(languageId), publishedOn, party);
+    }
+  }
+  private void Handle(ContentLocalePublished @event)
+  {
+    if (@event.LanguageId is null)
+    {
+      _invariantStatus = ContentStatus.Latest;
+    }
+    else
+    {
+      _localeStatuses[@event.LanguageId] = ContentStatus.Latest;
+    }
+  }
 
   public void RemoveLocale(Language language, DateTime? removedOn = null, ActingParty? party = null)
     => RemoveLocale(language.Id, removedOn, party);
@@ -69,6 +125,7 @@ public sealed class Content : AggregateRoot, IEntityProvider
   private void Handle(ContentLocaleRemoved @event)
   {
     _locales.Remove(@event.LanguageId);
+    _localeStatuses.Remove(@event.LanguageId);
   }
 
   public void SetInvariant(ContentLocale invariant, DateTime? changedOn = null, ActingParty? party = null)
@@ -96,14 +153,65 @@ public sealed class Content : AggregateRoot, IEntityProvider
     if (@event.LanguageId is null)
     {
       _invariant = @event.Locale;
+
+      if (_invariantStatus == ContentStatus.Latest)
+      {
+        _invariantStatus = ContentStatus.Published;
+      }
     }
     else
     {
       _locales[@event.LanguageId] = @event.Locale;
+
+      if (GetLocaleStatus(@event.LanguageId) == ContentStatus.Latest)
+      {
+        _localeStatuses[@event.LanguageId] = ContentStatus.Published;
+      }
     }
   }
 
+  public ContentLocale? TryGetLocale(Language language) => TryGetLocale(language.Id);
   public ContentLocale? TryGetLocale(LanguageId languageId) => _locales.TryGetValue(languageId, out ContentLocale? locale) ? locale : null;
+
+  public void Unpublish(DateTime? unpublishedOn = null, ActingParty? party = null)
+  {
+    UnpublishInvariant(unpublishedOn, party);
+
+    foreach (LanguageId languageId in _locales.Keys)
+    {
+      UnpublishLocale(languageId, unpublishedOn, party);
+    }
+  }
+  public void UnpublishInvariant(DateTime? unpublishedOn = null, ActingParty? party = null)
+  {
+    if (IsInvariantPublished())
+    {
+      Raise(new ContentLocaleUnpublished(LanguageId: null), unpublishedOn, party);
+    }
+  }
+  public void UnpublishLocale(Language language, DateTime? unpublishedOn = null, ActingParty? party = null) => UnpublishLocale(language.Id, unpublishedOn, party);
+  public void UnpublishLocale(LanguageId languageId, DateTime? unpublishedOn = null, ActingParty? party = null)
+  {
+    if (!HasLocale(languageId))
+    {
+      throw new ContentLocaleNotFoundException(this, languageId);
+    }
+    else if (IsLocalePublished(languageId))
+    {
+      Raise(new ContentLocaleUnpublished(languageId), unpublishedOn, party);
+    }
+  }
+  private void Handle(ContentLocaleUnpublished @event)
+  {
+    if (@event.LanguageId is null)
+    {
+      _invariantStatus = null;
+    }
+    else
+    {
+      _localeStatuses.Remove(@event.LanguageId);
+    }
+  }
 
   public override string ToString() => $"{Invariant.DisplayName?.Value ?? Invariant.UniqueName.Value} | {base.ToString()}";
 }
