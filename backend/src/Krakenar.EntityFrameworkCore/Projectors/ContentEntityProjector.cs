@@ -3,6 +3,7 @@ using Krakenar.Core.Contents;
 using Krakenar.Core.Contents.Events;
 using Krakenar.Core.Localization;
 using Krakenar.EntityFrameworkCore.Entities;
+using Krakenar.EntityFrameworkCore.Serializers;
 using Microsoft.EntityFrameworkCore;
 
 namespace Krakenar.EntityFrameworkCore.Projectors;
@@ -36,6 +37,9 @@ internal sealed class ContentEntityProjector : IProjector<ContentId>
         ContentTypeEntity contentType = await FindContentTypeAsync(created.ContentTypeId, cancellationToken);
         content = new ContentEntity(contentId, contentType, created);
         _database.Contents.Add(content);
+
+        ContentLocaleEntity invariant = content.Locales.Single();
+        await UpdateIndexAsync(invariant, ContentStatus.Latest, cancellationToken);
       }
       else if (content is null)
       {
@@ -55,6 +59,9 @@ internal sealed class ContentEntityProjector : IProjector<ContentId>
           case ContentLocaleChanged localeChanged:
             LanguageEntity? language = await FindLanguageAsync(localeChanged.LanguageId, cancellationToken);
             content.Apply(language, localeChanged);
+
+            ContentLocaleEntity locale = content.Locales.Single(locale => locale.LanguageId == language?.LanguageId);
+            await UpdateIndexAsync(locale, ContentStatus.Latest, cancellationToken);
             break;
           case ContentLocaleRemoved localeRemoved:
             content.Apply(localeRemoved);
@@ -81,5 +88,55 @@ internal sealed class ContentEntityProjector : IProjector<ContentId>
 
     return await _database.Languages.SingleOrDefaultAsync(x => x.StreamId == languageId.Value, cancellationToken)
       ?? throw new InvalidOperationException($"The language entity 'StreamId={languageId}' was not found.");
+  }
+
+  private async Task UpdateIndexAsync(ContentLocaleEntity locale, ContentStatus status, CancellationToken cancellationToken)
+  {
+    ContentTypeEntity contentType = await _database.ContentTypes.AsNoTracking()
+      .Include(x => x.Fields)
+      .SingleOrDefaultAsync(x => x.ContentTypeId == locale.ContentTypeId, cancellationToken)
+      ?? throw new InvalidOperationException($"The content type entity 'ContentTypeId={locale.ContentTypeId}' was not found.");
+
+    Dictionary<int, int> fieldDefinitionTypes = new(capacity: contentType.FieldCount);
+    Dictionary<Guid, int> indexedFieldDefinitions = new(capacity: contentType.FieldCount);
+    foreach (FieldDefinitionEntity field in contentType.Fields)
+    {
+      if (field.IsIndexed)
+      {
+        fieldDefinitionTypes[field.FieldDefinitionId] = field.FieldTypeId;
+        indexedFieldDefinitions[field.Id] = field.FieldDefinitionId;
+      }
+    }
+
+    Dictionary<Guid, string> fieldValues = FieldValuesSerializer.Deserialize(locale.FieldValues);
+
+    Dictionary<Guid, FieldIndexEntity> indexedFields = await _database.FieldIndex
+      .Where(x => x.ContentLocaleId == locale.ContentLocaleId && x.Status == status)
+      .ToDictionaryAsync(x => x.FieldDefinition!.Id, x => x, cancellationToken);
+
+    foreach (KeyValuePair<Guid, FieldIndexEntity> indexedField in indexedFields)
+    {
+      if (!indexedFieldDefinitions.ContainsKey(indexedField.Key) || !fieldValues.ContainsKey(indexedField.Key))
+      {
+        _database.FieldIndex.Remove(indexedField.Value);
+      }
+    }
+
+    foreach (KeyValuePair<Guid, string> fieldValue in fieldValues)
+    {
+      if (indexedFields.TryGetValue(fieldValue.Key, out FieldIndexEntity? indexedField))
+      {
+        indexedField.Update(fieldValue.Value);
+      }
+      else
+      {
+        int fieldDefinitionId = indexedFieldDefinitions[fieldValue.Key];
+        int fieldTypeId = fieldDefinitionTypes[fieldDefinitionId];
+
+        indexedField = new FieldIndexEntity(locale, fieldTypeId, fieldDefinitionId, status, fieldValue.Value);
+        indexedFields[fieldValue.Key] = indexedField;
+        _database.FieldIndex.Add(indexedField);
+      }
+    }
   }
 }

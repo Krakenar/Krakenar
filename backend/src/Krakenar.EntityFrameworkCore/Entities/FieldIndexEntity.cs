@@ -43,43 +43,20 @@ internal sealed class FieldIndexEntity
   public string? String { get; private set; }
   public string? Tags { get; private set; }
 
-  public FieldIndexEntity(
-    //RealmEntity? realm,
-    //ContentTypeEntity contentType,
-    //LanguageEntity? language,
-    //FieldTypeEntity fieldType,
-    //FieldDefinitionEntity fieldDefinition,
-    //ContentEntity content,
-    //ContentLocaleEntity contentLocale,
-    ContentStatus status,
-    string value)
+  public FieldIndexEntity(ContentLocaleEntity locale, int fieldTypeId, int fieldDefinitionId, ContentStatus status, string value)
   {
-    //if (realm is not null)
-    //{
-    //  Realm = realm;
-    //  RealmId = realm.RealmId;
-    //}
+    ContentEntity content = locale.Content ?? throw new ArgumentException("The content is required.", nameof(locale));
+    RealmId = content.RealmId;
 
-    //ContentType = contentType;
-    //ContentTypeId = contentType.ContentTypeId;
+    ContentTypeId = locale.ContentTypeId;
+    ContentId = locale.ContentId;
+    LanguageId = locale.LanguageId;
 
-    //if (language is not null)
-    //{
-    //  Language = language;
-    //  LanguageId = language.LanguageId;
-    //}
+    ContentLocale = locale;
+    ContentLocaleId = locale.ContentLocaleId;
 
-    //FieldType = fieldType;
-    //FieldTypeId = fieldType.FieldTypeId;
-
-    //FieldDefinition = fieldDefinition;
-    //FieldDefinitionId = fieldDefinition.FieldDefinitionId;
-
-    //Content = content;
-    //ContentId = content.ContentId;
-
-    //ContentLocale = contentLocale;
-    //ContentLocaleId = contentLocale.ContentLocaleId;
+    FieldTypeId = fieldTypeId;
+    FieldDefinitionId = fieldDefinitionId;
 
     Status = status;
 
