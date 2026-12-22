@@ -59,6 +59,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Krakenar.IntegrationTests" />
+    <InternalsVisibleTo Include="Krakenar.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="System.Linq.Expressions" />
     <Using Include="System.Reflection" />
     <Using Include="System.Text" />
