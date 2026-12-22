@@ -1,7 +1,4 @@
-using System.Reflection;
-using Krakenar.EntityFrameworkCore;
-
-namespace Krakenar.EntityFrameworkCore.Serializers;
+﻿namespace Krakenar.EntityFrameworkCore.Serializers;
 
 internal static class InternalSerializer
 {

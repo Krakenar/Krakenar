@@ -1,5 +1,4 @@
-using System.Reflection;
-using Bogus;
+﻿using Bogus;
 using Krakenar.Core;
 
 namespace Krakenar.EntityFrameworkCore.Serializers;
