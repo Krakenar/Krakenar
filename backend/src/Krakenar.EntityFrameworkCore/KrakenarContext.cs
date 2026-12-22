@@ -18,6 +18,7 @@ public sealed class KrakenarContext : DbContext
   internal DbSet<ContentTypeEntity> ContentTypes => Set<ContentTypeEntity>();
   internal DbSet<EventEntity> Events => Set<EventEntity>();
   internal DbSet<FieldDefinitionEntity> FieldDefinitions => Set<FieldDefinitionEntity>();
+  internal DbSet<FieldIndexEntity> FieldIndex => Set<FieldIndexEntity>();
   internal DbSet<FieldTypeEntity> FieldTypes => Set<FieldTypeEntity>();
   internal DbSet<LanguageEntity> Languages => Set<LanguageEntity>();
   internal DbSet<MessageEntity> Messages => Set<MessageEntity>();
