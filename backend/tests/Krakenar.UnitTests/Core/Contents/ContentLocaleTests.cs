@@ -100,4 +100,57 @@ public class ContentLocaleTests
 
     Assert.NotEqual(left, right);
   }
+
+  [Fact(DisplayName = "ctor: it should store an empty dictionary when field values are null.")]
+  public void Given_NullFieldValues_When_Constructed_Then_Empty()
+  {
+    ContentLocale locale = new(TestValues.UniqueName("Home"), fieldValues: null);
+
+    Assert.Empty(locale.FieldValues);
+  }
+
+  [Fact(DisplayName = "ctor: it should copy field values so later mutations do not affect the locale.")]
+  public void Given_MutableDictionary_When_Constructed_Then_Copied()
+  {
+    Guid fieldId = Guid.NewGuid();
+    Dictionary<Guid, FieldValue> fieldValues = new()
+    {
+      [fieldId] = new("Hello")
+    };
+
+    ContentLocale locale = new(TestValues.UniqueName("Home"), fieldValues: fieldValues);
+    fieldValues[Guid.NewGuid()] = new("Extra");
+    fieldValues[fieldId] = new("Changed");
+
+    Assert.Single(locale.FieldValues);
+    Assert.Equal("Hello", locale.FieldValues[fieldId].Value);
+  }
+
+  [Fact(DisplayName = "Equals: it should differ when a field key is missing.")]
+  public void Given_MissingFieldKey_When_Equals_Then_False()
+  {
+    ContentLocale left = new(TestValues.UniqueName("Home"), fieldValues: new Dictionary<Guid, FieldValue>
+    {
+      [Guid.NewGuid()] = new("Hello")
+    }.AsReadOnly());
+    ContentLocale right = new(TestValues.UniqueName("Home"));
+
+    Assert.NotEqual(left, right);
+  }
+
+  [Fact(DisplayName = "GetHashCode: it should be equal for locales with the same field values.")]
+  public void Given_SameFieldValues_When_GetHashCode_Then_Equal()
+  {
+    Guid fieldId = Guid.NewGuid();
+    ContentLocale left = new(TestValues.UniqueName("Home"), fieldValues: new Dictionary<Guid, FieldValue>
+    {
+      [fieldId] = new("Hello")
+    }.AsReadOnly());
+    ContentLocale right = new(TestValues.UniqueName("Home"), fieldValues: new Dictionary<Guid, FieldValue>
+    {
+      [fieldId] = new("Hello")
+    }.AsReadOnly());
+
+    Assert.Equal(left.GetHashCode(), right.GetHashCode());
+  }
 }
