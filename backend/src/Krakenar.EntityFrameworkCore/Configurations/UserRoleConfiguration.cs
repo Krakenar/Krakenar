@@ -11,6 +11,8 @@ internal sealed class UserRoleConfiguration : IEntityTypeConfiguration<UserRoleE
     builder.ToTable(nameof(KrakenarContext.UserRoles), Schemas.Identity);
     builder.HasKey(x => new { x.UserId, x.RoleId });
 
+    builder.HasIndex(x => x.RoleId);
+
     builder.HasOne(x => x.User).WithMany(x => x.Roles)
       .HasForeignKey(x => x.UserId).HasPrincipalKey(x => x.UserId)
       .OnDelete(DeleteBehavior.Cascade);

@@ -314,11 +314,15 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
 
                     b.HasKey("ContentLocaleId");
 
+                    b.HasIndex("CreatedOn");
+
                     b.HasIndex("DisplayName");
 
                     b.HasIndex("LanguageId");
 
                     b.HasIndex("UniqueName");
+
+                    b.HasIndex("UpdatedOn");
 
                     b.HasIndex("ContentId", "LanguageId")
                         .IsUnique();
@@ -527,6 +531,104 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
                         .IsUnique();
 
                     b.ToTable("FieldDefinitions", "Content");
+                });
+
+            modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.FieldIndexEntity", b =>
+                {
+                    b.Property<int>("FieldIndexId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("FieldIndexId"));
+
+                    b.Property<bool?>("Boolean")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("ContentId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ContentLocaleId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ContentTypeId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("DataType")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateTime?>("DateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("FieldDefinitionId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("FieldTypeId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("LanguageId")
+                        .HasColumnType("integer");
+
+                    b.Property<double?>("Number")
+                        .HasColumnType("double precision");
+
+                    b.Property<int?>("RealmId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RelatedContent")
+                        .HasColumnType("text");
+
+                    b.Property<string>("RichText")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Select")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("String")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("Tags")
+                        .HasColumnType("text");
+
+                    b.HasKey("FieldIndexId");
+
+                    b.HasIndex("Boolean");
+
+                    b.HasIndex("ContentId");
+
+                    b.HasIndex("ContentLocaleId");
+
+                    b.HasIndex("ContentTypeId");
+
+                    b.HasIndex("DataType");
+
+                    b.HasIndex("DateTime");
+
+                    b.HasIndex("FieldDefinitionId");
+
+                    b.HasIndex("FieldTypeId");
+
+                    b.HasIndex("LanguageId");
+
+                    b.HasIndex("Number");
+
+                    b.HasIndex("RealmId");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("String");
+
+                    b.HasIndex("ContentLocaleId", "FieldDefinitionId", "Status")
+                        .IsUnique();
+
+                    b.ToTable("FieldIndex", "Content");
                 });
 
             modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.FieldTypeEntity", b =>
@@ -1894,6 +1996,63 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
                     b.Navigation("ContentType");
 
                     b.Navigation("FieldType");
+                });
+
+            modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.FieldIndexEntity", b =>
+                {
+                    b.HasOne("Krakenar.EntityFrameworkCore.Entities.ContentEntity", "Content")
+                        .WithMany()
+                        .HasForeignKey("ContentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Krakenar.EntityFrameworkCore.Entities.ContentLocaleEntity", "ContentLocale")
+                        .WithMany()
+                        .HasForeignKey("ContentLocaleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Krakenar.EntityFrameworkCore.Entities.ContentTypeEntity", "ContentType")
+                        .WithMany()
+                        .HasForeignKey("ContentTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Krakenar.EntityFrameworkCore.Entities.FieldDefinitionEntity", "FieldDefinition")
+                        .WithMany()
+                        .HasForeignKey("FieldDefinitionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Krakenar.EntityFrameworkCore.Entities.FieldTypeEntity", "FieldType")
+                        .WithMany()
+                        .HasForeignKey("FieldTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Krakenar.EntityFrameworkCore.Entities.LanguageEntity", "Language")
+                        .WithMany()
+                        .HasForeignKey("LanguageId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Krakenar.EntityFrameworkCore.Entities.RealmEntity", "Realm")
+                        .WithMany()
+                        .HasForeignKey("RealmId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Content");
+
+                    b.Navigation("ContentLocale");
+
+                    b.Navigation("ContentType");
+
+                    b.Navigation("FieldDefinition");
+
+                    b.Navigation("FieldType");
+
+                    b.Navigation("Language");
+
+                    b.Navigation("Realm");
                 });
 
             modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.FieldTypeEntity", b =>

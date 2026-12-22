@@ -16,6 +16,7 @@ internal sealed class RecipientConfiguration : IEntityTypeConfiguration<Recipien
     builder.HasKey(x => x.RecipientId);
 
     builder.HasIndex(x => x.Id).IsUnique();
+    builder.HasIndex(x => x.MessageId);
     builder.HasIndex(x => x.UserId);
 
     builder.Property(x => x.Type).HasMaxLength(byte.MaxValue).HasConversion(new EnumToStringConverter<RecipientType>());

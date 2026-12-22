@@ -16,6 +16,7 @@ internal sealed class FieldDefinitionConfiguration : IEntityTypeConfiguration<Fi
     builder.HasIndex(x => new { x.ContentTypeId, x.Id }).IsUnique();
     builder.HasIndex(x => new { x.ContentTypeId, x.UniqueName }).IsUnique();
     builder.HasIndex(x => new { x.ContentTypeId, x.Order });
+    builder.HasIndex(x => x.FieldTypeId);
     builder.HasIndex(x => x.UniqueName);
     builder.HasIndex(x => x.DisplayName);
 
