@@ -1,4 +1,5 @@
-﻿using Krakenar.Core.ApiKeys;
+﻿using Krakenar.Core;
+using Krakenar.Core.ApiKeys;
 using Krakenar.Core.Contents;
 using Krakenar.Core.Dashboard;
 using Krakenar.Core.Fields;
@@ -35,7 +36,8 @@ public static class DependencyInjectionExtensions
       .AddScoped<IActorService, ActorService>()
       .AddScoped<ICommandHandler<MigrateDatabaseCommand, Unit>, MigrateDatabaseCommandHandler>()
       .AddScoped<IEventStore, EventStore>()
-      .AddScoped<ITokenBlacklist, TokenBlacklist>();
+      .AddScoped<ITokenBlacklist, TokenBlacklist>()
+      .AddScoped<ITransactionManager, TransactionManager>();
   }
 
   private static IServiceCollection AddProjectors(this IServiceCollection services)
