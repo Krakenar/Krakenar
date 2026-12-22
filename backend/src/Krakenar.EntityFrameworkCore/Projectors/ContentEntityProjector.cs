@@ -99,12 +99,17 @@ internal sealed class ContentEntityProjector : IProjector<ContentId>
 
     Dictionary<Guid, FieldTypeEntity> fieldDefinitionTypes = new(capacity: contentType.FieldCount);
     Dictionary<Guid, FieldDefinitionEntity> indexedFieldDefinitions = new(capacity: contentType.FieldCount);
+    Dictionary<Guid, FieldDefinitionEntity> uniqueFieldDefinitions = new(capacity: contentType.FieldCount);
     foreach (FieldDefinitionEntity field in contentType.Fields)
     {
+      fieldDefinitionTypes[field.Id] = field.FieldType ?? throw new InvalidOperationException("The field type is required.");
       if (field.IsIndexed)
       {
-        fieldDefinitionTypes[field.Id] = field.FieldType ?? throw new InvalidOperationException("The field type is required.");
         indexedFieldDefinitions[field.Id] = field;
+      }
+      if (field.IsUnique)
+      {
+        uniqueFieldDefinitions[field.Id] = field;
       }
     }
 
@@ -113,12 +118,22 @@ internal sealed class ContentEntityProjector : IProjector<ContentId>
     Dictionary<Guid, FieldIndexEntity> indexedFields = await _database.FieldIndex
       .Where(x => x.ContentLocaleId == locale.ContentLocaleId && x.Status == status)
       .ToDictionaryAsync(x => x.FieldDefinition!.Id, x => x, cancellationToken);
+    Dictionary<Guid, UniqueIndexEntity> uniqueFields = await _database.UniqueIndex
+      .Where(x => x.ContentLocaleId == locale.ContentLocaleId && x.Status == status)
+      .ToDictionaryAsync(x => x.FieldDefinition!.Id, x => x, cancellationToken);
 
     foreach (KeyValuePair<Guid, FieldIndexEntity> indexedField in indexedFields)
     {
       if (!indexedFieldDefinitions.ContainsKey(indexedField.Key) || !fieldValues.ContainsKey(indexedField.Key))
       {
         _database.FieldIndex.Remove(indexedField.Value);
+      }
+    }
+    foreach (KeyValuePair<Guid, UniqueIndexEntity> uniqueField in uniqueFields)
+    {
+      if (!uniqueFieldDefinitions.ContainsKey(uniqueField.Key) || !fieldValues.ContainsKey(uniqueField.Key))
+      {
+        _database.UniqueIndex.Remove(uniqueField.Value);
       }
     }
 
@@ -136,6 +151,21 @@ internal sealed class ContentEntityProjector : IProjector<ContentId>
           indexedField = new FieldIndexEntity(locale, fieldType.FieldTypeId, fieldDefinition.FieldDefinitionId, status, fieldType.DataType, fieldValue.Value);
           indexedFields[fieldValue.Key] = indexedField;
           _database.FieldIndex.Add(indexedField);
+        }
+      }
+
+      if (uniqueFieldDefinitions.TryGetValue(fieldValue.Key, out fieldDefinition))
+      {
+        if (uniqueFields.TryGetValue(fieldValue.Key, out UniqueIndexEntity? uniqueField))
+        {
+          uniqueField.Update(fieldDefinition, fieldValue.Value);
+        }
+        else
+        {
+          FieldTypeEntity fieldType = fieldDefinitionTypes[fieldDefinition.Id];
+          uniqueField = new UniqueIndexEntity(locale, fieldType.FieldTypeId, fieldDefinition, status, fieldValue.Value);
+          uniqueFields[fieldValue.Key] = uniqueField;
+          _database.UniqueIndex.Add(uniqueField);
         }
       }
     }
