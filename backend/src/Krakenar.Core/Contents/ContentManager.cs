@@ -112,6 +112,7 @@ public class ContentManager : IContentManager
         {
           throw new ContentUniqueNameAlreadyUsedException(content, languageId, conflictId, locale.UniqueName);
         }
+        // TODO(fpion): a conflict can occur when publishing a content locale, if the unique name is already used by a content that has unpublished changes.
 
         bool isPublished = content.GetStatus(languageId) == ContentStatus.Latest;
         await ValidateAsync(contentType, fieldTypes, content.Id, languageId, locale, isPublished, cancellationToken);

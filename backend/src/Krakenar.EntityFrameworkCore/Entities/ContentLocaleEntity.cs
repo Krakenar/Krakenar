@@ -1,6 +1,7 @@
 ﻿using Krakenar.Core;
 using Krakenar.Core.Actors;
 using Krakenar.Core.Contents;
+using Krakenar.Core.Contents.Events;
 using Krakenar.EntityFrameworkCore.Projectors;
 using Krakenar.EntityFrameworkCore.Serializers;
 using Logitar;
@@ -35,6 +36,7 @@ internal sealed class ContentLocaleEntity
   public string? UpdatedBy { get; private set; }
   public DateTime UpdatedOn { get; private set; }
 
+  public PublishedContentEntity? PublishedContent { get; private set; }
   public bool IsPublished { get; private set; }
   public long? PublishedVersion { get; private set; }
   public string? PublishedBy { get; private set; }
@@ -63,12 +65,48 @@ internal sealed class ContentLocaleEntity
 
   public void Apply(ContentLocale locale, DomainEvent @event)
   {
+    Apply(@event);
+
     UniqueName = locale.UniqueName.Value;
     UniqueNameNormalized = locale.UniqueName.Normalized;
     DisplayName = locale.DisplayName?.Value;
     Description = locale.Description?.Value;
     FieldValues = FieldValuesSerializer.Serialize(locale.FieldValues);
+  }
 
+  public void Apply(ContentLocalePublished @event)
+  {
+    Apply((DomainEvent)@event);
+
+    if (PublishedContent is null)
+    {
+      PublishedContent = new PublishedContentEntity(this, @event);
+    }
+    else
+    {
+      PublishedContent.Update(this, @event);
+    }
+
+    IsPublished = true;
+    PublishedVersion = @event.Version;
+    PublishedBy = @event.GetActorId();
+    PublishedOn = @event.OccurredOn.AsUniversalTime();
+  }
+
+  public void Apply(ContentLocaleUnpublished @event)
+  {
+    Apply((DomainEvent)@event);
+
+    PublishedContent = null;
+
+    IsPublished = false;
+    PublishedVersion = null;
+    PublishedBy = null;
+    PublishedOn = null;
+  }
+
+  private void Apply(DomainEvent @event)
+  {
     Version = @event.Version;
     UpdatedBy = @event.GetActorId();
     UpdatedOn = @event.OccurredOn.AsUniversalTime();

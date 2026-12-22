@@ -21,6 +21,7 @@ internal sealed class ContentEntityProjector : IProjector<ContentId>
   {
     ContentEntity? content = await _database.Contents
       .Include(x => x.Locales).ThenInclude(x => x.Language)
+      .Include(x => x.Locales).ThenInclude(x => x.PublishedContent)
       .SingleOrDefaultAsync(x => x.StreamId == contentId.Value, cancellationToken);
 
     foreach (DomainEvent change in changes.OrderBy(change => change.Version))
@@ -51,6 +52,7 @@ internal sealed class ContentEntityProjector : IProjector<ContentId>
       }
       else
       {
+        ContentLocaleEntity? locale;
         switch (change)
         {
           case ContentDeleted:
@@ -58,13 +60,30 @@ internal sealed class ContentEntityProjector : IProjector<ContentId>
             break;
           case ContentLocaleChanged localeChanged:
             LanguageEntity? language = await FindLanguageAsync(localeChanged.LanguageId, cancellationToken);
-            content.Apply(language, localeChanged);
-
-            ContentLocaleEntity locale = content.Locales.Single(locale => locale.LanguageId == language?.LanguageId);
+            locale = content.Apply(language, localeChanged);
             await UpdateIndexAsync(locale, ContentStatus.Latest, cancellationToken);
+            break;
+          case ContentLocalePublished localePublished:
+            locale = content.Apply(localePublished);
+            if (locale is not null)
+            {
+              await UpdateIndexAsync(locale, ContentStatus.Published, cancellationToken);
+            }
             break;
           case ContentLocaleRemoved localeRemoved:
             content.Apply(localeRemoved);
+            break;
+          case ContentLocaleUnpublished localeUnpublished:
+            locale = content.Apply(localeUnpublished);
+            if (locale is not null)
+            {
+              await _database.FieldIndex
+                .Where(x => x.ContentLocaleId == locale.ContentLocaleId && x.Status == ContentStatus.Published)
+                  .ExecuteDeleteAsync(cancellationToken);
+              await _database.UniqueIndex
+                .Where(x => x.ContentLocaleId == locale.ContentLocaleId && x.Status == ContentStatus.Published)
+                .ExecuteDeleteAsync(cancellationToken);
+            }
             break;
           default:
             throw new EventNotSupportedException<ContentEntity>(change);

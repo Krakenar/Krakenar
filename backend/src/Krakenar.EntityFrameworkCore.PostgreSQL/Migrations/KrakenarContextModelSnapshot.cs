@@ -1043,6 +1043,69 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
                     b.ToTable("OneTimePasswords", "Identity");
                 });
 
+            modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.PublishedContentEntity", b =>
+                {
+                    b.Property<int>("ContentLocaleId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ContentId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ContentTypeId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<string>("DisplayName")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("FieldValues")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("LanguageId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PublishedBy")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateTime>("PublishedOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UniqueName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("UniqueNameNormalized")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<long>("Version")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("ContentLocaleId");
+
+                    b.HasIndex("DisplayName");
+
+                    b.HasIndex("LanguageId");
+
+                    b.HasIndex("PublishedOn");
+
+                    b.HasIndex("UniqueName");
+
+                    b.HasIndex("ContentId", "LanguageId")
+                        .IsUnique();
+
+                    b.HasIndex("ContentTypeId", "LanguageId", "UniqueNameNormalized")
+                        .IsUnique();
+
+                    b.ToTable("PublishedContents", "Content");
+                });
+
             modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.RealmEntity", b =>
                 {
                     b.Property<int>("RealmId")
@@ -2196,6 +2259,40 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.PublishedContentEntity", b =>
+                {
+                    b.HasOne("Krakenar.EntityFrameworkCore.Entities.ContentEntity", "Content")
+                        .WithMany()
+                        .HasForeignKey("ContentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Krakenar.EntityFrameworkCore.Entities.ContentLocaleEntity", "ContentLocale")
+                        .WithOne("PublishedContent")
+                        .HasForeignKey("Krakenar.EntityFrameworkCore.Entities.PublishedContentEntity", "ContentLocaleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Krakenar.EntityFrameworkCore.Entities.ContentTypeEntity", "ContentType")
+                        .WithMany()
+                        .HasForeignKey("ContentTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Krakenar.EntityFrameworkCore.Entities.LanguageEntity", "Language")
+                        .WithMany()
+                        .HasForeignKey("LanguageId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Content");
+
+                    b.Navigation("ContentLocale");
+
+                    b.Navigation("ContentType");
+
+                    b.Navigation("Language");
+                });
+
             modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.RecipientEntity", b =>
                 {
                     b.HasOne("Krakenar.EntityFrameworkCore.Entities.MessageEntity", "Message")
@@ -2374,6 +2471,11 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
             modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.ContentEntity", b =>
                 {
                     b.Navigation("Locales");
+                });
+
+            modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.ContentLocaleEntity", b =>
+                {
+                    b.Navigation("PublishedContent");
                 });
 
             modelBuilder.Entity("Krakenar.EntityFrameworkCore.Entities.ContentTypeEntity", b =>
