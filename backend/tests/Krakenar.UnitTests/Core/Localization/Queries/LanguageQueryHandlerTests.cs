@@ -1,3 +1,4 @@
+using Krakenar.Contracts;
 using Krakenar.Contracts.Localization;
 using Krakenar.Contracts.Search;
 using Krakenar.Core.Realms;

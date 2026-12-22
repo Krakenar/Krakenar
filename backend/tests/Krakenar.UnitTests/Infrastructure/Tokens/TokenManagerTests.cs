@@ -2,7 +2,6 @@
 using Logitar.Security.Claims;
 using Microsoft.IdentityModel.Tokens;
 using Moq;
-using System.Text;
 
 namespace Krakenar.Infrastructure.Tokens;
 
