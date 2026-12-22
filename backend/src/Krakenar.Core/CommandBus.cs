@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using Krakenar.Core.Passwords;
 using Krakenar.Core.Permissions;
 using Logitar.CQRS;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,9 +24,16 @@ public class CommandBus : Logitar.CQRS.CommandBus
       await TransactionManager.CommitAsync(cancellationToken);
       return result;
     }
-    catch
+    catch (Exception exception)
     {
-      await TransactionManager.RollbackAsync(cancellationToken);
+      if (exception is IncorrectOneTimePasswordException)
+      {
+        await TransactionManager.CommitAsync(cancellationToken);
+      }
+      else
+      {
+        await TransactionManager.RollbackAsync(cancellationToken);
+      }
       throw;
     }
   }
