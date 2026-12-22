@@ -607,13 +607,95 @@ public class ContentPublicationIntegrationTests : IntegrationTests
     ContentUniqueNameAlreadyUsedException exception = await Assert.ThrowsAsync<ContentUniqueNameAlreadyUsedException>(
       () => _contentService.PublishAsync(second.Id));
     Assert.Equal(second.Id, exception.Data["ContentId"]);
+    Assert.Equal(ContentStatus.Published, exception.Data["ContentStatus"]);
     Assert.Equal(first.Id, exception.Data["ConflictId"]);
-    Assert.Equal("shared-name", exception.Data["UniqueName"]);
+    Assert.Equal("shared-name", exception.Data["AttemptedValue"]);
     Assert.Null(exception.Data["LanguageId"]);
 
     PublishedContentEntity remaining = Assert.Single(await LoadPublishedContentsAsync(first.Id));
     Assert.Equal("shared-name", remaining.UniqueName);
     Assert.Empty(await LoadPublishedContentsAsync(second.Id));
+  }
+
+  [Fact(DisplayName = "It should throw ContentUniqueNameAlreadyUsedException when publishing a locale unique name still used by another published locale.")]
+  public async Task Given_PublishedLocaleUniqueNameFreedOnDraft_When_OtherContentPublishesSameName_Then_ContentUniqueNameAlreadyUsedException()
+  {
+    ContentDto first = await PublishArticleAsync("first-article", "First Article", "SKU-FIRST", "First body.");
+    await _contentService.SaveLocaleAsync(first.Id, _english.Locale.Code, new SaveContentLocalePayload("renamed-first")
+    {
+      FieldValues =
+      {
+        [_articleSku.UniqueName.Value] = "SKU-FIRST",
+        [_articleBody.UniqueName.Value] = "First body."
+      }
+    });
+
+    ContentDto second = await CreateArticleAsync("second-article", "Second Article", "SKU-SECOND", "Second body.");
+    await _contentService.SaveLocaleAsync(second.Id, _english.Locale.Code, new SaveContentLocalePayload("first-article")
+    {
+      FieldValues =
+      {
+        [_articleSku.UniqueName.Value] = "SKU-SECOND",
+        [_articleBody.UniqueName.Value] = "Second body."
+      }
+    });
+
+    ContentUniqueNameAlreadyUsedException exception = await Assert.ThrowsAsync<ContentUniqueNameAlreadyUsedException>(
+      () => _contentService.PublishAsync(second.Id, _english.Locale.Code));
+    Assert.Equal(second.Id, exception.Data["ContentId"]);
+    Assert.Equal(ContentStatus.Published, exception.Data["ContentStatus"]);
+    Assert.Equal(first.Id, exception.Data["ConflictId"]);
+    Assert.Equal("first-article", exception.Data["AttemptedValue"]);
+    Assert.Equal(_english.EntityId, exception.Data["LanguageId"]);
+
+    PublishedContentEntity remaining = Assert.Single(await LoadPublishedContentsAsync(first.Id), x => x.Language?.Id == _english.EntityId);
+    Assert.Equal("first-article", remaining.UniqueName);
+    Assert.DoesNotContain(await LoadPublishedContentsAsync(second.Id), x => x.Language?.Id == _english.EntityId);
+  }
+
+  [Fact(DisplayName = "It should allow publishing a unique name after the conflicting published content is unpublished.")]
+  public async Task Given_UnpublishedUniqueName_When_Publish_Then_UniqueNameReused()
+  {
+    ContentDto first = await PublishPageAsync("shared-reuse", "First", "first-reuse-slug");
+    await _contentService.CreateOrReplaceAsync(new CreateOrReplaceContentPayload(_pageType.UniqueName.Value, "renamed-reuse")
+    {
+      FieldValues =
+      {
+        [_pageTitle.UniqueName.Value] = "First",
+        [_pageSlug.UniqueName.Value] = "first-reuse-slug"
+      }
+    }, first.Id);
+    ContentDto second = await CreatePageAsync("shared-reuse", "Second", "second-reuse-slug");
+    await _contentService.UnpublishAsync(first.Id);
+
+    ContentDto published = await _contentService.PublishAsync(second.Id);
+
+    AssertPublished(published.Invariant, published.Version);
+    PublishedContentEntity snapshot = Assert.Single(await LoadPublishedContentsAsync(published.Id));
+    Assert.Equal("shared-reuse", snapshot.UniqueName);
+    Assert.Empty(await LoadPublishedContentsAsync(first.Id));
+  }
+
+  [Fact(DisplayName = "It should allow publishing a unique name after the conflicting content republishes under a new name.")]
+  public async Task Given_RepublishedUnderNewName_When_OtherContentPublishesOldName_Then_Published()
+  {
+    ContentDto first = await PublishPageAsync("old-name", "First", "first-old-slug");
+    await _contentService.CreateOrReplaceAsync(new CreateOrReplaceContentPayload(_pageType.UniqueName.Value, "new-name")
+    {
+      FieldValues =
+      {
+        [_pageTitle.UniqueName.Value] = "First",
+        [_pageSlug.UniqueName.Value] = "first-old-slug"
+      }
+    }, first.Id);
+    await _contentService.PublishAsync(first.Id);
+
+    ContentDto second = await CreatePageAsync("old-name", "Second", "second-old-slug");
+    ContentDto published = await _contentService.PublishAsync(second.Id);
+
+    AssertPublished(published.Invariant, published.Version);
+    Assert.Equal("new-name", Assert.Single(await LoadPublishedContentsAsync(first.Id)).UniqueName);
+    Assert.Equal("old-name", Assert.Single(await LoadPublishedContentsAsync(published.Id)).UniqueName);
   }
 
   [Fact(DisplayName = "It should throw EntityNotFoundException when publishing missing content.")]

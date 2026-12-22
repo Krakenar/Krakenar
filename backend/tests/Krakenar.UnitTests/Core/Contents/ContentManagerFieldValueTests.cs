@@ -35,6 +35,8 @@ public class ContentManagerFieldValueTests
 
     _contentQuerier.Setup(x => x.FindIdAsync(It.IsAny<ContentTypeId>(), It.IsAny<LanguageId?>(), It.IsAny<UniqueName>(), _cancellationToken))
       .ReturnsAsync((ContentId?)null);
+    _contentQuerier.Setup(x => x.FindPublishedIdAsync(It.IsAny<ContentTypeId>(), It.IsAny<LanguageId?>(), It.IsAny<UniqueName>(), _cancellationToken))
+      .ReturnsAsync((ContentId?)null);
     _contentQuerier.Setup(x => x.FindConflictsAsync(
         It.IsAny<ContentTypeId>(),
         It.IsAny<ContentId>(),

@@ -110,11 +110,19 @@ public class ContentManager : IContentManager
         ContentId? conflictId = await ContentQuerier.FindIdAsync(content.ContentTypeId, languageId, locale.UniqueName, cancellationToken);
         if (conflictId is not null && !Equals(conflictId, content.Id))
         {
-          throw new ContentUniqueNameAlreadyUsedException(content, languageId, conflictId, locale.UniqueName);
+          throw new ContentUniqueNameAlreadyUsedException(content, ContentStatus.Latest, languageId, conflictId, locale.UniqueName);
         }
-        // TODO(fpion): a conflict can occur when publishing a content locale, if the unique name is already used by a content that has unpublished changes.
 
         bool isPublished = content.GetStatus(languageId) == ContentStatus.Latest;
+        if (isPublished)
+        {
+          conflictId = await ContentQuerier.FindPublishedIdAsync(content.ContentTypeId, languageId, locale.UniqueName, cancellationToken);
+          if (conflictId is not null && !Equals(conflictId, content.Id))
+          {
+            throw new ContentUniqueNameAlreadyUsedException(content, ContentStatus.Published, languageId, conflictId, locale.UniqueName);
+          }
+        }
+
         await ValidateAsync(contentType, fieldTypes, content.Id, languageId, locale, isPublished, cancellationToken);
       }
     }
