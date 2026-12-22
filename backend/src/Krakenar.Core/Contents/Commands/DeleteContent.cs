@@ -1,4 +1,6 @@
+﻿using FluentValidation;
 using Krakenar.Contracts.Contents;
+using Krakenar.Core.Contents.Validators;
 using Krakenar.Core.Localization;
 using Krakenar.Core.Permissions;
 using Logitar.CQRS;
@@ -31,6 +33,8 @@ internal sealed class DeleteContentCommandHandler : ICommandHandler<DeleteConten
 
   public async Task<ContentDto> HandleAsync(DeleteContentCommand command, CancellationToken cancellationToken)
   {
+    new DeleteContentValidator().ValidateAndThrow(command);
+
     ContentId contentId = new(_applicationContext.RealmId, command.Id);
     Content content = await _contentRepository.LoadAsync(contentId, cancellationToken)
       ?? throw new EntityNotFoundException(contentId, nameof(command.Id));
