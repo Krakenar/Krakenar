@@ -1,4 +1,4 @@
-using Krakenar.Contracts;
+﻿using Krakenar.Contracts;
 using Krakenar.Contracts.Contents;
 using Krakenar.Contracts.Search;
 using Krakenar.Web.Models.Content;
@@ -22,10 +22,10 @@ public sealed class ContentController : ControllerBase
   }
 
   [HttpPost]
-  public async Task<ActionResult<ContentDto>> CreateAsync([FromBody] CreateContentPayload payload, CancellationToken cancellationToken)
+  public async Task<ActionResult<ContentDto>> CreateAsync([FromBody] CreateOrReplaceContentPayload payload, CancellationToken cancellationToken)
   {
-    ContentDto content = await _contentService.CreateAsync(payload, new RequestOptions(cancellationToken));
-    return CreatedAtRoute(GetByIdRoute, new { id = content.Id }, content);
+    CreateOrReplaceContentResult result = await _contentService.CreateOrReplaceAsync(payload, id: null, new RequestOptions(cancellationToken));
+    return ToActionResult(result);
   }
 
   [HttpDelete("{id}")]
@@ -43,11 +43,18 @@ public sealed class ContentController : ControllerBase
   }
 
   [HttpPut("{id}")]
-  public async Task<ActionResult<ContentDto>> SaveLocaleAsync(Guid id, [FromBody] SaveContentLocalePayload payload, string? language, CancellationToken cancellationToken)
+  public async Task<ActionResult<ContentDto>> ReplaceAsync(Guid id, [FromBody] CreateOrReplaceContentPayload payload, CancellationToken cancellationToken)
   {
-    ContentDto content = await _contentService.SaveLocaleAsync(id, payload, language, new RequestOptions(cancellationToken));
-    return Ok(content);
+    CreateOrReplaceContentResult result = await _contentService.CreateOrReplaceAsync(payload, id, new RequestOptions(cancellationToken));
+    return ToActionResult(result);
   }
+
+  //[HttpPut("{id}")]
+  //public async Task<ActionResult<ContentDto>> SaveLocaleAsync(Guid id, [FromBody] SaveContentLocalePayload payload, string? language, CancellationToken cancellationToken)
+  //{
+  //  ContentDto content = await _contentService.SaveLocaleAsync(id, payload, language, new RequestOptions(cancellationToken));
+  //  return Ok(content);
+  //}
 
   [HttpGet]
   public async Task<ActionResult<SearchResults<ContentLocaleDto>>> SearchAsync([FromQuery] SearchContentLocalesParameters parameters, CancellationToken cancellationToken)
@@ -56,4 +63,8 @@ public sealed class ContentController : ControllerBase
     SearchResults<ContentLocaleDto> locales = await _contentService.SearchLocalesAsync(payload, new RequestOptions(cancellationToken));
     return Ok(locales);
   }
+
+  private ActionResult<ContentDto> ToActionResult(CreateOrReplaceContentResult result) => result.Created
+    ? CreatedAtRoute(GetByIdRoute, new { id = result.Content.Id }, result.Content)
+    : Ok(result.Content);
 }

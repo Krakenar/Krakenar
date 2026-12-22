@@ -72,7 +72,7 @@ public class ContentFieldValueIntegrationTests : IntegrationTests
   [Fact(DisplayName = "It should persist and return field values when creating invariant content.")]
   public async Task Given_InvariantFieldValues_When_Create_Then_PersistedAndReturned()
   {
-    CreateContentPayload payload = new(_pageType.UniqueName.Value, "home")
+    CreateOrReplaceContentPayload payload = new(_pageType.UniqueName.Value, "home")
     {
       FieldValues =
       {
@@ -81,7 +81,7 @@ public class ContentFieldValueIntegrationTests : IntegrationTests
       }
     };
 
-    ContentDto content = await _contentService.CreateAsync(payload);
+    ContentDto content = (await _contentService.CreateOrReplaceAsync(payload)).Content;
 
     Assert.Equal("Home", content.Invariant.FieldValues[_pageTitle.Id]);
     Assert.Equal("home", content.Invariant.FieldValues[_pageSlug.Id]);
@@ -101,17 +101,14 @@ public class ContentFieldValueIntegrationTests : IntegrationTests
   [Fact(DisplayName = "It should persist invariant and locale field values when creating localized content.")]
   public async Task Given_LocalizedFieldValues_When_Create_Then_PersistedAndReturned()
   {
-    CreateContentPayload payload = new(_articleType.UniqueName.Value, "clean-architecture")
+    ContentDto created = (await _contentService.CreateOrReplaceAsync(new CreateOrReplaceContentPayload(_articleType.UniqueName.Value, "clean-architecture")
     {
-      Language = _english.Locale.Code,
-      FieldValues =
-      {
-        [_articleTitle.UniqueName.Value] = "Clean Architecture",
-        [_articleBody.UniqueName.Value] = "An article body."
-      }
-    };
-
-    ContentDto content = await _contentService.CreateAsync(payload);
+      FieldValues = { [_articleTitle.UniqueName.Value] = "Clean Architecture" }
+    })).Content;
+    ContentDto content = await _contentService.SaveLocaleAsync(created.Id, new SaveContentLocalePayload("clean-architecture")
+    {
+      FieldValues = { [_articleBody.UniqueName.Value] = "An article body." }
+    }, _english.Locale.Code);
 
     Assert.Equal("Clean Architecture", content.Invariant.FieldValues[_articleTitle.Id]);
     Assert.DoesNotContain(_articleBody.Id, content.Invariant.FieldValues.Keys);
@@ -130,14 +127,14 @@ public class ContentFieldValueIntegrationTests : IntegrationTests
   [Fact(DisplayName = "It should replace field values when saving a content locale.")]
   public async Task Given_ExistingContent_When_SaveLocale_Then_FieldValuesReplaced()
   {
-    ContentDto created = await _contentService.CreateAsync(new CreateContentPayload(_pageType.UniqueName.Value, "about")
+    ContentDto created = (await _contentService.CreateOrReplaceAsync(new CreateOrReplaceContentPayload(_pageType.UniqueName.Value, "about")
     {
       FieldValues =
       {
         [_pageTitle.UniqueName.Value] = "About",
         [_pageSlug.UniqueName.Value] = "about"
       }
-    });
+    })).Content;
 
     SaveContentLocalePayload payload = new("about")
     {
@@ -162,14 +159,14 @@ public class ContentFieldValueIntegrationTests : IntegrationTests
   [Fact(DisplayName = "It should return field values when searching content locales.")]
   public async Task Given_FieldValues_When_SearchLocales_Then_Returned()
   {
-    ContentDto created = await _contentService.CreateAsync(new CreateContentPayload(_pageType.UniqueName.Value, "search-me")
+    ContentDto created = (await _contentService.CreateOrReplaceAsync(new CreateOrReplaceContentPayload(_pageType.UniqueName.Value, "search-me")
     {
       FieldValues =
       {
         [_pageTitle.UniqueName.Value] = "Search Me",
         [_pageSlug.UniqueName.Value] = "search-me"
       }
-    });
+    })).Content;
 
     SearchResults<ContentLocaleDto> results = await _contentService.SearchLocalesAsync(new SearchContentLocalesPayload
     {
@@ -186,7 +183,7 @@ public class ContentFieldValueIntegrationTests : IntegrationTests
   [Fact(DisplayName = "It should allow creating a draft without a required field value.")]
   public async Task Given_MissingRequiredField_When_CreateDraft_Then_Created()
   {
-    CreateContentPayload payload = new(_pageType.UniqueName.Value, "draft")
+    CreateOrReplaceContentPayload payload = new(_pageType.UniqueName.Value, "draft")
     {
       FieldValues =
       {
@@ -194,7 +191,7 @@ public class ContentFieldValueIntegrationTests : IntegrationTests
       }
     };
 
-    ContentDto content = await _contentService.CreateAsync(payload);
+    ContentDto content = (await _contentService.CreateOrReplaceAsync(payload)).Content;
 
     Assert.DoesNotContain(_pageTitle.Id, content.Invariant.FieldValues.Keys);
     Assert.Equal("draft", content.Invariant.FieldValues[_pageSlug.Id]);
@@ -203,12 +200,12 @@ public class ContentFieldValueIntegrationTests : IntegrationTests
   [Fact(DisplayName = "It should throw ValidationException when a field is undefined.")]
   public async Task Given_UndefinedField_When_Create_Then_ValidationException()
   {
-    CreateContentPayload payload = new(_pageType.UniqueName.Value, "home")
+    CreateOrReplaceContentPayload payload = new(_pageType.UniqueName.Value, "home")
     {
       FieldValues = { ["Missing"] = "value" }
     };
 
-    ValidationException exception = await Assert.ThrowsAsync<ValidationException>(() => _contentService.CreateAsync(payload));
+    ValidationException exception = await Assert.ThrowsAsync<ValidationException>(() => _contentService.CreateOrReplaceAsync(payload));
 
     Assert.Contains(exception.Errors, error => error is UndefinedFieldFailure && error.ErrorCode == "FieldDefinitionValidator");
   }
@@ -216,7 +213,7 @@ public class ContentFieldValueIntegrationTests : IntegrationTests
   [Fact(DisplayName = "It should throw ValidationException when a field value violates field type settings.")]
   public async Task Given_InvalidFieldValue_When_Create_Then_ValidationException()
   {
-    CreateContentPayload payload = new(_pageType.UniqueName.Value, "home")
+    CreateOrReplaceContentPayload payload = new(_pageType.UniqueName.Value, "home")
     {
       FieldValues =
       {
@@ -225,7 +222,7 @@ public class ContentFieldValueIntegrationTests : IntegrationTests
       }
     };
 
-    ValidationException exception = await Assert.ThrowsAsync<ValidationException>(() => _contentService.CreateAsync(payload));
+    ValidationException exception = await Assert.ThrowsAsync<ValidationException>(() => _contentService.CreateOrReplaceAsync(payload));
 
     Assert.Contains(exception.Errors, error => error.ErrorCode == "MaximumLengthValidator");
   }
@@ -233,7 +230,7 @@ public class ContentFieldValueIntegrationTests : IntegrationTests
   [Fact(DisplayName = "It should throw FieldValueConflictException when a unique field value conflicts.")]
   public async Task Given_UniqueFieldConflict_When_Create_Then_FieldValueConflictException()
   {
-    await _contentService.CreateAsync(new CreateContentPayload(_pageType.UniqueName.Value, "first")
+    await _contentService.CreateOrReplaceAsync(new CreateOrReplaceContentPayload(_pageType.UniqueName.Value, "first")
     {
       FieldValues =
       {
@@ -242,7 +239,7 @@ public class ContentFieldValueIntegrationTests : IntegrationTests
       }
     });
 
-    CreateContentPayload payload = new(_pageType.UniqueName.Value, "second")
+    CreateOrReplaceContentPayload payload = new(_pageType.UniqueName.Value, "second")
     {
       FieldValues =
       {
@@ -252,7 +249,7 @@ public class ContentFieldValueIntegrationTests : IntegrationTests
     };
 
     FieldValueConflictException exception = await Assert.ThrowsAsync<FieldValueConflictException>(
-      () => _contentService.CreateAsync(payload));
+      () => _contentService.CreateOrReplaceAsync(payload));
 
     Assert.Equal(Context.RealmId?.ToGuid(), exception.Data["RealmId"]);
     IEnumerable<FieldConflictFailure> errors = Assert.IsAssignableFrom<IEnumerable<FieldConflictFailure>>(exception.Data["Errors"]);

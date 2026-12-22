@@ -4,14 +4,14 @@ using Krakenar.Contracts.Contents;
 namespace Krakenar.Core.Contents.Validators;
 
 [Trait(Traits.Category, Categories.Unit)]
-public class CreateContentValidatorTests
+public class CreateOrReplaceContentValidatorTests
 {
-  private readonly CreateContentValidator _validator = new(new FakeUniqueNameSettings());
+  private readonly CreateOrReplaceContentValidator _validator = new(new FakeUniqueNameSettings());
 
   [Fact(DisplayName = "It should accept a unique name whose display name and description are white space.")]
   public void Given_UniqueNameOnly_When_Validate_Then_Valid()
   {
-    CreateContentPayload payload = new("Page", "Home")
+    CreateOrReplaceContentPayload payload = new("Page", "Home")
     {
       DisplayName = "   ",
       Description = ""
@@ -20,12 +20,11 @@ public class CreateContentValidatorTests
     Assert.True(_validator.Validate(payload).IsValid);
   }
 
-  [Fact(DisplayName = "It should accept a display name, description and language.")]
-  public void Given_FullPayload_When_Validate_Then_Valid()
+  [Fact(DisplayName = "It should accept a display name and a description.")]
+  public void Given_Profile_When_Validate_Then_Valid()
   {
-    CreateContentPayload payload = new("Page", "Home")
+    CreateOrReplaceContentPayload payload = new("Page", "Home")
     {
-      Language = "en",
       DisplayName = "Home Page",
       Description = "The home page."
     };
@@ -36,7 +35,7 @@ public class CreateContentValidatorTests
   [Fact(DisplayName = "It should accept a unique name at the maximum length.")]
   public void Given_MaxUniqueName_When_Validate_Then_Valid()
   {
-    CreateContentPayload payload = new("Page", new string('a', UniqueName.MaximumLength));
+    CreateOrReplaceContentPayload payload = new("Page", new string('a', UniqueName.MaximumLength));
 
     Assert.True(_validator.Validate(payload).IsValid);
   }
@@ -44,9 +43,20 @@ public class CreateContentValidatorTests
   [Fact(DisplayName = "It should accept a display name at the maximum length.")]
   public void Given_MaxDisplayName_When_Validate_Then_Valid()
   {
-    CreateContentPayload payload = new("Page", "Home")
+    CreateOrReplaceContentPayload payload = new("Page", "Home")
     {
       DisplayName = new string('a', DisplayName.MaximumLength)
+    };
+
+    Assert.True(_validator.Validate(payload).IsValid);
+  }
+
+  [Fact(DisplayName = "It should accept field values with a non-empty key and value.")]
+  public void Given_ValidFieldValues_When_Validate_Then_Valid()
+  {
+    CreateOrReplaceContentPayload payload = new("Page", "Home")
+    {
+      FieldValues = { ["Title"] = "Hello" }
     };
 
     Assert.True(_validator.Validate(payload).IsValid);
@@ -55,7 +65,7 @@ public class CreateContentValidatorTests
   [Fact(DisplayName = "It should reject an empty content type and unique name.")]
   public void Given_EmptyRequiredFields_When_Validate_Then_Errors()
   {
-    CreateContentPayload payload = new(" ", " ");
+    CreateOrReplaceContentPayload payload = new(" ", " ");
 
     ValidationResult result = _validator.Validate(payload);
 
@@ -66,7 +76,7 @@ public class CreateContentValidatorTests
   [Fact(DisplayName = "It should reject an invalid unique name and display name.")]
   public void Given_InvalidProfile_When_Validate_Then_Errors()
   {
-    CreateContentPayload payload = new("Page", "home name!")
+    CreateOrReplaceContentPayload payload = new("Page", "home name!")
     {
       DisplayName = new string('a', DisplayName.MaximumLength + 1)
     };
@@ -80,28 +90,17 @@ public class CreateContentValidatorTests
   [Fact(DisplayName = "It should reject a unique name over the maximum length.")]
   public void Given_OverMaxUniqueName_When_Validate_Then_Error()
   {
-    CreateContentPayload payload = new("Page", new string('a', UniqueName.MaximumLength + 1));
+    CreateOrReplaceContentPayload payload = new("Page", new string('a', UniqueName.MaximumLength + 1));
 
     ValidationResult result = _validator.Validate(payload);
 
     Assert.Contains(result.Errors, error => error.PropertyName == nameof(payload.UniqueName) && error.ErrorCode == "MaximumLengthValidator");
   }
 
-  [Fact(DisplayName = "It should accept field values with a non-empty key and value.")]
-  public void Given_ValidFieldValues_When_Validate_Then_Valid()
-  {
-    CreateContentPayload payload = new("Page", "Home")
-    {
-      FieldValues = { ["Title"] = "Hello" }
-    };
-
-    Assert.True(_validator.Validate(payload).IsValid);
-  }
-
   [Fact(DisplayName = "It should reject field values with an empty key.")]
   public void Given_EmptyFieldKey_When_Validate_Then_Error()
   {
-    CreateContentPayload payload = new("Page", "Home")
+    CreateOrReplaceContentPayload payload = new("Page", "Home")
     {
       FieldValues = { [""] = "Hello" }
     };
@@ -116,7 +115,7 @@ public class CreateContentValidatorTests
   [InlineData("   ")]
   public void Given_BlankFieldValue_When_Validate_Then_Error(string value)
   {
-    CreateContentPayload payload = new("Page", "Home")
+    CreateOrReplaceContentPayload payload = new("Page", "Home")
     {
       FieldValues = { ["Title"] = value }
     };

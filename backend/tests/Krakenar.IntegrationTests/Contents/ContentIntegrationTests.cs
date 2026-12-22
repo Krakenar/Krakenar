@@ -64,13 +64,15 @@ public class ContentIntegrationTests : IntegrationTests
   [Fact(DisplayName = "It should create a new invariant content.")]
   public async Task Given_Invariant_When_Create_Then_Created()
   {
-    CreateContentPayload payload = new(_pageType.UniqueName.Value, "about")
+    CreateOrReplaceContentPayload payload = new(_pageType.UniqueName.Value, "about")
     {
       DisplayName = " About ",
       Description = "  The about page.  "
     };
 
-    ContentDto content = await _contentService.CreateAsync(payload);
+    CreateOrReplaceContentResult result = await _contentService.CreateOrReplaceAsync(payload);
+    Assert.True(result.Created);
+    ContentDto content = result.Content;
 
     AssertContent(content, content.Id, _pageType, version: 1, uniqueName: "about", displayName: "About", description: "The about page.");
     Assert.Empty(content.Locales);
@@ -87,15 +89,19 @@ public class ContentIntegrationTests : IntegrationTests
   public async Task Given_Localized_When_Create_Then_Created()
   {
     Guid id = Guid.NewGuid();
-    CreateContentPayload payload = new(_articleType.EntityId.ToString(), "onion-architecture")
+    CreateOrReplaceContentPayload payload = new(_articleType.EntityId.ToString(), "onion-architecture")
     {
-      Id = id,
-      Language = $" {_english.Locale.Code} ",
       DisplayName = " Onion Architecture ",
       Description = "  Layered architecture.  "
     };
 
-    ContentDto content = await _contentService.CreateAsync(payload);
+    CreateOrReplaceContentResult created = await _contentService.CreateOrReplaceAsync(payload, id);
+    Assert.True(created.Created);
+    ContentDto content = await _contentService.SaveLocaleAsync(id, new SaveContentLocalePayload("onion-architecture")
+    {
+      DisplayName = " Onion Architecture ",
+      Description = "  Layered architecture.  "
+    }, $" {_english.Locale.Code} ");
 
     AssertContent(content, id, _articleType, version: 2, uniqueName: "onion-architecture", displayName: "Onion Architecture", description: "Layered architecture.");
     ContentLocaleDto locale = Assert.Single(content.Locales);
@@ -278,12 +284,11 @@ public class ContentIntegrationTests : IntegrationTests
   [Fact(DisplayName = "It should throw ContentUniqueNameAlreadyUsedException when creating content with a used invariant unique name.")]
   public async Task Given_InvariantUniqueNameConflict_When_Create_Then_ContentUniqueNameAlreadyUsedException()
   {
-    CreateContentPayload payload = new(_pageType.UniqueName.Value, "SITE-SETTINGS");
+    CreateOrReplaceContentPayload payload = new(_pageType.UniqueName.Value, "SITE-SETTINGS");
     Guid id = Guid.NewGuid();
-    payload.Id = id;
 
     ContentUniqueNameAlreadyUsedException exception = await Assert.ThrowsAsync<ContentUniqueNameAlreadyUsedException>(
-      () => _contentService.CreateAsync(payload));
+      () => _contentService.CreateOrReplaceAsync(payload, id));
     AssertUniqueNameConflict(exception, id, _settings.EntityId, payload.UniqueName, languageId: null, _pageType.EntityId);
   }
 
@@ -292,15 +297,15 @@ public class ContentIntegrationTests : IntegrationTests
   {
     await _contentService.SaveLocaleAsync(_article.EntityId, new SaveContentLocalePayload("article-root"));
 
-    CreateContentPayload payload = new(_articleType.UniqueName.Value, _article.FindLocale(_english.Id).UniqueName.Value)
-    {
-      Id = Guid.NewGuid(),
-      Language = _english.Locale.Code
-    };
+    Guid id = Guid.NewGuid();
+    CreateOrReplaceContentResult created = await _contentService.CreateOrReplaceAsync(
+      new CreateOrReplaceContentPayload(_articleType.UniqueName.Value, "other-article"), id);
+    Assert.True(created.Created);
 
+    string uniqueName = _article.FindLocale(_english.Id).UniqueName.Value;
     ContentUniqueNameAlreadyUsedException exception = await Assert.ThrowsAsync<ContentUniqueNameAlreadyUsedException>(
-      () => _contentService.CreateAsync(payload));
-    AssertUniqueNameConflict(exception, payload.Id.Value, _article.EntityId, payload.UniqueName, _english.EntityId, _articleType.EntityId);
+      () => _contentService.SaveLocaleAsync(id, new SaveContentLocalePayload(uniqueName), _english.Locale.Code));
+    AssertUniqueNameConflict(exception, id, _article.EntityId, uniqueName, _english.EntityId, _articleType.EntityId);
   }
 
   [Fact(DisplayName = "It should throw ContentUniqueNameAlreadyUsedException when saving a locale with a used unique name.")]
@@ -316,38 +321,12 @@ public class ContentIntegrationTests : IntegrationTests
     AssertUniqueNameConflict(exception, other.EntityId, _article.EntityId, payload.UniqueName, languageId: null, _articleType.EntityId);
   }
 
-  [Fact(DisplayName = "It should throw ContentIdAlreadyUsedException when creating content with a used identifier.")]
-  public async Task Given_ExistingId_When_Create_Then_ContentIdAlreadyUsedException()
-  {
-    CreateContentPayload payload = new(_pageType.UniqueName.Value, "another-page")
-    {
-      Id = _settings.EntityId
-    };
-
-    ContentIdAlreadyUsedException exception = await Assert.ThrowsAsync<ContentIdAlreadyUsedException>(
-      () => _contentService.CreateAsync(payload));
-    Assert.Equal(Context.RealmId?.ToGuid(), exception.Data["RealmId"]);
-    Assert.Equal(_settings.EntityId, exception.Data["ContentId"]);
-    Assert.Equal(nameof(payload.Id), exception.Data["PropertyName"]);
-  }
-
   [Fact(DisplayName = "It should throw EntityNotFoundException when the content type was not found.")]
   public async Task Given_MissingContentType_When_Create_Then_EntityNotFoundException()
   {
-    CreateContentPayload payload = new("missing", "home");
+    CreateOrReplaceContentPayload payload = new("missing", "home");
 
-    await Assert.ThrowsAsync<EntityNotFoundException>(() => _contentService.CreateAsync(payload));
-  }
-
-  [Fact(DisplayName = "It should throw EntityNotFoundException when the language was not found.")]
-  public async Task Given_MissingLanguage_When_Create_Then_EntityNotFoundException()
-  {
-    CreateContentPayload payload = new(_articleType.UniqueName.Value, "home")
-    {
-      Language = "de"
-    };
-
-    await Assert.ThrowsAsync<EntityNotFoundException>(() => _contentService.CreateAsync(payload));
+    await Assert.ThrowsAsync<EntityNotFoundException>(() => _contentService.CreateOrReplaceAsync(payload));
   }
 
   [Fact(DisplayName = "It should throw EntityNotFoundException when deleting missing content.")]
@@ -394,14 +373,14 @@ public class ContentIntegrationTests : IntegrationTests
     ContentType page = CreateContentType("shared-page", "Shared Page", "Shared.", isInvariant: true);
     await _contentTypeRepository.SaveAsync(page);
 
-    ContentDto content = await _contentService.CreateAsync(new CreateContentPayload(page.UniqueName.Value, "shared"));
+    ContentDto content = (await _contentService.CreateOrReplaceAsync(new CreateOrReplaceContentPayload(page.UniqueName.Value, "shared"))).Content;
     Assert.Equal("shared", content.Invariant.UniqueName);
   }
 
   [Fact(DisplayName = "It should create content when the same unique name exists on another content type.")]
   public async Task Given_SameUniqueNameOnOtherType_When_Create_Then_Created()
   {
-    ContentDto content = await _contentService.CreateAsync(new CreateContentPayload(_pageType.UniqueName.Value, _article.Invariant.UniqueName.Value));
+    ContentDto content = (await _contentService.CreateOrReplaceAsync(new CreateOrReplaceContentPayload(_pageType.UniqueName.Value, _article.Invariant.UniqueName.Value))).Content;
     Assert.Equal(_article.Invariant.UniqueName.Value, content.Invariant.UniqueName);
     Assert.Equal(_pageType.EntityId, content.ContentType.Id);
   }
@@ -412,12 +391,13 @@ public class ContentIntegrationTests : IntegrationTests
     await _contentService.SaveLocaleAsync(_article.EntityId, new SaveContentLocalePayload("architecture-propre"), _french.Locale.Code);
     await _contentService.DeleteAsync(_article.EntityId, _french.Locale.Code);
 
-    CreateContentPayload payload = new(_articleType.UniqueName.Value, "architecture-propre")
-    {
-      Language = _english.Locale.Code
-    };
-
-    ContentDto content = await _contentService.CreateAsync(payload);
+    CreateOrReplaceContentResult created = await _contentService.CreateOrReplaceAsync(
+      new CreateOrReplaceContentPayload(_articleType.UniqueName.Value, "architecture-propre"));
+    Assert.True(created.Created);
+    ContentDto content = await _contentService.SaveLocaleAsync(
+      created.Content.Id,
+      new SaveContentLocalePayload("architecture-propre"),
+      _english.Locale.Code);
     Assert.Equal("architecture-propre", content.Invariant.UniqueName);
     Assert.Equal("architecture-propre", Assert.Single(content.Locales).UniqueName);
   }

@@ -16,7 +16,7 @@ public class ContentService : IContentService
     services.AddTransient<IContentService, ContentService>();
     services.AddTransient<IContentManager, ContentManager>();
     services.AddTransient<IFieldValueValidatorFactory, FieldValueValidatorFactory>();
-    services.AddTransient<ICommandHandler<CreateContentCommand, ContentDto>, CreateContentCommandHandler>();
+    services.AddTransient<ICommandHandler<CreateOrReplaceContentCommand, CreateOrReplaceContentResult>, CreateOrReplaceContentCommandHandler>();
     services.AddTransient<ICommandHandler<DeleteContentCommand, ContentDto>, DeleteContentCommandHandler>();
     services.AddTransient<ICommandHandler<SaveContentLocaleCommand, ContentDto>, SaveContentLocaleCommandHandler>();
     services.AddTransient<IQueryHandler<ReadContentQuery, ContentDto?>, ReadContentQueryHandler>();
@@ -32,9 +32,9 @@ public class ContentService : IContentService
     QueryBus = queryBus;
   }
 
-  public virtual async Task<ContentDto> CreateAsync(CreateContentPayload payload, IRequestOptions? options)
+  public virtual async Task<CreateOrReplaceContentResult> CreateOrReplaceAsync(CreateOrReplaceContentPayload payload, Guid? id, IRequestOptions? options)
   {
-    CreateContentCommand command = new(payload);
+    CreateOrReplaceContentCommand command = new(payload, id);
     return await CommandBus.ExecuteAsync(command, options?.CancellationToken ?? default);
   }
 
