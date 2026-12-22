@@ -23,6 +23,10 @@ internal sealed class ContentTypeQuerier : IContentTypeQuerier
     _database = database;
   }
 
+  public async Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken)
+  {
+    return await _database.ContentTypes.WhereRealm(_applicationContext.RealmId).AnyAsync(x => x.Id == id, cancellationToken);
+  }
   public async Task<ContentTypeId?> FindIdAsync(string uniqueName, CancellationToken cancellationToken)
   {
     string? streamId = await _database.ContentTypes

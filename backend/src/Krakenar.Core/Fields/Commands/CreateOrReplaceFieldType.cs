@@ -1,6 +1,7 @@
 ﻿using FluentValidation;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Fields;
+using Krakenar.Core.Contents;
 using Krakenar.Core.Fields.Settings;
 using Krakenar.Core.Fields.Validators;
 using Krakenar.Core.Permissions;
@@ -13,6 +14,7 @@ public sealed record CreateOrReplaceFieldTypeCommand(CreateOrReplaceFieldTypePay
 internal sealed class CreateOrReplaceFieldTypeCommandHandler : ICommandHandler<CreateOrReplaceFieldTypeCommand, CreateOrReplaceFieldTypeResult>
 {
   private readonly IApplicationContext _applicationContext;
+  private readonly IContentTypeQuerier _contentTypeQuerier;
   private readonly IFieldManager _fieldManager;
   private readonly IFieldTypeQuerier _fieldTypeQuerier;
   private readonly IFieldTypeRepository _fieldTypeRepository;
@@ -20,12 +22,14 @@ internal sealed class CreateOrReplaceFieldTypeCommandHandler : ICommandHandler<C
 
   public CreateOrReplaceFieldTypeCommandHandler(
     IApplicationContext applicationContext,
+    IContentTypeQuerier contentTypeQuerier,
     IFieldManager fieldManager,
     IFieldTypeQuerier fieldTypeQuerier,
     IFieldTypeRepository fieldTypeRepository,
     IPermissionService permissionService)
   {
     _applicationContext = applicationContext;
+    _contentTypeQuerier = contentTypeQuerier;
     _fieldManager = fieldManager;
     _fieldTypeQuerier = fieldTypeQuerier;
     _fieldTypeRepository = fieldTypeRepository;
@@ -46,7 +50,7 @@ internal sealed class CreateOrReplaceFieldTypeCommandHandler : ICommandHandler<C
     }
 
     UniqueName uniqueName = new(_applicationContext.UniqueNameSettings, payload.UniqueName);
-    FieldTypeSettings settings = GetSettings(payload);
+    FieldTypeSettings settings = await GetSettingsAsync(payload, cancellationToken);
 
     bool created = false;
     if (fieldType is null)
@@ -78,7 +82,7 @@ internal sealed class CreateOrReplaceFieldTypeCommandHandler : ICommandHandler<C
     return new CreateOrReplaceFieldTypeResult(dto, created);
   }
 
-  private static FieldTypeSettings GetSettings(CreateOrReplaceFieldTypePayload payload)
+  private async Task<FieldTypeSettings> GetSettingsAsync(CreateOrReplaceFieldTypePayload payload, CancellationToken cancellationToken)
   {
     List<FieldTypeSettings> settings = new(capacity: 8);
     if (payload.Boolean is not null)
@@ -95,7 +99,12 @@ internal sealed class CreateOrReplaceFieldTypeCommandHandler : ICommandHandler<C
     }
     if (payload.RelatedContent is not null)
     {
-      // TODO(fpion): validate content type exists
+      if (!await _contentTypeQuerier.ExistsAsync(payload.RelatedContent.ContentTypeId, cancellationToken))
+      {
+        ContentTypeId contentTypeId = new(_applicationContext.RealmId, payload.RelatedContent.ContentTypeId);
+        string propertyName = string.Join('.', nameof(payload.RelatedContent), nameof(payload.RelatedContent.ContentTypeId));
+        throw new EntityNotFoundException(contentTypeId, propertyName);
+      }
       settings.Add(RelatedContentSettings.Create(payload.RelatedContent));
     }
     if (payload.RichText is not null)

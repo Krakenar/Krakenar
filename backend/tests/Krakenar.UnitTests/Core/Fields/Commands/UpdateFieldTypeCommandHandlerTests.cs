@@ -3,6 +3,7 @@ using Krakenar.Contracts;
 using Krakenar.Contracts.Fields;
 using Krakenar.Contracts.Fields.Settings;
 using Krakenar.Core.Actors;
+using Krakenar.Core.Contents;
 using Krakenar.Core.Fields.Settings;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Settings;
@@ -19,6 +20,7 @@ public class UpdateFieldTypeCommandHandlerTests
   private readonly UniqueNameSettings _uniqueNameSettings = new();
 
   private readonly Mock<IApplicationContext> _applicationContext = new();
+  private readonly Mock<IContentTypeQuerier> _contentTypeQuerier = new();
   private readonly Mock<IFieldManager> _fieldManager = new();
   private readonly Mock<IFieldTypeQuerier> _fieldTypeQuerier = new();
   private readonly Mock<IFieldTypeRepository> _fieldTypeRepository = new();
@@ -30,6 +32,7 @@ public class UpdateFieldTypeCommandHandlerTests
   {
     _handler = new UpdateFieldTypeCommandHandler(
       _applicationContext.Object,
+      _contentTypeQuerier.Object,
       _fieldManager.Object,
       _fieldTypeQuerier.Object,
       _fieldTypeRepository.Object,
@@ -123,5 +126,94 @@ public class UpdateFieldTypeCommandHandlerTests
     Assert.Contains(exception.Errors, e => e.PropertyName == nameof(UpdateFieldTypePayload.Tags) && e.ErrorCode == "NullValidator");
     _permissionService.Verify(x => x.CheckAsync(Actions.Update, It.IsAny<FieldType>(), It.IsAny<CancellationToken>()), Times.Never);
     _fieldManager.Verify(x => x.SaveAsync(It.IsAny<FieldType>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
+
+  [Fact(DisplayName = "HandleAsync: it should update related-content settings when the content type exists.")]
+  public async Task Given_ExistingContentType_When_UpdateRelatedContent_Then_Updated()
+  {
+    Guid id = Guid.NewGuid();
+    Guid contentTypeId = Guid.NewGuid();
+    FieldTypeId fieldTypeId = new(realmId: null, id);
+    FieldType fieldType = new(fieldTypeId, new UniqueName(_uniqueNameSettings, "Author"), new RelatedContentSettings(Guid.NewGuid()));
+    UpdateFieldTypePayload payload = new()
+    {
+      RelatedContent = new RelatedContentSettingsDto(contentTypeId, isMultiple: true)
+    };
+    FieldTypeDto dto = new() { Id = id };
+
+    _fieldTypeRepository.Setup(x => x.LoadAsync(fieldTypeId, _cancellationToken)).ReturnsAsync(fieldType);
+    _contentTypeQuerier.Setup(x => x.ExistsAsync(contentTypeId, _cancellationToken)).ReturnsAsync(true);
+    _fieldTypeQuerier.Setup(x => x.ReadAsync(fieldType, _cancellationToken)).ReturnsAsync(dto);
+
+    FieldTypeDto result = await _handler.HandleAsync(new UpdateFieldTypeCommand(id, payload), _cancellationToken);
+
+    Assert.Same(dto, result);
+    Assert.Equal(new RelatedContentSettings(contentTypeId, isMultiple: true), fieldType.Settings);
+    _contentTypeQuerier.Verify(x => x.ExistsAsync(contentTypeId, _cancellationToken), Times.Once);
+    _fieldManager.Verify(x => x.SaveAsync(fieldType, _cancellationToken), Times.Once);
+  }
+
+  [Fact(DisplayName = "HandleAsync: it should throw EntityNotFoundException when updating related-content settings for a missing content type.")]
+  public async Task Given_MissingContentType_When_UpdateRelatedContent_Then_EntityNotFoundException()
+  {
+    Guid id = Guid.NewGuid();
+    Guid contentTypeId = Guid.NewGuid();
+    FieldTypeId fieldTypeId = new(realmId: null, id);
+    RelatedContentSettings settings = new(Guid.NewGuid());
+    FieldType fieldType = new(fieldTypeId, new UniqueName(_uniqueNameSettings, "Author"), settings);
+    UpdateFieldTypePayload payload = new()
+    {
+      RelatedContent = new RelatedContentSettingsDto(contentTypeId)
+    };
+
+    _fieldTypeRepository.Setup(x => x.LoadAsync(fieldTypeId, _cancellationToken)).ReturnsAsync(fieldType);
+    _contentTypeQuerier.Setup(x => x.ExistsAsync(contentTypeId, _cancellationToken)).ReturnsAsync(false);
+
+    EntityNotFoundException exception = await Assert.ThrowsAsync<EntityNotFoundException>(
+      () => _handler.HandleAsync(new UpdateFieldTypeCommand(id, payload), _cancellationToken));
+
+    Assert.Equal(ContentType.EntityType, exception.Data["EntityType"]);
+    Assert.Equal(contentTypeId.ToString(), exception.Data["AttemptedValue"]);
+    Assert.Equal("RelatedContent.ContentTypeId", exception.Data["PropertyName"]);
+    Assert.Equal(settings, fieldType.Settings);
+    _permissionService.Verify(x => x.CheckAsync(Actions.Update, fieldType, _cancellationToken), Times.Once);
+    _fieldManager.Verify(x => x.SaveAsync(It.IsAny<FieldType>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
+
+  [Fact(DisplayName = "HandleAsync: it should not query content types when related-content settings are omitted.")]
+  public async Task Given_NoRelatedContent_When_HandleAsync_Then_ContentTypeNotQueried()
+  {
+    Guid id = Guid.NewGuid();
+    FieldTypeId fieldTypeId = new(realmId: null, id);
+    FieldType fieldType = new(fieldTypeId, new UniqueName(_uniqueNameSettings, "Skills"), new BooleanSettings());
+    FieldTypeDto dto = new() { Id = id };
+
+    _fieldTypeRepository.Setup(x => x.LoadAsync(fieldTypeId, _cancellationToken)).ReturnsAsync(fieldType);
+    _fieldTypeQuerier.Setup(x => x.ReadAsync(fieldType, _cancellationToken)).ReturnsAsync(dto);
+
+    await _handler.HandleAsync(new UpdateFieldTypeCommand(id, new UpdateFieldTypePayload { Boolean = new BooleanSettingsDto() }), _cancellationToken);
+
+    _contentTypeQuerier.Verify(x => x.ExistsAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
+
+  [Fact(DisplayName = "HandleAsync: it should throw EntityNotFoundException when the related content type identifier is empty.")]
+  public async Task Given_EmptyContentTypeId_When_UpdateRelatedContent_Then_EntityNotFoundException()
+  {
+    Guid id = Guid.NewGuid();
+    FieldTypeId fieldTypeId = new(realmId: null, id);
+    FieldType fieldType = new(fieldTypeId, new UniqueName(_uniqueNameSettings, "Author"), new RelatedContentSettings(Guid.NewGuid()));
+    UpdateFieldTypePayload payload = new()
+    {
+      RelatedContent = new RelatedContentSettingsDto(Guid.Empty)
+    };
+
+    _fieldTypeRepository.Setup(x => x.LoadAsync(fieldTypeId, _cancellationToken)).ReturnsAsync(fieldType);
+    _contentTypeQuerier.Setup(x => x.ExistsAsync(Guid.Empty, _cancellationToken)).ReturnsAsync(false);
+
+    EntityNotFoundException exception = await Assert.ThrowsAsync<EntityNotFoundException>(
+      () => _handler.HandleAsync(new UpdateFieldTypeCommand(id, payload), _cancellationToken));
+
+    Assert.Equal(Guid.Empty.ToString(), exception.Data["AttemptedValue"]);
+    _contentTypeQuerier.Verify(x => x.ExistsAsync(Guid.Empty, _cancellationToken), Times.Once);
   }
 }
