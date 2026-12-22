@@ -35,6 +35,13 @@ public sealed class ContentController : ControllerBase
     return Ok(content);
   }
 
+  [HttpPost("{id}/publish")]
+  public async Task<ActionResult<ContentDto>> PublishAsync(Guid id, string? language, CancellationToken cancellationToken)
+  {
+    ContentDto content = await _contentService.PublishAsync(id, language, new RequestOptions(cancellationToken));
+    return Ok(content);
+  }
+
   [HttpGet("{id}", Name = GetByIdRoute)]
   public async Task<ActionResult<ContentDto>> ReadAsync(Guid id, CancellationToken cancellationToken)
   {
@@ -62,6 +69,13 @@ public sealed class ContentController : ControllerBase
     SearchContentLocalesPayload payload = parameters.ToPayload();
     SearchResults<ContentLocaleDto> locales = await _contentService.SearchLocalesAsync(payload, new RequestOptions(cancellationToken));
     return Ok(locales);
+  }
+
+  [HttpPost("{id}/unpublish")]
+  public async Task<ActionResult<ContentDto>> UnpublishAsync(Guid id, string? language, CancellationToken cancellationToken)
+  {
+    ContentDto content = await _contentService.UnpublishAsync(id, language, new RequestOptions(cancellationToken));
+    return Ok(content);
   }
 
   private ActionResult<ContentDto> ToActionResult(CreateOrReplaceContentResult result) => result.Created

@@ -66,18 +66,22 @@ internal sealed class ContentQuerier : IContentQuerier
   }
   public async Task<ContentId?> FindIdAsync(ContentTypeId contentTypeId, LanguageId? languageId, UniqueName uniqueName, CancellationToken cancellationToken)
   {
-    IQueryable<ContentLocaleEntity> query = _database.ContentLocales
-      .Where(x => x.Content!.ContentType!.StreamId == contentTypeId.Value && x.UniqueNameNormalized == uniqueName.Normalized);
-    if (languageId is null)
-    {
-      query = query.Where(x => x.LanguageId == null);
-    }
-    else
-    {
-      query = query.Where(x => x.Language!.StreamId == languageId.Value);
-    }
-
-    string? streamId = await query.Select(x => x.Content!.StreamId).SingleOrDefaultAsync(cancellationToken);
+    string? streamId = await _database.ContentLocales
+      .Where(x => x.Content!.ContentType!.StreamId == contentTypeId.Value
+        && (languageId == null ? x.LanguageId == null : x.Language!.StreamId == languageId.Value)
+        && x.UniqueNameNormalized == uniqueName.Normalized)
+      .Select(x => x.Content!.StreamId)
+      .SingleOrDefaultAsync(cancellationToken);
+    return streamId is null ? null : new ContentId(streamId);
+  }
+  public async Task<ContentId?> FindPublishedIdAsync(ContentTypeId contentTypeId, LanguageId? languageId, UniqueName uniqueName, CancellationToken cancellationToken)
+  {
+    string? streamId = await _database.PublishedContents
+      .Where(x => x.Content!.ContentType!.StreamId == contentTypeId.Value
+        && (languageId == null ? x.LanguageId == null : x.Language!.StreamId == languageId.Value)
+        && x.UniqueNameNormalized == uniqueName.Normalized)
+      .Select(x => x.Content!.StreamId)
+      .SingleOrDefaultAsync(cancellationToken);
     return streamId is null ? null : new ContentId(streamId);
   }
 

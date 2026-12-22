@@ -123,6 +123,25 @@ public class DeleteContentCommandHandlerTests
     _contentRepository.Verify(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 
+  [Fact(DisplayName = "HandleAsync: it should throw ContentLocaleNotFoundException when deleting a language locale of an invariant content type.")]
+  public async Task Given_InvariantContentType_When_DeleteLocale_Then_ContentLocaleNotFoundException()
+  {
+    Guid id = _faker.Random.Guid();
+    Language language = new(LanguageId.NewId(null), new Locale("en"));
+    ContentType contentType = new ContentTypeBuilder().WithUniqueName("Settings").WithIsInvariant().Build();
+    Content content = new ContentBuilder().WithContentType(contentType).WithId(id).WithUniqueName("Home").Build();
+    _contentRepository.Setup(x => x.LoadAsync(new ContentId(realmId: null, id), _cancellationToken)).ReturnsAsync(content);
+    _languageManager.Setup(x => x.FindAsync("en", "Language", _cancellationToken)).ReturnsAsync(language);
+
+    ContentLocaleNotFoundException exception = await Assert.ThrowsAsync<ContentLocaleNotFoundException>(
+      () => _handler.HandleAsync(new DeleteContentCommand(id, "en"), _cancellationToken));
+
+    Assert.Equal(content.EntityId, exception.Data["ContentId"]);
+    Assert.Equal(language.EntityId, exception.Data["LanguageId"]);
+    _languageManager.Verify(x => x.FindAsync("en", "Language", _cancellationToken), Times.Once);
+    _contentRepository.Verify(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
+
   [Fact(DisplayName = "HandleAsync: it should throw EntityNotFoundException when the language is not found.")]
   public async Task Given_MissingLanguage_When_HandleAsync_Then_EntityNotFoundException()
   {

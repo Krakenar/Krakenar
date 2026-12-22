@@ -35,6 +35,8 @@ public class ContentManagerFieldValueTests
 
     _contentQuerier.Setup(x => x.FindIdAsync(It.IsAny<ContentTypeId>(), It.IsAny<LanguageId?>(), It.IsAny<UniqueName>(), _cancellationToken))
       .ReturnsAsync((ContentId?)null);
+    _contentQuerier.Setup(x => x.FindPublishedIdAsync(It.IsAny<ContentTypeId>(), It.IsAny<LanguageId?>(), It.IsAny<UniqueName>(), _cancellationToken))
+      .ReturnsAsync((ContentId?)null);
     _contentQuerier.Setup(x => x.FindConflictsAsync(
         It.IsAny<ContentTypeId>(),
         It.IsAny<ContentId>(),
@@ -150,6 +152,131 @@ public class ContentManagerFieldValueTests
     await _manager.SaveAsync(content, contentType, _cancellationToken);
 
     _contentRepository.Verify(x => x.SaveAsync(content, _cancellationToken), Times.Once);
+  }
+
+  [Fact(DisplayName = "SaveAsync: it should throw ValidationException when a required field is missing on publish.")]
+  public async Task Given_MissingRequiredFieldOnPublish_When_SaveAsync_Then_ValidationException()
+  {
+    FieldType fieldType = new(FieldTypeId.NewId(null), TestValues.UniqueName("Title"), new StringSettings());
+    FieldDefinition field = new FieldDefinitionBuilder()
+      .WithFieldTypeId(fieldType.Id)
+      .WithUniqueName("Title")
+      .WithIsInvariant()
+      .WithIsRequired()
+      .Build();
+    ContentType contentType = new ContentTypeBuilder().WithUniqueName("Page").WithIsInvariant().Build();
+    contentType.SetField(field);
+    contentType.ClearChanges();
+
+    Content content = new(ContentId.NewId(null), contentType, new ContentLocale(TestValues.UniqueName("Home")));
+    content.ClearChanges();
+    content.PublishInvariant();
+    SetupFieldTypes(fieldType);
+
+    ValidationException exception = await Assert.ThrowsAsync<ValidationException>(
+      () => _manager.SaveAsync(content, contentType, _cancellationToken));
+
+    ValidationFailure failure = Assert.Single(exception.Errors);
+    Assert.Equal("RequiredFieldValidator", failure.ErrorCode);
+    Assert.Equal("FieldValues", failure.PropertyName);
+    FieldDefinitionState state = Assert.IsType<FieldDefinitionState>(failure.CustomState);
+    Assert.Equal(field.Id, state.Id);
+    _contentRepository.Verify(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
+
+  [Fact(DisplayName = "SaveAsync: it should publish when required fields are present.")]
+  public async Task Given_RequiredFieldPresent_When_PublishSaveAsync_Then_Saved()
+  {
+    FieldType fieldType = new(FieldTypeId.NewId(null), TestValues.UniqueName("Title"), new StringSettings());
+    FieldDefinition field = new FieldDefinitionBuilder()
+      .WithFieldTypeId(fieldType.Id)
+      .WithUniqueName("Title")
+      .WithIsInvariant()
+      .WithIsRequired()
+      .Build();
+    ContentType contentType = new ContentTypeBuilder().WithUniqueName("Page").WithIsInvariant().Build();
+    contentType.SetField(field);
+    contentType.ClearChanges();
+
+    ContentLocale locale = new(TestValues.UniqueName("Home"), fieldValues: new Dictionary<Guid, FieldValue>
+    {
+      [field.Id] = new("Home")
+    }.AsReadOnly());
+    Content content = new(ContentId.NewId(null), contentType, locale);
+    content.ClearChanges();
+    content.PublishInvariant();
+    SetupFieldTypes(fieldType);
+
+    await _manager.SaveAsync(content, contentType, _cancellationToken);
+
+    _contentRepository.Verify(x => x.SaveAsync(content, _cancellationToken), Times.Once);
+  }
+
+  [Fact(DisplayName = "SaveAsync: it should check unique conflicts against Published status when publishing.")]
+  public async Task Given_UniqueConflictOnPublish_When_SaveAsync_Then_FieldValueConflictException()
+  {
+    FieldType fieldType = new(FieldTypeId.NewId(null), TestValues.UniqueName("Slug"), new StringSettings());
+    FieldDefinition field = new FieldDefinitionBuilder()
+      .WithFieldTypeId(fieldType.Id)
+      .WithUniqueName("Slug")
+      .WithIsInvariant()
+      .WithIsUnique()
+      .Build();
+    ContentType contentType = new ContentTypeBuilder().WithUniqueName("Page").WithIsInvariant().Build();
+    contentType.SetField(field);
+    contentType.ClearChanges();
+
+    ContentLocale locale = new(TestValues.UniqueName("Home"), fieldValues: new Dictionary<Guid, FieldValue>
+    {
+      [field.Id] = new("home")
+    }.AsReadOnly());
+    Content content = new(ContentId.NewId(null), contentType, locale);
+    content.ClearChanges();
+    content.PublishInvariant();
+    ContentId conflictId = ContentId.NewId(null);
+
+    SetupFieldTypes(fieldType);
+    _contentQuerier.Setup(x => x.FindConflictsAsync(
+        contentType.Id,
+        content.Id,
+        null,
+        ContentStatus.Published,
+        It.IsAny<IReadOnlyDictionary<Guid, FieldValue>>(),
+        _cancellationToken))
+      .ReturnsAsync([new FieldValueConflict(field.Id, conflictId)]);
+
+    FieldValueConflictException exception = await Assert.ThrowsAsync<FieldValueConflictException>(
+      () => _manager.SaveAsync(content, contentType, _cancellationToken));
+
+    Assert.Equal(content.EntityId, exception.Data["ContentId"]);
+    FieldConflictFailure failure = Assert.Single((IEnumerable<FieldConflictFailure>)exception.Data["Errors"]!);
+    Assert.Equal("UniqueFieldValidator", failure.ErrorCode);
+    _contentRepository.Verify(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
+
+  [Fact(DisplayName = "SaveAsync: it should not require published fields when unpublishing.")]
+  public async Task Given_Unpublish_When_SaveAsync_Then_RequiredFieldsNotChecked()
+  {
+    FieldType fieldType = new(FieldTypeId.NewId(null), TestValues.UniqueName("Title"), new StringSettings());
+    FieldDefinition field = new FieldDefinitionBuilder()
+      .WithFieldTypeId(fieldType.Id)
+      .WithUniqueName("Title")
+      .WithIsInvariant()
+      .WithIsRequired()
+      .Build();
+    ContentType contentType = new ContentTypeBuilder().WithUniqueName("Page").WithIsInvariant().Build();
+    contentType.SetField(field);
+    contentType.ClearChanges();
+
+    Content content = new(ContentId.NewId(null), contentType, new ContentLocale(TestValues.UniqueName("Home")));
+    content.PublishInvariant();
+    content.ClearChanges();
+    content.UnpublishInvariant();
+
+    await _manager.SaveAsync(content, contentType, _cancellationToken);
+
+    _contentRepository.Verify(x => x.SaveAsync(content, _cancellationToken), Times.Once);
+    _fieldTypeRepository.Verify(x => x.LoadAsync(It.IsAny<IEnumerable<FieldTypeId>>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 
   [Fact(DisplayName = "SaveAsync: it should throw FieldValueConflictException when a unique field conflicts.")]

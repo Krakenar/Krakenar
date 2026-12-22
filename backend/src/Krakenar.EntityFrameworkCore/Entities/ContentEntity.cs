@@ -35,22 +35,33 @@ internal sealed class ContentEntity : AggregateEntity, IRealmScopedEntity
   {
   }
 
-  public void Apply(LanguageEntity? language, ContentLocaleChanged @event)
+  public ContentLocaleEntity Apply(LanguageEntity? language, ContentLocaleChanged @event)
   {
     base.Apply(@event);
 
     ContentLocaleEntity? locale = Locales.SingleOrDefault(x => Equals(x.LanguageId, language?.LanguageId));
     if (locale is null)
     {
-      Locales.Add(new ContentLocaleEntity(this, language, @event.Locale, @event));
+      locale = new ContentLocaleEntity(this, language, @event.Locale, @event);
+      Locales.Add(locale);
     }
     else
     {
       locale.Apply(@event.Locale, @event);
     }
+    return locale;
   }
 
-  public void Apply(ContentLocaleRemoved @event)
+  public ContentLocaleEntity? Apply(ContentLocalePublished @event)
+  {
+    base.Apply(@event);
+
+    ContentLocaleEntity? locale = Locales.SingleOrDefault(x => x.Language?.StreamId == @event.LanguageId?.Value);
+    locale?.Apply(@event);
+    return locale;
+  }
+
+  public ContentLocaleEntity? Apply(ContentLocaleRemoved @event)
   {
     base.Apply(@event);
 
@@ -59,6 +70,16 @@ internal sealed class ContentEntity : AggregateEntity, IRealmScopedEntity
     {
       Locales.Remove(locale);
     }
+    return locale;
+  }
+
+  public ContentLocaleEntity? Apply(ContentLocaleUnpublished @event)
+  {
+    base.Apply(@event);
+
+    ContentLocaleEntity? locale = Locales.SingleOrDefault(x => x.Language?.StreamId == @event.LanguageId?.Value);
+    locale?.Apply(@event);
+    return locale;
   }
 
   public override IReadOnlyCollection<ActorId> GetActorIds() => GetActorIds(skipLocales: false);

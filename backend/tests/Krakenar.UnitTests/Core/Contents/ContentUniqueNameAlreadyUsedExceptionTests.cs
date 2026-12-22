@@ -14,13 +14,14 @@ public class ContentUniqueNameAlreadyUsedExceptionTests
     ContentId conflictId = ContentId.NewId(null);
     UniqueName uniqueName = TestValues.UniqueName("Home");
 
-    ContentUniqueNameAlreadyUsedException exception = new(content, languageId: null, conflictId, uniqueName);
+    ContentUniqueNameAlreadyUsedException exception = new(content, ContentStatus.Latest, languageId: null, conflictId, uniqueName);
 
     Assert.Equal(content.EntityId, exception.Data["ContentId"]);
     Assert.Equal(content.ContentTypeId.EntityId, exception.Data["ContentTypeId"]);
+    Assert.Equal(ContentStatus.Latest, exception.Data["ContentStatus"]);
     Assert.Null(exception.Data["LanguageId"]);
     Assert.Equal(conflictId.EntityId, exception.Data["ConflictId"]);
-    Assert.Equal("Home", exception.Data["UniqueName"]);
+    Assert.Equal("Home", exception.Data["AttemptedValue"]);
     Assert.Equal(nameof(ContentLocale.UniqueName), exception.Data["PropertyName"]);
   }
 
@@ -31,9 +32,22 @@ public class ContentUniqueNameAlreadyUsedExceptionTests
     LanguageId languageId = LanguageId.NewId(null);
     ContentId conflictId = ContentId.NewId(null);
 
-    ContentUniqueNameAlreadyUsedException exception = new(content, languageId, conflictId, TestValues.UniqueName("Home"));
+    ContentUniqueNameAlreadyUsedException exception = new(content, ContentStatus.Latest, languageId, conflictId, TestValues.UniqueName("Home"));
 
     Assert.Equal(languageId.EntityId, exception.Data["LanguageId"]);
+    Assert.Equal(ContentStatus.Latest, exception.Data["ContentStatus"]);
+  }
+
+  [Fact(DisplayName = "ctor: it should store Published status when the published unique name conflicts.")]
+  public void Given_PublishedConflict_When_Constructed_Then_ContentStatusPublished()
+  {
+    Content content = new ContentBuilder().WithUniqueName("Home").Build();
+    ContentId conflictId = ContentId.NewId(null);
+
+    ContentUniqueNameAlreadyUsedException exception = new(content, ContentStatus.Published, languageId: null, conflictId, TestValues.UniqueName("Home"));
+
+    Assert.Equal(ContentStatus.Published, exception.Data["ContentStatus"]);
+    Assert.Equal("Home", exception.Data["AttemptedValue"]);
   }
 
   [Fact(DisplayName = "ctor: it should throw RealmMismatchException when content and conflict belong to different realms.")]
@@ -45,6 +59,7 @@ public class ContentUniqueNameAlreadyUsedExceptionTests
     Content content = new ContentBuilder().WithContentType(contentType).WithUniqueName("Home").Build();
     ContentId conflictId = ContentId.NewId(conflictRealm.Id);
 
-    Assert.Throws<RealmMismatchException>(() => new ContentUniqueNameAlreadyUsedException(content, null, conflictId, TestValues.UniqueName("Home")));
+    Assert.Throws<RealmMismatchException>(
+      () => new ContentUniqueNameAlreadyUsedException(content, ContentStatus.Latest, languageId: null, conflictId, TestValues.UniqueName("Home")));
   }
 }

@@ -85,6 +85,12 @@ public class ContentManager : IContentManager
         case ContentLocaleChanged localeChanged:
           languageIds.Add(localeChanged.LanguageId);
           break;
+        case ContentLocalePublished localePublished:
+          languageIds.Add(localePublished.LanguageId);
+          break;
+        case ContentLocaleRemoved localeRemoved:
+          languageIds.Remove(localeRemoved.LanguageId);
+          break;
       }
     }
 
@@ -104,10 +110,19 @@ public class ContentManager : IContentManager
         ContentId? conflictId = await ContentQuerier.FindIdAsync(content.ContentTypeId, languageId, locale.UniqueName, cancellationToken);
         if (conflictId is not null && !Equals(conflictId, content.Id))
         {
-          throw new ContentUniqueNameAlreadyUsedException(content, languageId, conflictId, locale.UniqueName);
+          throw new ContentUniqueNameAlreadyUsedException(content, ContentStatus.Latest, languageId, conflictId, locale.UniqueName);
         }
 
-        bool isPublished = false; // TODO(fpion): content.GetStatus(languageId) == ContentStatus.Latest
+        bool isPublished = content.GetStatus(languageId) == ContentStatus.Latest;
+        if (isPublished)
+        {
+          conflictId = await ContentQuerier.FindPublishedIdAsync(content.ContentTypeId, languageId, locale.UniqueName, cancellationToken);
+          if (conflictId is not null && !Equals(conflictId, content.Id))
+          {
+            throw new ContentUniqueNameAlreadyUsedException(content, ContentStatus.Published, languageId, conflictId, locale.UniqueName);
+          }
+        }
+
         await ValidateAsync(contentType, fieldTypes, content.Id, languageId, locale, isPublished, cancellationToken);
       }
     }

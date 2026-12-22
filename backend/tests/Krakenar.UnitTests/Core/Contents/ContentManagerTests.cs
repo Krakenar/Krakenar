@@ -184,8 +184,9 @@ public class ContentManagerTests
       () => _manager.SaveAsync(content, cancellationToken: _cancellationToken));
 
     Assert.Equal(content.EntityId, exception.Data["ContentId"]);
+    Assert.Equal(ContentStatus.Latest, exception.Data["ContentStatus"]);
     Assert.Equal(conflictId.EntityId, exception.Data["ConflictId"]);
-    Assert.Equal("Home", exception.Data["UniqueName"]);
+    Assert.Equal("Home", exception.Data["AttemptedValue"]);
     Assert.Null(exception.Data["LanguageId"]);
     _contentRepository.Verify(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<CancellationToken>()), Times.Never);
   }
@@ -276,8 +277,131 @@ public class ContentManagerTests
       () => _manager.SaveAsync(content, cancellationToken: _cancellationToken));
 
     Assert.Equal(language.EntityId, exception.Data["LanguageId"]);
+    Assert.Equal(ContentStatus.Latest, exception.Data["ContentStatus"]);
     Assert.Equal(conflictId.EntityId, exception.Data["ConflictId"]);
-    Assert.Equal("About", exception.Data["UniqueName"]);
+    Assert.Equal("About", exception.Data["AttemptedValue"]);
     _contentRepository.Verify(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
+
+  [Fact(DisplayName = "SaveAsync: it should skip published uniqueness check when the locale is not being published.")]
+  public async Task Given_DraftSave_When_SaveAsync_Then_FindPublishedIdNotCalled()
+  {
+    Content content = new ContentBuilder().WithUniqueName("Home").Build();
+    _contentQuerier.Setup(x => x.FindIdAsync(content.ContentTypeId, null, content.Invariant.UniqueName, _cancellationToken))
+      .ReturnsAsync((ContentId?)null);
+
+    await _manager.SaveAsync(content, cancellationToken: _cancellationToken);
+
+    _contentQuerier.Verify(
+      x => x.FindPublishedIdAsync(It.IsAny<ContentTypeId>(), It.IsAny<LanguageId?>(), It.IsAny<UniqueName>(), It.IsAny<CancellationToken>()),
+      Times.Never);
+  }
+
+  [Fact(DisplayName = "SaveAsync: it should skip published uniqueness check when a published locale is edited.")]
+  public async Task Given_PublishedLocaleEdited_When_SaveAsync_Then_FindPublishedIdNotCalled()
+  {
+    Content content = new ContentBuilder().WithUniqueName("Home").Build();
+    content.PublishInvariant();
+    content.ClearChanges();
+    ContentLocale locale = new(TestValues.UniqueName("About"));
+    content.SetInvariant(locale);
+    _contentQuerier.Setup(x => x.FindIdAsync(content.ContentTypeId, null, locale.UniqueName, _cancellationToken))
+      .ReturnsAsync((ContentId?)null);
+
+    await _manager.SaveAsync(content, cancellationToken: _cancellationToken);
+
+    _contentQuerier.Verify(x => x.FindIdAsync(content.ContentTypeId, null, locale.UniqueName, _cancellationToken), Times.Once);
+    _contentQuerier.Verify(
+      x => x.FindPublishedIdAsync(It.IsAny<ContentTypeId>(), It.IsAny<LanguageId?>(), It.IsAny<UniqueName>(), It.IsAny<CancellationToken>()),
+      Times.Never);
+    _contentRepository.Verify(x => x.SaveAsync(content, _cancellationToken), Times.Once);
+  }
+
+  [Fact(DisplayName = "SaveAsync: it should succeed when publishing and the published unique name belongs to the same content.")]
+  public async Task Given_SamePublishedId_When_PublishSaveAsync_Then_Succeeds()
+  {
+    Content content = new ContentBuilder().WithUniqueName("Home").Build();
+    content.ClearChanges();
+    content.PublishInvariant();
+    _contentQuerier.Setup(x => x.FindIdAsync(content.ContentTypeId, null, content.Invariant.UniqueName, _cancellationToken))
+      .ReturnsAsync(content.Id);
+    _contentQuerier.Setup(x => x.FindPublishedIdAsync(content.ContentTypeId, null, content.Invariant.UniqueName, _cancellationToken))
+      .ReturnsAsync(content.Id);
+
+    await _manager.SaveAsync(content, cancellationToken: _cancellationToken);
+
+    _contentQuerier.Verify(x => x.FindPublishedIdAsync(content.ContentTypeId, null, content.Invariant.UniqueName, _cancellationToken), Times.Once);
+    _contentRepository.Verify(x => x.SaveAsync(content, _cancellationToken), Times.Once);
+  }
+
+  [Fact(DisplayName = "SaveAsync: it should throw ContentUniqueNameAlreadyUsedException when publishing a unique name used by another published content.")]
+  public async Task Given_PublishedConflict_When_PublishSaveAsync_Then_ContentUniqueNameAlreadyUsedException()
+  {
+    Content content = new ContentBuilder().WithUniqueName("Home").Build();
+    content.ClearChanges();
+    content.PublishInvariant();
+    ContentId conflictId = ContentId.NewId(null);
+    _contentQuerier.Setup(x => x.FindIdAsync(content.ContentTypeId, null, content.Invariant.UniqueName, _cancellationToken))
+      .ReturnsAsync(content.Id);
+    _contentQuerier.Setup(x => x.FindPublishedIdAsync(content.ContentTypeId, null, content.Invariant.UniqueName, _cancellationToken))
+      .ReturnsAsync(conflictId);
+
+    ContentUniqueNameAlreadyUsedException exception = await Assert.ThrowsAsync<ContentUniqueNameAlreadyUsedException>(
+      () => _manager.SaveAsync(content, cancellationToken: _cancellationToken));
+
+    Assert.Equal(content.EntityId, exception.Data["ContentId"]);
+    Assert.Equal(ContentStatus.Published, exception.Data["ContentStatus"]);
+    Assert.Equal(conflictId.EntityId, exception.Data["ConflictId"]);
+    Assert.Equal("Home", exception.Data["AttemptedValue"]);
+    Assert.Null(exception.Data["LanguageId"]);
+    _contentRepository.Verify(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
+
+  [Fact(DisplayName = "SaveAsync: it should throw ContentUniqueNameAlreadyUsedException when publishing a language locale whose published unique name is used.")]
+  public async Task Given_PublishedLanguageConflict_When_PublishSaveAsync_Then_ContentUniqueNameAlreadyUsedException()
+  {
+    Language language = new(LanguageId.NewId(null), new Locale("en"));
+    ContentType contentType = new ContentTypeBuilder().WithUniqueName("Page").Build();
+    Content content = new ContentBuilder().WithContentType(contentType).WithLanguage(language).WithUniqueName("Home").Build();
+    content.ClearChanges();
+    content.PublishLocale(language);
+    ContentId conflictId = ContentId.NewId(null);
+    UniqueName uniqueName = content.FindLocale(language.Id).UniqueName;
+    _contentQuerier.Setup(x => x.FindIdAsync(content.ContentTypeId, language.Id, uniqueName, _cancellationToken))
+      .ReturnsAsync(content.Id);
+    _contentQuerier.Setup(x => x.FindPublishedIdAsync(content.ContentTypeId, language.Id, uniqueName, _cancellationToken))
+      .ReturnsAsync(conflictId);
+
+    ContentUniqueNameAlreadyUsedException exception = await Assert.ThrowsAsync<ContentUniqueNameAlreadyUsedException>(
+      () => _manager.SaveAsync(content, cancellationToken: _cancellationToken));
+
+    Assert.Equal(language.EntityId, exception.Data["LanguageId"]);
+    Assert.Equal(ContentStatus.Published, exception.Data["ContentStatus"]);
+    Assert.Equal(conflictId.EntityId, exception.Data["ConflictId"]);
+    _contentQuerier.Verify(x => x.FindPublishedIdAsync(content.ContentTypeId, null, It.IsAny<UniqueName>(), It.IsAny<CancellationToken>()), Times.Never);
+    _contentRepository.Verify(x => x.SaveAsync(It.IsAny<Content>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
+
+  [Fact(DisplayName = "SaveAsync: it should prefer the latest unique name conflict over the published conflict.")]
+  public async Task Given_LatestAndPublishedConflicts_When_PublishSaveAsync_Then_LatestConflictThrown()
+  {
+    Content content = new ContentBuilder().WithUniqueName("Home").Build();
+    content.ClearChanges();
+    content.PublishInvariant();
+    ContentId latestConflictId = ContentId.NewId(null);
+    ContentId publishedConflictId = ContentId.NewId(null);
+    _contentQuerier.Setup(x => x.FindIdAsync(content.ContentTypeId, null, content.Invariant.UniqueName, _cancellationToken))
+      .ReturnsAsync(latestConflictId);
+    _contentQuerier.Setup(x => x.FindPublishedIdAsync(content.ContentTypeId, null, content.Invariant.UniqueName, _cancellationToken))
+      .ReturnsAsync(publishedConflictId);
+
+    ContentUniqueNameAlreadyUsedException exception = await Assert.ThrowsAsync<ContentUniqueNameAlreadyUsedException>(
+      () => _manager.SaveAsync(content, cancellationToken: _cancellationToken));
+
+    Assert.Equal(ContentStatus.Latest, exception.Data["ContentStatus"]);
+    Assert.Equal(latestConflictId.EntityId, exception.Data["ConflictId"]);
+    _contentQuerier.Verify(
+      x => x.FindPublishedIdAsync(It.IsAny<ContentTypeId>(), It.IsAny<LanguageId?>(), It.IsAny<UniqueName>(), It.IsAny<CancellationToken>()),
+      Times.Never);
   }
 }

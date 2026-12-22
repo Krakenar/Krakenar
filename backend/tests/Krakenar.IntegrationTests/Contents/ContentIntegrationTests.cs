@@ -484,9 +484,10 @@ public class ContentIntegrationTests : IntegrationTests
     Assert.Equal(Context.RealmId?.ToGuid(), exception.Data["RealmId"]);
     Assert.Equal(contentTypeId, exception.Data["ContentTypeId"]);
     Assert.Equal(contentId, exception.Data["ContentId"]);
+    Assert.Equal(ContentStatus.Latest, exception.Data["ContentStatus"]);
     Assert.Equal(languageId, exception.Data["LanguageId"]);
     Assert.Equal(conflictId, exception.Data["ConflictId"]);
-    Assert.Equal(uniqueName, exception.Data["UniqueName"]);
+    Assert.Equal(uniqueName, exception.Data["AttemptedValue"]);
     Assert.Equal(nameof(ContentLocale.UniqueName), exception.Data["PropertyName"]);
   }
 
