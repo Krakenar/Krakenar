@@ -34,6 +34,7 @@ internal sealed class FieldIndexEntity
 
   public ContentStatus Status { get; private set; }
 
+  public DataType DataType { get; private set; }
   public bool? Boolean { get; private set; }
   public DateTime? DateTime { get; private set; }
   public double? Number { get; private set; }
@@ -43,13 +44,16 @@ internal sealed class FieldIndexEntity
   public string? String { get; private set; }
   public string? Tags { get; private set; }
 
-  public FieldIndexEntity(ContentLocaleEntity locale, int fieldTypeId, int fieldDefinitionId, ContentStatus status, string value)
+  public FieldIndexEntity(ContentLocaleEntity locale, int fieldTypeId, int fieldDefinitionId, ContentStatus status, DataType dataType, string value)
   {
     ContentEntity content = locale.Content ?? throw new ArgumentException("The content is required.", nameof(locale));
     RealmId = content.RealmId;
 
     ContentTypeId = locale.ContentTypeId;
+
+    Content = content;
     ContentId = locale.ContentId;
+
     LanguageId = locale.LanguageId;
 
     ContentLocale = locale;
@@ -60,6 +64,7 @@ internal sealed class FieldIndexEntity
 
     Status = status;
 
+    DataType = dataType;
     Update(value);
   }
 
@@ -69,12 +74,7 @@ internal sealed class FieldIndexEntity
 
   public void Update(string value)
   {
-    if (FieldType is null)
-    {
-      throw new InvalidOperationException($"The {nameof(FieldType)} is required.");
-    }
-
-    switch (FieldType.DataType)
+    switch (DataType)
     {
       case DataType.Boolean:
         Boolean = bool.Parse(value);
@@ -101,7 +101,7 @@ internal sealed class FieldIndexEntity
         Tags = value;
         break;
       default:
-        throw new DataTypeNotSupportedException(FieldType.DataType);
+        throw new DataTypeNotSupportedException(DataType);
     }
   }
 }

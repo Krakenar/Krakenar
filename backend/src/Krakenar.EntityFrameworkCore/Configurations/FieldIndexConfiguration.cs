@@ -1,4 +1,5 @@
-﻿using Krakenar.Core.Contents;
+﻿using Krakenar.Contracts.Fields;
+using Krakenar.Core.Contents;
 using Krakenar.EntityFrameworkCore.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -8,8 +9,6 @@ namespace Krakenar.EntityFrameworkCore.Configurations;
 
 internal sealed class FieldIndexConfiguration : IEntityTypeConfiguration<FieldIndexEntity>
 {
-  private const int StatusMaximumLength = 10; // NOTE(fpion): the longest status name, Published, is only 9 characters.
-
   public void Configure(EntityTypeBuilder<FieldIndexEntity> builder)
   {
     builder.ToTable(nameof(KrakenarContext.FieldIndex), Schemas.Content);
@@ -24,12 +23,14 @@ internal sealed class FieldIndexConfiguration : IEntityTypeConfiguration<FieldIn
     builder.HasIndex(x => x.FieldDefinitionId);
     builder.HasIndex(x => x.Status);
     builder.HasIndex(x => new { x.ContentLocaleId, x.FieldDefinitionId, x.Status }).IsUnique();
+    builder.HasIndex(x => x.DataType);
     builder.HasIndex(x => x.Boolean);
     builder.HasIndex(x => x.DateTime);
     builder.HasIndex(x => x.Number);
     builder.HasIndex(x => x.String);
 
-    builder.Property(x => x.Status).HasMaxLength(StatusMaximumLength).HasConversion(new EnumToStringConverter<ContentStatus>());
+    builder.Property(x => x.Status).HasMaxLength(byte.MaxValue).HasConversion(new EnumToStringConverter<ContentStatus>());
+    builder.Property(x => x.DataType).HasMaxLength(byte.MaxValue).HasConversion(new EnumToStringConverter<DataType>());
     builder.Property(x => x.String).HasMaxLength(FieldIndexEntity.MaximumLength);
 
     builder.HasOne(x => x.Realm).WithMany()

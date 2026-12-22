@@ -137,8 +137,8 @@ public class FieldIndexIntegrationTests : IntegrationTests
     FieldIndexEntity[] indices = await LoadFieldIndexesAsync(content.Id);
     Assert.Equal(3, indices.Length);
     Assert.Contains(indices, x => x.LanguageId is null && x.String == "Hexagonal");
-    Assert.Contains(indices, x => x.Language!.Id == _english.EntityId && x.String == "English body.");
-    Assert.Contains(indices, x => x.Language!.Id == _french.EntityId && x.String == "Corps français.");
+    Assert.Contains(indices, x => x.LanguageId is not null && x.Language!.Id == _english.EntityId && x.String == "English body.");
+    Assert.Contains(indices, x => x.LanguageId is not null && x.Language!.Id == _french.EntityId && x.String == "Corps français.");
   }
 
   [Fact(DisplayName = "It should update FieldIndex rows when an invariant is modified.")]

@@ -553,6 +553,11 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
                     b.Property<int>("ContentTypeId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("DataType")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
                     b.Property<DateTime?>("DateTime")
                         .HasColumnType("timestamp with time zone");
 
@@ -582,8 +587,8 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("character varying(10)");
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
 
                     b.Property<string>("String")
                         .HasMaxLength(255)
@@ -601,6 +606,8 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
                     b.HasIndex("ContentLocaleId");
 
                     b.HasIndex("ContentTypeId");
+
+                    b.HasIndex("DataType");
 
                     b.HasIndex("DateTime");
 

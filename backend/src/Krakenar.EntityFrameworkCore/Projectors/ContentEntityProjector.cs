@@ -93,18 +93,18 @@ internal sealed class ContentEntityProjector : IProjector<ContentId>
   private async Task UpdateIndexAsync(ContentLocaleEntity locale, ContentStatus status, CancellationToken cancellationToken)
   {
     ContentTypeEntity contentType = await _database.ContentTypes.AsNoTracking()
-      .Include(x => x.Fields)
+      .Include(x => x.Fields).ThenInclude(x => x.FieldType)
       .SingleOrDefaultAsync(x => x.ContentTypeId == locale.ContentTypeId, cancellationToken)
       ?? throw new InvalidOperationException($"The content type entity 'ContentTypeId={locale.ContentTypeId}' was not found.");
 
-    Dictionary<int, int> fieldDefinitionTypes = new(capacity: contentType.FieldCount);
-    Dictionary<Guid, int> indexedFieldDefinitions = new(capacity: contentType.FieldCount);
+    Dictionary<Guid, FieldTypeEntity> fieldDefinitionTypes = new(capacity: contentType.FieldCount);
+    Dictionary<Guid, FieldDefinitionEntity> indexedFieldDefinitions = new(capacity: contentType.FieldCount);
     foreach (FieldDefinitionEntity field in contentType.Fields)
     {
       if (field.IsIndexed)
       {
-        fieldDefinitionTypes[field.FieldDefinitionId] = field.FieldTypeId;
-        indexedFieldDefinitions[field.Id] = field.FieldDefinitionId;
+        fieldDefinitionTypes[field.Id] = field.FieldType ?? throw new InvalidOperationException("The field type is required.");
+        indexedFieldDefinitions[field.Id] = field;
       }
     }
 
@@ -124,18 +124,19 @@ internal sealed class ContentEntityProjector : IProjector<ContentId>
 
     foreach (KeyValuePair<Guid, string> fieldValue in fieldValues)
     {
-      if (indexedFields.TryGetValue(fieldValue.Key, out FieldIndexEntity? indexedField))
+      if (indexedFieldDefinitions.TryGetValue(fieldValue.Key, out FieldDefinitionEntity? fieldDefinition))
       {
-        indexedField.Update(fieldValue.Value);
-      }
-      else
-      {
-        int fieldDefinitionId = indexedFieldDefinitions[fieldValue.Key];
-        int fieldTypeId = fieldDefinitionTypes[fieldDefinitionId];
-
-        indexedField = new FieldIndexEntity(locale, fieldTypeId, fieldDefinitionId, status, fieldValue.Value);
-        indexedFields[fieldValue.Key] = indexedField;
-        _database.FieldIndex.Add(indexedField);
+        if (indexedFields.TryGetValue(fieldValue.Key, out FieldIndexEntity? indexedField))
+        {
+          indexedField.Update(fieldValue.Value);
+        }
+        else
+        {
+          FieldTypeEntity fieldType = fieldDefinitionTypes[fieldDefinition.Id];
+          indexedField = new FieldIndexEntity(locale, fieldType.FieldTypeId, fieldDefinition.FieldDefinitionId, status, fieldType.DataType, fieldValue.Value);
+          indexedFields[fieldValue.Key] = indexedField;
+          _database.FieldIndex.Add(indexedField);
+        }
       }
     }
   }
