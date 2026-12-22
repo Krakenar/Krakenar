@@ -66,6 +66,7 @@ internal sealed class RealmEntityProjector : IProjector<RealmId>
   private async Task DeleteAsync(RealmEntity realm, CancellationToken cancellationToken)
   {
     // Contents
+    await _database.ContentLocales.Where(x => x.Content!.RealmId == realm.RealmId).ExecuteDeleteAsync(cancellationToken);
     await _database.Contents.Where(x => x.RealmId == realm.RealmId).ExecuteDeleteAsync(cancellationToken);
     await _database.ContentTypes.Where(x => x.RealmId == realm.RealmId).ExecuteDeleteAsync(cancellationToken);
     await _database.FieldTypes.Where(x => x.RealmId == realm.RealmId).ExecuteDeleteAsync(cancellationToken);
