@@ -25,7 +25,7 @@ internal sealed class FieldTypeQuerier : IFieldTypeQuerier
 
   public async Task<FieldTypeId?> FindIdAsync(string uniqueName, CancellationToken cancellationToken)
   {
-    string? streamId = await _database.FieldTypes.AsNoTracking()
+    string? streamId = await _database.FieldTypes
       .WhereRealm(_applicationContext.RealmId)
       .Where(x => x.UniqueNameNormalized == UniqueName.Normalize(uniqueName))
       .Select(x => x.StreamId)

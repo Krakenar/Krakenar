@@ -25,7 +25,7 @@ internal sealed class ContentTypeQuerier : IContentTypeQuerier
 
   public async Task<ContentTypeId?> FindIdAsync(string uniqueName, CancellationToken cancellationToken)
   {
-    string? streamId = await _database.ContentTypes.AsNoTracking()
+    string? streamId = await _database.ContentTypes
       .WhereRealm(_applicationContext.RealmId)
       .Where(x => x.UniqueNameNormalized == UniqueName.Normalize(uniqueName))
       .Select(x => x.StreamId)

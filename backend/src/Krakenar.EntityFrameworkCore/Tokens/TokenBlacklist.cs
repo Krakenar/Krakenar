@@ -47,7 +47,7 @@ internal sealed class TokenBlacklist : ITokenBlacklist
     DateTime now = DateTime.UtcNow;
     HashSet<string> tokenIdSet = tokenIds.ToHashSet();
 
-    string[] blacklistedTokenIds = await _database.TokenBlacklist.AsNoTracking()
+    string[] blacklistedTokenIds = await _database.TokenBlacklist
       .Where(x => tokenIdSet.Contains(x.TokenId) && (x.ExpiresOn == null || x.ExpiresOn > now))
       .Select(x => x.TokenId)
       .ToArrayAsync(cancellationToken);

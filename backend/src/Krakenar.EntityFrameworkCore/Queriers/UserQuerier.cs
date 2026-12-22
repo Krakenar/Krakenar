@@ -28,14 +28,14 @@ internal sealed class UserQuerier : IUserQuerier
 
   public async Task<bool> AnyAsync(CancellationToken cancellationToken)
   {
-    return await _database.Users.AsNoTracking()
+    return await _database.Users
       .WhereRealm(_applicationContext.RealmId)
       .AnyAsync(cancellationToken);
   }
 
   public async Task<UserId?> FindIdAsync(string uniqueName, CancellationToken cancellationToken)
   {
-    string? streamId = await _database.Users.AsNoTracking()
+    string? streamId = await _database.Users
       .WhereRealm(_applicationContext.RealmId)
       .Where(x => x.UniqueNameNormalized == UniqueName.Normalize(uniqueName))
       .Select(x => x.StreamId)
@@ -47,7 +47,7 @@ internal sealed class UserQuerier : IUserQuerier
     string key = customIdentifier.Key.Trim();
     string value = customIdentifier.Value.Trim();
 
-    string? streamId = await _database.Users.AsNoTracking()
+    string? streamId = await _database.Users
       .WhereRealm(_applicationContext.RealmId)
       .Where(x => x.Identifiers.Any(identifier => identifier.Key == key && identifier.Value == value))
       .Select(x => x.StreamId)
@@ -56,7 +56,7 @@ internal sealed class UserQuerier : IUserQuerier
   }
   public async Task<IReadOnlyCollection<UserId>> FindIdsAsync(IEmail email, CancellationToken cancellationToken)
   {
-    string[] streamIds = await _database.Users.AsNoTracking()
+    string[] streamIds = await _database.Users
       .WhereRealm(_applicationContext.RealmId)
       .Where(x => x.EmailAddressNormalized == Email.Normalize(email.Address))
       .Select(x => x.StreamId)

@@ -25,7 +25,7 @@ internal sealed class TemplateQuerier : ITemplateQuerier
 
   public async Task<TemplateId?> FindIdAsync(string uniqueName, CancellationToken cancellationToken)
   {
-    string? streamId = await _database.Templates.AsNoTracking()
+    string? streamId = await _database.Templates
       .WhereRealm(_applicationContext.RealmId)
       .Where(x => x.UniqueNameNormalized == UniqueName.Normalize(uniqueName))
       .Select(x => x.StreamId)
