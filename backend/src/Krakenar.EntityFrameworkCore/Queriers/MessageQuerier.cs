@@ -23,6 +23,18 @@ internal sealed class MessageQuerier : IMessageQuerier
     _database = database;
   }
 
+  public async Task<IReadOnlyCollection<MessageId>> FindDuePendingIdsAsync(int limit, CancellationToken cancellationToken)
+  {
+    DateTime timestamp = DateTime.UtcNow;
+    string[] streamIds = await _database.Messages
+      .Where(x => x.ScheduledOn <= timestamp && x.Status == MessageStatus.Pending)
+      .OrderBy(x => x.ScheduledOn).ThenBy(x => x.MessageId)
+      .Take(limit)
+      .Select(x => x.StreamId)
+      .ToArrayAsync(cancellationToken);
+    return streamIds.Select(streamId => new MessageId(streamId)).ToList().AsReadOnly();
+  }
+
   public async Task<MessageDto> ReadAsync(Message message, CancellationToken cancellationToken)
   {
     return await ReadAsync(message.Id, cancellationToken)

@@ -44,6 +44,8 @@ public sealed class Message : AggregateRoot, IEntityProvider
 
   public DateTime ScheduledOn { get; private set; }
   public MessageStatus Status { get; private set; }
+  private readonly Dictionary<string, string> _resultData = [];
+  public IReadOnlyDictionary<string, string> ResultData => _resultData.AsReadOnly();
 
   public Message() : base()
   {
@@ -195,24 +197,66 @@ public sealed class Message : AggregateRoot, IEntityProvider
     }
   }
 
-  public void Fail(DateTime? failedOn = null, ActingParty? party = null)
+  public void Fail(IReadOnlyDictionary<string, string>? data = null, DateTime? failedOn = null, ActingParty? party = null)
   {
-    Raise(new MessageFailed(), failedOn, party);
+    if (Status != MessageStatus.Processing)
+    {
+      throw new InvalidOperationException("Only a message being processed can fail.");
+    }
+
+    Raise(new MessageFailed(data), failedOn, party);
   }
-  private void Handle(MessageFailed _)
+  private void Handle(MessageFailed @event)
   {
     Status = MessageStatus.Failed;
+
+    _resultData.Clear();
+    if (@event.Data is not null)
+    {
+      foreach (KeyValuePair<string, string> data in @event.Data)
+      {
+        _resultData[data.Key] = data.Value;
+      }
+    }
   }
 
   public EntityKey GetEntityKey() => new(EntityType, EntityId, RealmId);
 
-  public void Succeed(DateTime? succeededOn = null, ActingParty? party = null)
+  public void Process(DateTime? processingOn = null, ActingParty? party = null)
   {
-    Raise(new MessageSucceeded(), succeededOn, party);
+    if (Status != MessageStatus.Pending)
+    {
+      throw new InvalidOperationException("Only a pending message can be processed.");
+    }
+
+    Raise(new MessageProcessing(), processingOn, party);
   }
-  private void Handle(MessageSucceeded _)
+  private void Handle(MessageProcessing _)
+  {
+    Status = MessageStatus.Processing;
+  }
+
+  public void Succeed(IReadOnlyDictionary<string, string>? data = null, DateTime? succeededOn = null, ActingParty? party = null)
+  {
+    if (Status != MessageStatus.Processing)
+    {
+      throw new InvalidOperationException("Only a message being processed can succeed.");
+    }
+
+    Raise(new MessageSucceeded(data), succeededOn, party);
+  }
+  private void Handle(MessageSucceeded @event)
   {
     Status = MessageStatus.Succeeded;
+
+    _resultData.Clear();
+    if (@event.Data is not null)
+    {
+      foreach (KeyValuePair<string, string> data in @event.Data)
+      {
+        _resultData[data.Key] = data.Value;
+      }
+    }
   }
 
   public override string ToString() => Subject is null ? base.ToString() : $"{Subject} | {base.ToString()}";

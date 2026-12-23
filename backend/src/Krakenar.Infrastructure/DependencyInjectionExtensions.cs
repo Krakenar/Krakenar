@@ -17,6 +17,10 @@ public static class DependencyInjectionExtensions
 {
   public static IServiceCollection AddKrakenarInfrastructure(this IServiceCollection services)
   {
+    services.AddHostedService<SendMessagesBackgroundService>();
+    services.AddScoped<IMessageWorker, MessageWorker>();
+    services.AddScoped<IMessageProcessor, MessageProcessor>();
+
     return services
       .AddSingleton(serviceProvider => Argon2idSettings.Initialize(serviceProvider.GetService<IConfiguration>()))
       .AddSingleton(serviceProvider => EncryptionSettings.Initialize(serviceProvider.GetService<IConfiguration>()))
