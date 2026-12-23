@@ -49,10 +49,27 @@ public sealed record KrakenarSettings
   {
     public Validator()
     {
+      When(x => !string.IsNullOrWhiteSpace(x.BaseUrl), () => RuleFor(x => x.BaseUrl!).Must(BeAValidUri)
+        .WithErrorCode("UrlValidator")
+        .WithMessage("'{PropertyName}' must be a valid absolute Uniform Resource Locator (URL) using one of the following schemes: http, https."));
+
       When(x => x.Basic is not null, () => RuleFor(x => x.Basic!).SetValidator(new CredentialsValidator()));
       RuleFor(x => x).Must(HaveAtMostOneAuthenticationMethod)
         .WithErrorCode("AuthenticationMethodValidator")
         .WithMessage("Only one authentication method may be specified.");
+    }
+
+    private static bool BeAValidUri(string value)
+    {
+      try
+      {
+        Uri uri = new(value, UriKind.Absolute);
+        return uri.Scheme == "http" || uri.Scheme == "https";
+      }
+      catch (Exception)
+      {
+        return false;
+      }
     }
 
     private static bool HaveAtMostOneAuthenticationMethod(KrakenarSettings settings)
