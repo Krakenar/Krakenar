@@ -29,7 +29,7 @@ public sealed record Recipients
           _to.Add(recipient);
           break;
         default:
-          throw new NotSupportedException($"The recipient type '{recipient.Type}' is not supported.");
+          throw new NotSupportedException($"The recipient type '{recipient.Type}' is not supported."); // TODO(fpion): refactor
       }
     }
   }

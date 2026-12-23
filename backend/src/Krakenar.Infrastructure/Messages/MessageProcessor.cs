@@ -2,7 +2,6 @@
 using Krakenar.Core;
 using Krakenar.Core.Messages;
 using Krakenar.Core.Senders;
-using Krakenar.Infrastructure.Messages.Providers;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -53,12 +52,10 @@ internal sealed class MessageProcessor : IMessageProcessor
         throw new EntityNotFoundException(message.Sender.Id, "SenderId");
       }
 
-      IProviderStrategy strategy = _serviceProvider.GetRequiredKeyedService<IProviderStrategy>(sender.Provider);
-
-      IMessageHandler handler = strategy.GetHandler(sender.Settings);
+      IMessageClient client = _serviceProvider.GetRequiredKeyedService<IMessageClient>(sender.Provider);
       if (!message.IsDryRun)
       {
-        data = await handler.HandleAsync(message, cancellationToken);
+        data = await client.SendAsync(message, sender, cancellationToken);
       }
       succeeded = true;
     }

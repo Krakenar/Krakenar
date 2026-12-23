@@ -75,6 +75,42 @@ public class SendMessageValidatorTests
     Assert.Contains(result.Errors, e => e.PropertyName.Contains("Key") && e.ErrorCode == "IdentifierValidator");
   }
 
+  [Fact(DisplayName = "Validate: it should fail when Recipients is empty.")]
+  public void Given_EmptyRecipients_When_Validate_Then_Invalid()
+  {
+    SendMessagePayload payload = CreateValidPayload() with { Recipients = [] };
+
+    ValidationResult result = _validator.Validate(payload);
+
+    Assert.Contains(result.Errors, e => e.PropertyName == nameof(SendMessagePayload.Recipients) && e.ErrorCode == "RecipientsValidator");
+  }
+
+  [Fact(DisplayName = "Validate: it should fail when a recipient email is invalid.")]
+  public void Given_InvalidRecipientEmail_When_Validate_Then_Invalid()
+  {
+    SendMessagePayload payload = CreateValidPayload() with
+    {
+      Recipients = [new RecipientPayload(new EmailPayload("aa@@bb..cc"))]
+    };
+
+    ValidationResult result = _validator.Validate(payload);
+
+    Assert.Contains(result.Errors, e => e.PropertyName.Contains("Address") && e.ErrorCode == "EmailValidator");
+  }
+
+  [Fact(DisplayName = "Validate: it should fail when a variable value is empty.")]
+  public void Given_EmptyVariableValue_When_Validate_Then_Invalid()
+  {
+    SendMessagePayload payload = CreateValidPayload() with
+    {
+      Variables = new() { ["first_name"] = "" }
+    };
+
+    ValidationResult result = _validator.Validate(payload);
+
+    Assert.Contains(result.Errors, e => e.PropertyName.Contains("Value") && e.ErrorCode == "NotEmptyValidator");
+  }
+
   private static SendMessagePayload CreateValidPayload(string sender = "Email")
     => new(sender, "Welcome")
     {

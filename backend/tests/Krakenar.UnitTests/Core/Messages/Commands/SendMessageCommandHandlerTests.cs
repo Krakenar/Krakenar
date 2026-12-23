@@ -1,5 +1,6 @@
 ﻿using FluentValidation;
 using Krakenar.Builders;
+using Krakenar.Contracts;
 using Krakenar.Contracts.Contacts;
 using Krakenar.Contracts.Messages;
 using Krakenar.Core.Actors;
@@ -328,6 +329,128 @@ public class SendMessageCommandHandlerTests
     Assert.True(Assert.Single(saved).IsDryRun);
   }
 
+  [Fact(DisplayName = "HandleAsync: it should use the user locale when IgnoreUserLocale is false.")]
+  public async Task Given_UserLocale_When_HandleAsync_Then_UserLocaleResolved()
+  {
+    Sender sender = CreateEmailSender();
+    Template template = CreateTemplate();
+    User user = new UserBuilder()
+      .WithUniqueName("ada")
+      .WithEmail(new EmailPayload("ada@example.com"))
+      .Build();
+    user.Update(
+      firstName: null,
+      middleName: null,
+      lastName: null,
+      nickname: null,
+      birthdate: null,
+      gender: null,
+      locale: new Optional<Locale>(new Locale("fr")),
+      timeZone: null,
+      picture: null,
+      profile: null,
+      website: null,
+      customAttributes: null);
+    TemplateContent compiled = TemplateContent.PlainText("Bonjour");
+    List<Message> saved = [];
+    SendMessagePayload payload = CreateValidPayload() with
+    {
+      Recipients = [new RecipientPayload(user.EntityId)],
+      Locale = "en",
+      IgnoreUserLocale = false
+    };
+
+    _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
+    _userRepository.Setup(x => x.LoadAsync(It.IsAny<IEnumerable<UserId>>(), _cancellationToken)).ReturnsAsync([user]);
+    _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), _cancellationToken)).ReturnsAsync(template);
+    _messageManager.Setup(x => x.CompileAsync(
+        template, It.IsAny<Locale>(), It.IsAny<User?>(), It.IsAny<ITranslator>(), It.IsAny<IReadOnlyDictionary<Identifier, VariableValue>>(), _cancellationToken))
+      .ReturnsAsync(compiled);
+    _messageRepository.Setup(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), _cancellationToken))
+      .Callback<IEnumerable<Message>, CancellationToken>((messages, _) => saved.AddRange(messages))
+      .Returns(Task.CompletedTask);
+
+    await _handler.HandleAsync(new SendMessageCommand(payload), _cancellationToken);
+
+    Message message = Assert.Single(saved);
+    Assert.Equal(new Locale("fr"), message.ResolvedLocale);
+    Assert.Equal(new Locale("en"), message.RequestedLocale);
+    Assert.False(message.IgnoreUserLocale);
+  }
+
+  [Fact(DisplayName = "HandleAsync: it should ignore the user locale when IgnoreUserLocale is true.")]
+  public async Task Given_IgnoreUserLocale_When_HandleAsync_Then_RequestedLocaleResolved()
+  {
+    Sender sender = CreateEmailSender();
+    Template template = CreateTemplate();
+    User user = new UserBuilder()
+      .WithUniqueName("ada")
+      .WithEmail(new EmailPayload("ada@example.com"))
+      .Build();
+    user.Update(
+      firstName: null,
+      middleName: null,
+      lastName: null,
+      nickname: null,
+      birthdate: null,
+      gender: null,
+      locale: new Optional<Locale>(new Locale("fr")),
+      timeZone: null,
+      picture: null,
+      profile: null,
+      website: null,
+      customAttributes: null);
+    TemplateContent compiled = TemplateContent.PlainText("Hello");
+    List<Message> saved = [];
+    SendMessagePayload payload = CreateValidPayload() with
+    {
+      Recipients = [new RecipientPayload(user.EntityId)],
+      Locale = "en",
+      IgnoreUserLocale = true
+    };
+
+    _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
+    _userRepository.Setup(x => x.LoadAsync(It.IsAny<IEnumerable<UserId>>(), _cancellationToken)).ReturnsAsync([user]);
+    _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), _cancellationToken)).ReturnsAsync(template);
+    _messageManager.Setup(x => x.CompileAsync(
+        template, new Locale("en"), It.IsAny<User?>(), It.IsAny<ITranslator>(), It.IsAny<IReadOnlyDictionary<Identifier, VariableValue>>(), _cancellationToken))
+      .ReturnsAsync(compiled);
+    _messageRepository.Setup(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), _cancellationToken))
+      .Callback<IEnumerable<Message>, CancellationToken>((messages, _) => saved.AddRange(messages))
+      .Returns(Task.CompletedTask);
+
+    await _handler.HandleAsync(new SendMessageCommand(payload), _cancellationToken);
+
+    Message message = Assert.Single(saved);
+    Assert.Equal(new Locale("en"), message.ResolvedLocale);
+    Assert.True(message.IgnoreUserLocale);
+  }
+
+  [Fact(DisplayName = "HandleAsync: it should forward the cancellation token to collaborators.")]
+  public async Task Given_CancellationToken_When_HandleAsync_Then_TokenForwarded()
+  {
+    Sender sender = CreateEmailSender();
+    Template template = CreateTemplate();
+    TemplateContent compiled = TemplateContent.PlainText("Body");
+    SendMessagePayload payload = CreateValidPayload() with { Locale = null };
+    using CancellationTokenSource cts = new();
+
+    _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), cts.Token)).ReturnsAsync(sender);
+    _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), cts.Token)).ReturnsAsync(template);
+    _languageRepository.Setup(x => x.LoadDefaultAsync(cts.Token)).ReturnsAsync(_defaultLanguage);
+    _languageRepository.Setup(x => x.LoadAsync(It.IsAny<IEnumerable<string>>(), cts.Token)).ReturnsAsync([]);
+    _messageManager.Setup(x => x.CompileAsync(
+        template, It.IsAny<Locale>(), It.IsAny<User?>(), It.IsAny<ITranslator>(), It.IsAny<IReadOnlyDictionary<Identifier, VariableValue>>(), cts.Token))
+      .ReturnsAsync(compiled);
+    _messageRepository.Setup(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), cts.Token)).Returns(Task.CompletedTask);
+
+    await _handler.HandleAsync(new SendMessageCommand(payload), cts.Token);
+
+    _senderManager.Verify(x => x.FindAsync(payload.Sender, nameof(payload.Sender), cts.Token), Times.Once);
+    _messageRepository.Verify(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), cts.Token), Times.Once);
+    _messageRepository.Verify(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), _cancellationToken), Times.Never);
+  }
+
   [Fact(DisplayName = "HandleAsync: it should use payload ScheduledOn when provided.")]
   public async Task Given_ScheduledOn_When_HandleAsync_Then_Persisted()
   {
@@ -352,6 +475,139 @@ public class SendMessageCommandHandlerTests
     Message message = Assert.Single(saved);
     Assert.Equal(scheduledOn, message.ScheduledOn);
     Assert.Equal(_now, message.CreatedOn);
+  }
+
+  [Fact(DisplayName = "HandleAsync: it should use the default language when Locale is whitespace.")]
+  public async Task Given_WhitespaceLocale_When_HandleAsync_Then_DefaultLocaleResolved()
+  {
+    Sender sender = CreateEmailSender();
+    Template template = CreateTemplate();
+    TemplateContent compiled = TemplateContent.PlainText("Body");
+    List<Message> saved = [];
+    SendMessagePayload payload = CreateValidPayload() with { Locale = "   " };
+
+    _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
+    _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), _cancellationToken)).ReturnsAsync(template);
+    _messageManager.Setup(x => x.CompileAsync(
+        template, _defaultLanguage.Locale, It.IsAny<User?>(), It.IsAny<ITranslator>(), It.IsAny<IReadOnlyDictionary<Identifier, VariableValue>>(), _cancellationToken))
+      .ReturnsAsync(compiled);
+    _messageRepository.Setup(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), _cancellationToken))
+      .Callback<IEnumerable<Message>, CancellationToken>((messages, _) => saved.AddRange(messages))
+      .Returns(Task.CompletedTask);
+
+    await _handler.HandleAsync(new SendMessageCommand(payload), _cancellationToken);
+
+    Message message = Assert.Single(saved);
+    Assert.Null(message.RequestedLocale);
+    Assert.Equal(_defaultLanguage.Locale, message.ResolvedLocale);
+  }
+
+  [Fact(DisplayName = "HandleAsync: it should use the requested locale when the user has no locale.")]
+  public async Task Given_UserWithoutLocale_When_HandleAsync_Then_RequestedLocaleResolved()
+  {
+    Sender sender = CreateEmailSender();
+    Template template = CreateTemplate();
+    User user = new UserBuilder()
+      .WithUniqueName("ada")
+      .WithEmail(new EmailPayload("ada@example.com"))
+      .Build();
+    TemplateContent compiled = TemplateContent.PlainText("Hello");
+    List<Message> saved = [];
+    SendMessagePayload payload = CreateValidPayload() with
+    {
+      Recipients = [new RecipientPayload(user.EntityId)],
+      Locale = "en",
+      IgnoreUserLocale = false
+    };
+
+    _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
+    _userRepository.Setup(x => x.LoadAsync(It.IsAny<IEnumerable<UserId>>(), _cancellationToken)).ReturnsAsync([user]);
+    _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), _cancellationToken)).ReturnsAsync(template);
+    _messageManager.Setup(x => x.CompileAsync(
+        template, new Locale("en"), It.IsAny<User?>(), It.IsAny<ITranslator>(), It.IsAny<IReadOnlyDictionary<Identifier, VariableValue>>(), _cancellationToken))
+      .ReturnsAsync(compiled);
+    _messageRepository.Setup(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), _cancellationToken))
+      .Callback<IEnumerable<Message>, CancellationToken>((messages, _) => saved.AddRange(messages))
+      .Returns(Task.CompletedTask);
+
+    await _handler.HandleAsync(new SendMessageCommand(payload), _cancellationToken);
+
+    Message message = Assert.Single(saved);
+    Assert.Equal(new Locale("en"), message.ResolvedLocale);
+    Assert.Null(user.Locale);
+  }
+
+  [Fact(DisplayName = "HandleAsync: it should throw EntityNotFoundException when a CC user recipient is missing.")]
+  public async Task Given_MissingCcUser_When_HandleAsync_Then_EntityNotFoundException()
+  {
+    Sender sender = CreateEmailSender();
+    Guid missingUserId = Guid.NewGuid();
+    SendMessagePayload payload = CreateValidPayload() with
+    {
+      Recipients =
+      [
+        new RecipientPayload(new EmailPayload("ada@example.com")),
+        new RecipientPayload(missingUserId, type: RecipientType.CC)
+      ]
+    };
+
+    _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
+    _userRepository.Setup(x => x.LoadAsync(It.IsAny<IEnumerable<UserId>>(), _cancellationToken)).ReturnsAsync([]);
+
+    EntityNotFoundException exception = await Assert.ThrowsAsync<EntityNotFoundException>(
+      () => _handler.HandleAsync(new SendMessageCommand(payload), _cancellationToken));
+
+    Assert.Equal(nameof(payload.Recipients), exception.Data["PropertyName"]);
+    Assert.Equal(missingUserId.ToString(), exception.Data["AttemptedValue"]);
+    _messageRepository.Verify(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
+
+  [Fact(DisplayName = "HandleAsync: it should not save when template compilation fails.")]
+  public async Task Given_CompileFailure_When_HandleAsync_Then_NotSaved()
+  {
+    Sender sender = CreateEmailSender();
+    Template template = CreateTemplate();
+    InvalidOperationException expected = new("compile failed");
+    SendMessagePayload payload = CreateValidPayload() with { Locale = null };
+
+    _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
+    _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), _cancellationToken)).ReturnsAsync(template);
+    _messageManager.Setup(x => x.CompileAsync(
+        template, It.IsAny<Locale>(), It.IsAny<User?>(), It.IsAny<ITranslator>(), It.IsAny<IReadOnlyDictionary<Identifier, VariableValue>>(), _cancellationToken))
+      .ThrowsAsync(expected);
+
+    InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
+      () => _handler.HandleAsync(new SendMessageCommand(payload), _cancellationToken));
+
+    Assert.Same(expected, exception);
+    _messageRepository.Verify(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
+
+  [Fact(DisplayName = "HandleAsync: it should assign the application realm to created messages.")]
+  public async Task Given_RealmContext_When_HandleAsync_Then_MessageHasRealm()
+  {
+    RealmId realmId = RealmId.NewId();
+    _applicationContext.SetupGet(x => x.RealmId).Returns(realmId);
+
+    Sender sender = new(SenderId.NewId(realmId), new Email("no-reply@example.com"), new SendGridSettings("sg-key"));
+    Template template = new(TemplateId.NewId(realmId), new UniqueName(_uniqueNameSettings, "Welcome"), TemplateContent.PlainText("Hi"));
+    TemplateContent compiled = TemplateContent.PlainText("Body");
+    List<Message> saved = [];
+    SendMessagePayload payload = CreateValidPayload() with { Locale = null };
+
+    _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
+    _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), _cancellationToken)).ReturnsAsync(template);
+    _messageManager.Setup(x => x.CompileAsync(
+        template, It.IsAny<Locale>(), It.IsAny<User?>(), It.IsAny<ITranslator>(), It.IsAny<IReadOnlyDictionary<Identifier, VariableValue>>(), _cancellationToken))
+      .ReturnsAsync(compiled);
+    _messageRepository.Setup(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), _cancellationToken))
+      .Callback<IEnumerable<Message>, CancellationToken>((messages, _) => saved.AddRange(messages))
+      .Returns(Task.CompletedTask);
+
+    await _handler.HandleAsync(new SendMessageCommand(payload), _cancellationToken);
+
+    Message message = Assert.Single(saved);
+    Assert.Equal(realmId, message.RealmId);
   }
 
   private static SendMessagePayload CreateValidPayload(string sender = "Email", string template = "Welcome")

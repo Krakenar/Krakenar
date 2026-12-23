@@ -1,9 +1,11 @@
-﻿using Krakenar.Core.Encryption;
+﻿using Krakenar.Contracts.Senders;
+using Krakenar.Core.Encryption;
 using Krakenar.Core.Messages;
 using Krakenar.Core.Passwords;
 using Krakenar.Core.Tokens;
 using Krakenar.Infrastructure.Encryption;
 using Krakenar.Infrastructure.Messages;
+using Krakenar.Infrastructure.Messages.SendGrid;
 using Krakenar.Infrastructure.Passwords;
 using Krakenar.Infrastructure.Passwords.Argon2id;
 using Krakenar.Infrastructure.Passwords.Pbkdf2;
@@ -17,9 +19,12 @@ public static class DependencyInjectionExtensions
 {
   public static IServiceCollection AddKrakenarInfrastructure(this IServiceCollection services)
   {
+    #region TODO(fpion): refactor
     services.AddHostedService<SendMessagesBackgroundService>();
     services.AddScoped<IMessageWorker, MessageWorker>();
     services.AddScoped<IMessageProcessor, MessageProcessor>();
+    services.AddKeyedScoped<IMessageClient, SendGridClient>(SenderProvider.SendGrid);
+    #endregion
 
     return services
       .AddSingleton(serviceProvider => Argon2idSettings.Initialize(serviceProvider.GetService<IConfiguration>()))
