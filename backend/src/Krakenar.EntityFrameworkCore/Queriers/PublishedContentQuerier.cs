@@ -39,4 +39,9 @@ internal class PublishedContentQuerier : IPublishedContentQuerier
     Mapper mapper = new(actors);
     return mapper.ToPublishedContent(contents);
   }
+
+  public async Task<PublishedContentDto?> ReadAsync(PublishedContentKey key, CancellationToken cancellationToken)
+  {
+    throw new NotImplementedException(); // TODO(fpion): implement
+  }
 }

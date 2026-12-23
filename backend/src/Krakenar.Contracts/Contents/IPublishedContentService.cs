@@ -2,5 +2,5 @@
 
 public interface IPublishedContentService
 {
-  Task<PublishedContentDto?> ReadAsync(Guid id, CancellationToken cancellationToken = default);
+  Task<PublishedContentDto?> ReadAsync(Guid? id = null, PublishedContentKey? key = null, CancellationToken cancellationToken = default);
 }

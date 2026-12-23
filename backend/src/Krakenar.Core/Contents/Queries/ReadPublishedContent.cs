@@ -1,9 +1,10 @@
-﻿using Krakenar.Contracts.Contents;
+﻿using Krakenar.Contracts;
+using Krakenar.Contracts.Contents;
 using Logitar.CQRS;
 
 namespace Krakenar.Core.Contents.Queries;
 
-public sealed record ReadPublishedContentQuery(Guid Id) : IQuery<PublishedContentDto?>;
+public sealed record ReadPublishedContentQuery(Guid? Id, PublishedContentKey? Key) : IQuery<PublishedContentDto?>;
 
 internal sealed class ReadPublishedContentQueryHandler : IQueryHandler<ReadPublishedContentQuery, PublishedContentDto?>
 {
@@ -16,6 +17,31 @@ internal sealed class ReadPublishedContentQueryHandler : IQueryHandler<ReadPubli
 
   public async Task<PublishedContentDto?> HandleAsync(ReadPublishedContentQuery query, CancellationToken cancellationToken)
   {
-    return await _publishedContentQuerier.ReadAsync(query.Id, cancellationToken);
+    Dictionary<Guid, PublishedContentDto> contents = new(capacity: 2);
+
+    if (query.Id.HasValue)
+    {
+      PublishedContentDto? content = await _publishedContentQuerier.ReadAsync(query.Id.Value, cancellationToken);
+      if (content is not null)
+      {
+        contents[content.Id] = content;
+      }
+    }
+
+    if (query.Key is not null)
+    {
+      PublishedContentDto? content = await _publishedContentQuerier.ReadAsync(query.Key, cancellationToken);
+      if (content is not null)
+      {
+        contents[content.Id] = content;
+      }
+    }
+
+    if (contents.Count > 1)
+    {
+      throw TooManyResultsException<PublishedContentDto>.ExpectedSingle(contents.Count);
+    }
+
+    return contents.Values.SingleOrDefault();
   }
 }

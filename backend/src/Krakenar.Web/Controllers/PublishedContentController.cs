@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Krakenar.Web.Controllers;
 
 [ApiController]
+[Route("api/contents")]
 public class PublishedContentController : ControllerBase
 {
   private readonly IPublishedContentService _publishedContentService;
@@ -13,10 +14,18 @@ public class PublishedContentController : ControllerBase
     _publishedContentService = publishedContentService;
   }
 
-  [HttpGet("/contents/{id}/published")]
+  [HttpGet("{id}/published")]
   public async Task<ActionResult<PublishedContentDto>> ReadAsync(Guid id, CancellationToken cancellationToken)
   {
-    PublishedContentDto? content = await _publishedContentService.ReadAsync(id, cancellationToken);
+    PublishedContentDto? content = await _publishedContentService.ReadAsync(id, key: null, cancellationToken);
+    return content is null ? NotFound() : Ok(content);
+  }
+
+  [HttpGet("types/{contentType}/published/name:{uniqueName}")]
+  public async Task<ActionResult<PublishedContentDto>> ReadAsync(string contentType, string uniqueName, string? language, CancellationToken cancellationToken)
+  {
+    PublishedContentKey key = new(contentType, uniqueName, language);
+    PublishedContentDto? content = await _publishedContentService.ReadAsync(id: null, key, cancellationToken);
     return content is null ? NotFound() : Ok(content);
   }
 }
