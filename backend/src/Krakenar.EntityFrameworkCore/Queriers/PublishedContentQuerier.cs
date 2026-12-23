@@ -36,48 +36,38 @@ internal class PublishedContentQuerier : IPublishedContentQuerier
   {
     bool contentTypeIdParsed = Guid.TryParse(key.ContentType, out Guid contentTypeId);
     string contentTypeName = UniqueName.Normalize(key.ContentType);
-    int? contentTypeRowId = await _database.ContentTypes
+    IQueryable<int> contentTypeRowIds = _database.ContentTypes
       .WhereRealm(_applicationContext.RealmId)
       .Where(x => (contentTypeIdParsed && x.Id == contentTypeId) || x.UniqueNameNormalized == contentTypeName)
-      .Select(x => (int?)x.ContentTypeId)
-      .SingleOrDefaultAsync(cancellationToken);
-    if (!contentTypeRowId.HasValue)
-    {
-      return null;
-    }
+      .Select(x => x.ContentTypeId);
 
-    int? languageRowId = null;
-    if (!string.IsNullOrWhiteSpace(key.Language) && !ContentHelper.IsInvariant(key.Language))
+    string uniqueNameNormalized = UniqueName.Normalize(key.UniqueName);
+    IQueryable<PublishedContentEntity> matches = _database.PublishedContents
+      .Where(x => x.Content!.RealmId == _applicationContext.RealmRowId
+        && contentTypeRowIds.Contains(x.ContentTypeId)
+        && x.UniqueNameNormalized == uniqueNameNormalized);
+
+    if (string.IsNullOrWhiteSpace(key.Language) || ContentHelper.IsInvariant(key.Language))
+    {
+      matches = matches.Where(x => x.LanguageId == null);
+    }
+    else
     {
       bool languageIdParsed = Guid.TryParse(key.Language, out Guid languageId);
       string? languageCodeNormalized = Locale.Normalize(key.Language);
-      languageRowId = await _database.Languages
+
+      IQueryable<int> languageRowIds = _database.Languages
         .WhereRealm(_applicationContext.RealmId)
         .Where(x => (languageIdParsed && x.Id == languageId) || x.CodeNormalized == languageCodeNormalized)
-        .Select(x => (int?)x.LanguageId)
-        .SingleOrDefaultAsync(cancellationToken);
-      if (!languageRowId.HasValue)
-      {
-        return null;
-      }
+        .Select(x => x.LanguageId);
+
+      matches = matches.Where(x => x.LanguageId.HasValue && languageRowIds.Contains(x.LanguageId.Value));
     }
 
-    string uniqueNameNormalized = UniqueName.Normalize(key.UniqueName);
-    int? contentId = await _database.PublishedContents
-      .Where(x => x.Content!.RealmId == _applicationContext.RealmRowId
-        && x.ContentTypeId == contentTypeRowId.Value
-        && x.LanguageId == languageRowId
-        && x.UniqueNameNormalized == uniqueNameNormalized)
-      .Select(x => (int?)x.ContentId)
-      .SingleOrDefaultAsync(cancellationToken);
-    if (!contentId.HasValue)
-    {
-      return null;
-    }
-
+    IQueryable<int> contentIds = matches.Select(x => x.ContentId);
     PublishedContentEntity[] contents = await _database.PublishedContents.AsNoTracking()
       .Include(x => x.Content)
-      .Where(x => x.ContentId == contentId.Value)
+      .Where(x => contentIds.Contains(x.ContentId))
       .ToArrayAsync(cancellationToken);
     return contents.Length < 1 ? null : await MapAsync(contents, cancellationToken);
   }

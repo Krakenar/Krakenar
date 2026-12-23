@@ -1,4 +1,4 @@
-using Krakenar.Client.Search;
+﻿using Krakenar.Client.Search;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Contents;
 
@@ -28,15 +28,12 @@ internal sealed class PublishedContentClient : KrakenarClient, IPublishedContent
 
     if (key is not null)
     {
-      string path = $"{BasePath}/types/{key.ContentType}/published/name:{key.UniqueName}";
+      Dictionary<string, List<object?>> parameters = new(capacity: 1);
       if (!string.IsNullOrWhiteSpace(key.Language))
       {
-        Dictionary<string, List<object?>> parameters = new(capacity: 1)
-        {
-          ["language"] = [key.Language.Trim()]
-        };
-        path = $"{path}?{parameters.ToQueryString()}";
+        parameters["languages"] = [key.Language.Trim()];
       }
+      string path = $"{BasePath}/types/{key.ContentType}/published/name:{key.UniqueName}?{parameters.ToQueryString()}";
 
       PublishedContentDto? content = (await GetAsync<PublishedContentDto>(new Uri(path, UriKind.Relative), options)).Value;
       if (content is not null)
