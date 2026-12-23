@@ -33,7 +33,7 @@ public class SendGridPayloadTests
         new Recipient(RecipientType.Bcc, new Email("alan@example.com"))
       ]);
 
-    SendMailPayload payload = SendMailPayload.Create(message, sender);
+    SendMailPayload payload = SendMailPayload.Create(message, sender, "<p>Hello</p>");
 
     Assert.Equal("no-reply@example.com", payload.From.Address);
     Assert.Equal("Krakenar", payload.From.DisplayName);
@@ -56,7 +56,7 @@ public class SendGridPayloadTests
     Sender sender = new(SenderId.NewId(realmId: null), new Email("no-reply@example.com"), new SendGridSettings("sg-key"));
     Message message = CreateMessage(sender, subject: null);
 
-    SendMailPayload payload = SendMailPayload.Create(message, sender);
+    SendMailPayload payload = SendMailPayload.Create(message, sender, "Hello Ada");
 
     Assert.Equal(string.Empty, payload.Subject);
     Assert.Null(payload.From.DisplayName);

@@ -5,6 +5,7 @@ using Krakenar.Core.Passwords;
 using Krakenar.Core.Tokens;
 using Krakenar.Infrastructure.Encryption;
 using Krakenar.Infrastructure.Messages;
+using Krakenar.Infrastructure.Messages.Mailgun;
 using Krakenar.Infrastructure.Messages.SendGrid;
 using Krakenar.Infrastructure.Passwords;
 using Krakenar.Infrastructure.Passwords.Argon2id;
@@ -23,10 +24,12 @@ public static class DependencyInjectionExtensions
     services.AddHostedService<SendMessagesBackgroundService>();
     services.AddScoped<IMessageWorker, MessageWorker>();
     services.AddScoped<IMessageProcessor, MessageProcessor>();
+    services.AddKeyedScoped<IMessageClient, MailgunClient>(SenderProvider.Mailgun);
     services.AddKeyedScoped<IMessageClient, SendGridClient>(SenderProvider.SendGrid);
     #endregion
 
     return services
+      .AddHttpClient()
       .AddSingleton(serviceProvider => Argon2idSettings.Initialize(serviceProvider.GetService<IConfiguration>()))
       .AddSingleton(serviceProvider => EncryptionSettings.Initialize(serviceProvider.GetService<IConfiguration>()))
       .AddSingleton(serviceProvider => Pbkdf2Settings.Initialize(serviceProvider.GetService<IConfiguration>()))

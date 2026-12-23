@@ -1,6 +1,4 @@
-﻿using Krakenar.Core.Templates;
-
-namespace Krakenar.Infrastructure.Messages.SendGrid;
+﻿namespace Krakenar.Infrastructure.Messages.SendGrid;
 
 public record ContentPayload
 {
@@ -19,6 +17,4 @@ public record ContentPayload
     Type = type;
     Value = value;
   }
-
-  public static ContentPayload Create(TemplateContent body) => new(body.Type, body.Text);
 }

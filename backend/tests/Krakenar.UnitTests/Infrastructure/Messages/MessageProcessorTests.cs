@@ -1,5 +1,6 @@
 using Krakenar.Contracts.Messages;
 using Krakenar.Contracts.Senders;
+using Krakenar.Contracts.Senders.Settings;
 using Krakenar.Core;
 using Krakenar.Core.Contacts;
 using Krakenar.Core.Localization;
@@ -240,7 +241,7 @@ public class MessageProcessorTests : IDisposable
   [Fact(DisplayName = "ProcessAsync: it should fail the message when the provider client is missing.")]
   public async Task Given_MissingProviderClient_When_ProcessAsync_Then_Failed()
   {
-    Sender sender = new(SenderId.NewId(realmId: null), new Email("no-reply@example.com"), new MailgunSettings("key", "mg.example.com"));
+    Sender sender = new(SenderId.NewId(realmId: null), new Email("no-reply@example.com"), new SmtpProviderSettings("smtp.example.com", 587, SmtpSecurityMode.StartTls, "user", "pass"));
     Message message = CreateMessage(sender);
 
     _messageRepository.Setup(x => x.LoadAsync(message.Id, _cancellationToken)).ReturnsAsync(message);

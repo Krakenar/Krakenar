@@ -23,7 +23,7 @@ public record SendMailPayload
   [JsonPropertyName("content")]
   public List<ContentPayload> Contents { get; set; } = [];
 
-  public static SendMailPayload Create(Message message, Sender sender)
+  public static SendMailPayload Create(Message message, Sender sender, string decryptedBody)
   {
     SendMailPayload payload = new();
 
@@ -37,7 +37,7 @@ public record SendMailPayload
       payload.Subject = message.Subject.Value;
     }
 
-    payload.Contents.Add(ContentPayload.Create(message.Body));
+    payload.Contents.Add(new ContentPayload(message.Body.Type, decryptedBody));
 
     return payload;
   }

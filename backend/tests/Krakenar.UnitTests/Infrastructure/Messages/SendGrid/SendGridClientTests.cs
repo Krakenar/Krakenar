@@ -1,5 +1,4 @@
-using System.Net;
-using Krakenar.Client;
+﻿using Krakenar.Client;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Messages;
 using Krakenar.Contracts.Senders;
@@ -12,7 +11,6 @@ using Krakenar.Core.Senders;
 using Krakenar.Core.Senders.Settings;
 using Krakenar.Core.Settings;
 using Krakenar.Core.Templates;
-using Krakenar.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;

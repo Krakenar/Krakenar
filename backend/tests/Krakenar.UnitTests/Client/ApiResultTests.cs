@@ -1,7 +1,4 @@
-using System.Net;
-using Krakenar.Contracts;
-
-namespace Krakenar.Client;
+﻿namespace Krakenar.Client;
 
 [Trait(Traits.Category, Categories.Unit)]
 public class ApiResultTests
