@@ -1,4 +1,5 @@
 using System.Net;
+using FluentValidation;
 using Krakenar.Contracts;
 
 namespace Krakenar.Client;
@@ -27,8 +28,8 @@ public class ClientExtensionsTests
     Assert.Equal("admin", Assert.Single(client.DefaultRequestHeaders.GetValues(Headers.Subject)));
   }
 
-  [Fact(DisplayName = "Apply: it should prefer bearer authentication when settings also contain basic credentials.")]
-  public void Given_BasicAndBearer_When_ApplyToClient_Then_BearerAuthorization()
+  [Fact(DisplayName = "Apply: it should reject settings that specify more than one authentication method.")]
+  public void Given_BasicAndBearer_When_ApplyToClient_Then_ValidationException()
   {
     using HttpClient client = new();
     KrakenarSettings settings = new()
@@ -37,10 +38,9 @@ public class ClientExtensionsTests
       Bearer = "  token  "
     };
 
-    client.Apply(settings);
+    ValidationException exception = Assert.Throws<ValidationException>(() => client.Apply(settings));
 
-    Assert.Equal(Schemes.Bearer, client.DefaultRequestHeaders.Authorization?.Scheme);
-    Assert.Equal("token", client.DefaultRequestHeaders.Authorization?.Parameter);
+    Assert.Contains(exception.Errors, error => error.ErrorCode == "AuthenticationMethodValidator");
   }
 
   [Fact(DisplayName = "Apply: it should add the API key header from settings.")]
@@ -65,7 +65,6 @@ public class ClientExtensionsTests
     {
       BaseUrl = value,
       ApiKey = value,
-      Bearer = value,
       Realm = value,
       Subject = value
     };
@@ -79,12 +78,41 @@ public class ClientExtensionsTests
     Assert.False(client.DefaultRequestHeaders.Contains(Headers.Subject));
   }
 
-  [Fact(DisplayName = "Apply: it should throw when the base URL is not an absolute URI.")]
-  public void Given_RelativeBaseUrl_When_ApplyToClient_Then_UriFormatException()
+  [Theory(DisplayName = "Apply: it should ignore a missing or white-space bearer token.")]
+  [InlineData(null)]
+  [InlineData("")]
+  [InlineData("   ")]
+  public void Given_BlankBearer_When_ApplyToClient_Then_Unchanged(string? value)
   {
     using HttpClient client = new();
 
-    Assert.Throws<UriFormatException>(() => client.Apply(new KrakenarSettings { BaseUrl = "/api" }));
+    client.Apply(new KrakenarSettings { Bearer = value });
+
+    Assert.Null(client.DefaultRequestHeaders.Authorization);
+  }
+
+  [Theory(DisplayName = "Apply: it should reject a base URL that is not an absolute HTTP URL.")]
+  [InlineData("/api")]
+  [InlineData("file:///api")]
+  [InlineData("krakenar.test")]
+  public void Given_InvalidBaseUrl_When_ApplyToClient_Then_ValidationException(string baseUrl)
+  {
+    using HttpClient client = new();
+
+    ValidationException exception = Assert.Throws<ValidationException>(() => client.Apply(new KrakenarSettings { BaseUrl = baseUrl }));
+
+    Assert.Contains(exception.Errors, error => error.PropertyName == "BaseUrl" && error.ErrorCode == "UrlValidator");
+  }
+
+  [Fact(DisplayName = "Apply: it should reject settings with blank basic credentials.")]
+  public void Given_BlankBasicSettings_When_ApplyToClient_Then_ValidationException()
+  {
+    using HttpClient client = new();
+
+    ValidationException exception = Assert.Throws<ValidationException>(
+      () => client.Apply(new KrakenarSettings { Basic = new Credentials(" ", "secret") }));
+
+    Assert.Contains(exception.Errors, error => error.PropertyName.Contains("Username") && error.ErrorCode == "NotEmptyValidator");
   }
 
   [Fact(DisplayName = "Apply: it should copy request authentication, realm and subject headers.")]
@@ -117,19 +145,18 @@ public class ClientExtensionsTests
     Assert.Equal(credentials.Encode(), request.Headers.Authorization?.Parameter);
   }
 
-  [Fact(DisplayName = "Apply: it should overwrite basic authorization with bearer on the request.")]
-  public void Given_BasicAndBearerOptions_When_ApplyToRequest_Then_BearerAuthorization()
+  [Fact(DisplayName = "Apply: it should reject request options that specify more than one authentication method.")]
+  public void Given_BasicAndBearerOptions_When_ApplyToRequest_Then_ValidationException()
   {
     using HttpRequestMessage request = new(HttpMethod.Get, "/api/realms");
 
-    request.Apply(new RequestOptions
+    ValidationException exception = Assert.Throws<ValidationException>(() => request.Apply(new RequestOptions
     {
       Basic = new Credentials("ada", "secret"),
       Bearer = "  token  "
-    });
+    }));
 
-    Assert.Equal(Schemes.Bearer, request.Headers.Authorization?.Scheme);
-    Assert.Equal("token", request.Headers.Authorization?.Parameter);
+    Assert.Contains(exception.Errors, error => error.ErrorCode == "AuthenticationMethodValidator");
   }
 
   [Theory(DisplayName = "Apply: it should ignore missing or white-space request options.")]
@@ -143,7 +170,6 @@ public class ClientExtensionsTests
     request.Apply(new RequestOptions
     {
       ApiKey = value,
-      Bearer = value,
       Realm = value,
       Subject = value
     });
@@ -152,5 +178,30 @@ public class ClientExtensionsTests
     Assert.False(request.Headers.Contains(Headers.ApiKey));
     Assert.False(request.Headers.Contains(Headers.Realm));
     Assert.False(request.Headers.Contains(Headers.Subject));
+  }
+
+  [Theory(DisplayName = "Apply: it should ignore a missing or white-space bearer token on the request.")]
+  [InlineData(null)]
+  [InlineData("")]
+  [InlineData("   ")]
+  public void Given_BlankBearerOptions_When_ApplyToRequest_Then_Unchanged(string? value)
+  {
+    using HttpRequestMessage request = new(HttpMethod.Get, "/api/realms");
+
+    request.Apply(new RequestOptions { Bearer = value });
+
+    Assert.Null(request.Headers.Authorization);
+  }
+
+  [Fact(DisplayName = "Apply: it should reject request options with blank basic credentials.")]
+  public void Given_BlankBasicOptions_When_ApplyToRequest_Then_ValidationException()
+  {
+    using HttpRequestMessage request = new(HttpMethod.Get, "/api/realms");
+
+    ValidationException exception = Assert.Throws<ValidationException>(
+      () => request.Apply(new RequestOptions { Basic = new Credentials(" ", "") }));
+
+    Assert.Contains(exception.Errors, error => error.PropertyName == "Basic.Username" && error.ErrorCode == "NotEmptyValidator");
+    Assert.Contains(exception.Errors, error => error.PropertyName == "Basic.Password" && error.ErrorCode == "NotEmptyValidator");
   }
 }

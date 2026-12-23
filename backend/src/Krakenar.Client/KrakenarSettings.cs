@@ -40,10 +40,12 @@ public sealed record KrakenarSettings
     settings.Realm = EnvironmentHelper.TryGetString("KRAKENAR_REALM") ?? settings.Realm;
     settings.Subject = EnvironmentHelper.TryGetString("KRAKENAR_SUBJECT") ?? settings.Subject;
 
-    new Validator().ValidateAndThrow(settings);
+    settings.Validate();
 
     return settings;
   }
+
+  public void Validate() => new Validator().ValidateAndThrow(this);
 
   private sealed class Validator : AbstractValidator<KrakenarSettings>
   {

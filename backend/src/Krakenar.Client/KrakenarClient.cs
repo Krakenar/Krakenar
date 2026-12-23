@@ -1,6 +1,4 @@
-﻿using FluentValidation;
-using Krakenar.Client.Validators;
-using Krakenar.Contracts;
+﻿using Krakenar.Contracts;
 
 namespace Krakenar.Client;
 
@@ -38,7 +36,6 @@ internal abstract class KrakenarClient
   protected virtual async Task<ApiResult<T>> SendAsync<T>(HttpMethod method, Uri uri, object? payload, IRequestOptions? options)
   {
     options ??= new RequestOptions();
-    new RequestOptionsValidator().ValidateAndThrow(options);
 
     using HttpRequestMessage request = new(method, uri);
     if (payload is not null)

@@ -132,6 +132,18 @@ public class DependencyInjectionExtensionsTests : IDisposable
     AssertRegisteredClients(services, provider);
   }
 
+  [Fact(DisplayName = "AddKrakenarClient: it should reject invalid settings when a client is resolved.")]
+  public void Given_InvalidSettingsInstance_When_ResolvingClient_Then_ValidationException()
+  {
+    ServiceCollection services = new();
+    services.AddKrakenarClient(new KrakenarSettings { BaseUrl = "/api" });
+    using ServiceProvider provider = services.BuildServiceProvider();
+
+    ValidationException exception = Assert.Throws<ValidationException>(() => provider.GetRequiredService<IRealmService>());
+
+    Assert.Contains(exception.Errors, error => error.PropertyName == "BaseUrl" && error.ErrorCode == "UrlValidator");
+  }
+
   [Fact(DisplayName = "AddKrakenarClient: it should register every client when settings have no authentication.")]
   public void Given_SettingsWithoutAuthentication_When_AddKrakenarClient_Then_ServicesRegistered()
   {

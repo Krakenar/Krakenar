@@ -1,4 +1,6 @@
-﻿using Krakenar.Contracts;
+﻿using FluentValidation;
+using Krakenar.Client.Validators;
+using Krakenar.Contracts;
 
 namespace Krakenar.Client;
 
@@ -6,6 +8,8 @@ internal static class ClientExtensions
 {
   public static void Apply(this HttpClient client, KrakenarSettings settings)
   {
+    settings.Validate();
+
     if (!string.IsNullOrWhiteSpace(settings.BaseUrl))
     {
       client.BaseAddress = new Uri(settings.BaseUrl.Trim(), UriKind.Absolute);
@@ -36,6 +40,8 @@ internal static class ClientExtensions
 
   public static void Apply(this HttpRequestMessage request, IRequestOptions options)
   {
+    new RequestOptionsValidator().ValidateAndThrow(options);
+
     if (!string.IsNullOrWhiteSpace(options.ApiKey))
     {
       request.Headers.Add(Headers.ApiKey, options.ApiKey.Trim());

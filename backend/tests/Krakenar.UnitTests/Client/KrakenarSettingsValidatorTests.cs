@@ -10,6 +10,19 @@ public class KrakenarSettingsValidatorTests : IDisposable
 {
   private readonly EnvironmentVariableScope _environment = new();
 
+  [Fact(DisplayName = "Validate: it should accept settings with no base URL or authentication.")]
+  public void Given_EmptySettings_When_Validate_Then_Valid()
+  {
+    KrakenarSettings settings = new();
+
+    settings.Validate();
+
+    Assert.Null(settings.BaseUrl);
+    Assert.Null(settings.ApiKey);
+    Assert.Null(settings.Basic);
+    Assert.Null(settings.Bearer);
+  }
+
   [Fact(DisplayName = "Initialize: it should accept settings with no base URL or authentication.")]
   public void Given_EmptySettings_When_Initialize_Then_Valid()
   {
@@ -19,6 +32,19 @@ public class KrakenarSettingsValidatorTests : IDisposable
     Assert.Null(settings.ApiKey);
     Assert.Null(settings.Basic);
     Assert.Null(settings.Bearer);
+  }
+
+  [Theory(DisplayName = "Validate: it should skip base URL validation when the value is missing or white-space.")]
+  [InlineData(null)]
+  [InlineData("")]
+  [InlineData("   ")]
+  public void Given_BlankBaseUrl_When_Validate_Then_Valid(string? baseUrl)
+  {
+    KrakenarSettings settings = new() { BaseUrl = baseUrl };
+
+    settings.Validate();
+
+    Assert.Equal(baseUrl, settings.BaseUrl);
   }
 
   [Theory(DisplayName = "Initialize: it should skip base URL validation when the value is missing or white-space.")]
@@ -49,6 +75,18 @@ public class KrakenarSettingsValidatorTests : IDisposable
     }));
 
     Assert.Equal(baseUrl, settings.BaseUrl);
+  }
+
+  [Theory(DisplayName = "Validate: it should reject a base URL that is not an absolute HTTP URL.")]
+  [InlineData("/api")]
+  [InlineData("ftp://krakenar.test/file")]
+  public void Given_InvalidBaseUrl_When_Validate_Then_UrlValidator(string baseUrl)
+  {
+    KrakenarSettings settings = new() { BaseUrl = baseUrl };
+
+    ValidationException exception = Assert.Throws<ValidationException>(settings.Validate);
+
+    Assert.Contains(exception.Errors, error => error.PropertyName == "BaseUrl" && error.ErrorCode == "UrlValidator");
   }
 
   [Theory(DisplayName = "Initialize: it should reject a base URL that is not an absolute HTTP URL.")]
@@ -109,6 +147,20 @@ public class KrakenarSettingsValidatorTests : IDisposable
     {
       Assert.Null(settings.Basic);
     }
+  }
+
+  [Fact(DisplayName = "Validate: it should reject more than one authentication method.")]
+  public void Given_MultipleAuthenticationMethods_When_Validate_Then_AuthenticationMethodValidator()
+  {
+    KrakenarSettings settings = new()
+    {
+      ApiKey = "key",
+      Bearer = "token"
+    };
+
+    ValidationException exception = Assert.Throws<ValidationException>(settings.Validate);
+
+    Assert.Contains(exception.Errors, error => error.ErrorCode == "AuthenticationMethodValidator");
   }
 
   [Theory(DisplayName = "Initialize: it should reject more than one authentication method.")]
