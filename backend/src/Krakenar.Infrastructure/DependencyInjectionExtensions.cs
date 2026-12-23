@@ -23,6 +23,7 @@ public static class DependencyInjectionExtensions
   public static IServiceCollection AddKrakenarInfrastructure(this IServiceCollection services)
   {
     return services
+      .AddHostedService<PurgeTokenBlacklistBackgroundService>()
       .AddHostedService<SendMessagesBackgroundService>()
       .AddHttpClient()
       .AddSingleton(serviceProvider => Argon2idSettings.Initialize(serviceProvider.GetService<IConfiguration>()))

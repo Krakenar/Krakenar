@@ -57,7 +57,7 @@ internal sealed class TokenBlacklist : ITokenBlacklist
 
   public async Task PurgeAsync(CancellationToken cancellationToken)
   {
-    DateTime now = DateTime.UtcNow;
-    await _database.TokenBlacklist.Where(x => x.ExpiresOn != null && x.ExpiresOn <= now).ExecuteDeleteAsync(cancellationToken);
+    DateTime threshold = DateTime.UtcNow.AddHours(-1); // NOTE(fpion): threshold is 1h after expiration to account for clock skews.
+    await _database.TokenBlacklist.Where(x => x.ExpiresOn != null && x.ExpiresOn <= threshold).ExecuteDeleteAsync(cancellationToken);
   }
 }

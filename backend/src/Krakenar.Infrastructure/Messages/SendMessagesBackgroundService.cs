@@ -34,7 +34,7 @@ internal sealed class SendMessagesBackgroundService : BackgroundService
         _logger.LogError(exception, "An exception occurred while processing messages.");
       }
 
-      await Task.Delay(5000, cancellationToken); // TODO(fpion): Quartz
+      await Task.Delay(5 * 1000, cancellationToken); // TODO(fpion): Quartz
     }
   }
 }
