@@ -53,7 +53,8 @@ public sealed record PasswordSettings : IPasswordSettings
 
   public static PasswordSettings Initialize(IConfiguration? configuration = null)
   {
-    PasswordSettingsDto settings = configuration?.GetSection(SectionKey).Get<PasswordSettingsDto>() ?? new();
+    PasswordSettingsDto settings = new();
+    configuration?.GetSection(SectionKey).Bind(settings);
     return new PasswordSettings(settings);
   }
 }

@@ -27,7 +27,8 @@ public sealed record UniqueNameSettings : IUniqueNameSettings
 
   public static UniqueNameSettings Initialize(IConfiguration? configuration = null)
   {
-    UniqueNameSettingsDto settings = configuration?.GetSection(SectionKey).Get<UniqueNameSettingsDto>() ?? new();
+    UniqueNameSettingsDto settings = new();
+    configuration?.GetSection(SectionKey).Bind(settings);
     return new UniqueNameSettings(settings);
   }
 }
