@@ -79,6 +79,7 @@ public class CancelMessageCommandHandlerTests
     Guid id = Guid.NewGuid();
     MessageId messageId = new(realmId: null, id);
     Message message = CreatePendingMessage(messageId);
+    message.Process();
     message.Succeed();
 
     _messageRepository.Setup(x => x.LoadAsync(messageId, _cancellationToken)).ReturnsAsync(message);
@@ -87,6 +88,24 @@ public class CancelMessageCommandHandlerTests
       () => _handler.HandleAsync(new CancelMessageCommand(id), _cancellationToken));
 
     Assert.Equal(MessageStatus.Succeeded, exception.Data["Status"]);
+    Assert.Equal(id, exception.Data["MessageId"]);
+    _messageRepository.Verify(x => x.SaveAsync(It.IsAny<Message>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
+
+  [Fact(DisplayName = "HandleAsync: it should throw MessageCannotBeCancelledException when the message is processing.")]
+  public async Task Given_ProcessingMessage_When_HandleAsync_Then_MessageCannotBeCancelledException()
+  {
+    Guid id = Guid.NewGuid();
+    MessageId messageId = new(realmId: null, id);
+    Message message = CreatePendingMessage(messageId);
+    message.Process();
+
+    _messageRepository.Setup(x => x.LoadAsync(messageId, _cancellationToken)).ReturnsAsync(message);
+
+    MessageCannotBeCancelledException exception = await Assert.ThrowsAsync<MessageCannotBeCancelledException>(
+      () => _handler.HandleAsync(new CancelMessageCommand(id), _cancellationToken));
+
+    Assert.Equal(MessageStatus.Processing, exception.Data["Status"]);
     Assert.Equal(id, exception.Data["MessageId"]);
     _messageRepository.Verify(x => x.SaveAsync(It.IsAny<Message>(), It.IsAny<CancellationToken>()), Times.Never);
   }

@@ -1,5 +1,4 @@
-using System.Net;
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Contracts;
 
 namespace Krakenar.Client;

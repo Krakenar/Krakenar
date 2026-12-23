@@ -862,6 +862,9 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
 
+                    b.Property<string>("ResultData")
+                        .HasColumnType("text");
+
                     b.Property<DateTime>("ScheduledOn")
                         .HasColumnType("timestamp with time zone");
 

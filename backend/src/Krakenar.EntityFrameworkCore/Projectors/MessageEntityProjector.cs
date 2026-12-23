@@ -63,6 +63,9 @@ internal sealed class MessageEntityProjector : IProjector<MessageId>
           case MessageFailed failed:
             message.Apply(failed);
             break;
+          case MessageProcessing processing:
+            message.Apply(processing);
+            break;
           case MessageSucceeded succeeded:
             message.Apply(succeeded);
             break;

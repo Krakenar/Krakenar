@@ -43,16 +43,17 @@ public class SearchExtensionsTests
     Assert.Equal([0], parameters["limit"]);
   }
 
-  [Fact(DisplayName = "ToQueryParameters: it should throw when a sort direction is not supported.")]
-  public void Given_UnsupportedSortDirection_When_ToQueryParameters_Then_NotSupportedException()
+  [Fact(DisplayName = "ToQueryParameters: it should throw when a sort direction is not valid.")]
+  public void Given_InvalidSortDirection_When_ToQueryParameters_Then_ArgumentOutOfRangeException()
   {
     SearchRealmsPayload payload = new()
     {
       Sort = [new SortOption<RealmSort>(RealmSort.DisplayName, (SortDirection)42)]
     };
 
-    NotSupportedException exception = Assert.Throws<NotSupportedException>(() => payload.ToQueryParameters());
-    Assert.Equal("The sort direction '42' is not supported.", exception.Message);
+    ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(() => payload.ToQueryParameters());
+    Assert.Equal("option", exception.ParamName);
+    Assert.Contains("The sort direction '42' is not valid.", exception.Message);
   }
 
   [Fact(DisplayName = "ToQueryString: it should join cleaned keys and values, skipping blanks.")]

@@ -25,6 +25,7 @@ public class MessageCannotBeCancelledExceptionTests
       template,
       new Locale("en"),
       TemplateContent.PlainText("Body"));
+    message.Process();
     message.Succeed();
 
     MessageCannotBeCancelledException exception = new(message);
