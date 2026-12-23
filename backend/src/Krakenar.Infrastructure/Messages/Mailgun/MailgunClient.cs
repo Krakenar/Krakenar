@@ -22,11 +22,12 @@ internal sealed class MailgunClient : MessageClient, IMessageClient
     MailgunSettings settings = (MailgunSettings)sender.Settings;
 
     Uri requestUri = new(SendMailUrl.Replace("{DomainName}", settings.DomainName), UriKind.Absolute);
-    MultipartFormDataContent content = MailgunHelper.CreateContent(message, sender, _encryptionManager.Decrypt(message.Body.Text));
-    string credentials = Convert.ToBase64String(Encoding.UTF8.GetBytes($"api:{_encryptionManager.Decrypt(settings.ApiKey)}"));
-
     using HttpRequestMessage request = new(HttpMethod.Post, requestUri);
+
+    MultipartFormDataContent content = MailgunHelper.CreateContent(message, sender, _encryptionManager.Decrypt(message.Body.Text));
     request.Content = content;
+
+    string credentials = Convert.ToBase64String(Encoding.UTF8.GetBytes($"api:{_encryptionManager.Decrypt(settings.ApiKey)}"));
     request.Headers.Authorization = new AuthenticationHeaderValue(Schemes.Basic, credentials);
 
     return await SendAsync(request, cancellationToken);

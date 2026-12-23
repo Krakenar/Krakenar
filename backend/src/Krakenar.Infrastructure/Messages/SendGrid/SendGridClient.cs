@@ -21,10 +21,11 @@ internal sealed class SendGridClient : MessageClient, IMessageClient
   {
     SendGridSettings settings = (SendGridSettings)sender.Settings;
 
-    SendMailPayload payload = SendMailPayload.Create(message, sender, _encryptionManager.Decrypt(message.Body.Text));
-
     using HttpRequestMessage request = new(HttpMethod.Post, _sendMailUri);
+
+    SendMailPayload payload = SendMailPayload.Create(message, sender, _encryptionManager.Decrypt(message.Body.Text));
     request.Content = JsonContent.Create(payload);
+
     request.Headers.Authorization = new AuthenticationHeaderValue(Schemes.Bearer, _encryptionManager.Decrypt(settings.ApiKey));
 
     return await SendAsync(request, cancellationToken);

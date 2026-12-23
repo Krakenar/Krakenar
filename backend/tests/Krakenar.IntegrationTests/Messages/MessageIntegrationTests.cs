@@ -354,8 +354,8 @@ public class MessageIntegrationTests : IntegrationTests
     Assert.Contains(exception.Errors, error => error.ErrorMessage.Contains("Email") && error.ErrorMessage.Contains("Phone"));
   }
 
-  [Fact(DisplayName = "It should throw IncompatibleSenderKindException when a phone sender uses a plain text template.")]
-  public async Task Given_PhoneSenderAndPlainTemplate_When_Send_Then_IncompatibleSenderKindException()
+  [Fact(DisplayName = "It should send a pending SMS when a phone sender uses a plain text template.")]
+  public async Task Given_PhoneSenderAndPlainTemplate_When_Send_Then_PendingMessagePersisted()
   {
     Sender phoneSender = new(
       SenderId.NewId(Context.RealmId),
@@ -375,9 +375,41 @@ public class MessageIntegrationTests : IntegrationTests
       Variables = { ["first_name"] = "Ada" }
     };
 
+    SendMessageResult result = await _messageService.SendAsync(payload);
+    Guid id = Assert.Single(result.Ids);
+
+    MessageDto? message = await _messageService.ReadAsync(id);
+    Assert.NotNull(message);
+    Assert.Equal(SenderKind.Phone, message.Sender.Kind);
+    Assert.Equal("text/plain", message.Body.Type);
+    Assert.Equal("Hello Ada!", message.Body.Text);
+    Assert.Equal(MessageStatus.Pending, message.Status);
+
+    RecipientDto recipient = Assert.Single(message.Recipients);
+    Assert.Equal(PhoneNumber, recipient.Phone?.Number);
+  }
+
+  [Fact(DisplayName = "It should throw IncompatibleSenderKindException when a phone sender uses an HTML template.")]
+  public async Task Given_PhoneSenderAndHtmlTemplate_When_Send_Then_IncompatibleSenderKindException()
+  {
+    Sender phoneSender = new(
+      SenderId.NewId(Context.RealmId),
+      new Phone(PhoneNumber, "CA"),
+      new TwilioSettings("AC123", _encryptionManager.Encrypt("twilio-token")),
+      isDefault: true,
+      Context.Timestamp,
+      Context.Party);
+    await _senderRepository.SaveAsync(phoneSender);
+
+    SendMessagePayload payload = new(phoneSender.EntityId.ToString(), _template.UniqueName.Value)
+    {
+      Recipients = [new RecipientPayload(new PhonePayload(PhoneNumber, "CA"), "Ada")],
+      Variables = { ["first_name"] = "Ada" }
+    };
+
     IncompatibleSenderKindException exception = await Assert.ThrowsAsync<IncompatibleSenderKindException>(() => _messageService.SendAsync(payload));
     Assert.Equal(SenderKind.Phone, exception.Data["SenderKind"]);
-    Assert.Equal("text/plain", exception.Data["ContentType"]);
+    Assert.Equal("text/html", exception.Data["ContentType"]);
   }
 
   [Fact(DisplayName = "It should throw EntityNotFoundException when cancelling a message from another realm.")]

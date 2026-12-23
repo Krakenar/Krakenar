@@ -7,6 +7,7 @@ using Krakenar.Infrastructure.Encryption;
 using Krakenar.Infrastructure.Messages;
 using Krakenar.Infrastructure.Messages.Mailgun;
 using Krakenar.Infrastructure.Messages.SendGrid;
+using Krakenar.Infrastructure.Messages.Twilio;
 using Krakenar.Infrastructure.Passwords;
 using Krakenar.Infrastructure.Passwords.Argon2id;
 using Krakenar.Infrastructure.Passwords.Pbkdf2;
@@ -26,6 +27,7 @@ public static class DependencyInjectionExtensions
     services.AddScoped<IMessageProcessor, MessageProcessor>();
     services.AddKeyedScoped<IMessageClient, MailgunClient>(SenderProvider.Mailgun);
     services.AddKeyedScoped<IMessageClient, SendGridClient>(SenderProvider.SendGrid);
+    services.AddKeyedScoped<IMessageClient, TwilioClient>(SenderProvider.Twilio);
     #endregion
 
     return services

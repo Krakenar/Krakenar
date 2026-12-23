@@ -165,7 +165,7 @@ public sealed class Message : AggregateRoot, IEntityProvider
       case SenderKind.Email:
         return contentType == MediaTypeNames.Text.Plain || contentType == MediaTypeNames.Text.Html;
       case SenderKind.Phone:
-        return contentType == MediaTypeNames.Text.Html;
+        return contentType == MediaTypeNames.Text.Plain;
       default:
         throw new SenderKindNotSupportedException(senderKind);
     }

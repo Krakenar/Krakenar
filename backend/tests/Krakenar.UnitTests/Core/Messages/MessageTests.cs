@@ -141,7 +141,7 @@ public class MessageTests
       CreatePhoneSender(null),
       CreateTemplate(null),
       [CreateEmailRecipient()],
-      _htmlBody));
+      _plainBody));
 
     Assert.Equal(SenderKind.Phone, exception.Data["SenderKind"]);
   }
@@ -159,27 +159,44 @@ public class MessageTests
     Assert.Equal(nameof(Message.Recipients), exception.Data["PropertyName"]);
   }
 
+  [Fact(DisplayName = "Constructor: it should create a phone message with a plain text body.")]
+  public void Given_PhoneSenderAndPlainTextBody_When_Constructed_Then_MessageCreated()
+  {
+    Message message = CreateMessage(
+      MessageId.NewId(null),
+      CreatePhoneSender(null),
+      CreateTemplate(null),
+      [new Recipient(RecipientType.To, phone: new Phone("+15148454636", "CA"))],
+      _plainBody);
+
+    Assert.Equal(SenderProvider.Twilio, message.Sender.Provider);
+    Assert.NotNull(message.Sender.Phone);
+    Assert.Equal(MediaTypeNames.Text.Plain, message.Body.Type);
+    Assert.Equal(_plainBody.Text, message.Body.Text);
+    Assert.Equal(MessageStatus.Pending, message.Status);
+  }
+
   [Fact(DisplayName = "Constructor: it should throw IncompatibleSenderKindException when content type does not match sender kind.")]
-  public void Given_PhoneSenderAndPlainTextBody_When_Constructed_Then_IncompatibleSenderKindException()
+  public void Given_PhoneSenderAndHtmlBody_When_Constructed_Then_IncompatibleSenderKindException()
   {
     IncompatibleSenderKindException exception = Assert.Throws<IncompatibleSenderKindException>(() => CreateMessage(
       MessageId.NewId(null),
       CreatePhoneSender(null),
       CreateTemplate(null),
       [new Recipient(RecipientType.To, phone: new Phone("+15148454636", "CA"))],
-      _plainBody));
+      _htmlBody));
 
     Assert.Equal(SenderKind.Phone, exception.Data["SenderKind"]);
-    Assert.Equal(MediaTypeNames.Text.Plain, exception.Data["ContentType"]);
+    Assert.Equal(MediaTypeNames.Text.Html, exception.Data["ContentType"]);
   }
 
-  [Fact(DisplayName = "AreCompatible: it should accept email with plain/html and phone with html only.")]
+  [Fact(DisplayName = "AreCompatible: it should accept email with plain/html and phone with plain only.")]
   public void Given_SenderKindAndContentType_When_AreCompatible_Then_Expected()
   {
     Assert.True(Message.AreCompatible(SenderKind.Email, MediaTypeNames.Text.Plain));
     Assert.True(Message.AreCompatible(SenderKind.Email, MediaTypeNames.Text.Html));
-    Assert.False(Message.AreCompatible(SenderKind.Phone, MediaTypeNames.Text.Plain));
-    Assert.True(Message.AreCompatible(SenderKind.Phone, MediaTypeNames.Text.Html));
+    Assert.True(Message.AreCompatible(SenderKind.Phone, MediaTypeNames.Text.Plain));
+    Assert.False(Message.AreCompatible(SenderKind.Phone, MediaTypeNames.Text.Html));
     Assert.Throws<SenderKindNotSupportedException>(() => Message.AreCompatible((SenderKind)999, MediaTypeNames.Text.Plain));
   }
 
