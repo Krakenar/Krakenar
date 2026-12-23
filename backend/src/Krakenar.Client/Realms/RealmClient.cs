@@ -63,7 +63,7 @@ internal sealed class RealmClient : KrakenarClient, IRealmService
 
   public async Task<SearchResults<RealmDto>> SearchAsync(SearchRealmsPayload payload, IRequestOptions? options)
   {
-    return (await GetAsync<SearchResults<RealmDto>>(new Uri($"{BasePath}?{payload.ToQueryParameters().ToQueryString()}"), options)).GetValue();
+    return (await GetAsync<SearchResults<RealmDto>>(new Uri($"{BasePath}?{payload.ToQueryParameters().ToQueryString()}", UriKind.Relative), options)).GetValue();
   }
 
   public async Task<RealmDto> UpdateAsync(Guid id, UpdateRealmPayload payload, IRequestOptions? options)

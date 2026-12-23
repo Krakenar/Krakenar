@@ -38,7 +38,7 @@ internal sealed class ContentClient : KrakenarClient, IContentService
     {
       parameters["language"] = [language.Trim()];
     }
-    return (await PostAsync<ContentDto>(new Uri($"{GetPath(id)}/publish?{parameters.ToQueryString()}"), payload: null, options)).GetValue();
+    return (await PostAsync<ContentDto>(new Uri($"{GetPath(id)}/publish?{parameters.ToQueryString()}", UriKind.Relative), payload: null, options)).GetValue();
   }
 
   public async Task<ContentDto?> ReadAsync(Guid id, IRequestOptions? options)
