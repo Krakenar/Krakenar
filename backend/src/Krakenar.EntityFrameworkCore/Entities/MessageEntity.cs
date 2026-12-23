@@ -51,6 +51,7 @@ internal sealed class MessageEntity : AggregateEntity, IRealmScopedEntity
 
   public DateTime ScheduledOn { get; private set; }
   public MessageStatus Status { get; private set; }
+  public string? ResultData { get; private set; }
 
   public MessageEntity(
     MessageId messageId,
@@ -92,7 +93,7 @@ internal sealed class MessageEntity : AggregateEntity, IRealmScopedEntity
 
     if (@event.Variables is not null && @event.Variables.Count > 0)
     {
-      Variables = VariablesSerializer.Serialize(@event.Variables);
+      Variables = MessageSerializer.SerializeVariables(@event.Variables);
     }
 
     Subject = @event.MessageSubject?.Value;
@@ -122,6 +123,14 @@ internal sealed class MessageEntity : AggregateEntity, IRealmScopedEntity
     base.Apply(@event);
 
     Status = MessageStatus.Failed;
+    ResultData = MessageSerializer.SerializeResultData(@event.Data);
+  }
+
+  public void Apply(MessageProcessing @event)
+  {
+    base.Apply(@event);
+
+    Status = MessageStatus.Processing;
   }
 
   public void Apply(MessageSucceeded @event)
@@ -129,6 +138,7 @@ internal sealed class MessageEntity : AggregateEntity, IRealmScopedEntity
     base.Apply(@event);
 
     Status = MessageStatus.Succeeded;
+    ResultData = MessageSerializer.SerializeResultData(@event.Data);
   }
 
   public override IReadOnlyCollection<ActorId> GetActorIds()

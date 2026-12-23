@@ -320,12 +320,13 @@ internal sealed class Mapper
       IgnoreUserLocale = source.IgnoreUserLocale,
       RequestedLocale = source.RequestedLocale is null ? null : new LocaleDto(source.RequestedLocale),
       ResolvedLocale = new LocaleDto(source.ResolvedLocale),
-      Variables = VariablesSerializer.Deserialize(source.Variables),
+      Variables = MessageSerializer.DeserializeVariables(source.Variables),
       Subject = source.Subject,
       IsDemo = source.IsDemo,
       IsDryRun = source.IsDryRun,
       ScheduledOn = source.ScheduledOn.AsUniversalTime(),
-      Status = source.Status
+      Status = source.Status,
+      ResultData = MessageSerializer.DeserializeResultData(source.ResultData)
     };
     destination.Recipients.AddRange(source.Recipients.Select(ToRecipient));
     destination.Body.Type = source.BodyType;

@@ -95,7 +95,8 @@ public class MessageQueryHandlerTests
     {
       Subject = "Demo",
       Body = new TemplateContentDto("text/plain", "enc:secret-body"),
-      Variables = { ["token"] = "enc:secret-token" }
+      Variables = { ["token"] = "enc:secret-token" },
+      ResultData = { ["id"] = "sg-1" }
     };
     MessageDto second = new()
     {
@@ -115,6 +116,7 @@ public class MessageQueryHandlerTests
     Assert.Equal(string.Empty, second.Body.Text);
     Assert.Equal("text/plain", first.Body.Type);
     Assert.Equal("text/html", second.Body.Type);
+    Assert.Equal("sg-1", first.ResultData["id"]);
   }
 
   [Fact(DisplayName = "SearchMessages: it should return empty results without clearing when there are no items.")]
