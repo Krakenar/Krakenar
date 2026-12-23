@@ -1,11 +1,14 @@
 ﻿using FluentValidation;
 using Krakenar.Contracts.Settings;
 using Krakenar.Core.Settings.Validators;
+using Microsoft.Extensions.Configuration;
 
 namespace Krakenar.Core.Settings;
 
 public sealed record PasswordSettings : IPasswordSettings
 {
+  private const string SectionKey = "Passwords";
+
   public int RequiredLength { get; } = 8;
   public int RequiredUniqueChars { get; } = 8;
   public bool RequireNonAlphanumeric { get; } = true;
@@ -46,5 +49,12 @@ public sealed record PasswordSettings : IPasswordSettings
     RequireDigit = requireDigit;
     HashingStrategy = hashingStrategy;
     new PasswordSettingsValidator().ValidateAndThrow(this);
+  }
+
+  public static PasswordSettings Initialize(IConfiguration? configuration = null)
+  {
+    PasswordSettingsDto settings = new();
+    configuration?.GetSection(SectionKey).Bind(settings);
+    return new PasswordSettings(settings);
   }
 }
