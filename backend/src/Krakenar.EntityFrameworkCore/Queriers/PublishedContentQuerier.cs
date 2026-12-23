@@ -76,9 +76,7 @@ internal class PublishedContentQuerier : IPublishedContentQuerier
   public async Task<SearchResults<PublishedContentLocaleDto>> SearchAsync(SearchPublishedContentsPayload payload, CancellationToken cancellationToken)
   {
     IQueryable<PublishedContentEntity> query = _database.PublishedContents.AsNoTracking()
-      .Where(x => x.Content!.RealmId == _applicationContext.RealmRowId);
-
-    query = query
+      .Where(x => x.Content!.RealmId == _applicationContext.RealmRowId)
       .ApplyIdFilter(payload.Ids, x => x.Content!.Id)
       .ApplyTextSearch(payload.Search, pattern => published
         => EF.Functions.Like(published.UniqueName, pattern, @"\")
