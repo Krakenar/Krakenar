@@ -1,4 +1,5 @@
 ﻿using Krakenar.Core.ApiKeys;
+using Krakenar.Core.Configuration;
 using Krakenar.Core.Contents;
 using Krakenar.Core.Dashboard;
 using Krakenar.Core.Fields;
@@ -11,6 +12,7 @@ using Krakenar.Core.Realms;
 using Krakenar.Core.Roles;
 using Krakenar.Core.Senders;
 using Krakenar.Core.Sessions;
+using Krakenar.Core.Settings;
 using Krakenar.Core.Templates;
 using Krakenar.Core.Tokens;
 using Krakenar.Core.Users;
@@ -27,6 +29,7 @@ public static class DependencyInjectionExtensions
     ApiKeyService.Register(services);
     ContentService.Register(services);
     ContentTypeService.Register(services);
+    ConfigurationService.Register(services);
     DashboardService.Register(services);
     FieldDefinitionService.Register(services);
     FieldTypeService.Register(services);
@@ -42,7 +45,9 @@ public static class DependencyInjectionExtensions
     TokenService.Register(services);
     UserService.Register(services);
     return services
+      .AddSingleton(serviceProvider => PasswordSettings.Initialize(serviceProvider.GetRequiredService<IConfiguration>()))
       .AddSingleton(serviceProvider => RetrySettings.Initialize(serviceProvider.GetRequiredService<IConfiguration>()))
+      .AddSingleton(serviceProvider => UniqueNameSettings.Initialize(serviceProvider.GetRequiredService<IConfiguration>()))
       .AddTransient<ICommandBus, CommandBus>()
       .AddTransient<IQueryBus, QueryBus>()
       .AddTransient<ICommandHandler<InitializePlatformCommand, Unit>, InitializePlatformCommandHandler>();

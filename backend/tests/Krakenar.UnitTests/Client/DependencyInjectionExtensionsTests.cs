@@ -1,5 +1,6 @@
 using FluentValidation;
 using Krakenar.Client.ApiKeys;
+using Krakenar.Client.Configuration;
 using Krakenar.Client.Contents;
 using Krakenar.Client.Dashboard;
 using Krakenar.Client.Fields;
@@ -14,6 +15,7 @@ using Krakenar.Client.Templates;
 using Krakenar.Client.Tokens;
 using Krakenar.Client.Users;
 using Krakenar.Contracts.ApiKeys;
+using Krakenar.Contracts.Configuration;
 using Krakenar.Contracts.Contents;
 using Krakenar.Contracts.Dashboard;
 using Krakenar.Contracts.Fields;
@@ -168,6 +170,7 @@ public class DependencyInjectionExtensionsTests : IDisposable
     AssertSingleton<IApiKeyService, ApiKeyClient>(services, provider);
     AssertSingleton<IContentService, ContentClient>(services, provider);
     AssertSingleton<IContentTypeService, ContentTypeClient>(services, provider);
+    AssertSingleton<IConfigurationService, ConfigurationClient>(services, provider);
     AssertSingleton<IDashboardService, DashboardClient>(services, provider);
     AssertSingleton<IFieldDefinitionService, FieldDefinitionClient>(services, provider);
     AssertSingleton<IFieldTypeService, FieldTypeClient>(services, provider);

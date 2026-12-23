@@ -1,4 +1,5 @@
 ﻿using Krakenar.Client.ApiKeys;
+using Krakenar.Client.Configuration;
 using Krakenar.Client.Contents;
 using Krakenar.Client.Dashboard;
 using Krakenar.Client.Fields;
@@ -13,6 +14,7 @@ using Krakenar.Client.Templates;
 using Krakenar.Client.Tokens;
 using Krakenar.Client.Users;
 using Krakenar.Contracts.ApiKeys;
+using Krakenar.Contracts.Configuration;
 using Krakenar.Contracts.Contents;
 using Krakenar.Contracts.Dashboard;
 using Krakenar.Contracts.Fields;
@@ -45,6 +47,7 @@ public static class DependencyInjectionExtensions
       .AddSingleton<IApiKeyService, ApiKeyClient>()
       .AddSingleton<IContentService, ContentClient>()
       .AddSingleton<IContentTypeService, ContentTypeClient>()
+      .AddSingleton<IConfigurationService, ConfigurationClient>()
       .AddSingleton<IDashboardService, DashboardClient>()
       .AddSingleton<IFieldDefinitionService, FieldDefinitionClient>()
       .AddSingleton<IFieldTypeService, FieldTypeClient>()
