@@ -26,7 +26,7 @@ internal static class MailgunHelper
     {
       if (recipient.Email is null)
       {
-        throw new ArgumentException("The email is required.", nameof(message));
+        throw new InvalidOperationException("The recipient email is required.");
       }
       MailAddress address = new(recipient.Email.Address, recipient.DisplayName?.Value);
       switch (recipient.Type)
@@ -41,17 +41,17 @@ internal static class MailgunHelper
           content.Add(new StringContent(address.ToString()), "to");
           break;
         default:
-          throw new NotSupportedException($"The recipient type '{recipient.Type}' is not supported."); // TODO(fpion): refactor
+          throw new RecipientTypeNotSupportedException(recipient.Type);
       }
     }
 
     return content;
   }
 
-  private static string GetBodyType(TemplateContent body) => body.Type switch
+  public static string GetBodyType(TemplateContent body) => body.Type switch
   {
     MediaTypeNames.Text.Html => "html",
     MediaTypeNames.Text.Plain => "text",
-    _ => throw new NotSupportedException($"The body type '{body.Type}' is not supported."),
+    _ => throw new ArgumentException($"The body type '{body.Type}' is not supported.", nameof(body)),
   };
 }

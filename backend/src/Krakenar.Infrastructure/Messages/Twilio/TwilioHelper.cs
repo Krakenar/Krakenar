@@ -21,7 +21,7 @@ internal static class TwilioHelper
     Recipient recipient = message.Recipients.Single();
     if (recipient.Phone is null)
     {
-      throw new ArgumentException("The phone is required.", nameof(message));
+      throw new InvalidOperationException("The recipient phone is required.");
     }
 
     Dictionary<string, string> data = new()

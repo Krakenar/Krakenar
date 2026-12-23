@@ -7,6 +7,7 @@ using Krakenar.Infrastructure.Encryption;
 using Krakenar.Infrastructure.Messages;
 using Krakenar.Infrastructure.Messages.Mailgun;
 using Krakenar.Infrastructure.Messages.SendGrid;
+using Krakenar.Infrastructure.Messages.SmtpProvider;
 using Krakenar.Infrastructure.Messages.Twilio;
 using Krakenar.Infrastructure.Passwords;
 using Krakenar.Infrastructure.Passwords.Argon2id;
@@ -21,16 +22,8 @@ public static class DependencyInjectionExtensions
 {
   public static IServiceCollection AddKrakenarInfrastructure(this IServiceCollection services)
   {
-    #region TODO(fpion): refactor
-    services.AddHostedService<SendMessagesBackgroundService>();
-    services.AddScoped<IMessageWorker, MessageWorker>();
-    services.AddScoped<IMessageProcessor, MessageProcessor>();
-    services.AddKeyedScoped<IMessageClient, MailgunClient>(SenderProvider.Mailgun);
-    services.AddKeyedScoped<IMessageClient, SendGridClient>(SenderProvider.SendGrid);
-    services.AddKeyedScoped<IMessageClient, TwilioClient>(SenderProvider.Twilio);
-    #endregion
-
     return services
+      .AddHostedService<SendMessagesBackgroundService>()
       .AddHttpClient()
       .AddSingleton(serviceProvider => Argon2idSettings.Initialize(serviceProvider.GetService<IConfiguration>()))
       .AddSingleton(serviceProvider => EncryptionSettings.Initialize(serviceProvider.GetService<IConfiguration>()))
@@ -41,6 +34,12 @@ public static class DependencyInjectionExtensions
       .AddSingleton<IPasswordManager, PasswordManager>()
       .AddSingleton<IPasswordStrategy, Argon2idStrategy>()
       .AddSingleton<IPasswordStrategy, Pbkdf2Strategy>()
+      .AddKeyedSingleton<IMessageClient, MailgunClient>(SenderProvider.Mailgun)
+      .AddKeyedSingleton<IMessageClient, SendGridClient>(SenderProvider.SendGrid)
+      .AddKeyedSingleton<IMessageClient, SmtpProviderClient>(SenderProvider.SmtpProvider)
+      .AddKeyedSingleton<IMessageClient, TwilioClient>(SenderProvider.Twilio)
+      .AddScoped<IMessageProcessor, MessageProcessor>()
+      .AddScoped<IMessageWorker, MessageWorker>()
       .AddScoped<ITokenManager, TokenManager>();
   }
 }

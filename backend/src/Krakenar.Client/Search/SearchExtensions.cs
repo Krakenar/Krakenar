@@ -22,7 +22,7 @@ internal static class SearchExtensions
   {
     SortDirection.Ascending => $"+{option.Field}",
     SortDirection.Descending => $"-{option.Field}",
-    _ => throw new NotSupportedException($"The sort direction '{option.Direction}' is not supported."),
+    _ => throw new ArgumentOutOfRangeException(nameof(option), $"The sort direction '{option.Direction}' is not valid."),
   };
 
   public static string? ToQueryString(this IEnumerable<KeyValuePair<string, List<object?>>> parameters)

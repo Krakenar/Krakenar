@@ -41,7 +41,7 @@ public record PersonalizationPayload
           payload.To.Add(email);
           break;
         default:
-          throw new NotSupportedException($"The recipient type '{recipient.Type}' is not supported."); // TODO(fpion): refactor
+          throw new RecipientTypeNotSupportedException(recipient.Type);
       }
     }
 
