@@ -1,4 +1,5 @@
-﻿using Krakenar.Core.Contents.Events;
+﻿using Krakenar.Core.Actors;
+using Krakenar.Core.Contents.Events;
 using Krakenar.EntityFrameworkCore.Projectors;
 using Logitar;
 
@@ -48,6 +49,16 @@ internal sealed class PublishedContentEntity
 
   private PublishedContentEntity()
   {
+  }
+
+  public IReadOnlyCollection<ActorId> GetActorIds()
+  {
+    HashSet<ActorId> actorIds = [];
+    if (PublishedBy is not null)
+    {
+      actorIds.Add(new ActorId(PublishedBy));
+    }
+    return actorIds;
   }
 
   public void Update(ContentLocaleEntity contentLocale, ContentLocalePublished @event)
