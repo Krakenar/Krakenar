@@ -48,6 +48,7 @@ public static class DependencyInjectionExtensions
       .AddSingleton<IConfigurationService, ConfigurationClient>()
       .AddSingleton<IContentService, ContentClient>()
       .AddSingleton<IContentTypeService, ContentTypeClient>()
+      .AddSingleton<IPublishedContentService, PublishedContentClient>()
       .AddSingleton<IDashboardService, DashboardClient>()
       .AddSingleton<IFieldDefinitionService, FieldDefinitionClient>()
       .AddSingleton<IFieldTypeService, FieldTypeClient>()

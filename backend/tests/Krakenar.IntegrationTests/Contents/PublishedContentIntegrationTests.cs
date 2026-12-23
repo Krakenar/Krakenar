@@ -1,9 +1,9 @@
 using Krakenar.Builders;
+using Krakenar.Contracts;
 using Krakenar.Contracts.Actors;
 using Krakenar.Contracts.Contents;
 using Krakenar.Core;
 using Krakenar.Core.Contents;
-using Krakenar.Core.Contents.Queries;
 using Krakenar.Core.Encryption;
 using Krakenar.Core.Localization;
 using Krakenar.Core.Realms;
@@ -11,12 +11,7 @@ using Krakenar.Core.Settings;
 using Krakenar.Core.Tokens;
 using Krakenar.EntityFrameworkCore;
 using Krakenar.EntityFrameworkCore.Entities;
-using Krakenar.EntityFrameworkCore.PostgreSQL;
-using Krakenar.Infrastructure;
-using Logitar;
-using Logitar.CQRS;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Krakenar.Contents;
@@ -50,23 +45,6 @@ public class PublishedContentIntegrationTests : IntegrationTests
     _realmQuerier = ServiceProvider.GetRequiredService<IRealmQuerier>();
     _realmRepository = ServiceProvider.GetRequiredService<IRealmRepository>();
     _tokenManager = ServiceProvider.GetRequiredService<ITokenManager>();
-  }
-
-  protected override IServiceProvider BuildServiceProvider()
-  {
-    string? connectionString = EnvironmentHelper.TryGetString("POSTGRESQLCONNSTR_Krakenar")
-      ?? Configuration.GetConnectionString("PostgreSQL")
-      ?? throw new InvalidOperationException("The PostgreSQL connection string was not found.");
-
-    ServiceCollection services = new();
-    services.AddSingleton(Configuration);
-    services.AddKrakenarCore();
-    services.AddKrakenarInfrastructure();
-    services.AddKrakenarEntityFrameworkCore();
-    services.AddKrakenarEntityFrameworkCorePostgreSQL(connectionString.Replace("{Database}", GetType().Name));
-    services.AddSingleton<IApplicationContext>(Context);
-    RegisterPublishedContent(services);
-    return services.BuildServiceProvider();
   }
 
   public override async Task InitializeAsync()
@@ -157,12 +135,89 @@ public class PublishedContentIntegrationTests : IntegrationTests
     Assert.Equal("Ports and adapters.", locale.Description);
   }
 
+  [Fact(DisplayName = "It should return the published content when found by invariant key.")]
+  public async Task Given_InvariantKey_When_Read_Then_PublishedContentReturned()
+  {
+    ContentDto published = await PublishPageAsync("about", "About", "The about page.");
+
+    PublishedContentDto? byName = await _publishedContentService.ReadAsync(key: new PublishedContentKey("PAGE", "ABOUT", Language: null));
+    PublishedContentDto? byId = await _publishedContentService.ReadAsync(key: new PublishedContentKey(_pageType.EntityId.ToString(), "about", "invariant"));
+
+    Assert.NotNull(byName);
+    Assert.Equal(published.Id, byName.Id);
+    AssertPublishedLocale(byName.Invariant, "about", "About", "The about page.", published.Version);
+    Assert.NotNull(byId);
+    Assert.Equal(published.Id, byId.Id);
+    Assert.Equal("about", Assert.Single(await LoadPublishedContentsAsync(published.Id)).UniqueName);
+  }
+
+  [Fact(DisplayName = "It should return the published content when found by locale key.")]
+  public async Task Given_LocaleKey_When_Read_Then_PublishedContentReturned()
+  {
+    ContentDto created = await CreateArticleAsync("clean-architecture", "The Clean Architecture", "An article.");
+    await _contentService.SaveLocaleAsync(created.Id, _french.Locale.Code, new SaveContentLocalePayload("architecture-propre")
+    {
+      DisplayName = "Architecture propre",
+      Description = "Un article."
+    });
+    ContentDto published = await _contentService.PublishAsync(created.Id);
+
+    PublishedContentDto? byCode = await _publishedContentService.ReadAsync(key: new PublishedContentKey("article", "ARCHITECTURE-PROPRE", "FR"));
+    PublishedContentDto? byLanguageId = await _publishedContentService.ReadAsync(key: new PublishedContentKey(_articleType.EntityId.ToString(), "architecture-propre", _french.EntityId.ToString()));
+
+    Assert.NotNull(byCode);
+    Assert.Equal(published.Id, byCode.Id);
+    Assert.Equal("clean-architecture", byCode.Invariant?.UniqueName);
+    Assert.Equal(2, byCode.Locales.Count);
+    Assert.Contains(byCode.Locales, locale => locale.UniqueName == "architecture-propre");
+    Assert.NotNull(byLanguageId);
+    Assert.Equal(published.Id, byLanguageId.Id);
+    Assert.Equal(3, (await LoadPublishedContentsAsync(published.Id)).Length);
+  }
+
+  [Fact(DisplayName = "It should return the published content when the identifier and the key select it.")]
+  public async Task Given_IdAndKey_When_Read_Then_PublishedContentReturned()
+  {
+    ContentDto published = await PublishPageAsync("about", "About", "The about page.");
+
+    PublishedContentDto? content = await _publishedContentService.ReadAsync(published.Id, new PublishedContentKey("page", "about", Language: null));
+
+    Assert.NotNull(content);
+    Assert.Equal(published.Id, content.Id);
+    Assert.Equal("about", content.Invariant?.UniqueName);
+  }
+
+  [Fact(DisplayName = "It should throw TooManyResultsException when the identifier and the key select different published contents.")]
+  public async Task Given_MultipleResults_When_Read_Then_TooManyResultsException()
+  {
+    ContentDto about = await PublishPageAsync("about", "About", "The about page.");
+    ContentDto home = await PublishPageAsync("home", "Home", "The home page.");
+
+    TooManyResultsException<PublishedContentDto> exception = await Assert.ThrowsAsync<TooManyResultsException<PublishedContentDto>>(
+      () => _publishedContentService.ReadAsync(about.Id, new PublishedContentKey("page", "home", Language: null)));
+    Assert.Equal(1, exception.Data["ExpectedCount"]);
+    Assert.Equal(2, exception.Data["ActualCount"]);
+    Assert.Equal(home.Id, (await _publishedContentService.ReadAsync(key: new PublishedContentKey("page", "home", Language: null)))!.Id);
+  }
+
+  [Fact(DisplayName = "It should return null when the published content key does not exist.")]
+  public async Task Given_MissingKey_When_Read_Then_NullReturned()
+  {
+    await PublishPageAsync("about", "About", "The about page.");
+
+    Assert.Null(await _publishedContentService.ReadAsync(key: new PublishedContentKey("page", "missing", Language: null)));
+    Assert.Null(await _publishedContentService.ReadAsync(key: new PublishedContentKey("missing-type", "about", Language: null)));
+    Assert.Null(await _publishedContentService.ReadAsync(key: new PublishedContentKey("article", "about", "de")));
+    Assert.Null(await _publishedContentService.ReadAsync(key: new PublishedContentKey("page", "about", "en")));
+  }
+
   [Fact(DisplayName = "It should return null when the content is still a draft.")]
   public async Task Given_Draft_When_Read_Then_NullReturned()
   {
     ContentDto draft = (await _contentService.CreateOrReplaceAsync(new CreateOrReplaceContentPayload(_pageType.UniqueName.Value, "draft"))).Content;
 
     Assert.Null(await _publishedContentService.ReadAsync(draft.Id));
+    Assert.Null(await _publishedContentService.ReadAsync(key: new PublishedContentKey("page", "draft", Language: null)));
     Assert.Empty(await LoadPublishedContentsAsync(draft.Id));
   }
 
@@ -187,10 +242,16 @@ public class PublishedContentIntegrationTests : IntegrationTests
       Description = "Updated."
     }, published.Id);
 
-    PublishedContentDto? content = await _publishedContentService.ReadAsync(published.Id);
+    PublishedContentDto? byId = await _publishedContentService.ReadAsync(published.Id);
+    PublishedContentDto? byPublishedKey = await _publishedContentService.ReadAsync(key: new PublishedContentKey("page", "about", Language: null));
+    PublishedContentDto? byDraftKey = await _publishedContentService.ReadAsync(key: new PublishedContentKey("page", "about-us", Language: null));
 
-    Assert.NotNull(content);
-    AssertPublishedLocale(content.Invariant, "about", "About", "The about page.", published.Version);
+    Assert.NotNull(byId);
+    AssertPublishedLocale(byId.Invariant, "about", "About", "The about page.", published.Version);
+    Assert.NotNull(byPublishedKey);
+    Assert.Equal(published.Id, byPublishedKey.Id);
+    Assert.Equal("about", byPublishedKey.Invariant?.UniqueName);
+    Assert.Null(byDraftKey);
     Assert.Equal("about", Assert.Single(await LoadPublishedContentsAsync(published.Id)).UniqueName);
   }
 
@@ -202,6 +263,7 @@ public class PublishedContentIntegrationTests : IntegrationTests
     await _contentService.UnpublishAsync(published.Id);
 
     Assert.Null(await _publishedContentService.ReadAsync(published.Id));
+    Assert.Null(await _publishedContentService.ReadAsync(key: new PublishedContentKey("page", "jobs", Language: null)));
     Assert.Empty(await LoadPublishedContentsAsync(published.Id));
   }
 
@@ -213,6 +275,7 @@ public class PublishedContentIntegrationTests : IntegrationTests
     await _contentService.DeleteAsync(published.Id);
 
     Assert.Null(await _publishedContentService.ReadAsync(published.Id));
+    Assert.Null(await _publishedContentService.ReadAsync(key: new PublishedContentKey("page", "gone", Language: null)));
     Assert.Empty(await LoadPublishedContentsAsync(published.Id));
   }
 
@@ -225,22 +288,28 @@ public class PublishedContentIntegrationTests : IntegrationTests
     Realm original = Context.Realm!;
     Realm otherRealm = await CreateRealmAsync("other");
     await UseRealmAsync(otherRealm);
-    ContentType foreignType = CreateContentType("foreign-page", isInvariant: true);
+    ContentType foreignType = CreateContentType("page", isInvariant: true);
     await _contentTypeRepository.SaveAsync(foreignType);
-    ContentDto foreign = (await _contentService.CreateOrReplaceAsync(new CreateOrReplaceContentPayload(foreignType.UniqueName.Value, "foreign"))).Content;
+    ContentDto foreign = (await _contentService.CreateOrReplaceAsync(new CreateOrReplaceContentPayload(foreignType.UniqueName.Value, "local"))).Content;
     ContentDto foreignPublished = await _contentService.PublishAsync(foreign.Id);
 
-    PublishedContentDto? hidden = await _publishedContentService.ReadAsync(published.Id);
-    PublishedContentDto? visible = await _publishedContentService.ReadAsync(foreignPublished.Id);
+    PublishedContentDto? hiddenById = await _publishedContentService.ReadAsync(published.Id);
+    PublishedContentDto? visibleById = await _publishedContentService.ReadAsync(foreignPublished.Id);
+    PublishedContentDto? visibleByKey = await _publishedContentService.ReadAsync(key: new PublishedContentKey("page", "local", Language: null));
     await UseRealmAsync(original);
-    PublishedContentDto? restored = await _publishedContentService.ReadAsync(published.Id);
+    PublishedContentDto? restoredById = await _publishedContentService.ReadAsync(published.Id);
+    PublishedContentDto? restoredByKey = await _publishedContentService.ReadAsync(key: new PublishedContentKey("page", "local", Language: null));
 
-    Assert.Null(hidden);
-    Assert.NotNull(visible);
-    Assert.Equal(foreignPublished.Id, visible.Id);
-    Assert.NotNull(restored);
-    Assert.Equal(published.Id, restored.Id);
-    Assert.Equal("local", restored.Invariant?.UniqueName);
+    Assert.Null(hiddenById);
+    Assert.NotNull(visibleById);
+    Assert.Equal(foreignPublished.Id, visibleById.Id);
+    Assert.NotNull(visibleByKey);
+    Assert.Equal(foreignPublished.Id, visibleByKey.Id);
+    Assert.NotNull(restoredById);
+    Assert.Equal(published.Id, restoredById.Id);
+    Assert.Equal("local", restoredById.Invariant?.UniqueName);
+    Assert.NotNull(restoredByKey);
+    Assert.Equal(published.Id, restoredByKey.Id);
   }
 
   [Fact(DisplayName = "It should return null when no realm is selected.")]
@@ -252,6 +321,17 @@ public class PublishedContentIntegrationTests : IntegrationTests
     Context.RealmRowId = null;
 
     Assert.Null(await _publishedContentService.ReadAsync(published.Id));
+    Assert.Null(await _publishedContentService.ReadAsync(key: new PublishedContentKey("page", "platform", Language: null)));
+  }
+
+  private async Task<ContentDto> PublishPageAsync(string uniqueName, string displayName, string description)
+  {
+    ContentDto content = (await _contentService.CreateOrReplaceAsync(new CreateOrReplaceContentPayload(_pageType.UniqueName.Value, uniqueName)
+    {
+      DisplayName = displayName,
+      Description = description
+    })).Content;
+    return await _contentService.PublishAsync(content.Id);
   }
 
   private async Task<ContentDto> CreateArticleAsync(string uniqueName, string displayName, string description)
@@ -338,15 +418,5 @@ public class PublishedContentIntegrationTests : IntegrationTests
     Assert.Equal(ActorType.User, locale.PublishedBy.Type);
     Assert.Equal("admin", locale.PublishedBy.DisplayName);
     Assert.Equal(DateTime.UtcNow, locale.PublishedOn, TimeSpan.FromSeconds(10));
-  }
-
-  private static void RegisterPublishedContent(IServiceCollection services)
-  {
-    PublishedContentService.Register(services);
-
-    Type handlerType = typeof(PublishedContentService).Assembly.GetType(
-      "Krakenar.Core.Contents.Queries.ReadPublishedContentQueryHandler",
-      throwOnError: true)!;
-    services.AddTransient(typeof(IQueryHandler<ReadPublishedContentQuery, PublishedContentDto?>), handlerType);
   }
 }

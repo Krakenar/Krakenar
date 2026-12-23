@@ -10,6 +10,7 @@ public class PublishedContentService : IPublishedContentService
   public static void Register(IServiceCollection services)
   {
     services.AddTransient<IPublishedContentService, PublishedContentService>();
+    services.AddTransient<IQueryHandler<ReadPublishedContentQuery, PublishedContentDto?>, ReadPublishedContentQueryHandler>();
   }
 
   protected virtual IQueryBus QueryBus { get; }
