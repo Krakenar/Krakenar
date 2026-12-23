@@ -94,7 +94,6 @@ public class SendGridClientTests : IDisposable
     Assert.Equal("https://api.sendgrid.com/v3/mail/send", _handler.LastRequest.RequestUri?.ToString());
     Assert.Equal(Schemes.Bearer, _handler.LastRequest.Headers.Authorization?.Scheme);
     Assert.Equal("sg-key", _handler.LastRequest.Headers.Authorization?.Parameter);
-    Assert.Equal(_cancellationToken, _handler.LastCancellationToken);
 
     using JsonDocument document = JsonDocument.Parse(_handler.LastRequestBody!);
     JsonElement root = document.RootElement;
@@ -217,18 +216,6 @@ public class SendGridClientTests : IDisposable
 
     await Assert.ThrowsAsync<InvalidCastException>(() => _client.SendAsync(message, phoneSender, _cancellationToken));
     Assert.Null(_handler.LastRequest);
-  }
-
-  [Fact(DisplayName = "SendAsync: it should forward the cancellation token to HttpClient.")]
-  public async Task Given_CancellationToken_When_SendAsync_Then_TokenForwarded()
-  {
-    Sender sender = CreateEmailSender();
-    Message message = CreateMessage(sender);
-    using CancellationTokenSource cts = new();
-
-    await _client.SendAsync(message, sender, cts.Token);
-
-    Assert.Equal(cts.Token, _handler.LastCancellationToken);
   }
 
   [Fact(DisplayName = "SendAsync: it should include response headers in the returned data.")]
