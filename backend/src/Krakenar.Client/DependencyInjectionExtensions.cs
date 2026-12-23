@@ -1,4 +1,7 @@
 ﻿using Krakenar.Client.ApiKeys;
+using Krakenar.Client.Contents;
+using Krakenar.Client.Dashboard;
+using Krakenar.Client.Fields;
 using Krakenar.Client.Localization;
 using Krakenar.Client.Messages;
 using Krakenar.Client.Passwords;
@@ -10,6 +13,9 @@ using Krakenar.Client.Templates;
 using Krakenar.Client.Tokens;
 using Krakenar.Client.Users;
 using Krakenar.Contracts.ApiKeys;
+using Krakenar.Contracts.Contents;
+using Krakenar.Contracts.Dashboard;
+using Krakenar.Contracts.Fields;
 using Krakenar.Contracts.Localization;
 using Krakenar.Contracts.Messages;
 using Krakenar.Contracts.Passwords;
@@ -37,6 +43,11 @@ public static class DependencyInjectionExtensions
       .AddHttpClient()
       .AddSingleton(settings)
       .AddSingleton<IApiKeyService, ApiKeyClient>()
+      .AddSingleton<IContentService, ContentClient>()
+      .AddSingleton<IContentTypeService, ContentTypeClient>()
+      .AddSingleton<IDashboardService, DashboardClient>()
+      .AddSingleton<IFieldDefinitionService, FieldDefinitionClient>()
+      .AddSingleton<IFieldTypeService, FieldTypeClient>()
       .AddSingleton<ILanguageService, LanguageClient>()
       .AddSingleton<IMessageService, MessageClient>()
       .AddSingleton<IOneTimePasswordService, OneTimePasswordClient>()
