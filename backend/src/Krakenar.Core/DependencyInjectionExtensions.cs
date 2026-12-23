@@ -37,6 +37,7 @@ public static class DependencyInjectionExtensions
     MessageService.Register(services);
     OneTimePasswordService.Register(services);
     PermissionService.Register(services);
+    PublishedContentService.Register(services);
     RealmService.Register(services);
     RoleService.Register(services);
     SenderService.Register(services);
