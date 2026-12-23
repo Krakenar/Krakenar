@@ -1,6 +1,7 @@
 ﻿using Krakenar.Client.Search;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Contents;
+using Krakenar.Contracts.Search;
 
 namespace Krakenar.Client.Contents;
 
@@ -48,5 +49,19 @@ internal sealed class PublishedContentClient : KrakenarClient, IPublishedContent
     }
 
     return contents.Values.SingleOrDefault();
+  }
+
+  public async Task<SearchResults<PublishedContentLocaleDto>> SearchAsync(SearchPublishedContentsPayload payload, CancellationToken cancellationToken)
+  {
+    Dictionary<string, List<object?>> parameters = payload.ToQueryParameters();
+    if (payload.ContentTypeId.HasValue)
+    {
+      parameters["type"] = [payload.ContentTypeId.Value];
+    }
+    if (payload.LanguageId.HasValue)
+    {
+      parameters["language"] = [payload.LanguageId.Value];
+    }
+    return (await GetAsync<SearchResults<PublishedContentLocaleDto>>(new Uri($"{BasePath}/published?{parameters.ToQueryString()}", UriKind.Relative), new RequestOptions(cancellationToken))).GetValue();
   }
 }

@@ -1,6 +1,7 @@
 using Bogus;
 using Krakenar.Contracts.Actors;
 using Krakenar.Contracts.Contents;
+using Krakenar.Contracts.Search;
 using Krakenar.Core.Contents.Queries;
 using Logitar.CQRS;
 using Moq;
@@ -210,6 +211,106 @@ public class PublishedContentServiceTests
 
     Assert.Equal(cts.Token, exception.CancellationToken);
     _queryBus.Verify(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == id && q.Key == null), cts.Token), Times.Once);
+  }
+
+  [Fact(DisplayName = "SearchAsync: it should execute SearchPublishedContentsQuery.")]
+  public async Task Given_PayloadAndToken_When_SearchAsync_Then_QueryExecuted()
+  {
+    SearchPublishedContentsPayload payload = new()
+    {
+      ContentTypeId = _faker.Random.Guid(),
+      LanguageId = _faker.Random.Guid(),
+      Ids = [_faker.Random.Guid()],
+      Search = new TextSearch([_faker.Random.String2(8)], SearchMode.Any),
+      Sort = [new SortOption<PublishedContentSort>(PublishedContentSort.UniqueName, SortDirection.Descending)],
+      Offset = 1,
+      Limit = 10
+    };
+    SearchResults<PublishedContentLocaleDto> expected = new(
+    [
+      new PublishedContentLocaleDto
+      {
+        UniqueName = "about",
+        DisplayName = "About",
+        Version = 2,
+        PublishedBy = new ActorDto { DisplayName = "admin" },
+        PublishedOn = DateTime.UtcNow
+      }
+    ], 1);
+    using CancellationTokenSource cts = new();
+
+    _queryBus.Setup(x => x.ExecuteAsync(It.Is<SearchPublishedContentsQuery>(q => q.Payload == payload), cts.Token))
+      .ReturnsAsync(expected);
+
+    SearchResults<PublishedContentLocaleDto> result = await _service.SearchAsync(payload, cts.Token);
+
+    Assert.Same(expected, result);
+    Assert.Equal(1, result.Total);
+    Assert.Equal("about", Assert.Single(result.Items).UniqueName);
+    _queryBus.Verify(x => x.ExecuteAsync(It.Is<SearchPublishedContentsQuery>(q => q.Payload == payload), cts.Token), Times.Once);
+  }
+
+  [Fact(DisplayName = "SearchAsync: it should use the default cancellation token when the interface omits one.")]
+  public async Task Given_InterfaceWithoutToken_When_SearchAsync_Then_DefaultTokenUsed()
+  {
+    SearchPublishedContentsPayload payload = new() { Limit = 10 };
+    SearchResults<PublishedContentLocaleDto> expected = new([], 0);
+    IPublishedContentService service = _service;
+
+    _queryBus.Setup(x => x.ExecuteAsync(It.Is<SearchPublishedContentsQuery>(q => q.Payload == payload), default))
+      .ReturnsAsync(expected);
+
+    SearchResults<PublishedContentLocaleDto> result = await service.SearchAsync(payload);
+
+    Assert.Same(expected, result);
+    _queryBus.Verify(x => x.ExecuteAsync(It.Is<SearchPublishedContentsQuery>(q => q.Payload == payload), default), Times.Once);
+  }
+
+  [Fact(DisplayName = "SearchAsync: it should return an empty search result.")]
+  public async Task Given_NoMatch_When_SearchAsync_Then_EmptyResultsReturned()
+  {
+    SearchPublishedContentsPayload payload = new() { Limit = 10 };
+    SearchResults<PublishedContentLocaleDto> expected = new([], 0);
+
+    _queryBus.Setup(x => x.ExecuteAsync(It.Is<SearchPublishedContentsQuery>(q => q.Payload == payload), default))
+      .ReturnsAsync(expected);
+
+    SearchResults<PublishedContentLocaleDto> result = await _service.SearchAsync(payload, default);
+
+    Assert.Same(expected, result);
+    Assert.Equal(0, result.Total);
+    Assert.Empty(result.Items);
+  }
+
+  [Fact(DisplayName = "SearchAsync: it should propagate the query bus exception.")]
+  public async Task Given_SearchQueryBusFailure_When_SearchAsync_Then_ExceptionPropagated()
+  {
+    SearchPublishedContentsPayload payload = new() { Limit = 10 };
+    InvalidOperationException expected = new("search failed");
+    _queryBus.Setup(x => x.ExecuteAsync(It.Is<SearchPublishedContentsQuery>(q => q.Payload == payload), default))
+      .ThrowsAsync(expected);
+
+    InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
+      () => _service.SearchAsync(payload, default));
+
+    Assert.Same(expected, exception);
+  }
+
+  [Fact(DisplayName = "SearchAsync: it should propagate cancellation from the query bus.")]
+  public async Task Given_CancelledToken_When_SearchAsync_Then_OperationCanceledException()
+  {
+    SearchPublishedContentsPayload payload = new() { Limit = 10 };
+    using CancellationTokenSource cts = new();
+    cts.Cancel();
+
+    _queryBus.Setup(x => x.ExecuteAsync(It.Is<SearchPublishedContentsQuery>(q => q.Payload == payload), cts.Token))
+      .ThrowsAsync(new OperationCanceledException(cts.Token));
+
+    OperationCanceledException exception = await Assert.ThrowsAsync<OperationCanceledException>(
+      () => _service.SearchAsync(payload, cts.Token));
+
+    Assert.Equal(cts.Token, exception.CancellationToken);
+    _queryBus.Verify(x => x.ExecuteAsync(It.Is<SearchPublishedContentsQuery>(q => q.Payload == payload), cts.Token), Times.Once);
   }
 
   private PublishedContentDto CreatePublishedContent(Guid id)
