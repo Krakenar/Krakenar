@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using Krakenar.Contracts;
 using Logitar.CQRS;
 
 namespace Krakenar.Core;

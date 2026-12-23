@@ -1,3 +1,4 @@
+﻿using Krakenar.Contracts;
 using Krakenar.Contracts.Roles;
 using Logitar.CQRS;
 

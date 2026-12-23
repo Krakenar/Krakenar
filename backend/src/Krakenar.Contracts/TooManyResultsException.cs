@@ -1,6 +1,6 @@
 ﻿using Logitar;
 
-namespace Krakenar.Core;
+namespace Krakenar.Contracts;
 
 public abstract class TooManyResultsException : Exception
 {

@@ -28,6 +28,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Logitar" Version="10.2.0" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Update="krakenar.png">
       <PackagePath>\</PackagePath>
       <Pack>True</Pack>

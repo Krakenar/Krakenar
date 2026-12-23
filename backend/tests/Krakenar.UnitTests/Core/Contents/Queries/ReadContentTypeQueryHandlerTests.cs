@@ -1,4 +1,5 @@
 using Bogus;
+using Krakenar.Contracts;
 using Krakenar.Contracts.Contents;
 using Logitar;
 using Moq;
