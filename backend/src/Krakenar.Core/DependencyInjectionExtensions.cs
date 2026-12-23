@@ -27,9 +27,9 @@ public static class DependencyInjectionExtensions
   public static IServiceCollection AddKrakenarCore(this IServiceCollection services)
   {
     ApiKeyService.Register(services);
+    ConfigurationService.Register(services);
     ContentService.Register(services);
     ContentTypeService.Register(services);
-    ConfigurationService.Register(services);
     DashboardService.Register(services);
     FieldDefinitionService.Register(services);
     FieldTypeService.Register(services);
