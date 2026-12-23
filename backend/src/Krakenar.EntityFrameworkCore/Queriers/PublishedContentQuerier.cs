@@ -1,5 +1,6 @@
 ﻿using Krakenar.Contracts.Actors;
 using Krakenar.Contracts.Contents;
+using Krakenar.Contracts.Search;
 using Krakenar.Core;
 using Krakenar.Core.Actors;
 using Krakenar.Core.Contents;
@@ -72,11 +73,85 @@ internal class PublishedContentQuerier : IPublishedContentQuerier
     return contents.Length < 1 ? null : await MapAsync(contents, cancellationToken);
   }
 
+  public async Task<SearchResults<PublishedContentLocaleDto>> SearchAsync(SearchPublishedContentsPayload payload, CancellationToken cancellationToken)
+  {
+    IQueryable<PublishedContentEntity> query = _database.PublishedContents.AsNoTracking()
+      .Where(x => x.Content!.RealmId == _applicationContext.RealmRowId);
+
+    query = query
+      .ApplyIdFilter(payload.Ids, x => x.Content!.Id)
+      .ApplyTextSearch(payload.Search, pattern => published
+        => EF.Functions.Like(published.UniqueName, pattern, @"\")
+        || EF.Functions.Like(published.DisplayName, pattern, @"\"));
+
+    if (payload.ContentTypeId.HasValue)
+    {
+      Guid contentTypeId = payload.ContentTypeId.Value;
+      query = query.Where(x => x.ContentType!.Id == contentTypeId);
+    }
+
+    if (payload.LanguageId.HasValue)
+    {
+      Guid languageId = payload.LanguageId.Value;
+      query = query.Where(x => x.Language!.Id == languageId);
+    }
+    else
+    {
+      query = query.Where(x => x.LanguageId == null);
+    }
+
+    long total = await query.LongCountAsync(cancellationToken);
+
+    if (payload.Limit < 1)
+    {
+      return new SearchResults<PublishedContentLocaleDto>(total);
+    }
+
+    IOrderedQueryable<PublishedContentEntity>? ordered = null;
+    foreach (SortOption<PublishedContentSort> sort in payload.Sort)
+    {
+      switch (sort.Field)
+      {
+        case PublishedContentSort.DisplayName:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.DisplayName ?? x.UniqueName) : query.OrderBy(x => x.DisplayName ?? x.UniqueName))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.DisplayName ?? x.UniqueName) : ordered.ThenBy(x => x.DisplayName ?? x.UniqueName));
+          break;
+        case PublishedContentSort.PublishedOn:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.PublishedOn) : query.OrderBy(x => x.PublishedOn))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.PublishedOn) : ordered.ThenBy(x => x.PublishedOn));
+          break;
+        case PublishedContentSort.UniqueName:
+          ordered = (ordered is null)
+            ? (sort.Direction == SortDirection.Descending ? query.OrderByDescending(x => x.UniqueName) : query.OrderBy(x => x.UniqueName))
+            : (sort.Direction == SortDirection.Descending ? ordered.ThenByDescending(x => x.UniqueName) : ordered.ThenBy(x => x.UniqueName));
+          break;
+      }
+    }
+    query = ordered is null ? query.OrderBy(x => x.DisplayName ?? x.UniqueName) : ordered.ThenBy(x => x.ContentLocaleId);
+
+    query = query.Skip(payload.Offset).Take(payload.Limit);
+
+    PublishedContentEntity[] entities = await query.ToArrayAsync(cancellationToken);
+    IReadOnlyCollection<PublishedContentLocaleDto> locales = await MapLocalesAsync(entities, cancellationToken);
+
+    return new SearchResults<PublishedContentLocaleDto>(locales, total);
+  }
+
   private async Task<PublishedContentDto> MapAsync(IEnumerable<PublishedContentEntity> contents, CancellationToken cancellationToken)
   {
     IEnumerable<ActorId> actorIds = contents.SelectMany(content => content.GetActorIds());
     IReadOnlyDictionary<ActorId, ActorDto> actors = await _actorService.FindAsync(actorIds, cancellationToken);
     Mapper mapper = new(actors);
     return mapper.ToPublishedContent(contents);
+  }
+
+  private async Task<IReadOnlyCollection<PublishedContentLocaleDto>> MapLocalesAsync(IEnumerable<PublishedContentEntity> locales, CancellationToken cancellationToken)
+  {
+    IEnumerable<ActorId> actorIds = locales.SelectMany(locale => locale.GetActorIds());
+    IReadOnlyDictionary<ActorId, ActorDto> actors = await _actorService.FindAsync(actorIds, cancellationToken);
+    Mapper mapper = new(actors);
+    return locales.Select(mapper.ToPublishedContentLocale).ToList().AsReadOnly();
   }
 }

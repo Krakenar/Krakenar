@@ -2,6 +2,7 @@ using Krakenar.Builders;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Actors;
 using Krakenar.Contracts.Contents;
+using Krakenar.Contracts.Search;
 using Krakenar.Core;
 using Krakenar.Core.Contents;
 using Krakenar.Core.Encryption;
@@ -322,6 +323,155 @@ public class PublishedContentIntegrationTests : IntegrationTests
 
     Assert.Null(await _publishedContentService.ReadAsync(published.Id));
     Assert.Null(await _publishedContentService.ReadAsync(key: new PublishedContentKey("page", "platform", Language: null)));
+  }
+
+  [Fact(DisplayName = "It should return the correct published content search results.")]
+  public async Task Given_PublishedContents_When_Search_Then_CorrectResults()
+  {
+    ContentDto about = await PublishPageAsync("about-guide", "About Guide", "The about page.");
+    ContentDto contact = await PublishPageAsync("contact-guide", "Contact Guide", "The contact page.");
+    ContentDto home = await PublishPageAsync("home-guide", "Home Guide", "The home page.");
+    await PublishPageAsync("jobs", "Jobs", "Open positions.");
+    ContentDto draft = (await _contentService.CreateOrReplaceAsync(new CreateOrReplaceContentPayload(_pageType.UniqueName.Value, "draft-guide")
+    {
+      DisplayName = "Draft Guide"
+    })).Content;
+
+    SearchPublishedContentsPayload payload = new()
+    {
+      ContentTypeId = _pageType.EntityId,
+      Ids = [about.Id, contact.Id, home.Id, draft.Id],
+      Search = new TextSearch(["guide"], SearchMode.All),
+      Sort = [new SortOption<PublishedContentSort>(PublishedContentSort.UniqueName, SortDirection.Descending)],
+      Offset = 1,
+      Limit = 1
+    };
+    SearchResults<PublishedContentLocaleDto> results = await _publishedContentService.SearchAsync(payload);
+
+    Assert.Equal(3, results.Total);
+    PublishedContentLocaleDto locale = Assert.Single(results.Items);
+    Assert.Equal("contact-guide", locale.UniqueName);
+    Assert.Equal("Contact Guide", locale.DisplayName);
+    Assert.Equal("The contact page.", locale.Description);
+    Assert.Equal(contact.Version, locale.Version);
+    Assert.Equal(ActorType.User, locale.PublishedBy.Type);
+    Assert.Equal("admin", locale.PublishedBy.DisplayName);
+    Assert.Equal(DateTime.UtcNow, locale.PublishedOn, TimeSpan.FromSeconds(10));
+    Assert.Equal(3, await _database.PublishedContents.AsNoTracking().CountAsync(x => x.ContentType!.Id == _pageType.EntityId && payload.Ids.Contains(x.Content!.Id)));
+  }
+
+  [Fact(DisplayName = "It should search published locales for the specified language.")]
+  public async Task Given_Language_When_Search_Then_PublishedLocalesReturned()
+  {
+    ContentDto article = await CreateArticleAsync("clean-architecture", "The Clean Architecture", "An article.");
+    await _contentService.SaveLocaleAsync(article.Id, _french.Locale.Code, new SaveContentLocalePayload("architecture-propre")
+    {
+      DisplayName = "Architecture propre",
+      Description = "Un article."
+    });
+    await _contentService.PublishAsync(article.Id);
+
+    SearchResults<PublishedContentLocaleDto> invariant = await _publishedContentService.SearchAsync(new SearchPublishedContentsPayload
+    {
+      ContentTypeId = _articleType.EntityId,
+      Search = new TextSearch(["architecture"], SearchMode.All),
+      Limit = 10
+    });
+    SearchResults<PublishedContentLocaleDto> french = await _publishedContentService.SearchAsync(new SearchPublishedContentsPayload
+    {
+      ContentTypeId = _articleType.EntityId,
+      LanguageId = _french.EntityId,
+      Search = new TextSearch(["propre"], SearchMode.All),
+      Sort = [new SortOption<PublishedContentSort>(PublishedContentSort.DisplayName, SortDirection.Ascending)],
+      Limit = 10
+    });
+
+    Assert.Equal(1, invariant.Total);
+    Assert.Equal("clean-architecture", Assert.Single(invariant.Items).UniqueName);
+    Assert.Equal(1, french.Total);
+    PublishedContentLocaleDto locale = Assert.Single(french.Items);
+    Assert.Equal("architecture-propre", locale.UniqueName);
+    Assert.Equal("Architecture propre", locale.DisplayName);
+    Assert.Equal("Un article.", locale.Description);
+  }
+
+  [Fact(DisplayName = "It should return an empty search result when no published content matches.")]
+  public async Task Given_NoMatch_When_Search_Then_EmptyResults()
+  {
+    await PublishPageAsync("about", "About", "The about page.");
+
+    SearchResults<PublishedContentLocaleDto> results = await _publishedContentService.SearchAsync(new SearchPublishedContentsPayload
+    {
+      Search = new TextSearch(["zzzz"], SearchMode.All),
+      Limit = 10
+    });
+
+    Assert.Equal(0, results.Total);
+    Assert.Empty(results.Items);
+  }
+
+  [Fact(DisplayName = "It should return the total without items when the search limit is zero.")]
+  public async Task Given_ZeroLimit_When_Search_Then_TotalReturned()
+  {
+    await PublishPageAsync("about", "About", "The about page.");
+    await PublishPageAsync("home", "Home", "The home page.");
+
+    SearchResults<PublishedContentLocaleDto> results = await _publishedContentService.SearchAsync(new SearchPublishedContentsPayload
+    {
+      ContentTypeId = _pageType.EntityId,
+      Limit = 0
+    });
+
+    Assert.Equal(2, results.Total);
+    Assert.Empty(results.Items);
+  }
+
+  [Fact(DisplayName = "It should keep the published snapshot in search results after the draft is edited.")]
+  public async Task Given_EditedPublishedContent_When_Search_Then_PublishedSnapshotReturned()
+  {
+    ContentDto published = await PublishPageAsync("about", "About", "The about page.");
+    await _contentService.CreateOrReplaceAsync(new CreateOrReplaceContentPayload(_pageType.UniqueName.Value, "about-us")
+    {
+      DisplayName = "About Us",
+      Description = "Updated."
+    }, published.Id);
+
+    SearchResults<PublishedContentLocaleDto> publishedName = await _publishedContentService.SearchAsync(new SearchPublishedContentsPayload
+    {
+      Search = new TextSearch(["about"], SearchMode.All),
+      Limit = 10
+    });
+    SearchResults<PublishedContentLocaleDto> draftName = await _publishedContentService.SearchAsync(new SearchPublishedContentsPayload
+    {
+      Search = new TextSearch(["about-us"], SearchMode.All),
+      Limit = 10
+    });
+
+    Assert.Equal("about", Assert.Single(publishedName.Items).UniqueName);
+    Assert.Equal(0, draftName.Total);
+    Assert.Empty(draftName.Items);
+  }
+
+  [Fact(DisplayName = "It should ignore published content from another realm when searching.")]
+  public async Task Given_OtherRealmContent_When_Search_Then_Excluded()
+  {
+    ContentDto local = await PublishPageAsync("local", "Local", "Local page.");
+
+    Realm original = Context.Realm!;
+    Realm otherRealm = await CreateRealmAsync("other");
+    await UseRealmAsync(otherRealm);
+    ContentType foreignType = CreateContentType("page", isInvariant: true);
+    await _contentTypeRepository.SaveAsync(foreignType);
+    ContentDto foreign = (await _contentService.CreateOrReplaceAsync(new CreateOrReplaceContentPayload(foreignType.UniqueName.Value, "foreign"))).Content;
+    await _contentService.PublishAsync(foreign.Id);
+
+    SearchResults<PublishedContentLocaleDto> foreignResults = await _publishedContentService.SearchAsync(new SearchPublishedContentsPayload { Limit = 10 });
+    await UseRealmAsync(original);
+    SearchResults<PublishedContentLocaleDto> localResults = await _publishedContentService.SearchAsync(new SearchPublishedContentsPayload { Limit = 10 });
+
+    Assert.Equal("foreign", Assert.Single(foreignResults.Items).UniqueName);
+    Assert.Equal(local.Id, (await _publishedContentService.ReadAsync(local.Id))!.Id);
+    Assert.Equal("local", Assert.Single(localResults.Items).UniqueName);
   }
 
   private async Task<ContentDto> PublishPageAsync(string uniqueName, string displayName, string description)
