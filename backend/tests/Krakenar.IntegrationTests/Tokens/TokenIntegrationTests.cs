@@ -4,6 +4,9 @@ using Krakenar.Core.Encryption;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Settings;
 using Krakenar.Core.Tokens;
+using Krakenar.EntityFrameworkCore;
+using Krakenar.Infrastructure.Tokens;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 
@@ -15,16 +18,20 @@ public class TokenIntegrationTests : IntegrationTests
   private readonly IEncryptionManager _encryptionManager;
   private readonly IRealmQuerier _realmQuerier;
   private readonly IRealmRepository _realmRepository;
+  private readonly ITokenBlacklist _tokenBlacklist;
   private readonly ITokenManager _tokenManager;
   private readonly ITokenService _tokenService;
+  private readonly KrakenarContext _database;
 
   public TokenIntegrationTests()
   {
     _encryptionManager = ServiceProvider.GetRequiredService<IEncryptionManager>();
     _realmQuerier = ServiceProvider.GetRequiredService<IRealmQuerier>();
     _realmRepository = ServiceProvider.GetRequiredService<IRealmRepository>();
+    _tokenBlacklist = ServiceProvider.GetRequiredService<ITokenBlacklist>();
     _tokenManager = ServiceProvider.GetRequiredService<ITokenManager>();
     _tokenService = ServiceProvider.GetRequiredService<ITokenService>();
+    _database = ServiceProvider.GetRequiredService<KrakenarContext>();
   }
 
   [Fact(DisplayName = "It should create and validate a token.")]
@@ -206,6 +213,62 @@ public class TokenIntegrationTests : IntegrationTests
     AssertInvalidToken<SecurityTokenInvalidTypeException>(exception);
   }
 
+  [Fact(DisplayName = "It should purge tokens expired for more than one hour.")]
+  public async Task Given_TokenExpiredOverOneHourAgo_When_Purge_Then_Deleted()
+  {
+    await _tokenBlacklist.BlacklistAsync(["expired"], DateTime.UtcNow.AddHours(-2));
+
+    await _tokenBlacklist.PurgeAsync();
+
+    Assert.Empty(await RemainingBlacklistedIdsAsync());
+  }
+
+  [Fact(DisplayName = "It should keep recently expired, unexpired, and non-expiring blacklisted tokens.")]
+  public async Task Given_TokensWithinGracePeriod_When_Purge_Then_Kept()
+  {
+    await _tokenBlacklist.BlacklistAsync(["recent"], DateTime.UtcNow.AddMinutes(-30));
+    await _tokenBlacklist.BlacklistAsync(["active"], DateTime.UtcNow.AddHours(1));
+    await _tokenBlacklist.BlacklistAsync(["permanent"]);
+
+    await _tokenBlacklist.PurgeAsync();
+
+    Assert.Equal(["active", "permanent", "recent"], await RemainingBlacklistedIdsAsync());
+  }
+
+  [Fact(DisplayName = "It should purge only tokens past the one-hour threshold.")]
+  public async Task Given_MixedTokens_When_Purge_Then_OnlyExpiredBeyondThresholdDeleted()
+  {
+    await _tokenBlacklist.BlacklistAsync(["old"], DateTime.UtcNow.AddHours(-3));
+    await _tokenBlacklist.BlacklistAsync(["threshold"], DateTime.UtcNow.AddHours(-1).AddSeconds(-10));
+    await _tokenBlacklist.BlacklistAsync(["inside"], DateTime.UtcNow.AddHours(-1).AddSeconds(10));
+    await _tokenBlacklist.BlacklistAsync(["recent"], DateTime.UtcNow.AddMinutes(-10));
+    await _tokenBlacklist.BlacklistAsync(["active"], DateTime.UtcNow.AddMinutes(10));
+    await _tokenBlacklist.BlacklistAsync(["permanent"]);
+
+    await _tokenBlacklist.PurgeAsync();
+
+    Assert.Equal(["active", "inside", "permanent", "recent"], await RemainingBlacklistedIdsAsync());
+  }
+
+  [Fact(DisplayName = "It should succeed when purging an empty blacklist.")]
+  public async Task Given_EmptyBlacklist_When_Purge_Then_NoError()
+  {
+    await _tokenBlacklist.PurgeAsync();
+
+    Assert.Empty(await RemainingBlacklistedIdsAsync());
+  }
+
+  [Fact(DisplayName = "It should stop treating a recently expired token as blacklisted while keeping the row until purge.")]
+  public async Task Given_RecentlyExpiredToken_When_GetBlacklisted_Then_NotReturnedAndRowKept()
+  {
+    await _tokenBlacklist.BlacklistAsync(["recent"], DateTime.UtcNow.AddMinutes(-30));
+
+    IReadOnlyCollection<string> blacklisted = await _tokenBlacklist.GetBlacklistedAsync(["recent"]);
+
+    Assert.Empty(blacklisted);
+    Assert.Equal(["recent"], await RemainingBlacklistedIdsAsync());
+  }
+
   [Fact(DisplayName = "It should validate a token from another realm when the original secret is supplied.")]
   public async Task Given_OtherRealm_When_ValidateWithSecret_Then_Validated()
   {
@@ -272,5 +335,14 @@ public class TokenIntegrationTests : IntegrationTests
     ResolvedRealm? resolved = await _realmQuerier.ResolveAsync(realm.UniqueSlug.Value);
     Assert.NotNull(resolved);
     Context.RealmRowId = resolved.RowId;
+  }
+
+  private async Task<string[]> RemainingBlacklistedIdsAsync()
+  {
+    return await _database.TokenBlacklist
+      .AsNoTracking()
+      .Select(x => x.TokenId)
+      .OrderBy(x => x)
+      .ToArrayAsync();
   }
 }
