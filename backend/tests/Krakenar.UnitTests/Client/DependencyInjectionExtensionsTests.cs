@@ -170,6 +170,7 @@ public class DependencyInjectionExtensionsTests : IDisposable
     AssertSingleton<IApiKeyService, ApiKeyClient>(services, provider);
     AssertSingleton<IContentService, ContentClient>(services, provider);
     AssertSingleton<IContentTypeService, ContentTypeClient>(services, provider);
+    AssertSingleton<IPublishedContentService, PublishedContentClient>(services, provider);
     AssertSingleton<IConfigurationService, ConfigurationClient>(services, provider);
     AssertSingleton<IDashboardService, DashboardClient>(services, provider);
     AssertSingleton<IFieldDefinitionService, FieldDefinitionClient>(services, provider);

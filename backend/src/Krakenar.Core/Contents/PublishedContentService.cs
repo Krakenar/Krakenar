@@ -10,6 +10,7 @@ public class PublishedContentService : IPublishedContentService
   public static void Register(IServiceCollection services)
   {
     services.AddTransient<IPublishedContentService, PublishedContentService>();
+    services.AddTransient<IQueryHandler<ReadPublishedContentQuery, PublishedContentDto?>, ReadPublishedContentQueryHandler>();
   }
 
   protected virtual IQueryBus QueryBus { get; }
@@ -19,9 +20,9 @@ public class PublishedContentService : IPublishedContentService
     QueryBus = queryBus;
   }
 
-  public async Task<PublishedContentDto?> ReadAsync(Guid id, CancellationToken cancellationToken)
+  public async Task<PublishedContentDto?> ReadAsync(Guid? id, PublishedContentKey? key, CancellationToken cancellationToken)
   {
-    ReadPublishedContentQuery query = new(id);
+    ReadPublishedContentQuery query = new(id, key);
     return await QueryBus.ExecuteAsync(query, cancellationToken);
   }
 }

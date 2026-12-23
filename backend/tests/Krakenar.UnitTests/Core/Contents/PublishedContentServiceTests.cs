@@ -19,24 +19,69 @@ public class PublishedContentServiceTests
     _service = new PublishedContentService(_queryBus.Object);
   }
 
-  [Fact(DisplayName = "ReadAsync: it should execute ReadPublishedContentQuery.")]
+  [Fact(DisplayName = "ReadAsync: it should execute ReadPublishedContentQuery by identifier.")]
   public async Task Given_IdAndToken_When_ReadAsync_Then_QueryExecuted()
   {
     Guid id = _faker.Random.Guid();
     PublishedContentDto expected = CreatePublishedContent(id);
     using CancellationTokenSource cts = new();
 
-    _queryBus.Setup(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == id), cts.Token))
+    _queryBus.Setup(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == id && q.Key == null), cts.Token))
       .ReturnsAsync(expected);
 
-    PublishedContentDto? result = await _service.ReadAsync(id, cts.Token);
+    PublishedContentDto? result = await _service.ReadAsync(id, key: null, cts.Token);
 
     Assert.Same(expected, result);
     Assert.Equal(id, result!.Id);
     Assert.NotNull(result.Invariant);
     Assert.Equal(expected.Invariant!.UniqueName, result.Invariant.UniqueName);
     Assert.Single(result.Locales);
-    _queryBus.Verify(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == id), cts.Token), Times.Once);
+    _queryBus.Verify(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == id && q.Key == null), cts.Token), Times.Once);
+  }
+
+  [Fact(DisplayName = "ReadAsync: it should execute ReadPublishedContentQuery by key.")]
+  public async Task Given_KeyAndToken_When_ReadAsync_Then_QueryExecuted()
+  {
+    PublishedContentKey key = new("page", "about", Language: null);
+    PublishedContentDto expected = CreatePublishedContent(_faker.Random.Guid());
+    using CancellationTokenSource cts = new();
+
+    _queryBus.Setup(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == null && q.Key == key), cts.Token))
+      .ReturnsAsync(expected);
+
+    PublishedContentDto? result = await _service.ReadAsync(id: null, key, cts.Token);
+
+    Assert.Same(expected, result);
+    _queryBus.Verify(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == null && q.Key == key), cts.Token), Times.Once);
+  }
+
+  [Fact(DisplayName = "ReadAsync: it should execute ReadPublishedContentQuery with both identifier and key.")]
+  public async Task Given_IdAndKey_When_ReadAsync_Then_QueryExecuted()
+  {
+    Guid id = _faker.Random.Guid();
+    PublishedContentKey key = new("article", "clean-architecture", "en");
+    PublishedContentDto expected = CreatePublishedContent(id);
+
+    _queryBus.Setup(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == id && q.Key == key), default))
+      .ReturnsAsync(expected);
+
+    PublishedContentDto? result = await _service.ReadAsync(id, key, default);
+
+    Assert.Same(expected, result);
+    _queryBus.Verify(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == id && q.Key == key), default), Times.Once);
+  }
+
+  [Fact(DisplayName = "ReadAsync: it should use the default arguments when the interface omits them.")]
+  public async Task Given_InterfaceWithoutArguments_When_ReadAsync_Then_DefaultsUsed()
+  {
+    IPublishedContentService service = _service;
+    _queryBus.Setup(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == null && q.Key == null), default))
+      .ReturnsAsync((PublishedContentDto?)null);
+
+    PublishedContentDto? result = await service.ReadAsync();
+
+    Assert.Null(result);
+    _queryBus.Verify(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == null && q.Key == null), default), Times.Once);
   }
 
   [Fact(DisplayName = "ReadAsync: it should use the default cancellation token when the interface omits one.")]
@@ -46,23 +91,23 @@ public class PublishedContentServiceTests
     PublishedContentDto expected = CreatePublishedContent(id);
     IPublishedContentService service = _service;
 
-    _queryBus.Setup(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == id), default))
+    _queryBus.Setup(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == id && q.Key == null), default))
       .ReturnsAsync(expected);
 
     PublishedContentDto? result = await service.ReadAsync(id);
 
     Assert.Same(expected, result);
-    _queryBus.Verify(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == id), default), Times.Once);
+    _queryBus.Verify(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == id && q.Key == null), default), Times.Once);
   }
 
   [Fact(DisplayName = "ReadAsync: it should return null when the query finds no published content.")]
   public async Task Given_NotFound_When_ReadAsync_Then_NullReturned()
   {
     Guid id = _faker.Random.Guid();
-    _queryBus.Setup(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == id), default))
+    _queryBus.Setup(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == id && q.Key == null), default))
       .ReturnsAsync((PublishedContentDto?)null);
 
-    PublishedContentDto? result = await _service.ReadAsync(id, default);
+    PublishedContentDto? result = await _service.ReadAsync(id, key: null, default);
 
     Assert.Null(result);
   }
@@ -70,13 +115,13 @@ public class PublishedContentServiceTests
   [Fact(DisplayName = "ReadAsync: it should query Guid.Empty.")]
   public async Task Given_EmptyId_When_ReadAsync_Then_QueryExecuted()
   {
-    _queryBus.Setup(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == Guid.Empty), default))
+    _queryBus.Setup(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == Guid.Empty && q.Key == null), default))
       .ReturnsAsync((PublishedContentDto?)null);
 
-    PublishedContentDto? result = await _service.ReadAsync(Guid.Empty, default);
+    PublishedContentDto? result = await _service.ReadAsync(Guid.Empty, key: null, default);
 
     Assert.Null(result);
-    _queryBus.Verify(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == Guid.Empty), default), Times.Once);
+    _queryBus.Verify(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == Guid.Empty && q.Key == null), default), Times.Once);
   }
 
   [Fact(DisplayName = "ReadAsync: it should return published content that has no locales.")]
@@ -96,10 +141,10 @@ public class PublishedContentServiceTests
       }
     };
 
-    _queryBus.Setup(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == id), default))
+    _queryBus.Setup(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == id && q.Key == null), default))
       .ReturnsAsync(expected);
 
-    PublishedContentDto? result = await _service.ReadAsync(id, default);
+    PublishedContentDto? result = await _service.ReadAsync(id, key: null, default);
 
     Assert.Same(expected, result);
     Assert.Empty(result!.Locales);
@@ -126,10 +171,10 @@ public class PublishedContentServiceTests
       ]
     };
 
-    _queryBus.Setup(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == id), default))
+    _queryBus.Setup(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == id && q.Key == null), default))
       .ReturnsAsync(expected);
 
-    PublishedContentDto? result = await _service.ReadAsync(id, default);
+    PublishedContentDto? result = await _service.ReadAsync(id, key: null, default);
 
     Assert.Same(expected, result);
     Assert.Null(result!.Invariant);
@@ -141,11 +186,11 @@ public class PublishedContentServiceTests
   {
     Guid id = _faker.Random.Guid();
     InvalidOperationException expected = new("query failed");
-    _queryBus.Setup(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == id), default))
+    _queryBus.Setup(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == id && q.Key == null), default))
       .ThrowsAsync(expected);
 
     InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
-      () => _service.ReadAsync(id, default));
+      () => _service.ReadAsync(id, key: null, default));
 
     Assert.Same(expected, exception);
   }
@@ -157,14 +202,14 @@ public class PublishedContentServiceTests
     using CancellationTokenSource cts = new();
     cts.Cancel();
 
-    _queryBus.Setup(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == id), cts.Token))
+    _queryBus.Setup(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == id && q.Key == null), cts.Token))
       .ThrowsAsync(new OperationCanceledException(cts.Token));
 
     OperationCanceledException exception = await Assert.ThrowsAsync<OperationCanceledException>(
-      () => _service.ReadAsync(id, cts.Token));
+      () => _service.ReadAsync(id, key: null, cts.Token));
 
     Assert.Equal(cts.Token, exception.CancellationToken);
-    _queryBus.Verify(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == id), cts.Token), Times.Once);
+    _queryBus.Verify(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == id && q.Key == null), cts.Token), Times.Once);
   }
 
   private PublishedContentDto CreatePublishedContent(Guid id)
