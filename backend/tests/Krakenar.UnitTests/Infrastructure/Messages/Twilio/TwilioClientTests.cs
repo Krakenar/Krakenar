@@ -139,17 +139,17 @@ public class TwilioClientTests : IDisposable
     Assert.Null(_handler.LastRequest);
   }
 
-  [Fact(DisplayName = "SendAsync: it should throw ArgumentException when the recipient has no phone number.")]
-  public async Task Given_RecipientWithoutPhone_When_SendAsync_Then_ArgumentException()
+  [Fact(DisplayName = "SendAsync: it should throw InvalidOperationException when the recipient has no phone number.")]
+  public async Task Given_RecipientWithoutPhone_When_SendAsync_Then_InvalidOperationException()
   {
     Sender emailSender = new(SenderId.NewId(realmId: null), new Email("no-reply@example.com"), new SendGridSettings("sg-key"));
     Sender phoneSender = CreatePhoneSender();
     Message message = CreateEmailMessage(emailSender);
 
-    ArgumentException exception = await Assert.ThrowsAsync<ArgumentException>(
+    InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
       () => _client.SendAsync(message, phoneSender, _cancellationToken));
 
-    Assert.Equal("message", exception.ParamName);
+    Assert.Equal("The recipient phone is required.", exception.Message);
     Assert.Null(_handler.LastRequest);
   }
 
