@@ -1,13 +1,18 @@
 using Bogus;
 using Krakenar.Builders;
+using Krakenar.Contracts;
 using Krakenar.Contracts.Actors;
 using Krakenar.Contracts.Contents;
+using Krakenar.Contracts.Fields;
+using Krakenar.Contracts.Fields.Settings;
 using Krakenar.Contracts.Localization;
 using Krakenar.Core;
 using Krakenar.Core.Actors;
 using Krakenar.Core.Contents;
 using Krakenar.Core.Contents.Events;
 using Krakenar.Core.Fields;
+using Krakenar.Core.Fields.Events;
+using Krakenar.Core.Fields.Settings;
 using Krakenar.Core.Localization;
 using Krakenar.EntityFrameworkCore.Entities;
 using Logitar;
@@ -190,6 +195,215 @@ public class PublishedMapperTests
     Assert.Equal("page", dto.UniqueName);
     Assert.Equal("Page", dto.DisplayName);
     Assert.Equal("Site pages.", dto.Description);
+    Assert.Equal(0, dto.FieldCount);
+    Assert.Empty(dto.Fields);
+  }
+
+  [Fact(DisplayName = "ToContentType: it should map field definitions in order.")]
+  public void Given_FieldDefinitions_When_ToContentType_Then_FieldsMapped()
+  {
+    FieldType titleType = CreateFieldType("title-string", "Title String", new StringSettings(1, 80, "^[A-Z]"));
+    FieldType featuredType = CreateFieldType("featured", "Featured", new BooleanSettings());
+    ContentType contentType = new ContentTypeBuilder()
+      .WithUniqueName("page")
+      .WithIsInvariant()
+      .WithDisplayName("Page")
+      .Build();
+    FieldDefinition title = new FieldDefinitionBuilder()
+      .WithFieldTypeId(titleType.Id)
+      .WithUniqueName("Title")
+      .WithDisplayName("Title")
+      .WithDescription("The page title.")
+      .WithPlaceholder("Enter a title")
+      .WithIsInvariant()
+      .WithIsRequired()
+      .WithIsIndexed()
+      .Build();
+    FieldDefinition featured = new FieldDefinitionBuilder()
+      .WithFieldTypeId(featuredType.Id)
+      .WithUniqueName("Featured")
+      .WithIsInvariant()
+      .WithIsUnique()
+      .Build();
+    contentType.SetField(title);
+    contentType.SetField(featured);
+
+    ContentTypeEntity entity = CreateContentTypeEntity(contentType, CreateFieldTypeEntity(titleType), CreateFieldTypeEntity(featuredType));
+    PublishedContentTypeDto dto = PublishedMapper.ToContentType(entity);
+
+    Assert.Equal(2, dto.FieldCount);
+    Assert.Equal(2, dto.Fields.Count);
+    PublishedFieldDefinitionDto mappedTitle = dto.Fields[0];
+    Assert.Equal(title.Id, mappedTitle.Id);
+    Assert.Equal(0, mappedTitle.Order);
+    Assert.Equal("Title", mappedTitle.UniqueName);
+    Assert.Equal("Title", mappedTitle.DisplayName);
+    Assert.Equal("The page title.", mappedTitle.Description);
+    Assert.Equal("Enter a title", mappedTitle.Placeholder);
+    Assert.True(mappedTitle.IsInvariant);
+    Assert.True(mappedTitle.IsRequired);
+    Assert.True(mappedTitle.IsIndexed);
+    Assert.False(mappedTitle.IsUnique);
+    Assert.Equal(titleType.EntityId, mappedTitle.FieldType.Id);
+    Assert.Equal("title-string", mappedTitle.FieldType.UniqueName);
+    Assert.Equal(DataType.String, mappedTitle.FieldType.DataType);
+    Assert.Equal(1, mappedTitle.FieldType.String?.MinimumLength);
+    Assert.Equal(80, mappedTitle.FieldType.String?.MaximumLength);
+    Assert.Equal("^[A-Z]", mappedTitle.FieldType.String?.Pattern);
+    PublishedFieldDefinitionDto mappedFeatured = dto.Fields[1];
+    Assert.Equal(featured.Id, mappedFeatured.Id);
+    Assert.Equal(1, mappedFeatured.Order);
+    Assert.Equal("Featured", mappedFeatured.UniqueName);
+    Assert.True(mappedFeatured.IsUnique);
+    Assert.Equal(featuredType.EntityId, mappedFeatured.FieldType.Id);
+    Assert.Equal(DataType.Boolean, mappedFeatured.FieldType.DataType);
+    Assert.NotNull(mappedFeatured.FieldType.Boolean);
+  }
+
+  [Fact(DisplayName = "ToFieldDefinition: it should throw ArgumentException when the field type is missing.")]
+  public void Given_MissingFieldType_When_ToFieldDefinition_Then_ArgumentException()
+  {
+    FieldType fieldType = CreateFieldType("string", "String", new StringSettings());
+    ContentType contentType = new ContentTypeBuilder().WithUniqueName("page").WithIsInvariant().Build();
+    FieldDefinition field = new FieldDefinitionBuilder().WithFieldTypeId(fieldType.Id).WithUniqueName("Title").WithIsInvariant().Build();
+    contentType.SetField(field);
+    ContentTypeEntity entity = CreateContentTypeEntity(contentType, CreateFieldTypeEntity(fieldType));
+    FieldDefinitionEntity source = Assert.Single(entity.Fields);
+    SetFieldType(source, fieldType: null);
+
+    ArgumentException exception = Assert.Throws<ArgumentException>(() => PublishedMapper.ToFieldDefinition(source));
+
+    Assert.Equal("source", exception.ParamName);
+  }
+
+  [Fact(DisplayName = "ToFieldType: it should copy the published field-type identity and names.")]
+  public void Given_FieldType_When_ToFieldType_Then_IdentityCopied()
+  {
+    FieldType fieldType = CreateFieldType("string", "String", new StringSettings(2, 40, null), "A string field.");
+    FieldTypeEntity entity = CreateFieldTypeEntity(fieldType);
+
+    PublishedFieldTypeDto dto = PublishedMapper.ToFieldType(entity);
+
+    Assert.Equal(fieldType.EntityId, dto.Id);
+    Assert.Equal("string", dto.UniqueName);
+    Assert.Equal("String", dto.DisplayName);
+    Assert.Equal("A string field.", dto.Description);
+    Assert.Equal(DataType.String, dto.DataType);
+    Assert.Equal(2, dto.String?.MinimumLength);
+    Assert.Equal(40, dto.String?.MaximumLength);
+    Assert.Null(dto.Boolean);
+  }
+
+  [Fact(DisplayName = "ToFieldType: it should deserialize Boolean settings.")]
+  public void Given_BooleanSettings_When_ToFieldType_Then_BooleanMapped()
+  {
+    PublishedFieldTypeDto dto = PublishedMapper.ToFieldType(CreateFieldTypeEntity(CreateFieldType("boolean", "Boolean", new BooleanSettings())));
+
+    Assert.Equal(DataType.Boolean, dto.DataType);
+    Assert.NotNull(dto.Boolean);
+    Assert.Null(dto.String);
+  }
+
+  [Fact(DisplayName = "ToFieldType: it should deserialize DateTime settings.")]
+  public void Given_DateTimeSettings_When_ToFieldType_Then_DateTimeMapped()
+  {
+    DateTime minimum = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+    DateTime maximum = new(2026, 12, 31, 0, 0, 0, DateTimeKind.Utc);
+    PublishedFieldTypeDto dto = PublishedMapper.ToFieldType(CreateFieldTypeEntity(CreateFieldType("when", "When", new DateTimeSettings(minimum, maximum))));
+
+    Assert.Equal(DataType.DateTime, dto.DataType);
+    Assert.Equal(minimum, dto.DateTime?.MinimumValue);
+    Assert.Equal(maximum, dto.DateTime?.MaximumValue);
+  }
+
+  [Fact(DisplayName = "ToFieldType: it should deserialize Number settings.")]
+  public void Given_NumberSettings_When_ToFieldType_Then_NumberMapped()
+  {
+    PublishedFieldTypeDto dto = PublishedMapper.ToFieldType(CreateFieldTypeEntity(CreateFieldType("score", "Score", new NumberSettings(0, 10, 0.5))));
+
+    Assert.Equal(DataType.Number, dto.DataType);
+    Assert.Equal(0, dto.Number?.MinimumValue);
+    Assert.Equal(10, dto.Number?.MaximumValue);
+    Assert.Equal(0.5, dto.Number?.Step);
+  }
+
+  [Fact(DisplayName = "ToFieldType: it should deserialize RelatedContent settings.")]
+  public void Given_RelatedContentSettings_When_ToFieldType_Then_RelatedContentMapped()
+  {
+    Guid contentTypeId = Guid.NewGuid();
+    PublishedFieldTypeDto dto = PublishedMapper.ToFieldType(CreateFieldTypeEntity(CreateFieldType("author", "Author", new RelatedContentSettings(contentTypeId, isMultiple: true))));
+
+    Assert.Equal(DataType.RelatedContent, dto.DataType);
+    Assert.Equal(contentTypeId, dto.RelatedContent?.ContentTypeId);
+    Assert.True(dto.RelatedContent?.IsMultiple);
+  }
+
+  [Fact(DisplayName = "ToFieldType: it should deserialize RichText settings.")]
+  public void Given_RichTextSettings_When_ToFieldType_Then_RichTextMapped()
+  {
+    PublishedFieldTypeDto dto = PublishedMapper.ToFieldType(CreateFieldTypeEntity(CreateFieldType("body", "Body", new RichTextSettings("text/html", 1, 500))));
+
+    Assert.Equal(DataType.RichText, dto.DataType);
+    Assert.Equal("text/html", dto.RichText?.ContentType);
+    Assert.Equal(1, dto.RichText?.MinimumLength);
+    Assert.Equal(500, dto.RichText?.MaximumLength);
+  }
+
+  [Fact(DisplayName = "ToFieldType: it should deserialize Select settings.")]
+  public void Given_SelectSettings_When_ToFieldType_Then_SelectMapped()
+  {
+    SelectSettings settings = new([new SelectOption("Draft", "draft", "Draft", isDisabled: true), new SelectOption("Live", "live")], isMultiple: true);
+    PublishedFieldTypeDto dto = PublishedMapper.ToFieldType(CreateFieldTypeEntity(CreateFieldType("status", "Status", settings)));
+
+    Assert.Equal(DataType.Select, dto.DataType);
+    Assert.True(dto.Select?.IsMultiple);
+    Assert.Equal(2, dto.Select?.Options.Count);
+    Assert.Equal("Draft", dto.Select?.Options[0].Text);
+    Assert.Equal("draft", dto.Select?.Options[0].Value);
+    Assert.True(dto.Select?.Options[0].IsDisabled);
+    Assert.Equal("Live", dto.Select?.Options[1].Text);
+  }
+
+  [Fact(DisplayName = "ToFieldType: it should deserialize Tags settings.")]
+  public void Given_TagsSettings_When_ToFieldType_Then_TagsMapped()
+  {
+    PublishedFieldTypeDto dto = PublishedMapper.ToFieldType(CreateFieldTypeEntity(CreateFieldType("tags", "Tags", new TagsSettings())));
+
+    Assert.Equal(DataType.Tags, dto.DataType);
+    Assert.NotNull(dto.Tags);
+  }
+
+  [Fact(DisplayName = "ToFieldType: it should leave settings unset when the entity has none.")]
+  public void Given_NoSettings_When_ToFieldType_Then_SettingsUnset()
+  {
+    FieldType fieldType = CreateFieldType("string", "String", new StringSettings());
+    FieldTypeEntity entity = new(fieldType.Id, realmId: null, Assert.IsType<FieldTypeCreated>(fieldType.Changes.First()));
+
+    PublishedFieldTypeDto dto = PublishedMapper.ToFieldType(entity);
+
+    Assert.Equal(DataType.String, dto.DataType);
+    Assert.Null(dto.String);
+    Assert.Null(dto.Boolean);
+  }
+
+  [Fact(DisplayName = "ToFieldType: it should throw when the settings JSON is invalid.")]
+  public void Given_InvalidSettingsJson_When_ToFieldType_Then_Throws()
+  {
+    FieldTypeEntity entity = CreateFieldTypeEntity(CreateFieldType("string", "String", new StringSettings()));
+    SetFieldTypeSettings(entity, "{invalid");
+
+    Assert.ThrowsAny<JsonException>(() => PublishedMapper.ToFieldType(entity));
+  }
+
+  [Fact(DisplayName = "ToFieldType: it should throw DataTypeNotSupportedException when settings exist for an unknown data type.")]
+  public void Given_UnsupportedDataType_When_ToFieldType_Then_DataTypeNotSupportedException()
+  {
+    FieldTypeEntity entity = CreateFieldTypeEntity(CreateFieldType("string", "String", new StringSettings()));
+    SetFieldTypeDataType(entity, (DataType)999);
+
+    DataTypeNotSupportedException exception = Assert.Throws<DataTypeNotSupportedException>(() => PublishedMapper.ToFieldType(entity));
+
+    Assert.Equal((DataType)999, exception.Data["AttemptedDataType"]);
   }
 
   [Fact(DisplayName = "ToLanguage: it should copy the published language fields.")]
@@ -287,12 +501,65 @@ public class PublishedMapperTests
     return new PublishedGraph(contentType, contentTypeEntity, content, language, publishedContents);
   }
 
-  private static ContentTypeEntity CreateContentTypeEntity(ContentType contentType)
+  private static ContentTypeEntity CreateContentTypeEntity(ContentType contentType, params FieldTypeEntity[] fieldTypes)
   {
     ContentTypeEntity entity = new(contentType.Id, realmId: null, Assert.IsType<ContentTypeCreated>(contentType.Changes.First()));
     foreach (ContentTypeUpdated updated in contentType.Changes.OfType<ContentTypeUpdated>())
     {
       entity.Apply(updated);
+    }
+    foreach (ContentTypeFieldChanged changed in contentType.Changes.OfType<ContentTypeFieldChanged>())
+    {
+      FieldTypeEntity fieldType = Assert.Single(fieldTypes, x => x.Id == changed.Field.FieldTypeId.EntityId);
+      entity.Apply(fieldType, changed);
+    }
+    return entity;
+  }
+
+  private static FieldType CreateFieldType(string uniqueName, string displayName, FieldTypeSettings settings, string? description = null)
+  {
+    FieldType fieldType = new(FieldTypeId.NewId(null), TestValues.UniqueName(uniqueName), settings);
+    fieldType.Update(
+      new Optional<DisplayName>(new DisplayName(displayName)),
+      description is null ? null : new Optional<Description>(new Description(description)));
+    return fieldType;
+  }
+
+  private static FieldTypeEntity CreateFieldTypeEntity(FieldType fieldType)
+  {
+    FieldTypeEntity entity = new(fieldType.Id, realmId: null, Assert.IsType<FieldTypeCreated>(fieldType.Changes.First()));
+    foreach (DomainEvent change in fieldType.Changes)
+    {
+      switch (change)
+      {
+        case FieldTypeBooleanSettingsChanged boolean:
+          entity.Apply(boolean);
+          break;
+        case FieldTypeDateTimeSettingsChanged dateTime:
+          entity.Apply(dateTime);
+          break;
+        case FieldTypeNumberSettingsChanged number:
+          entity.Apply(number);
+          break;
+        case FieldTypeRelatedContentSettingsChanged relatedContent:
+          entity.Apply(relatedContent);
+          break;
+        case FieldTypeRichTextSettingsChanged richText:
+          entity.Apply(richText);
+          break;
+        case FieldTypeSelectSettingsChanged select:
+          entity.Apply(select);
+          break;
+        case FieldTypeStringSettingsChanged @string:
+          entity.Apply(@string);
+          break;
+        case FieldTypeTagsSettingsChanged tags:
+          entity.Apply(tags);
+          break;
+        case FieldTypeUpdated updated:
+          entity.Apply(updated);
+          break;
+      }
     }
     return entity;
   }
@@ -308,6 +575,15 @@ public class PublishedMapperTests
 
   private static void SetLanguage(PublishedContentEntity entity, LanguageEntity? language)
     => typeof(PublishedContentEntity).GetProperty(nameof(PublishedContentEntity.Language))!.SetValue(entity, language);
+
+  private static void SetFieldType(FieldDefinitionEntity entity, FieldTypeEntity? fieldType)
+    => typeof(FieldDefinitionEntity).GetProperty(nameof(FieldDefinitionEntity.FieldType))!.SetValue(entity, fieldType);
+
+  private static void SetFieldTypeSettings(FieldTypeEntity entity, string? settings)
+    => typeof(FieldTypeEntity).GetProperty(nameof(FieldTypeEntity.Settings))!.SetValue(entity, settings);
+
+  private static void SetFieldTypeDataType(FieldTypeEntity entity, DataType dataType)
+    => typeof(FieldTypeEntity).GetProperty(nameof(FieldTypeEntity.DataType))!.SetValue(entity, dataType);
 
   private sealed record PublishedGraph(
     ContentType ContentType,

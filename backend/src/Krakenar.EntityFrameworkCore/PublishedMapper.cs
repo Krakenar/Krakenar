@@ -135,6 +135,7 @@ internal sealed class PublishedMapper
   {
     PublishedFieldTypeDto destination = new()
     {
+      Id = source.Id,
       UniqueName = source.UniqueName,
       DisplayName = source.DisplayName,
       Description = source.Description,
