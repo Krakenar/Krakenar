@@ -1,4 +1,5 @@
 ﻿using Krakenar.Contracts.Senders;
+using Krakenar.Core;
 using Krakenar.Core.Encryption;
 using Krakenar.Core.Messages;
 using Krakenar.Core.Passwords;
@@ -39,6 +40,7 @@ public static class DependencyInjectionExtensions
       .AddKeyedSingleton<IMessageClient, SendGridClient>(SenderProvider.SendGrid)
       .AddKeyedSingleton<IMessageClient, SmtpProviderClient>(SenderProvider.SmtpProvider)
       .AddKeyedSingleton<IMessageClient, TwilioClient>(SenderProvider.Twilio)
+      .AddScoped<IEventBus, EventBus>()
       .AddScoped<IMessageProcessor, MessageProcessor>()
       .AddScoped<IMessageWorker, MessageWorker>()
       .AddScoped<ITokenManager, TokenManager>();

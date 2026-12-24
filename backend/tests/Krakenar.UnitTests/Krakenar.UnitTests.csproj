@@ -43,6 +43,7 @@
     <Using Include="System.Globalization" />
     <Using Include="System.Net" />
     <Using Include="System.Net.Http.Headers" />
+    <Using Include="System.Net.Sockets" />
     <Using Include="System.Reflection" />
     <Using Include="System.Security.Claims" />
     <Using Include="System.Security.Cryptography" />
