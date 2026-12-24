@@ -1,4 +1,4 @@
-﻿namespace Krakenar.Core.Cqrs;
+﻿namespace Krakenar.Infrastructure.Events;
 
 public enum RetryAlgorithm
 {

@@ -11,7 +11,7 @@ internal sealed class OutboxEntity
 
   public int Attempts { get; private set; }
   public DateTime? NextAttemptOn { get; private set; }
-  public DateTime? ExpiresOn { get; private set; } // TODO(fpion): remove this
+  public DateTime? ExpiresOn { get; private set; }
 
   public string? Error { get; private set; }
 

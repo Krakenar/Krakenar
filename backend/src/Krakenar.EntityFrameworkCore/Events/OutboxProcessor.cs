@@ -1,6 +1,5 @@
 ﻿using Krakenar.Contracts;
 using Krakenar.Core;
-using Krakenar.Core.Cqrs;
 using Krakenar.EntityFrameworkCore.Entities;
 using Krakenar.Infrastructure.Events;
 using Logitar;
@@ -75,7 +74,7 @@ internal sealed class OutboxProcessor : IOutboxProcessor
       int attempt = outbox.Attempts + 1;
       TimeSpan? delay = CalculateRetryDelay(attempt);
       DateTime? nextAttemptOn = delay.HasValue ? timestamp.Add(delay.Value) : null;
-      if (nextAttemptOn >= outbox.ExpiresOn)
+      if (nextAttemptOn?.AsUniversalTime() >= outbox.ExpiresOn?.AsUniversalTime())
       {
         nextAttemptOn = null;
       }
@@ -91,7 +90,7 @@ internal sealed class OutboxProcessor : IOutboxProcessor
     ArgumentOutOfRangeException.ThrowIfNegativeOrZero(attempt);
 
     RetrySettings retry = _settings.Retry;
-    if (retry.MaximumRetries > 0 && attempt > retry.MaximumRetries)
+    if (attempt >= retry.MaximumAttempts)
     {
       return null;
     }
@@ -105,7 +104,11 @@ internal sealed class OutboxProcessor : IOutboxProcessor
       RetryAlgorithm.Random => Random.Shared.NextInt64((long)retry.Delay - retry.RandomVariation, (long)retry.Delay + retry.RandomVariation + 1),
       _ => throw new NotSupportedException($"The retry algorithm '{retry.Algorithm}' is not supported."),
     };
-    return (delay.HasValue && double.IsFinite(delay.Value) && (retry.MaximumDelay < 1 || delay.Value <= retry.MaximumDelay))
+    if (delay.HasValue && retry.MaximumDelay.HasValue)
+    {
+      delay = Math.Min(delay.Value, retry.MaximumDelay.Value);
+    }
+    return (delay.HasValue && double.IsFinite(delay.Value) && delay.Value < TimeSpan.MaxValue.TotalMilliseconds)
       ? TimeSpan.FromMilliseconds(delay.Value)
       : null;
   }
