@@ -1,5 +1,5 @@
 using FluentValidation;
-using Krakenar.Core.Cqrs;
+using Krakenar.Infrastructure.Events;
 using Microsoft.Extensions.Configuration;
 
 namespace Krakenar.EntityFrameworkCore.Events;
@@ -16,8 +16,7 @@ public class OutboxSettingsTests
     Assert.Equal(0, settings.Retry.Delay);
     Assert.Equal(0, settings.Retry.ExponentialBase);
     Assert.Equal(0, settings.Retry.RandomVariation);
-    Assert.Equal(0, settings.Retry.MaximumRetries);
-    Assert.Equal(0, settings.Retry.MaximumDelay);
+    Assert.Null(settings.Retry.MaximumAttempts);
   }
 
   [Fact(DisplayName = "Initialize: it should use the default retry settings when no configuration is provided.")]
@@ -27,7 +26,7 @@ public class OutboxSettingsTests
 
     Assert.Equal(RetryAlgorithm.None, settings.Retry.Algorithm);
     Assert.Equal(0, settings.Retry.Delay);
-    Assert.Equal(0, settings.Retry.MaximumRetries);
+    Assert.Null(settings.Retry.MaximumAttempts);
   }
 
   [Fact(DisplayName = "Initialize: it should bind retry settings from the Outbox section.")]
@@ -36,8 +35,7 @@ public class OutboxSettingsTests
     IConfiguration configuration = CreateConfiguration(
       ("Outbox:Retry:Algorithm", "Fixed"),
       ("Outbox:Retry:Delay", "250"),
-      ("Outbox:Retry:MaximumRetries", "3"),
-      ("Outbox:Retry:MaximumDelay", "5000"));
+      ("Outbox:Retry:MaximumAttempts", "3"));
 
     OutboxSettings settings = OutboxSettings.Initialize(configuration);
 
@@ -45,8 +43,7 @@ public class OutboxSettingsTests
     Assert.Equal(250, settings.Retry.Delay);
     Assert.Equal(0, settings.Retry.ExponentialBase);
     Assert.Equal(0, settings.Retry.RandomVariation);
-    Assert.Equal(3, settings.Retry.MaximumRetries);
-    Assert.Equal(5000, settings.Retry.MaximumDelay);
+    Assert.Equal(3, settings.Retry.MaximumAttempts);
   }
 
   [Fact(DisplayName = "Initialize: it should bind exponential retry settings from the Outbox section.")]
@@ -56,14 +53,14 @@ public class OutboxSettingsTests
       ("Outbox:Retry:Algorithm", "Exponential"),
       ("Outbox:Retry:Delay", "100"),
       ("Outbox:Retry:ExponentialBase", "2"),
-      ("Outbox:Retry:MaximumRetries", "5"));
+      ("Outbox:Retry:MaximumAttempts", "5"));
 
     OutboxSettings settings = OutboxSettings.Initialize(configuration);
 
     Assert.Equal(RetryAlgorithm.Exponential, settings.Retry.Algorithm);
     Assert.Equal(100, settings.Retry.Delay);
     Assert.Equal(2, settings.Retry.ExponentialBase);
-    Assert.Equal(5, settings.Retry.MaximumRetries);
+    Assert.Equal(5, settings.Retry.MaximumAttempts);
   }
 
   [Fact(DisplayName = "Initialize: it should bind random retry settings from the Outbox section.")]
@@ -72,13 +69,15 @@ public class OutboxSettingsTests
     IConfiguration configuration = CreateConfiguration(
       ("Outbox:Retry:Algorithm", "Random"),
       ("Outbox:Retry:Delay", "100"),
-      ("Outbox:Retry:RandomVariation", "20"));
+      ("Outbox:Retry:RandomVariation", "20"),
+      ("Outbox:Retry:MaximumAttempts", "2"));
 
     OutboxSettings settings = OutboxSettings.Initialize(configuration);
 
     Assert.Equal(RetryAlgorithm.Random, settings.Retry.Algorithm);
     Assert.Equal(100, settings.Retry.Delay);
     Assert.Equal(20, settings.Retry.RandomVariation);
+    Assert.Equal(2, settings.Retry.MaximumAttempts);
   }
 
   [Fact(DisplayName = "Initialize: it should ignore retry settings outside the Outbox section.")]
@@ -94,24 +93,34 @@ public class OutboxSettingsTests
     Assert.Equal(0, settings.Retry.Delay);
   }
 
-  [Fact(DisplayName = "Initialize: it should throw ValidationException when MaximumRetries is negative.")]
-  public void Given_NegativeMaximumRetries_When_Initialize_Then_ValidationException()
+  [Fact(DisplayName = "Initialize: it should throw ValidationException when MaximumAttempts is zero.")]
+  public void Given_ZeroMaximumAttempts_When_Initialize_Then_ValidationException()
   {
-    IConfiguration configuration = CreateConfiguration(("Outbox:Retry:MaximumRetries", "-1"));
+    IConfiguration configuration = CreateConfiguration(("Outbox:Retry:MaximumAttempts", "0"));
 
     ValidationException exception = Assert.Throws<ValidationException>(() => OutboxSettings.Initialize(configuration));
 
-    Assert.Contains(exception.Errors, e => e.PropertyName == "Retry.MaximumRetries" && e.ErrorCode == "GreaterThanOrEqualValidator");
+    Assert.Contains(exception.Errors, e => e.PropertyName == "Retry.MaximumAttempts" && e.ErrorCode == "GreaterThanValidator");
   }
 
-  [Fact(DisplayName = "Initialize: it should throw ValidationException when MaximumDelay is negative.")]
-  public void Given_NegativeMaximumDelay_When_Initialize_Then_ValidationException()
+  [Fact(DisplayName = "Initialize: it should throw ValidationException when MaximumAttempts is negative.")]
+  public void Given_NegativeMaximumAttempts_When_Initialize_Then_ValidationException()
   {
-    IConfiguration configuration = CreateConfiguration(("Outbox:Retry:MaximumDelay", "-1"));
+    IConfiguration configuration = CreateConfiguration(("Outbox:Retry:MaximumAttempts", "-1"));
 
     ValidationException exception = Assert.Throws<ValidationException>(() => OutboxSettings.Initialize(configuration));
 
-    Assert.Contains(exception.Errors, e => e.PropertyName == "Retry.MaximumDelay" && e.ErrorCode == "GreaterThanOrEqualValidator");
+    Assert.Contains(exception.Errors, e => e.PropertyName == "Retry.MaximumAttempts" && e.ErrorCode == "GreaterThanValidator");
+  }
+
+  [Fact(DisplayName = "Initialize: it should accept a MaximumAttempts of one.")]
+  public void Given_MaximumAttemptsOfOne_When_Initialize_Then_RetryBound()
+  {
+    IConfiguration configuration = CreateConfiguration(("Outbox:Retry:MaximumAttempts", "1"));
+
+    OutboxSettings settings = OutboxSettings.Initialize(configuration);
+
+    Assert.Equal(1, settings.Retry.MaximumAttempts);
   }
 
   [Fact(DisplayName = "Initialize: it should throw ValidationException when the retry algorithm is None and Delay is positive.")]

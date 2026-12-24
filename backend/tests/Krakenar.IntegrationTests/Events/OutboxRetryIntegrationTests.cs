@@ -36,8 +36,7 @@ public class OutboxRetryIntegrationTests : IntegrationTests
     {
       ["Outbox:Retry:Algorithm"] = "Fixed",
       ["Outbox:Retry:Delay"] = "60000",
-      ["Outbox:Retry:MaximumRetries"] = "1",
-      ["Outbox:Retry:MaximumDelay"] = "60000"
+      ["Outbox:Retry:MaximumAttempts"] = "2"
     })
     .Build();
 
@@ -105,8 +104,8 @@ public class OutboxRetryIntegrationTests : IntegrationTests
     Assert.Equal(2, _handlerControl.Received.Count);
   }
 
-  [Fact(DisplayName = "It should stop retrying when the maximum retry count is exceeded.")]
-  public async Task Given_MaximumRetriesExceeded_When_Publish_Then_RetryStopped()
+  [Fact(DisplayName = "It should stop retrying when the maximum attempt count is reached.")]
+  public async Task Given_MaximumAttemptsReached_When_Publish_Then_RetryStopped()
   {
     RoleDto role = await CreateRoleAsync("editor");
     _handlerControl.ShouldFail = true;
