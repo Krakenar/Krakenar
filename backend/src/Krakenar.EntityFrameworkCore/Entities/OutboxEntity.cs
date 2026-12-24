@@ -28,10 +28,10 @@ internal sealed class OutboxEntity
   {
   }
 
-  public void Fail(DateTime nextAttemptOn, string error)
+  public void Fail(DateTime? nextAttemptOn = null, string? error = null)
   {
     Attempts++;
-    NextAttemptOn = nextAttemptOn.AsUniversalTime();
+    NextAttemptOn = nextAttemptOn?.AsUniversalTime();
 
     Error = error;
   }

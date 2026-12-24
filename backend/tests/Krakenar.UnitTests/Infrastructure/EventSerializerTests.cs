@@ -1,11 +1,11 @@
-using Krakenar.Core;
+﻿using Krakenar.Core;
 using Krakenar.Core.Contents;
 using Krakenar.Core.Contents.Events;
 using Krakenar.Core.Fields;
 using Krakenar.Core.Localization;
 using Krakenar.Core.Localization.Events;
 using Krakenar.Core.Users.Events;
-using Krakenar.Infrastructure;
+using Krakenar.Infrastructure.Events;
 
 namespace Krakenar.Infrastructure;
 

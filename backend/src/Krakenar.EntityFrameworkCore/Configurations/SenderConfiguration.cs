@@ -22,6 +22,7 @@ internal sealed class SenderConfiguration : AggregateConfiguration<SenderEntity>
     builder.HasIndex(x => new { x.RealmId, x.Kind, x.IsDefault });
     builder.HasIndex(x => x.EmailAddress);
     builder.HasIndex(x => x.PhoneNumber);
+    builder.HasIndex(x => x.PhoneE164Formatted);
     builder.HasIndex(x => x.DisplayName);
     builder.HasIndex(x => x.Provider);
 

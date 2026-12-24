@@ -1,0 +1,30 @@
+﻿using FluentValidation;
+using Logitar.CQRS;
+using Microsoft.Extensions.Configuration;
+
+namespace Krakenar.EntityFrameworkCore.Events;
+
+internal sealed record OutboxSettings
+{
+  private const string SectionKey = "Outbox";
+
+  public RetrySettings Retry { get; set; } = new();
+
+  public static OutboxSettings Initialize(IConfiguration? configuration = null)
+  {
+    OutboxSettings settings = new();
+    configuration?.GetSection(SectionKey).Bind(settings);
+
+    new Validator().ValidateAndThrow(settings);
+
+    return settings;
+  }
+
+  private sealed class Validator : AbstractValidator<OutboxSettings>
+  {
+    public Validator()
+    {
+      RuleFor(x => x.Retry).SetValidator(new RetrySettingsValidator());
+    }
+  }
+}

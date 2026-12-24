@@ -22,6 +22,7 @@ using Krakenar.Infrastructure.Actors;
 using Krakenar.Infrastructure.Events;
 using Krakenar.Infrastructure.Tokens;
 using Logitar.CQRS;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Krakenar.EntityFrameworkCore;
@@ -34,6 +35,7 @@ public static class DependencyInjectionExtensions
       .AddProjectors()
       .AddQueriers()
       .AddRepositories()
+      .AddSingleton(serviceProvider => OutboxSettings.Initialize(serviceProvider.GetService<IConfiguration>()))
       .AddScoped<IActorService, ActorService>()
       .AddScoped<ICommandHandler<MigrateDatabaseCommand, Unit>, MigrateDatabaseCommandHandler>()
       .AddScoped<IEventStore, EventStore>()

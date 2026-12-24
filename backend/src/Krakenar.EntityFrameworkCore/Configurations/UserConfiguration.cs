@@ -30,9 +30,11 @@ internal sealed class UserConfiguration : AggregateConfiguration<UserEntity>, IE
     builder.HasIndex(x => x.PasswordChangedOn);
     builder.HasIndex(x => x.IsDisabled);
     builder.HasIndex(x => x.DisabledOn);
+    builder.HasIndex(x => x.AddressFormatted);
     builder.HasIndex(x => x.EmailAddress);
     builder.HasIndex(x => new { x.RealmId, x.EmailAddressNormalized });
     builder.HasIndex(x => x.PhoneNumber);
+    builder.HasIndex(x => x.PhoneE164Formatted);
     builder.HasIndex(x => x.IsConfirmed);
     builder.HasIndex(x => x.FirstName);
     builder.HasIndex(x => x.MiddleName);
@@ -40,6 +42,9 @@ internal sealed class UserConfiguration : AggregateConfiguration<UserEntity>, IE
     builder.HasIndex(x => x.FullName);
     builder.HasIndex(x => x.Nickname);
     builder.HasIndex(x => x.Birthdate);
+    builder.HasIndex(x => x.Gender);
+    builder.HasIndex(x => x.Locale);
+    builder.HasIndex(x => x.TimeZone);
     builder.HasIndex(x => x.AuthenticatedOn);
 
     builder.Property(x => x.UniqueName).HasMaxLength(UniqueName.MaximumLength);

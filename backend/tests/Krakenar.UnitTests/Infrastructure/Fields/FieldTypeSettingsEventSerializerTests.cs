@@ -1,8 +1,9 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Contracts.Fields;
 using Krakenar.Core;
 using Krakenar.Core.Fields.Events;
 using Krakenar.Core.Fields.Settings;
+using Krakenar.Infrastructure.Events;
 using MediaTypeNames = System.Net.Mime.MediaTypeNames;
 
 namespace Krakenar.Infrastructure.Fields;
