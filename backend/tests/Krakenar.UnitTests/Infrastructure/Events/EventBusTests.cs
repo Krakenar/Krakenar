@@ -93,6 +93,18 @@ public class EventBusTests
     Assert.Same(expected, exception);
   }
 
+  [Fact(DisplayName = "PublishAsync: it should propagate a synchronous exception thrown by a handler.")]
+  public async Task Given_SynchronousHandlerFailure_When_PublishAsync_Then_ExceptionPropagated()
+  {
+    using ServiceProvider provider = BuildProvider(new ThrowingRoleDeletedHandler());
+    EventBus bus = new(provider);
+
+    InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
+      () => bus.PublishAsync(new RoleDeleted(), _cancellationToken));
+
+    Assert.Equal("handler failed", exception.Message);
+  }
+
   [Fact(DisplayName = "PublishAsync: it should stop remaining handlers when a handler throws.")]
   public async Task Given_FirstHandlerFailure_When_PublishAsync_Then_RemainingSkipped()
   {
@@ -168,6 +180,12 @@ public class EventBusTests
   private sealed class ExplicitRoleDeletedHandler : IEventHandler<RoleDeleted>
   {
     Task IEventHandler<RoleDeleted>.HandleAsync(RoleDeleted @event, CancellationToken cancellationToken) => Task.CompletedTask;
+  }
+
+  private sealed class ThrowingRoleDeletedHandler : IEventHandler<RoleDeleted>
+  {
+    public Task HandleAsync(RoleDeleted @event, CancellationToken cancellationToken)
+      => throw new InvalidOperationException("handler failed");
   }
 
   private sealed class NonTaskRoleDeletedHandler
