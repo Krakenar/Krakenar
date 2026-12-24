@@ -2,10 +2,14 @@ using Krakenar.Builders;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Actors;
 using Krakenar.Contracts.Contents;
+using Krakenar.Contracts.Fields;
+using Krakenar.Contracts.Localization;
 using Krakenar.Contracts.Search;
 using Krakenar.Core;
 using Krakenar.Core.Contents;
 using Krakenar.Core.Encryption;
+using Krakenar.Core.Fields;
+using Krakenar.Core.Fields.Settings;
 using Krakenar.Core.Localization;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Settings;
@@ -24,6 +28,7 @@ public class PublishedContentIntegrationTests : IntegrationTests
   private readonly IContentService _contentService;
   private readonly IContentTypeRepository _contentTypeRepository;
   private readonly IEncryptionManager _encryptionManager;
+  private readonly IFieldTypeRepository _fieldTypeRepository;
   private readonly ILanguageRepository _languageRepository;
   private readonly IPublishedContentService _publishedContentService;
   private readonly IRealmQuerier _realmQuerier;
@@ -41,6 +46,7 @@ public class PublishedContentIntegrationTests : IntegrationTests
     _contentService = ServiceProvider.GetRequiredService<IContentService>();
     _contentTypeRepository = ServiceProvider.GetRequiredService<IContentTypeRepository>();
     _encryptionManager = ServiceProvider.GetRequiredService<IEncryptionManager>();
+    _fieldTypeRepository = ServiceProvider.GetRequiredService<IFieldTypeRepository>();
     _languageRepository = ServiceProvider.GetRequiredService<ILanguageRepository>();
     _publishedContentService = ServiceProvider.GetRequiredService<IPublishedContentService>();
     _realmQuerier = ServiceProvider.GetRequiredService<IRealmQuerier>();
@@ -75,12 +81,28 @@ public class PublishedContentIntegrationTests : IntegrationTests
 
     Assert.NotNull(content);
     Assert.Equal(published.Id, content.Id);
+    AssertPublishedContentType(content.ContentType, _pageType);
     Assert.Empty(content.Locales);
     AssertPublishedLocale(content.Invariant, "about", "About", "The about page.", published.Version);
+    Assert.Null(content.Invariant!.Language);
+    Assert.Null(content.Invariant.Content);
     PublishedContentEntity persisted = Assert.Single(await LoadPublishedContentsAsync(published.Id));
     Assert.Null(persisted.LanguageId);
     Assert.Equal("about", persisted.UniqueName);
     Assert.Equal(published.Version, persisted.Version);
+  }
+
+  [Fact(DisplayName = "It should return the published content-type field definitions.")]
+  public async Task Given_ContentTypeFields_When_Read_Then_PublishedFieldsReturned()
+  {
+    (FieldType titleType, FieldType featuredType, FieldDefinition title, FieldDefinition featured) = await AddPageFieldsAsync();
+    ContentDto published = await PublishPageAsync("about", "About", "The about page.");
+
+    PublishedContentDto? content = await _publishedContentService.ReadAsync(published.Id);
+
+    Assert.NotNull(content);
+    AssertPublishedContentType(content.ContentType, _pageType);
+    AssertPublishedFields(content.ContentType, titleType, featuredType, title, featured);
   }
 
   [Fact(DisplayName = "It should return the published invariant and locales.")]
@@ -98,13 +120,17 @@ public class PublishedContentIntegrationTests : IntegrationTests
 
     Assert.NotNull(content);
     Assert.Equal(published.Id, content.Id);
+    AssertPublishedContentType(content.ContentType, _articleType);
     Assert.NotNull(content.Invariant);
     Assert.Equal("clean-architecture", content.Invariant.UniqueName);
     Assert.Equal("The Clean Architecture", content.Invariant.DisplayName);
     Assert.Equal("An article.", content.Invariant.Description);
+    Assert.Null(content.Invariant.Language);
     Assert.Equal(2, content.Locales.Count);
-    Assert.Contains(content.Locales, locale => locale.UniqueName == "clean-architecture" && locale.DisplayName == "The Clean Architecture");
-    Assert.Contains(content.Locales, locale => locale.UniqueName == "architecture-propre" && locale.DisplayName == "Architecture propre" && locale.Description == "Un article.");
+    PublishedContentLocaleDto english = Assert.Single(content.Locales, locale => locale.UniqueName == "clean-architecture" && locale.DisplayName == "The Clean Architecture");
+    PublishedContentLocaleDto french = Assert.Single(content.Locales, locale => locale.UniqueName == "architecture-propre" && locale.DisplayName == "Architecture propre" && locale.Description == "Un article.");
+    AssertPublishedLanguage(english.Language, _english);
+    AssertPublishedLanguage(french.Language, _french);
 
     PublishedContentEntity[] persisted = await LoadPublishedContentsAsync(published.Id);
     Assert.Equal(3, persisted.Length);
@@ -126,6 +152,7 @@ public class PublishedContentIntegrationTests : IntegrationTests
 
     Assert.NotNull(content);
     Assert.Equal(published.Id, content.Id);
+    AssertPublishedContentType(content.ContentType, _articleType);
     Assert.Null(content.Invariant);
     PublishedContentLocaleDto locale = Assert.Single(content.Locales);
     PublishedContentEntity persisted = Assert.Single(await LoadPublishedContentsAsync(published.Id));
@@ -134,6 +161,8 @@ public class PublishedContentIntegrationTests : IntegrationTests
     Assert.Equal("hexagonal", locale.UniqueName);
     Assert.Equal("Hexagonal", locale.DisplayName);
     Assert.Equal("Ports and adapters.", locale.Description);
+    AssertPublishedLanguage(locale.Language, _english);
+    Assert.Null(locale.Content);
   }
 
   [Fact(DisplayName = "It should return the published content when found by invariant key.")]
@@ -357,7 +386,33 @@ public class PublishedContentIntegrationTests : IntegrationTests
     Assert.Equal(ActorType.User, locale.PublishedBy.Type);
     Assert.Equal("admin", locale.PublishedBy.DisplayName);
     Assert.Equal(DateTime.UtcNow, locale.PublishedOn, TimeSpan.FromSeconds(10));
+    Assert.Null(locale.Language);
+    Assert.NotNull(locale.Content);
+    Assert.Equal(contact.Id, locale.Content.Id);
+    AssertPublishedContentType(locale.Content.ContentType, _pageType);
+    Assert.Null(locale.Content.Invariant);
+    Assert.Empty(locale.Content.Locales);
     Assert.Equal(3, await _database.PublishedContents.AsNoTracking().CountAsync(x => x.ContentType!.Id == _pageType.EntityId && payload.Ids.Contains(x.Content!.Id)));
+  }
+
+  [Fact(DisplayName = "It should omit content-type field definitions from search results.")]
+  public async Task Given_ContentTypeFields_When_Search_Then_FieldsOmitted()
+  {
+    await AddPageFieldsAsync();
+    ContentDto published = await PublishPageAsync("about", "About", "The about page.");
+
+    SearchResults<PublishedContentLocaleDto> results = await _publishedContentService.SearchAsync(new SearchPublishedContentsPayload
+    {
+      ContentTypeId = _pageType.EntityId,
+      Limit = 10
+    });
+
+    PublishedContentLocaleDto locale = Assert.Single(results.Items);
+    Assert.Equal(published.Id, locale.Content?.Id);
+    Assert.NotNull(locale.Content);
+    AssertPublishedContentType(locale.Content.ContentType, _pageType);
+    Assert.Equal(2, locale.Content.ContentType.FieldCount);
+    Assert.Empty(locale.Content.ContentType.Fields);
   }
 
   [Fact(DisplayName = "It should search published locales for the specified language.")]
@@ -387,12 +442,23 @@ public class PublishedContentIntegrationTests : IntegrationTests
     });
 
     Assert.Equal(1, invariant.Total);
-    Assert.Equal("clean-architecture", Assert.Single(invariant.Items).UniqueName);
+    PublishedContentLocaleDto invariantLocale = Assert.Single(invariant.Items);
+    Assert.Equal("clean-architecture", invariantLocale.UniqueName);
+    Assert.Null(invariantLocale.Language);
+    Assert.NotNull(invariantLocale.Content);
+    Assert.Equal(article.Id, invariantLocale.Content.Id);
+    AssertPublishedContentType(invariantLocale.Content.ContentType, _articleType);
     Assert.Equal(1, french.Total);
     PublishedContentLocaleDto locale = Assert.Single(french.Items);
     Assert.Equal("architecture-propre", locale.UniqueName);
     Assert.Equal("Architecture propre", locale.DisplayName);
     Assert.Equal("Un article.", locale.Description);
+    AssertPublishedLanguage(locale.Language, _french);
+    Assert.NotNull(locale.Content);
+    Assert.Equal(article.Id, locale.Content.Id);
+    AssertPublishedContentType(locale.Content.ContentType, _articleType);
+    Assert.Null(locale.Content.Invariant);
+    Assert.Empty(locale.Content.Locales);
   }
 
   [Fact(DisplayName = "It should return an empty search result when no published content matches.")]
@@ -509,6 +575,49 @@ public class PublishedContentIntegrationTests : IntegrationTests
       .Build();
   }
 
+  private async Task<(FieldType TitleType, FieldType FeaturedType, FieldDefinition Title, FieldDefinition Featured)> AddPageFieldsAsync()
+  {
+    FieldType titleType = CreateFieldType("title-string", "Title String", "A string field.", new StringSettings(1, 80, null));
+    FieldType featuredType = CreateFieldType("featured", "Featured", "A boolean field.", new BooleanSettings());
+    await _fieldTypeRepository.SaveAsync([titleType, featuredType]);
+
+    FieldDefinition title = new FieldDefinitionBuilder()
+      .WithFieldTypeId(titleType.Id)
+      .WithUniqueName("Title")
+      .WithDisplayName("Title")
+      .WithDescription("The page title.")
+      .WithPlaceholder("Enter a title")
+      .WithIsInvariant()
+      .WithIsIndexed()
+      .Build();
+    FieldDefinition featured = new FieldDefinitionBuilder()
+      .WithFieldTypeId(featuredType.Id)
+      .WithUniqueName("Featured")
+      .WithDisplayName("Featured")
+      .WithIsInvariant()
+      .Build();
+    _pageType.SetField(title, Context.Timestamp, Context.Party);
+    _pageType.SetField(featured, Context.Timestamp, Context.Party);
+    await _contentTypeRepository.SaveAsync(_pageType);
+    return (titleType, featuredType, title, featured);
+  }
+
+  private FieldType CreateFieldType(string uniqueName, string displayName, string description, FieldTypeSettings settings)
+  {
+    FieldType fieldType = new(
+      FieldTypeId.NewId(Context.RealmId),
+      new UniqueName(Context.UniqueNameSettings, uniqueName),
+      settings,
+      Context.Timestamp,
+      Context.Party);
+    fieldType.Update(
+      new Optional<DisplayName>(new DisplayName(displayName)),
+      new Optional<Description>(new Description(description)),
+      Context.Timestamp,
+      Context.Party);
+    return fieldType;
+  }
+
   private Language CreateLanguage(string locale, bool isDefault = false)
   {
     return new Language(LanguageId.NewId(Context.RealmId), new Locale(locale), isDefault, Context.Timestamp, Context.Party);
@@ -568,5 +677,58 @@ public class PublishedContentIntegrationTests : IntegrationTests
     Assert.Equal(ActorType.User, locale.PublishedBy.Type);
     Assert.Equal("admin", locale.PublishedBy.DisplayName);
     Assert.Equal(DateTime.UtcNow, locale.PublishedOn, TimeSpan.FromSeconds(10));
+  }
+
+  private static void AssertPublishedContentType(PublishedContentTypeDto dto, ContentType contentType)
+  {
+    Assert.Equal(contentType.EntityId, dto.Id);
+    Assert.Equal(contentType.IsInvariant, dto.IsInvariant);
+    Assert.Equal(contentType.UniqueName.Value, dto.UniqueName);
+    Assert.Equal(contentType.DisplayName?.Value, dto.DisplayName);
+    Assert.Equal(contentType.Description?.Value, dto.Description);
+    Assert.Equal(contentType.Fields.Count, dto.FieldCount);
+  }
+
+  private static void AssertPublishedFields(
+    PublishedContentTypeDto dto,
+    FieldType titleType,
+    FieldType featuredType,
+    FieldDefinition title,
+    FieldDefinition featured)
+  {
+    Assert.Equal(2, dto.FieldCount);
+    Assert.Equal(2, dto.Fields.Count);
+
+    PublishedFieldDefinitionDto mappedTitle = dto.Fields[0];
+    Assert.Equal(title.Id, mappedTitle.Id);
+    Assert.Equal(0, mappedTitle.Order);
+    Assert.Equal(title.UniqueName.Value, mappedTitle.UniqueName);
+    Assert.Equal(title.DisplayName?.Value, mappedTitle.DisplayName);
+    Assert.Equal(title.Description?.Value, mappedTitle.Description);
+    Assert.Equal(title.Placeholder?.Value, mappedTitle.Placeholder);
+    Assert.True(mappedTitle.IsInvariant);
+    Assert.True(mappedTitle.IsIndexed);
+    Assert.Equal(titleType.EntityId, mappedTitle.FieldType.Id);
+    Assert.Equal(titleType.UniqueName.Value, mappedTitle.FieldType.UniqueName);
+    Assert.Equal(titleType.DisplayName?.Value, mappedTitle.FieldType.DisplayName);
+    Assert.Equal(DataType.String, mappedTitle.FieldType.DataType);
+    Assert.Equal(1, mappedTitle.FieldType.String?.MinimumLength);
+    Assert.Equal(80, mappedTitle.FieldType.String?.MaximumLength);
+
+    PublishedFieldDefinitionDto mappedFeatured = dto.Fields[1];
+    Assert.Equal(featured.Id, mappedFeatured.Id);
+    Assert.Equal(1, mappedFeatured.Order);
+    Assert.Equal(featured.UniqueName.Value, mappedFeatured.UniqueName);
+    Assert.Equal(featuredType.EntityId, mappedFeatured.FieldType.Id);
+    Assert.Equal(DataType.Boolean, mappedFeatured.FieldType.DataType);
+    Assert.NotNull(mappedFeatured.FieldType.Boolean);
+  }
+
+  private static void AssertPublishedLanguage(PublishedLanguageDto? dto, Language language)
+  {
+    Assert.NotNull(dto);
+    Assert.Equal(language.EntityId, dto.Id);
+    Assert.Equal(language.IsDefault, dto.IsDefault);
+    Assert.Equal(language.Locale.Code, dto.Locale.Code);
   }
 }

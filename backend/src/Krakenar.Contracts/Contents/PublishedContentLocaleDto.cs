@@ -1,11 +1,12 @@
 ﻿using Krakenar.Contracts.Actors;
+using Krakenar.Contracts.Localization;
 
 namespace Krakenar.Contracts.Contents;
 
 public record PublishedContentLocaleDto
 {
-  // TODO(fpion): Content
-  // TODO(fpion): Language
+  public PublishedContentDto? Content { get; set; }
+  public PublishedLanguageDto? Language { get; set; }
 
   public string UniqueName { get; set; } = string.Empty;
   public string? DisplayName { get; set; }

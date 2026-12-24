@@ -415,42 +415,6 @@ internal sealed class Mapper
     return destination;
   }
 
-  public PublishedContentDto ToPublishedContent(IEnumerable<PublishedContentEntity> sources)
-  {
-    PublishedContentDto destination = new();
-
-    HashSet<Guid> ids = new(capacity: sources.Count());
-    foreach (PublishedContentEntity source in sources)
-    {
-      ContentEntity content = source.Content ?? throw new ArgumentException("The content is required.", nameof(sources));
-      ids.Add(content.Id);
-
-      PublishedContentLocaleDto locale = ToPublishedContentLocale(source);
-      if (source.LanguageId.HasValue)
-      {
-        destination.Locales.Add(locale);
-      }
-      else
-      {
-        destination.Invariant = locale;
-      }
-    }
-    destination.Id = ids.Single();
-
-    return destination;
-  }
-
-  public PublishedContentLocaleDto ToPublishedContentLocale(PublishedContentEntity source) => new()
-  {
-    UniqueName = source.UniqueName,
-    DisplayName = source.DisplayName,
-    Description = source.Description,
-    FieldValues = FieldValuesSerializer.Deserialize(source.FieldValues),
-    Version = source.Version,
-    PublishedBy = FindActor(source.PublishedBy),
-    PublishedOn = source.PublishedOn.AsUniversalTime()
-  };
-
   public RealmDto ToRealm(RealmEntity source)
   {
     RealmDto destination = new()
