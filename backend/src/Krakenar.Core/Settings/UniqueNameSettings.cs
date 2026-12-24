@@ -9,9 +9,9 @@ public sealed record UniqueNameSettings : IUniqueNameSettings
 {
   private const string SectionKey = "UniqueNames";
 
-  public string? AllowedCharacters { get; } = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._@+";
+  public string? AllowedCharacters { get; }
 
-  public UniqueNameSettings(string? allowedCharacters = null)
+  public UniqueNameSettings(string? allowedCharacters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._@+")
   {
     AllowedCharacters = allowedCharacters;
     new UniqueNameSettingsValidator().ValidateAndThrow(this);
