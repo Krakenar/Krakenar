@@ -42,15 +42,15 @@ public class ClientExtensionsTests
     Assert.Contains(exception.Errors, error => error.ErrorCode == "AuthenticationMethodValidator");
   }
 
-  [Fact(DisplayName = "Apply: it should add the API key header from settings.")]
-  public void Given_ApiKey_When_ApplyToClient_Then_ApiKeyHeader()
+  [Fact(DisplayName = "Apply: it should set Bearer authorization from the API key settings.")]
+  public void Given_ApiKey_When_ApplyToClient_Then_BearerAuthorization()
   {
     using HttpClient client = new();
 
     client.Apply(new KrakenarSettings { ApiKey = "  key  " });
 
-    Assert.Equal("key", Assert.Single(client.DefaultRequestHeaders.GetValues(Headers.ApiKey)));
-    Assert.Null(client.DefaultRequestHeaders.Authorization);
+    Assert.Equal(Schemes.Bearer, client.DefaultRequestHeaders.Authorization?.Scheme);
+    Assert.Equal("key", client.DefaultRequestHeaders.Authorization?.Parameter);
   }
 
   [Theory(DisplayName = "Apply: it should ignore missing or white-space client settings.")]
@@ -72,7 +72,6 @@ public class ClientExtensionsTests
 
     Assert.Null(client.BaseAddress);
     Assert.Null(client.DefaultRequestHeaders.Authorization);
-    Assert.False(client.DefaultRequestHeaders.Contains(Headers.ApiKey));
     Assert.False(client.DefaultRequestHeaders.Contains(Headers.Realm));
     Assert.False(client.DefaultRequestHeaders.Contains(Headers.Subject));
   }
@@ -127,7 +126,8 @@ public class ClientExtensionsTests
 
     request.Apply(options);
 
-    Assert.Equal("key", Assert.Single(request.Headers.GetValues(Headers.ApiKey)));
+    Assert.Equal(Schemes.Bearer, request.Headers.Authorization?.Scheme);
+    Assert.Equal("key", request.Headers.Authorization?.Parameter);
     Assert.Equal("acme", Assert.Single(request.Headers.GetValues(Headers.Realm)));
     Assert.Equal("admin", Assert.Single(request.Headers.GetValues(Headers.Subject)));
   }
@@ -174,7 +174,6 @@ public class ClientExtensionsTests
     });
 
     Assert.Null(request.Headers.Authorization);
-    Assert.False(request.Headers.Contains(Headers.ApiKey));
     Assert.False(request.Headers.Contains(Headers.Realm));
     Assert.False(request.Headers.Contains(Headers.Subject));
   }

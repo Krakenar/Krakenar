@@ -23,7 +23,8 @@ public class KrakenarClientTests : IDisposable
   public void Given_Settings_When_Constructed_Then_ClientAndSerializerConfigured()
   {
     Assert.Same(_httpClient, _client.Client);
-    Assert.Equal("settings-key", Assert.Single(_httpClient.DefaultRequestHeaders.GetValues(Headers.ApiKey)));
+    Assert.Equal(Schemes.Bearer, _httpClient.DefaultRequestHeaders.Authorization?.Scheme);
+    Assert.Equal("settings-key", _httpClient.DefaultRequestHeaders.Authorization?.Parameter);
     Assert.Equal(JsonNamingPolicy.CamelCase, _client.Options.PropertyNamingPolicy);
     Assert.Contains(_client.Options.Converters, converter => converter is JsonStringEnumConverter);
   }
