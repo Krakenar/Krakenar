@@ -26,6 +26,7 @@ public static class DependencyInjectionExtensions
   {
     return services
       .AddHostedService<PurgeTokenBlacklistBackgroundService>()
+      .AddHostedService<PublishOutboxEventsBackgroundService>()
       .AddHostedService<SendMessagesBackgroundService>()
       .AddHttpClient()
       .AddSingleton(serviceProvider => Argon2idSettings.Initialize(serviceProvider.GetService<IConfiguration>()))
