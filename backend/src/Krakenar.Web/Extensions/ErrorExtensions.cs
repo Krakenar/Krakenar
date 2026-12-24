@@ -34,7 +34,6 @@ internal static class ErrorExtensions
     {
       return StatusCodes.Status422UnprocessableEntity;
     }
-    // TODO(fpion): SecurityTokenArgumentException, SecurityTokenException and other token exceptions
     return null;
   }
 
