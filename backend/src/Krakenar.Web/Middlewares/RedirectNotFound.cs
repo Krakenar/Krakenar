@@ -16,9 +16,16 @@ public sealed class RedirectNotFound
   {
     await _next(context);
 
-    if (context.Response.StatusCode == StatusCodes.Status404NotFound && !context.Request.Path.StartsWithSegments("/api"))
+    string basePath = $"/{adminSettings.BasePath.Trim('/')}";
+
+    if (!context.Response.HasStarted
+      && context.Response.StatusCode == StatusCodes.Status404NotFound
+      && HttpMethods.IsGet(context.Request.Method)
+      && !context.Request.Path.StartsWithSegments("/api")
+      && !context.Request.Path.StartsWithSegments(basePath))
     {
-      context.Response.Redirect($"/{adminSettings.BasePath}/{UriHelper.GetEncodedPathAndQuery(context.Request).Trim('/')}");
+      string path = UriHelper.GetEncodedPathAndQuery(context.Request);
+      context.Response.Redirect($"{basePath}/{path.TrimStart('/')}");
     }
   }
 }

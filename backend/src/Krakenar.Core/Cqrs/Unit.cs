@@ -1,6 +1,4 @@
-﻿using System.Diagnostics.CodeAnalysis;
-
-namespace Krakenar.Core.Cqrs;
+﻿namespace Krakenar.Core.Cqrs;
 
 public readonly struct Unit
 {

@@ -1,9 +1,10 @@
 ﻿using Krakenar.Contracts;
 using Krakenar.Contracts.ApiKeys;
+using Krakenar.Core.ApiKeys;
 using Krakenar.Web.Extensions;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
-using Microsoft.Extensions.Primitives;
+using Microsoft.Net.Http.Headers;
 
 namespace Krakenar.Web.Authentication;
 
@@ -21,23 +22,26 @@ internal sealed class ApiKeyAuthenticationHandler : AuthenticationHandler<ApiKey
 
   protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
   {
-    if (Context.Request.Headers.TryGetValue(Headers.ApiKey, out StringValues xApiKey))
+    int count = Context.Request.Headers.Authorization.Count;
+    if (count > 1)
     {
-      IReadOnlyCollection<string> sanitized = xApiKey.Sanitize();
-      if (sanitized.Count > 1)
+      return AuthenticateResult.Fail($"Multiple {HeaderNames.Authorization} header values ({count}) were received.");
+    }
+    else if (count == 1)
+    {
+      if (!AuthenticationHeaderValue.TryParse(Context.Request.Headers.Authorization.Single(), out AuthenticationHeaderValue? value))
       {
-        Logger.LogWarning(
-          "Multiple {Header} header values were received ({Sanitized} sanitized, {Total} total). Ignoring {Scheme} authentication.",
-          Headers.ApiKey,
-          sanitized.Count,
-          xApiKey.Count,
-          Scheme.Name);
+        return AuthenticateResult.Fail($"The {HeaderNames.Authorization} header value is not valid.");
       }
-      else if (sanitized.Count == 1)
+      else if (value.Scheme.Equals(Schemes.Bearer, StringComparison.OrdinalIgnoreCase))
       {
-        try
+        if (string.IsNullOrWhiteSpace(value.Parameter))
         {
-          AuthenticateApiKeyPayload payload = new(xApiKey: sanitized.Single());
+          return AuthenticateResult.Fail($"The {HeaderNames.Authorization} header parameter is missing.");
+        }
+        else if (XApiKey.HasPrefix(value.Parameter))
+        {
+          AuthenticateApiKeyPayload payload = new(value.Parameter);
           ApiKeyDto apiKey = await _apiKeyService.AuthenticateAsync(payload);
 
           Context.SetApiKey(apiKey);
@@ -46,10 +50,6 @@ internal sealed class ApiKeyAuthenticationHandler : AuthenticationHandler<ApiKey
           AuthenticationTicket ticket = new(principal, Scheme.Name);
 
           return AuthenticateResult.Success(ticket);
-        }
-        catch (Exception exception)
-        {
-          return AuthenticateResult.Fail(exception);
         }
       }
     }

@@ -1,16 +1,14 @@
-using Krakenar.Builders;
+﻿using Krakenar.Builders;
 using Krakenar.Contracts.Contacts;
 using Krakenar.Contracts.Passwords;
 using Krakenar.Contracts.Roles;
 using Krakenar.Contracts.Search;
-using Krakenar.Contracts.Users;
 using Krakenar.Core;
 using Krakenar.Core.Cqrs;
 using Krakenar.Core.Passwords;
 using Krakenar.Core.Roles;
 using Krakenar.Core.Users;
 using Microsoft.Extensions.DependencyInjection;
-using System.Reflection;
 
 namespace Krakenar.Cqrs;
 

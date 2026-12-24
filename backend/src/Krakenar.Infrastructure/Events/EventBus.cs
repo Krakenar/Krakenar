@@ -1,6 +1,5 @@
 ﻿using Krakenar.Core;
 using Microsoft.Extensions.DependencyInjection;
-using System.Runtime.ExceptionServices;
 
 namespace Krakenar.Infrastructure.Events;
 

@@ -4,6 +4,7 @@ using Krakenar.Web.Authentication;
 using Krakenar.Web.Settings;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.HttpOverrides;
 
 namespace Krakenar.Web;
 
@@ -14,13 +15,15 @@ public static class DependencyInjectionExtensions
     AdminSettings adminSettings = AdminSettings.Initialize(configuration);
     services.AddSingleton(adminSettings);
 
-    services.AddControllersWithViews(/*options => options.Filters.Add<Logging>()*/)
+    services.AddControllersWithViews()
       .AddJsonOptions(options =>
       {
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
         options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
       });
     services.AddCors();
+
+    services.Configure<ForwardedHeadersOptions>(options => options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto);
 
     services.AddKrakenarSettings();
     services.AddKrakenarAuthentication(adminSettings);
