@@ -27,14 +27,54 @@ public class UniqueNameSettingsTests
     Assert.Equal(allowedCharacters, settings.AllowedCharacters);
   }
 
-  [Fact(DisplayName = "ctor: it should copy settings from IUniqueNameSettings.")]
-  public void Given_UniqueNameSettings_When_CopyConstructed_Then_EqualValues()
+  [Fact(DisplayName = "Create: it should copy settings from IUniqueNameSettings.")]
+  public void Given_UniqueNameSettings_When_Create_Then_EqualValues()
   {
     UniqueNameSettingsDto source = new("abcXYZ");
 
-    UniqueNameSettings copy = new(source);
+    UniqueNameSettings copy = UniqueNameSettings.Create(source);
 
     Assert.Equal(source.AllowedCharacters, copy.AllowedCharacters);
+  }
+
+  [Fact(DisplayName = "Create: it should accept a null allowed-character set.")]
+  public void Given_NullAllowedCharacters_When_Create_Then_NullReturned()
+  {
+    UniqueNameSettingsDto source = new(allowedCharacters: null);
+
+    UniqueNameSettings settings = UniqueNameSettings.Create(source);
+
+    Assert.Null(settings.AllowedCharacters);
+  }
+
+  [Fact(DisplayName = "Create: it should throw ValidationException when AllowedCharacters is empty.")]
+  public void Given_EmptyAllowedCharacters_When_Create_Then_ValidationException()
+  {
+    UniqueNameSettingsDto source = new(string.Empty);
+
+    FluentValidation.ValidationException exception = Assert.Throws<FluentValidation.ValidationException>(() => UniqueNameSettings.Create(source));
+
+    Assert.Contains(exception.Errors, e => e.PropertyName == nameof(UniqueNameSettings.AllowedCharacters) && e.ErrorCode == "NotEmptyValidator");
+  }
+
+  [Fact(DisplayName = "Create: it should accept a single allowed character.")]
+  public void Given_SingleAllowedCharacter_When_Create_Then_ValueSet()
+  {
+    UniqueNameSettingsDto source = new("a");
+
+    UniqueNameSettings settings = UniqueNameSettings.Create(source);
+
+    Assert.Equal("a", settings.AllowedCharacters);
+  }
+
+  [Fact(DisplayName = "Create: it should throw ValidationException when AllowedCharacters exceeds the maximum length.")]
+  public void Given_AllowedCharactersTooLong_When_Create_Then_ValidationException()
+  {
+    UniqueNameSettingsDto source = new(new string('a', byte.MaxValue + 1));
+
+    FluentValidation.ValidationException exception = Assert.Throws<FluentValidation.ValidationException>(() => UniqueNameSettings.Create(source));
+
+    Assert.Contains(exception.Errors, e => e.PropertyName == nameof(UniqueNameSettings.AllowedCharacters) && e.ErrorCode == "MaximumLengthValidator");
   }
 
   [Fact(DisplayName = "ctor: it should accept a null allowed-character set.")]
@@ -84,7 +124,7 @@ public class UniqueNameSettingsTests
   {
     UniqueNameSettings settings = UniqueNameSettings.Initialize();
 
-    Assert.Equal(new UniqueNameSettings().AllowedCharacters, settings.AllowedCharacters);
+    Assert.Equal("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._@+", settings.AllowedCharacters);
   }
 
   [Fact(DisplayName = "Initialize: it should keep the default settings when configuration has no UniqueNames section.")]
@@ -94,7 +134,7 @@ public class UniqueNameSettingsTests
 
     UniqueNameSettings settings = UniqueNameSettings.Initialize(configuration);
 
-    Assert.Equal(new UniqueNameSettings().AllowedCharacters, settings.AllowedCharacters);
+    Assert.Equal("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._@+", settings.AllowedCharacters);
   }
 
   [Fact(DisplayName = "Initialize: it should bind settings from the UniqueNames section.")]
@@ -114,7 +154,7 @@ public class UniqueNameSettingsTests
 
     UniqueNameSettings settings = UniqueNameSettings.Initialize(configuration);
 
-    Assert.Equal(new UniqueNameSettings().AllowedCharacters, settings.AllowedCharacters);
+    Assert.Equal("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._@+", settings.AllowedCharacters);
   }
 
   [Fact(DisplayName = "Initialize: it should throw ValidationException when AllowedCharacters is empty.")]

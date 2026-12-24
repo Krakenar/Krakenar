@@ -3,21 +3,34 @@ using Krakenar.Core;
 using Krakenar.Core.Passwords;
 using Krakenar.Core.Settings;
 using Krakenar.Infrastructure.Passwords;
+using Microsoft.Extensions.DependencyInjection;
 using Moq;
 
 namespace Krakenar.Infrastructure.Passwords;
 
 [Trait(Traits.Category, Categories.Unit)]
-public class PasswordManagerTests
+public class PasswordManagerTests : IDisposable
 {
   private readonly Mock<IApplicationContext> _applicationContext = new();
-  private readonly StubPasswordStrategy _strategy = new();
+  private readonly StubPasswordStrategy _pbkdf2 = new("PBKDF2");
+  private readonly StubPasswordStrategy _argon2id = new("Argon2id");
+  private readonly ServiceProvider _serviceProvider;
   private readonly PasswordManager _manager;
 
   public PasswordManagerTests()
   {
     _applicationContext.SetupGet(x => x.PasswordSettings).Returns(RelaxedSettings());
-    _manager = new PasswordManager(_applicationContext.Object, [_strategy]);
+
+    ServiceCollection services = new();
+    services.AddKeyedSingleton<IPasswordStrategy>(_pbkdf2.Key, _pbkdf2);
+    services.AddKeyedSingleton<IPasswordStrategy>(_argon2id.Key, _argon2id);
+    _serviceProvider = services.BuildServiceProvider();
+    _manager = new PasswordManager(_applicationContext.Object, _serviceProvider);
+  }
+
+  public void Dispose()
+  {
+    _serviceProvider.Dispose();
   }
 
   [Fact(DisplayName = "Hash: it should use the configured hashing strategy.")]
@@ -30,10 +43,31 @@ public class PasswordManagerTests
     Assert.False(password.IsMatch("other"));
   }
 
+  [Fact(DisplayName = "Hash: it should resolve the keyed Argon2id strategy.")]
+  public void Given_Argon2idStrategy_When_Hash_Then_KeyedStrategyUsed()
+  {
+    _applicationContext.SetupGet(x => x.PasswordSettings).Returns(RelaxedSettings("Argon2id"));
+
+    Password password = _manager.Hash("secret");
+
+    Assert.Equal($"Argon2id{Password.Separator}secret", password.Encode());
+    Assert.True(password.IsMatch("secret"));
+  }
+
   [Fact(DisplayName = "Verify: it should decode the hash and compare the plaintext.")]
   public void Given_PasswordHash_When_Verify_Then_MatchEvaluated()
   {
     Password hashed = _manager.Hash("token");
+
+    Assert.True(_manager.Verify("token", hashed.Encode()));
+    Assert.False(_manager.Verify("wrong", hashed.Encode()));
+  }
+
+  [Fact(DisplayName = "Verify: it should decode a hash with the strategy named by its prefix.")]
+  public void Given_Pbkdf2HashAndArgon2idStrategy_When_Verify_Then_PrefixStrategyUsed()
+  {
+    Password hashed = _manager.Hash("token");
+    _applicationContext.SetupGet(x => x.PasswordSettings).Returns(RelaxedSettings("Argon2id"));
 
     Assert.True(_manager.Verify("token", hashed.Encode()));
     Assert.False(_manager.Verify("wrong", hashed.Encode()));
@@ -45,6 +79,15 @@ public class PasswordManagerTests
     Password decoded = _manager.Decode("PBKDF2:my-secret");
 
     Assert.Equal("PBKDF2:my-secret", decoded.Encode());
+    Assert.True(decoded.IsMatch("my-secret"));
+  }
+
+  [Fact(DisplayName = "Decode: it should resolve the Argon2id strategy from the key prefix.")]
+  public void Given_Argon2idEncodedPassword_When_Decode_Then_StrategyDecodeUsed()
+  {
+    Password decoded = _manager.Decode("Argon2id:my-secret");
+
+    Assert.Equal("Argon2id:my-secret", decoded.Encode());
     Assert.True(decoded.IsMatch("my-secret"));
   }
 
@@ -100,6 +143,24 @@ public class PasswordManagerTests
     Assert.Equal("Unknown", exception.Data["AttemptedStrategy"]);
   }
 
-  private static PasswordSettings RelaxedSettings()
-    => new(requiredLength: 4, requiredUniqueChars: 2, requireNonAlphanumeric: false, requireLowercase: false, requireUppercase: false, requireDigit: false, hashingStrategy: "PBKDF2");
+  [Fact(DisplayName = "GetStrategy: it should throw PasswordStrategyNotSupportedException when decoding an unknown prefix.")]
+  public void Given_UnknownPrefix_When_Decode_Then_PasswordStrategyNotSupportedException()
+  {
+    PasswordStrategyNotSupportedException exception = Assert.Throws<PasswordStrategyNotSupportedException>(() => _manager.Decode("Unknown:secret"));
+
+    Assert.Equal("Unknown", exception.Data["AttemptedStrategy"]);
+  }
+
+  [Fact(DisplayName = "GetStrategy: it should treat keyed strategy names as case-sensitive.")]
+  public void Given_LowercaseStrategy_When_Hash_Then_PasswordStrategyNotSupportedException()
+  {
+    _applicationContext.SetupGet(x => x.PasswordSettings).Returns(RelaxedSettings("pbkdf2"));
+
+    PasswordStrategyNotSupportedException exception = Assert.Throws<PasswordStrategyNotSupportedException>(() => _manager.Hash("secret"));
+
+    Assert.Equal("pbkdf2", exception.Data["AttemptedStrategy"]);
+  }
+
+  private static PasswordSettings RelaxedSettings(string hashingStrategy = "PBKDF2")
+    => new(requiredLength: 4, requiredUniqueChars: 2, requireNonAlphanumeric: false, requireLowercase: false, requireUppercase: false, requireDigit: false, hashingStrategy);
 }

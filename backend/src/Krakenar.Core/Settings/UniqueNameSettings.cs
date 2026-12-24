@@ -9,26 +9,20 @@ public sealed record UniqueNameSettings : IUniqueNameSettings
 {
   private const string SectionKey = "UniqueNames";
 
-  public string? AllowedCharacters { get; } = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._@+";
+  public string? AllowedCharacters { get; }
 
-  public UniqueNameSettings()
-  {
-  }
-
-  public UniqueNameSettings(IUniqueNameSettings settings) : this(settings.AllowedCharacters)
-  {
-  }
-
-  public UniqueNameSettings(string? allowedCharacters)
+  public UniqueNameSettings(string? allowedCharacters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._@+")
   {
     AllowedCharacters = allowedCharacters;
     new UniqueNameSettingsValidator().ValidateAndThrow(this);
   }
 
+  public static UniqueNameSettings Create(IUniqueNameSettings uniqueName) => new(uniqueName.AllowedCharacters);
+
   public static UniqueNameSettings Initialize(IConfiguration? configuration = null)
   {
     UniqueNameSettingsDto settings = new();
     configuration?.GetSection(SectionKey).Bind(settings);
-    return new UniqueNameSettings(settings);
+    return UniqueNameSettings.Create(settings);
   }
 }
