@@ -2,10 +2,10 @@
 using Krakenar.Contracts;
 using Krakenar.Contracts.Users;
 using Krakenar.Core.Contacts;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Localization;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Users.Validators;
-using Logitar.CQRS;
 using TimeZone = Krakenar.Core.Localization.TimeZone;
 
 namespace Krakenar.Core.Users.Commands;

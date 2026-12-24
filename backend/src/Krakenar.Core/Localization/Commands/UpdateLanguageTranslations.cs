@@ -1,8 +1,8 @@
 ﻿using FluentValidation;
 using Krakenar.Contracts.Localization;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Localization.Validators;
 using Krakenar.Core.Permissions;
-using Logitar.CQRS;
 
 namespace Krakenar.Core.Localization.Commands;
 

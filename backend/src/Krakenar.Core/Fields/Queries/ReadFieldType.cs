@@ -1,6 +1,6 @@
 ﻿using Krakenar.Contracts;
 using Krakenar.Contracts.Fields;
-using Logitar.CQRS;
+using Krakenar.Core.Cqrs;
 
 namespace Krakenar.Core.Fields.Queries;
 

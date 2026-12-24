@@ -1,6 +1,7 @@
 ﻿using Krakenar.Core;
 using Krakenar.Core.ApiKeys;
 using Krakenar.Core.Contents;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Dashboard;
 using Krakenar.Core.Fields;
 using Krakenar.Core.Localization;
@@ -21,7 +22,6 @@ using Krakenar.EntityFrameworkCore.Tokens;
 using Krakenar.Infrastructure.Actors;
 using Krakenar.Infrastructure.Events;
 using Krakenar.Infrastructure.Tokens;
-using Logitar.CQRS;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 

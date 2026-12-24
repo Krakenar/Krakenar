@@ -1,0 +1,68 @@
+﻿using Microsoft.Extensions.DependencyInjection;
+using System.Runtime.ExceptionServices;
+
+namespace Krakenar.Core.Cqrs;
+
+public class QueryBus : IQueryBus
+{
+  protected const string HandlerName = nameof(IQueryHandler<,>.HandleAsync);
+
+  protected virtual IServiceProvider ServiceProvider { get; }
+
+  public QueryBus(IServiceProvider serviceProvider)
+  {
+    ServiceProvider = serviceProvider;
+  }
+
+  public virtual async Task<TResult> ExecuteAsync<TResult>(IQuery<TResult> query, CancellationToken cancellationToken)
+  {
+    object handler = await GetHandlerAsync(query, cancellationToken);
+
+    Type[] parameterTypes = [query.GetType(), typeof(CancellationToken)];
+    Type handlerType = handler.GetType();
+    MethodInfo handle = handlerType.GetMethod(HandlerName, parameterTypes)
+      ?? throw new InvalidOperationException($"The handler {handlerType} must define a '{HandlerName}' method.");
+
+    object[] parameters = [query, cancellationToken];
+    object? result;
+    try
+    {
+      result = handle.Invoke(handler, parameters);
+    }
+    catch (TargetInvocationException exception) when (exception.InnerException is not null)
+    {
+      ExceptionDispatchInfo.Capture(exception.InnerException).Throw();
+      throw;
+    }
+
+    if (result is not Task<TResult> task)
+    {
+      throw new InvalidOperationException($"The handler {handlerType} {HandlerName} method must return a {nameof(Task)}.");
+    }
+
+    return await task;
+  }
+
+  protected virtual async Task<object> GetHandlerAsync<TResult>(IQuery<TResult> query, CancellationToken cancellationToken)
+  {
+    Type queryType = query.GetType();
+    IEnumerable<object> handlers = ServiceProvider.GetServices(typeof(IQueryHandler<,>).MakeGenericType(queryType, typeof(TResult)))
+      .Where(handler => handler is not null)
+      .Select(handler => handler!);
+    int count = handlers.Count();
+    if (count != 1)
+    {
+      StringBuilder message = new StringBuilder("Exactly one handler was expected for query of type '").Append(queryType).Append("', but ");
+      if (count < 1)
+      {
+        message.Append("none was found.");
+      }
+      else
+      {
+        message.Append(count).Append(" were found.");
+      }
+      throw new InvalidOperationException(message.ToString());
+    }
+    return handlers.Single();
+  }
+}

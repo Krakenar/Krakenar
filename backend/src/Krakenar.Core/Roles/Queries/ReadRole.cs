@@ -1,6 +1,6 @@
 ﻿using Krakenar.Contracts;
 using Krakenar.Contracts.Roles;
-using Logitar.CQRS;
+using Krakenar.Core.Cqrs;
 
 namespace Krakenar.Core.Roles.Queries;
 

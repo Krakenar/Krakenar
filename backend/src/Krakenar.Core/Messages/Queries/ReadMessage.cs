@@ -1,6 +1,6 @@
 ﻿using Krakenar.Contracts.Messages;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Encryption;
-using Logitar.CQRS;
 
 namespace Krakenar.Core.Messages.Queries;
 

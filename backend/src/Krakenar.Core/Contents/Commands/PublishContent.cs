@@ -1,7 +1,7 @@
 ﻿using Krakenar.Contracts.Contents;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Localization;
 using Krakenar.Core.Permissions;
-using Logitar.CQRS;
 
 namespace Krakenar.Core.Contents.Commands;
 

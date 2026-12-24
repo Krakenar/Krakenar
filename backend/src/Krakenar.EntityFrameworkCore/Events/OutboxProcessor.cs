@@ -1,9 +1,9 @@
 ﻿using Krakenar.Contracts;
 using Krakenar.Core;
+using Krakenar.Core.Cqrs;
 using Krakenar.EntityFrameworkCore.Entities;
 using Krakenar.Infrastructure.Events;
 using Logitar;
-using Logitar.CQRS;
 using Microsoft.EntityFrameworkCore;
 using System.Collections;
 

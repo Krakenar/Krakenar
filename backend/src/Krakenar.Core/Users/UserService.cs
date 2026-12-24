@@ -1,9 +1,9 @@
 ﻿using Krakenar.Contracts;
 using Krakenar.Contracts.Search;
 using Krakenar.Contracts.Users;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Users.Commands;
 using Krakenar.Core.Users.Queries;
-using Logitar.CQRS;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Krakenar.Core.Users;

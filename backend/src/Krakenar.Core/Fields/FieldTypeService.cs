@@ -1,9 +1,9 @@
 using Krakenar.Contracts;
 using Krakenar.Contracts.Fields;
 using Krakenar.Contracts.Search;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Fields.Commands;
 using Krakenar.Core.Fields.Queries;
-using Logitar.CQRS;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Krakenar.Core.Fields;

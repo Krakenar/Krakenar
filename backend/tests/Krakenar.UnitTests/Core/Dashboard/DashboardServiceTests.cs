@@ -1,8 +1,8 @@
 ﻿using Krakenar.Contracts;
 using Krakenar.Contracts.Dashboard;
 using Krakenar.Contracts.Sessions;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Dashboard.Queries;
-using Logitar.CQRS;
 using Moq;
 
 namespace Krakenar.Core.Dashboard;

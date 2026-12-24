@@ -2,8 +2,8 @@ using FluentValidation;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Contents;
 using Krakenar.Core.Contents.Validators;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Permissions;
-using Logitar.CQRS;
 
 namespace Krakenar.Core.Contents.Commands;
 

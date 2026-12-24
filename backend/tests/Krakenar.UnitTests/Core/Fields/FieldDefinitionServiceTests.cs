@@ -1,8 +1,8 @@
 using Krakenar.Contracts;
 using Krakenar.Contracts.Contents;
 using Krakenar.Contracts.Fields;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Fields.Commands;
-using Logitar.CQRS;
 using Moq;
 
 namespace Krakenar.Core.Fields;

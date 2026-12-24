@@ -103,6 +103,7 @@ public class EventBusTests
       () => bus.PublishAsync(new RoleDeleted(), _cancellationToken));
 
     Assert.Equal("handler failed", exception.Message);
+    Assert.IsNotType<TargetInvocationException>(exception);
   }
 
   [Fact(DisplayName = "PublishAsync: it should stop remaining handlers when a handler throws.")]

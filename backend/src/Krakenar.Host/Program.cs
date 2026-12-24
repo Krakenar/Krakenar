@@ -1,7 +1,7 @@
-﻿using Krakenar.Core.Platform.Commands;
+﻿using Krakenar.Core.Cqrs;
+using Krakenar.Core.Platform.Commands;
 using Krakenar.EntityFrameworkCore;
 using Krakenar.Host.Settings;
-using Logitar.CQRS;
 
 namespace Krakenar.Host;
 

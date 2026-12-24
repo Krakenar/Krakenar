@@ -3,7 +3,7 @@ using Krakenar.Contracts.ApiKeys;
 using Krakenar.Contracts.Search;
 using Krakenar.Core.ApiKeys.Commands;
 using Krakenar.Core.ApiKeys.Queries;
-using Logitar.CQRS;
+using Krakenar.Core.Cqrs;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Krakenar.Core.ApiKeys;

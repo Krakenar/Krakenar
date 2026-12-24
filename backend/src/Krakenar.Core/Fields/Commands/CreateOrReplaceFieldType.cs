@@ -2,10 +2,10 @@
 using Krakenar.Contracts;
 using Krakenar.Contracts.Fields;
 using Krakenar.Core.Contents;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Fields.Settings;
 using Krakenar.Core.Fields.Validators;
 using Krakenar.Core.Permissions;
-using Logitar.CQRS;
 
 namespace Krakenar.Core.Fields.Commands;
 

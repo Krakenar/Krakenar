@@ -1,13 +1,13 @@
 ﻿using FluentValidation;
 using Krakenar.Contracts.Messages;
 using Krakenar.Core.Contacts;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Encryption;
 using Krakenar.Core.Localization;
 using Krakenar.Core.Messages.Validators;
 using Krakenar.Core.Senders;
 using Krakenar.Core.Templates;
 using Krakenar.Core.Users;
-using Logitar.CQRS;
 
 namespace Krakenar.Core.Messages.Commands;
 

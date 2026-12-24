@@ -1,6 +1,6 @@
 ﻿using Krakenar.Contracts.Senders;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Permissions;
-using Logitar.CQRS;
 
 namespace Krakenar.Core.Senders.Commands;
 

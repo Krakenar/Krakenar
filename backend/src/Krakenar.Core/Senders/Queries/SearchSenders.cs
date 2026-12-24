@@ -1,8 +1,8 @@
 ﻿using FluentValidation;
 using Krakenar.Contracts.Search;
 using Krakenar.Contracts.Senders;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Senders.Validators;
-using Logitar.CQRS;
 
 namespace Krakenar.Core.Senders.Queries;
 

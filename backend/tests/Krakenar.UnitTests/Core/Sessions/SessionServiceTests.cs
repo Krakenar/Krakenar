@@ -1,9 +1,9 @@
 using Krakenar.Contracts;
 using Krakenar.Contracts.Search;
 using Krakenar.Contracts.Sessions;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Sessions.Commands;
 using Krakenar.Core.Sessions.Queries;
-using Logitar.CQRS;
 using Moq;
 
 namespace Krakenar.Core.Sessions;

@@ -1,10 +1,10 @@
 ﻿using FluentValidation;
 using Krakenar.Contracts.Contacts;
 using Krakenar.Contracts.Tokens;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Encryption;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Tokens.Validators;
-using Logitar.CQRS;
 using Logitar.Security.Claims;
 
 namespace Krakenar.Core.Tokens.Commands;

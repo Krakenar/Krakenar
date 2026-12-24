@@ -208,7 +208,10 @@ public class OutboxIntegrationTests : IntegrationTests
     Assert.NotNull(outbox.Error);
     ErrorDto? error = JsonSerializer.Deserialize<ErrorDto>(outbox.Error);
     Assert.NotNull(error);
+    Assert.Equal("InvalidOperation", error.Code);
     Assert.Equal("handler failed", error.Message);
+    Assert.DoesNotContain("TargetInvocation", error.Code, StringComparison.Ordinal);
+    Assert.DoesNotContain("target of an invocation", error.Message, StringComparison.OrdinalIgnoreCase);
 
     _handlerControl.ShouldFail = false;
     await _outboxWorker.PublishAsync();

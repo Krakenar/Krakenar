@@ -1,7 +1,7 @@
 using Krakenar.Contracts.ApiKeys;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Roles;
-using Logitar.CQRS;
 
 namespace Krakenar.Core.ApiKeys.Commands;
 
