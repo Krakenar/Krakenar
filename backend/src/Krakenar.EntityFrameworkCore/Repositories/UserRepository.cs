@@ -6,7 +6,7 @@ using Krakenar.Core.Roles;
 using Krakenar.Core.Users;
 using Krakenar.EntityFrameworkCore.Projectors;
 using Krakenar.EntityFrameworkCore.Queriers;
-using Krakenar.Infrastructure;
+using Krakenar.Infrastructure.Events;
 using Logitar;
 using Microsoft.EntityFrameworkCore;
 

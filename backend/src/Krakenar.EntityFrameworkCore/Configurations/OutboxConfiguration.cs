@@ -11,7 +11,10 @@ internal sealed class OutboxConfiguration : IEntityTypeConfiguration<OutboxEntit
     builder.ToTable(nameof(KrakenarContext.Outbox), Schemas.Krakenar);
     builder.HasKey(x => x.EventId);
 
-    // TODO(fpion): indexes
+    builder.HasIndex(x => x.PublishedOn);
+    builder.HasIndex(x => x.Attempts);
+    builder.HasIndex(x => x.NextAttemptOn);
+    builder.HasIndex(x => x.ExpiresOn);
 
     builder.HasOne(x => x.Event).WithOne(x => x.Outbox)
       .HasPrincipalKey<EventEntity>(x => x.EventId)

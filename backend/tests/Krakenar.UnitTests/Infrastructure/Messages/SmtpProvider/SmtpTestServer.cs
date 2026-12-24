@@ -1,6 +1,4 @@
-using System.Net.Sockets;
-
-namespace Krakenar.Infrastructure.Messages.SmtpProvider;
+﻿namespace Krakenar.Infrastructure.Messages.SmtpProvider;
 
 internal sealed class SmtpTestServer : IAsyncDisposable
 {

@@ -22,7 +22,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Krakenar.Core;
 
-public static class DependencyInjectionExtensions
+public static class DependencyInjectionExtensions // TODO(fpion): reimplement Logitar.CQRS
 {
   public static IServiceCollection AddKrakenarCore(this IServiceCollection services)
   {

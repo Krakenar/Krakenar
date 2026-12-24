@@ -1,9 +1,9 @@
 ﻿using Krakenar.Core;
 using Krakenar.EntityFrameworkCore.Entities;
-using Krakenar.Infrastructure;
+using Krakenar.Infrastructure.Events;
 using Microsoft.EntityFrameworkCore;
 
-namespace Krakenar.EntityFrameworkCore;
+namespace Krakenar.EntityFrameworkCore.Events;
 
 internal sealed class EventStore : IEventStore
 {
@@ -32,7 +32,7 @@ internal sealed class EventStore : IEventStore
       .Where(x => x.StreamId == streamId.Value)
       .OrderBy(x => x.Version)
       .ToArrayAsync(cancellationToken);
-    return stream.Select(Deserialize).ToList().AsReadOnly();
+    return stream.Select(@event => _serializer.Deserialize(@event.Type, @event.Data)).ToList().AsReadOnly();
   }
 
   public async Task<IReadOnlyDictionary<StreamId, IReadOnlyCollection<DomainEvent>>> FetchAsync(IEnumerable<StreamId> streamIds, CancellationToken cancellationToken)
@@ -51,14 +51,8 @@ internal sealed class EventStore : IEventStore
         stream = [];
         streams[@event.StreamId] = stream;
       }
-      stream.Add(Deserialize(@event));
+      stream.Add(_serializer.Deserialize(@event.Type, @event.Data));
     }
     return streams.ToDictionary(x => new StreamId(x.Key), x => (IReadOnlyCollection<DomainEvent>)x.Value.AsReadOnly()).AsReadOnly();
-  }
-
-  private DomainEvent Deserialize(EventEntity @event)
-  {
-    Type type = Type.GetType(@event.Type) ?? throw new ArgumentException($"The event type '{@event.Type}' was not found.", nameof(@event));
-    return _serializer.Deserialize(type, @event.Data);
   }
 }

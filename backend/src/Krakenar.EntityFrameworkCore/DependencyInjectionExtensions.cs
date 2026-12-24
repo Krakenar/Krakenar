@@ -13,14 +13,16 @@ using Krakenar.Core.Sessions;
 using Krakenar.Core.Templates;
 using Krakenar.Core.Users;
 using Krakenar.EntityFrameworkCore.Actors;
+using Krakenar.EntityFrameworkCore.Events;
 using Krakenar.EntityFrameworkCore.Projectors;
 using Krakenar.EntityFrameworkCore.Queriers;
 using Krakenar.EntityFrameworkCore.Repositories;
 using Krakenar.EntityFrameworkCore.Tokens;
-using Krakenar.Infrastructure;
 using Krakenar.Infrastructure.Actors;
+using Krakenar.Infrastructure.Events;
 using Krakenar.Infrastructure.Tokens;
 using Logitar.CQRS;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Krakenar.EntityFrameworkCore;
@@ -33,9 +35,12 @@ public static class DependencyInjectionExtensions
       .AddProjectors()
       .AddQueriers()
       .AddRepositories()
+      .AddSingleton(serviceProvider => OutboxSettings.Initialize(serviceProvider.GetService<IConfiguration>()))
       .AddScoped<IActorService, ActorService>()
       .AddScoped<ICommandHandler<MigrateDatabaseCommand, Unit>, MigrateDatabaseCommandHandler>()
       .AddScoped<IEventStore, EventStore>()
+      .AddScoped<IOutboxProcessor, OutboxProcessor>()
+      .AddScoped<IOutboxWorker, OutboxWorker>()
       .AddScoped<ITokenBlacklist, TokenBlacklist>()
       .AddScoped<ITransactionManager, TransactionManager>();
   }

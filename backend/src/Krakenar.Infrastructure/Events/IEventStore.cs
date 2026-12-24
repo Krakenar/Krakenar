@@ -1,6 +1,6 @@
 ﻿using Krakenar.Core;
 
-namespace Krakenar.Infrastructure;
+namespace Krakenar.Infrastructure.Events;
 
 public interface IEventStore
 {

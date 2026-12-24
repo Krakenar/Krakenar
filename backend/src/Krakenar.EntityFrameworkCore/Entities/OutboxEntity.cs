@@ -11,7 +11,7 @@ internal sealed class OutboxEntity
 
   public int Attempts { get; private set; }
   public DateTime? NextAttemptOn { get; private set; }
-  public DateTime? ExpiresOn { get; private set; }
+  public DateTime? ExpiresOn { get; private set; } // TODO(fpion): remove this
 
   public string? Error { get; private set; }
 
@@ -26,6 +26,24 @@ internal sealed class OutboxEntity
 
   private OutboxEntity()
   {
+  }
+
+  public void Fail(DateTime? nextAttemptOn = null, string? error = null)
+  {
+    Attempts++;
+    NextAttemptOn = nextAttemptOn?.AsUniversalTime();
+
+    Error = error;
+  }
+
+  public void Succeed(DateTime? timestamp = null)
+  {
+    PublishedOn = (timestamp ?? DateTime.Now).AsUniversalTime();
+
+    Attempts++;
+    NextAttemptOn = null;
+
+    Error = null;
   }
 
   public override bool Equals(object? obj) => obj is OutboxEntity entity && entity.EventId == EventId;

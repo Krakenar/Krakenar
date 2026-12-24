@@ -1,8 +1,6 @@
-using Krakenar.Core;
-using Krakenar.Core.Contents;
+﻿using Krakenar.Core.Contents;
 using Krakenar.EntityFrameworkCore.Projectors;
-using Krakenar.Infrastructure;
-using Microsoft.EntityFrameworkCore;
+using Krakenar.Infrastructure.Events;
 
 namespace Krakenar.EntityFrameworkCore.Repositories;
 

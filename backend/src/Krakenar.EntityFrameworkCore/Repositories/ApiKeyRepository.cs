@@ -2,7 +2,7 @@
 using Krakenar.Core.ApiKeys;
 using Krakenar.Core.Roles;
 using Krakenar.EntityFrameworkCore.Projectors;
-using Krakenar.Infrastructure;
+using Krakenar.Infrastructure.Events;
 using Logitar;
 using Microsoft.EntityFrameworkCore;
 

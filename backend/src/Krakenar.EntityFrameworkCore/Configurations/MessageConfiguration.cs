@@ -25,7 +25,9 @@ internal sealed class MessageConfiguration : AggregateConfiguration<MessageEntit
     builder.HasIndex(x => x.TemplateId);
     builder.HasIndex(x => x.Subject);
     builder.HasIndex(x => x.IsDemo);
+    builder.HasIndex(x => x.ScheduledOn);
     builder.HasIndex(x => x.Status);
+    builder.HasIndex(x => new { x.Status, x.ScheduledOn });
 
     builder.Property(x => x.SenderEmailAddress).HasMaxLength(Email.MaximumLength);
     builder.Property(x => x.SenderPhoneCountryCode).HasMaxLength(Phone.CountryCodeLength);

@@ -1,9 +1,11 @@
 ﻿using Krakenar.Contracts.Senders;
+using Krakenar.Core;
 using Krakenar.Core.Encryption;
 using Krakenar.Core.Messages;
 using Krakenar.Core.Passwords;
 using Krakenar.Core.Tokens;
 using Krakenar.Infrastructure.Encryption;
+using Krakenar.Infrastructure.Events;
 using Krakenar.Infrastructure.Messages;
 using Krakenar.Infrastructure.Messages.Mailgun;
 using Krakenar.Infrastructure.Messages.SendGrid;
@@ -24,6 +26,7 @@ public static class DependencyInjectionExtensions
   {
     return services
       .AddHostedService<PurgeTokenBlacklistBackgroundService>()
+      .AddHostedService<PublishOutboxEventsBackgroundService>()
       .AddHostedService<SendMessagesBackgroundService>()
       .AddHttpClient()
       .AddSingleton(serviceProvider => Argon2idSettings.Initialize(serviceProvider.GetService<IConfiguration>()))
@@ -39,6 +42,7 @@ public static class DependencyInjectionExtensions
       .AddKeyedSingleton<IMessageClient, SendGridClient>(SenderProvider.SendGrid)
       .AddKeyedSingleton<IMessageClient, SmtpProviderClient>(SenderProvider.SmtpProvider)
       .AddKeyedSingleton<IMessageClient, TwilioClient>(SenderProvider.Twilio)
+      .AddScoped<IEventBus, EventBus>()
       .AddScoped<IMessageProcessor, MessageProcessor>()
       .AddScoped<IMessageWorker, MessageWorker>()
       .AddScoped<ITokenManager, TokenManager>();

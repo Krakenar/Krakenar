@@ -948,6 +948,8 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
 
                     b.HasIndex("IsDemo");
 
+                    b.HasIndex("ScheduledOn");
+
                     b.HasIndex("SenderId");
 
                     b.HasIndex("Status");
@@ -963,6 +965,8 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
 
                     b.HasIndex("RealmId", "Id")
                         .IsUnique();
+
+                    b.HasIndex("Status", "ScheduledOn");
 
                     b.ToTable("Messages", "Messaging");
                 });
@@ -1067,6 +1071,14 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("EventId");
+
+                    b.HasIndex("Attempts");
+
+                    b.HasIndex("ExpiresOn");
+
+                    b.HasIndex("NextAttemptOn");
+
+                    b.HasIndex("PublishedOn");
 
                     b.ToTable("Outbox", "Krakenar");
                 });
@@ -1481,6 +1493,8 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
                     b.HasIndex("EmailAddress");
 
                     b.HasIndex("Kind");
+
+                    b.HasIndex("PhoneE164Formatted");
 
                     b.HasIndex("PhoneNumber");
 
@@ -1959,6 +1973,8 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
 
                     b.HasKey("UserId");
 
+                    b.HasIndex("AddressFormatted");
+
                     b.HasIndex("AuthenticatedOn");
 
                     b.HasIndex("Birthdate");
@@ -1973,6 +1989,8 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
 
                     b.HasIndex("FullName");
 
+                    b.HasIndex("Gender");
+
                     b.HasIndex("HasPassword");
 
                     b.HasIndex("IsConfirmed");
@@ -1981,16 +1999,22 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
 
                     b.HasIndex("LastName");
 
+                    b.HasIndex("Locale");
+
                     b.HasIndex("MiddleName");
 
                     b.HasIndex("Nickname");
 
                     b.HasIndex("PasswordChangedOn");
 
+                    b.HasIndex("PhoneE164Formatted");
+
                     b.HasIndex("PhoneNumber");
 
                     b.HasIndex("StreamId")
                         .IsUnique();
+
+                    b.HasIndex("TimeZone");
 
                     b.HasIndex("UniqueName");
 

@@ -1,10 +1,11 @@
 ﻿using Krakenar.Core;
 using Krakenar.Infrastructure.Converters;
 
-namespace Krakenar.Infrastructure;
+namespace Krakenar.Infrastructure.Events;
 
 public interface IEventSerializer
 {
+  DomainEvent Deserialize(string typeName, string json);
   DomainEvent Deserialize(Type type, string json);
   string Serialize(DomainEvent @event);
 }
@@ -25,6 +26,11 @@ public class EventSerializer : IEventSerializer
     RegisterConverters();
   }
 
+  public DomainEvent Deserialize(string typeName, string json)
+  {
+    Type type = Type.GetType(typeName) ?? throw new ArgumentException($"The event type '{typeName}' was not found.", nameof(typeName));
+    return Deserialize(type, json);
+  }
   public DomainEvent Deserialize(Type type, string json)
   {
     return JsonSerializer.Deserialize(json, type, SerializerOptions) as DomainEvent
