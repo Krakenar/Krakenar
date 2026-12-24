@@ -1,4 +1,6 @@
-﻿namespace Krakenar.Contracts.Contents;
+﻿using Krakenar.Contracts.Fields;
+
+namespace Krakenar.Contracts.Contents;
 
 public class PublishedContentTypeDto
 {
@@ -10,10 +12,8 @@ public class PublishedContentTypeDto
   public string? DisplayName { get; set; }
   public string? Description { get; set; }
 
-  #region TODO(fpion): Fields
-  //public int FieldCount { get; set; }
-  //public List<FieldDefinitionDto> Fields { get; set; } = [];
-  #endregion
+  public int FieldCount { get; set; }
+  public List<PublishedFieldDefinitionDto> Fields { get; set; } = [];
 
   public override bool Equals(object? obj) => obj is PublishedContentTypeDto contentType && contentType.Id == Id;
   public override int GetHashCode() => Id.GetHashCode();

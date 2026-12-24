@@ -27,7 +27,7 @@ internal class PublishedContentQuerier : IPublishedContentQuerier
   public async Task<PublishedContentDto?> ReadAsync(Guid id, CancellationToken cancellationToken)
   {
     PublishedContentEntity[] contents = await _database.PublishedContents.AsNoTracking()
-      .Include(x => x.Content).ThenInclude(x => x!.ContentType)
+      .Include(x => x.Content).ThenInclude(x => x!.ContentType).ThenInclude(x => x!.Fields).ThenInclude(x => x.FieldType)
       .Include(x => x.Language)
       .Where(x => x.Content!.RealmId == _applicationContext.RealmRowId && x.Content!.Id == id)
       .ToArrayAsync(cancellationToken);
@@ -68,7 +68,7 @@ internal class PublishedContentQuerier : IPublishedContentQuerier
 
     IQueryable<int> contentIds = matches.Select(x => x.ContentId);
     PublishedContentEntity[] contents = await _database.PublishedContents.AsNoTracking()
-      .Include(x => x.Content).ThenInclude(x => x!.ContentType)
+      .Include(x => x.Content).ThenInclude(x => x!.ContentType).ThenInclude(x => x!.Fields).ThenInclude(x => x.FieldType)
       .Include(x => x.Language)
       .Where(x => contentIds.Contains(x.ContentId))
       .ToArrayAsync(cancellationToken);
