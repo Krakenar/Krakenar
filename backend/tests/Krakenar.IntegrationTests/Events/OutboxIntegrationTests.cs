@@ -85,6 +85,7 @@ public class OutboxIntegrationTests : IntegrationTests
       Assert.Null(row.PublishedOn);
       Assert.Equal(0, row.Attempts);
       Assert.NotNull(row.NextAttemptOn);
+      Assert.Null(row.ExpiresOn);
       Assert.Null(row.Error);
     });
   }

@@ -9,11 +9,13 @@ internal sealed class EventStore : IEventStore
 {
   private readonly KrakenarContext _database;
   private readonly IEventSerializer _serializer;
+  private readonly OutboxSettings _settings;
 
-  public EventStore(KrakenarContext database, IEventSerializer serializer)
+  public EventStore(KrakenarContext database, IEventSerializer serializer, OutboxSettings settings)
   {
     _database = database;
     _serializer = serializer;
+    _settings = settings;
   }
 
   public void Append(StreamId streamId, IEnumerable<DomainEvent> events)
@@ -22,7 +24,9 @@ internal sealed class EventStore : IEventStore
     {
       EventEntity @event = new(streamId, change, _serializer);
       _database.Events.Add(@event);
-      _database.Outbox.Add(new OutboxEntity(@event));
+
+      DateTime? expiresOn = _settings.TimeToLive.HasValue ? DateTime.Now.Add(_settings.TimeToLive.Value) : null;
+      _database.Outbox.Add(new OutboxEntity(@event, expiresOn));
     }
   }
 

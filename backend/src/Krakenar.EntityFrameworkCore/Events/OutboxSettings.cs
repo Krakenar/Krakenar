@@ -8,6 +8,7 @@ internal sealed record OutboxSettings
 {
   private const string SectionKey = "Outbox";
 
+  public TimeSpan? TimeToLive { get; set; }
   public RetrySettings Retry { get; set; } = new();
 
   public static OutboxSettings Initialize(IConfiguration? configuration = null)
@@ -24,7 +25,7 @@ internal sealed record OutboxSettings
   {
     public Validator()
     {
-      RuleFor(x => x.Retry).SetValidator(new RetrySettingsValidator());
+      RuleFor(x => x.Retry).SetValidator(new RetrySettings.Validator());
     }
   }
 }

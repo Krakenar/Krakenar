@@ -36,7 +36,8 @@ public class OutboxRetryIntegrationTests : IntegrationTests
     {
       ["Outbox:Retry:Algorithm"] = "Fixed",
       ["Outbox:Retry:Delay"] = "60000",
-      ["Outbox:Retry:MaximumAttempts"] = "2"
+      ["Outbox:Retry:MaximumAttempts"] = "2",
+      ["Outbox:Retry:MaximumDelay"] = "60000"
     })
     .Build();
 

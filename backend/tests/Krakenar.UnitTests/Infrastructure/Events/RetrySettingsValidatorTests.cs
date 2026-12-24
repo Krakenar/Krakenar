@@ -1,11 +1,11 @@
-using FluentValidation.Results;
+﻿using FluentValidation.Results;
 
 namespace Krakenar.Infrastructure.Events;
 
 [Trait(Traits.Category, Categories.Unit)]
 public class RetrySettingsValidatorTests
 {
-  private readonly RetrySettingsValidator _validator = new();
+  private readonly RetrySettings.Validator _validator = new();
 
   [Fact(DisplayName = "Validate: it should succeed for the default retry settings.")]
   public void Given_DefaultSettings_When_Validate_Then_Success()
@@ -29,7 +29,8 @@ public class RetrySettingsValidatorTests
       Delay = delay,
       ExponentialBase = exponentialBase,
       RandomVariation = randomVariation,
-      MaximumAttempts = 3
+      MaximumAttempts = algorithm == RetryAlgorithm.None ? null : 3,
+      MaximumDelay = algorithm == RetryAlgorithm.None ? null : delay
     };
 
     ValidationResult result = _validator.Validate(settings);
@@ -47,29 +48,116 @@ public class RetrySettingsValidatorTests
     Assert.Contains(result.Errors, e => e.PropertyName == nameof(RetrySettings.Algorithm) && e.ErrorCode == "EnumValidator");
   }
 
-  [Theory(DisplayName = "Validate: it should succeed when MaximumAttempts is null or greater than zero.")]
-  [InlineData(null)]
-  [InlineData(1)]
-  [InlineData(5)]
-  public void Given_ValidMaximumAttempts_When_Validate_Then_Success(int? maximumAttempts)
+  [Fact(DisplayName = "Validate: it should succeed when None has a null maximum attempt count and maximum delay.")]
+  public void Given_NoneWithNullLimits_When_Validate_Then_Success()
   {
-    RetrySettings settings = new() { MaximumAttempts = maximumAttempts };
+    RetrySettings settings = new() { MaximumAttempts = null, MaximumDelay = null };
 
     ValidationResult result = _validator.Validate(settings);
 
     Assert.True(result.IsValid);
   }
 
-  [Theory(DisplayName = "Validate: it should fail when MaximumAttempts is zero or negative.")]
+  [Theory(DisplayName = "Validate: it should fail when None is combined with a maximum attempt count.")]
   [InlineData(0)]
+  [InlineData(1)]
   [InlineData(-1)]
-  public void Given_InvalidMaximumAttempts_When_Validate_Then_GreaterThanValidator(int maximumAttempts)
+  public void Given_NoneWithMaximumAttempts_When_Validate_Then_NullValidator(int maximumAttempts)
   {
     RetrySettings settings = new() { MaximumAttempts = maximumAttempts };
 
     ValidationResult result = _validator.Validate(settings);
 
+    Assert.Contains(result.Errors, e => e.PropertyName == nameof(RetrySettings.MaximumAttempts) && e.ErrorCode == "NullValidator");
+  }
+
+  [Theory(DisplayName = "Validate: it should fail when None is combined with a maximum delay.")]
+  [InlineData(0)]
+  [InlineData(100)]
+  [InlineData(-1)]
+  public void Given_NoneWithMaximumDelay_When_Validate_Then_NullValidator(int maximumDelay)
+  {
+    RetrySettings settings = new() { MaximumDelay = maximumDelay };
+
+    ValidationResult result = _validator.Validate(settings);
+
+    Assert.Contains(result.Errors, e => e.PropertyName == nameof(RetrySettings.MaximumDelay) && e.ErrorCode == "NullValidator");
+  }
+
+  [Theory(DisplayName = "Validate: it should succeed when a retry algorithm has a null or positive maximum attempt count.")]
+  [InlineData(null)]
+  [InlineData(1)]
+  [InlineData(5)]
+  public void Given_ValidMaximumAttempts_When_Validate_Then_Success(int? maximumAttempts)
+  {
+    RetrySettings settings = CreateFixedSettings();
+    settings.MaximumAttempts = maximumAttempts;
+
+    ValidationResult result = _validator.Validate(settings);
+
+    Assert.True(result.IsValid);
+  }
+
+  [Theory(DisplayName = "Validate: it should fail when a retry algorithm has a zero or negative maximum attempt count.")]
+  [InlineData(0)]
+  [InlineData(-1)]
+  public void Given_InvalidMaximumAttempts_When_Validate_Then_GreaterThanValidator(int maximumAttempts)
+  {
+    RetrySettings settings = CreateFixedSettings();
+    settings.MaximumAttempts = maximumAttempts;
+
+    ValidationResult result = _validator.Validate(settings);
+
     Assert.Contains(result.Errors, e => e.PropertyName == nameof(RetrySettings.MaximumAttempts) && e.ErrorCode == "GreaterThanValidator");
+  }
+
+  [Theory(DisplayName = "Validate: it should succeed when a retry algorithm has a null maximum delay or a maximum delay at least equal to Delay.")]
+  [InlineData(null)]
+  [InlineData(100)]
+  [InlineData(250)]
+  public void Given_ValidMaximumDelay_When_Validate_Then_Success(int? maximumDelay)
+  {
+    RetrySettings settings = CreateFixedSettings();
+    settings.MaximumDelay = maximumDelay;
+
+    ValidationResult result = _validator.Validate(settings);
+
+    Assert.True(result.IsValid);
+  }
+
+  [Theory(DisplayName = "Validate: it should fail when a retry algorithm has a zero or negative maximum delay.")]
+  [InlineData(0)]
+  [InlineData(-1)]
+  public void Given_InvalidMaximumDelay_When_Validate_Then_GreaterThanValidator(int maximumDelay)
+  {
+    RetrySettings settings = CreateFixedSettings();
+    settings.MaximumDelay = maximumDelay;
+
+    ValidationResult result = _validator.Validate(settings);
+
+    Assert.Contains(result.Errors, e => e.PropertyName == nameof(RetrySettings.MaximumDelay) && e.ErrorCode == "GreaterThanValidator");
+  }
+
+  [Fact(DisplayName = "Validate: it should fail when MaximumDelay is one millisecond below Delay.")]
+  public void Given_MaximumDelayBelowDelay_When_Validate_Then_GreaterThanOrEqualValidator()
+  {
+    RetrySettings settings = CreateFixedSettings();
+    settings.MaximumDelay = 99;
+
+    ValidationResult result = _validator.Validate(settings);
+
+    Assert.Contains(result.Errors, e => e.PropertyName == nameof(RetrySettings.MaximumDelay) && e.ErrorCode == "GreaterThanOrEqualValidator");
+  }
+
+  [Fact(DisplayName = "Validate: it should succeed when MaximumDelay equals Delay.")]
+  public void Given_MaximumDelayEqualToDelay_When_Validate_Then_Success()
+  {
+    RetrySettings settings = CreateFixedSettings();
+    settings.MaximumDelay = settings.Delay;
+
+    ValidationResult result = _validator.Validate(settings);
+
+    Assert.True(result.IsValid);
   }
 
   [Fact(DisplayName = "Validate: it should fail when None is combined with a positive delay.")]
@@ -85,7 +173,13 @@ public class RetrySettingsValidatorTests
   [Fact(DisplayName = "Validate: it should succeed when a fixed retry delay is one millisecond.")]
   public void Given_FixedDelayOfOne_When_Validate_Then_Success()
   {
-    RetrySettings settings = new() { Algorithm = RetryAlgorithm.Fixed, Delay = 1 };
+    RetrySettings settings = new()
+    {
+      Algorithm = RetryAlgorithm.Fixed,
+      Delay = 1,
+      MaximumAttempts = 1,
+      MaximumDelay = 1
+    };
 
     ValidationResult result = _validator.Validate(settings);
 
@@ -119,7 +213,9 @@ public class RetrySettingsValidatorTests
     {
       Algorithm = RetryAlgorithm.Exponential,
       Delay = 100,
-      ExponentialBase = 1
+      ExponentialBase = 1,
+      MaximumAttempts = 3,
+      MaximumDelay = 200
     };
 
     ValidationResult result = _validator.Validate(settings);
@@ -134,7 +230,9 @@ public class RetrySettingsValidatorTests
     {
       Algorithm = RetryAlgorithm.Exponential,
       Delay = 100,
-      ExponentialBase = 2
+      ExponentialBase = 2,
+      MaximumAttempts = 3,
+      MaximumDelay = 400
     };
 
     ValidationResult result = _validator.Validate(settings);
@@ -145,12 +243,8 @@ public class RetrySettingsValidatorTests
   [Fact(DisplayName = "Validate: it should fail when a non-exponential algorithm has a non-zero ExponentialBase.")]
   public void Given_FixedWithExponentialBase_When_Validate_Then_EqualValidator()
   {
-    RetrySettings settings = new()
-    {
-      Algorithm = RetryAlgorithm.Fixed,
-      Delay = 100,
-      ExponentialBase = 2
-    };
+    RetrySettings settings = CreateFixedSettings();
+    settings.ExponentialBase = 2;
 
     ValidationResult result = _validator.Validate(settings);
 
@@ -164,7 +258,9 @@ public class RetrySettingsValidatorTests
     {
       Algorithm = RetryAlgorithm.Random,
       Delay = 100,
-      RandomVariation = 99
+      RandomVariation = 99,
+      MaximumAttempts = 2,
+      MaximumDelay = 100
     };
 
     ValidationResult result = _validator.Validate(settings);
@@ -179,7 +275,9 @@ public class RetrySettingsValidatorTests
     {
       Algorithm = RetryAlgorithm.Random,
       Delay = 100,
-      RandomVariation = 100
+      RandomVariation = 100,
+      MaximumAttempts = 2,
+      MaximumDelay = 100
     };
 
     ValidationResult result = _validator.Validate(settings);
@@ -194,7 +292,9 @@ public class RetrySettingsValidatorTests
     {
       Algorithm = RetryAlgorithm.Random,
       Delay = 100,
-      RandomVariation = 0
+      RandomVariation = 0,
+      MaximumAttempts = 2,
+      MaximumDelay = 100
     };
 
     ValidationResult result = _validator.Validate(settings);
@@ -209,11 +309,21 @@ public class RetrySettingsValidatorTests
     {
       Algorithm = RetryAlgorithm.Linear,
       Delay = 100,
-      RandomVariation = 10
+      RandomVariation = 10,
+      MaximumAttempts = 2,
+      MaximumDelay = 200
     };
 
     ValidationResult result = _validator.Validate(settings);
 
     Assert.Contains(result.Errors, e => e.PropertyName == nameof(RetrySettings.RandomVariation) && e.ErrorCode == "EqualValidator");
   }
+
+  private static RetrySettings CreateFixedSettings() => new()
+  {
+    Algorithm = RetryAlgorithm.Fixed,
+    Delay = 100,
+    MaximumAttempts = 3,
+    MaximumDelay = 100
+  };
 }

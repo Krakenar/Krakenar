@@ -104,7 +104,13 @@ internal sealed class OutboxProcessor : IOutboxProcessor
       RetryAlgorithm.Random => Random.Shared.NextInt64((long)retry.Delay - retry.RandomVariation, (long)retry.Delay + retry.RandomVariation + 1),
       _ => throw new NotSupportedException($"The retry algorithm '{retry.Algorithm}' is not supported."),
     };
-    return (delay.HasValue && double.IsFinite(delay.Value)) ? TimeSpan.FromMilliseconds(delay.Value) : null;
+    if (delay.HasValue && retry.MaximumDelay.HasValue)
+    {
+      delay = Math.Min(delay.Value, retry.MaximumDelay.Value);
+    }
+    return (delay.HasValue && double.IsFinite(delay.Value) && delay.Value < TimeSpan.MaxValue.TotalMilliseconds)
+      ? TimeSpan.FromMilliseconds(delay.Value)
+      : null;
   }
 
   private static string ToError(Exception exception)
