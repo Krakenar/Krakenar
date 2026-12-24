@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
+using System.Runtime.ExceptionServices;
 
 namespace Krakenar.Core.Cqrs;
 
@@ -23,7 +24,16 @@ public class QueryBus : IQueryBus
       ?? throw new InvalidOperationException($"The handler {handlerType} must define a '{HandlerName}' method.");
 
     object[] parameters = [query, cancellationToken];
-    object? result = handle.Invoke(handler, parameters);
+    object? result;
+    try
+    {
+      result = handle.Invoke(handler, parameters);
+    }
+    catch (TargetInvocationException exception) when (exception.InnerException is not null)
+    {
+      ExceptionDispatchInfo.Capture(exception.InnerException).Throw();
+      throw;
+    }
 
     if (result is not Task<TResult> task)
     {
