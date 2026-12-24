@@ -54,8 +54,8 @@ internal sealed class CreateOrReplaceRealmCommandHandler : ICommandHandler<Creat
     }
 
     Slug uniqueSlug = new(payload.UniqueSlug);
-    UniqueNameSettings uniqueNameSettings = new(payload.UniqueNameSettings);
-    PasswordSettings passwordSettings = new(payload.PasswordSettings);
+    UniqueNameSettings uniqueNameSettings = UniqueNameSettings.Create(payload.UniqueNameSettings);
+    PasswordSettings passwordSettings = PasswordSettings.Create(payload.PasswordSettings);
 
     bool created = false;
     if (realm is null)
