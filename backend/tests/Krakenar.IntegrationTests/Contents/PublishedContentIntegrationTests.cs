@@ -2,6 +2,7 @@ using Krakenar.Builders;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Actors;
 using Krakenar.Contracts.Contents;
+using Krakenar.Contracts.Localization;
 using Krakenar.Contracts.Search;
 using Krakenar.Core;
 using Krakenar.Core.Contents;
@@ -75,8 +76,11 @@ public class PublishedContentIntegrationTests : IntegrationTests
 
     Assert.NotNull(content);
     Assert.Equal(published.Id, content.Id);
+    AssertPublishedContentType(content.ContentType, _pageType);
     Assert.Empty(content.Locales);
     AssertPublishedLocale(content.Invariant, "about", "About", "The about page.", published.Version);
+    Assert.Null(content.Invariant!.Language);
+    Assert.Null(content.Invariant.Content);
     PublishedContentEntity persisted = Assert.Single(await LoadPublishedContentsAsync(published.Id));
     Assert.Null(persisted.LanguageId);
     Assert.Equal("about", persisted.UniqueName);
@@ -98,13 +102,17 @@ public class PublishedContentIntegrationTests : IntegrationTests
 
     Assert.NotNull(content);
     Assert.Equal(published.Id, content.Id);
+    AssertPublishedContentType(content.ContentType, _articleType);
     Assert.NotNull(content.Invariant);
     Assert.Equal("clean-architecture", content.Invariant.UniqueName);
     Assert.Equal("The Clean Architecture", content.Invariant.DisplayName);
     Assert.Equal("An article.", content.Invariant.Description);
+    Assert.Null(content.Invariant.Language);
     Assert.Equal(2, content.Locales.Count);
-    Assert.Contains(content.Locales, locale => locale.UniqueName == "clean-architecture" && locale.DisplayName == "The Clean Architecture");
-    Assert.Contains(content.Locales, locale => locale.UniqueName == "architecture-propre" && locale.DisplayName == "Architecture propre" && locale.Description == "Un article.");
+    PublishedContentLocaleDto english = Assert.Single(content.Locales, locale => locale.UniqueName == "clean-architecture" && locale.DisplayName == "The Clean Architecture");
+    PublishedContentLocaleDto french = Assert.Single(content.Locales, locale => locale.UniqueName == "architecture-propre" && locale.DisplayName == "Architecture propre" && locale.Description == "Un article.");
+    AssertPublishedLanguage(english.Language, _english);
+    AssertPublishedLanguage(french.Language, _french);
 
     PublishedContentEntity[] persisted = await LoadPublishedContentsAsync(published.Id);
     Assert.Equal(3, persisted.Length);
@@ -126,6 +134,7 @@ public class PublishedContentIntegrationTests : IntegrationTests
 
     Assert.NotNull(content);
     Assert.Equal(published.Id, content.Id);
+    AssertPublishedContentType(content.ContentType, _articleType);
     Assert.Null(content.Invariant);
     PublishedContentLocaleDto locale = Assert.Single(content.Locales);
     PublishedContentEntity persisted = Assert.Single(await LoadPublishedContentsAsync(published.Id));
@@ -134,6 +143,8 @@ public class PublishedContentIntegrationTests : IntegrationTests
     Assert.Equal("hexagonal", locale.UniqueName);
     Assert.Equal("Hexagonal", locale.DisplayName);
     Assert.Equal("Ports and adapters.", locale.Description);
+    AssertPublishedLanguage(locale.Language, _english);
+    Assert.Null(locale.Content);
   }
 
   [Fact(DisplayName = "It should return the published content when found by invariant key.")]
@@ -357,6 +368,12 @@ public class PublishedContentIntegrationTests : IntegrationTests
     Assert.Equal(ActorType.User, locale.PublishedBy.Type);
     Assert.Equal("admin", locale.PublishedBy.DisplayName);
     Assert.Equal(DateTime.UtcNow, locale.PublishedOn, TimeSpan.FromSeconds(10));
+    Assert.Null(locale.Language);
+    Assert.NotNull(locale.Content);
+    Assert.Equal(contact.Id, locale.Content.Id);
+    AssertPublishedContentType(locale.Content.ContentType, _pageType);
+    Assert.Null(locale.Content.Invariant);
+    Assert.Empty(locale.Content.Locales);
     Assert.Equal(3, await _database.PublishedContents.AsNoTracking().CountAsync(x => x.ContentType!.Id == _pageType.EntityId && payload.Ids.Contains(x.Content!.Id)));
   }
 
@@ -387,12 +404,23 @@ public class PublishedContentIntegrationTests : IntegrationTests
     });
 
     Assert.Equal(1, invariant.Total);
-    Assert.Equal("clean-architecture", Assert.Single(invariant.Items).UniqueName);
+    PublishedContentLocaleDto invariantLocale = Assert.Single(invariant.Items);
+    Assert.Equal("clean-architecture", invariantLocale.UniqueName);
+    Assert.Null(invariantLocale.Language);
+    Assert.NotNull(invariantLocale.Content);
+    Assert.Equal(article.Id, invariantLocale.Content.Id);
+    AssertPublishedContentType(invariantLocale.Content.ContentType, _articleType);
     Assert.Equal(1, french.Total);
     PublishedContentLocaleDto locale = Assert.Single(french.Items);
     Assert.Equal("architecture-propre", locale.UniqueName);
     Assert.Equal("Architecture propre", locale.DisplayName);
     Assert.Equal("Un article.", locale.Description);
+    AssertPublishedLanguage(locale.Language, _french);
+    Assert.NotNull(locale.Content);
+    Assert.Equal(article.Id, locale.Content.Id);
+    AssertPublishedContentType(locale.Content.ContentType, _articleType);
+    Assert.Null(locale.Content.Invariant);
+    Assert.Empty(locale.Content.Locales);
   }
 
   [Fact(DisplayName = "It should return an empty search result when no published content matches.")]
@@ -568,5 +596,22 @@ public class PublishedContentIntegrationTests : IntegrationTests
     Assert.Equal(ActorType.User, locale.PublishedBy.Type);
     Assert.Equal("admin", locale.PublishedBy.DisplayName);
     Assert.Equal(DateTime.UtcNow, locale.PublishedOn, TimeSpan.FromSeconds(10));
+  }
+
+  private static void AssertPublishedContentType(PublishedContentTypeDto dto, ContentType contentType)
+  {
+    Assert.Equal(contentType.EntityId, dto.Id);
+    Assert.Equal(contentType.IsInvariant, dto.IsInvariant);
+    Assert.Equal(contentType.UniqueName.Value, dto.UniqueName);
+    Assert.Equal(contentType.DisplayName?.Value, dto.DisplayName);
+    Assert.Equal(contentType.Description?.Value, dto.Description);
+  }
+
+  private static void AssertPublishedLanguage(PublishedLanguageDto? dto, Language language)
+  {
+    Assert.NotNull(dto);
+    Assert.Equal(language.EntityId, dto.Id);
+    Assert.Equal(language.IsDefault, dto.IsDefault);
+    Assert.Equal(language.Locale.Code, dto.Locale.Code);
   }
 }

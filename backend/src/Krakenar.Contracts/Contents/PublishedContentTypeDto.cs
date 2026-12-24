@@ -15,7 +15,7 @@ public class PublishedContentTypeDto
   //public List<FieldDefinitionDto> Fields { get; set; } = [];
   #endregion
 
-  public override bool Equals(object? obj) => obj is ContentTypeDto contentType && contentType.Id == Id;
+  public override bool Equals(object? obj) => obj is PublishedContentTypeDto contentType && contentType.Id == Id;
   public override int GetHashCode() => Id.GetHashCode();
   public override string ToString() => $"{DisplayName ?? UniqueName} | {base.ToString()} (Id={Id})";
 }
