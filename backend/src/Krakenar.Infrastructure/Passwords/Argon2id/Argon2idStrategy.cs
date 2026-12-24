@@ -6,8 +6,6 @@ public sealed class Argon2idStrategy : IPasswordStrategy
 {
   private readonly Argon2idSettings _settings;
 
-  public string Key => Argon2idPassword.Key;
-
   public Argon2idStrategy(Argon2idSettings settings)
   {
     _settings = settings;
