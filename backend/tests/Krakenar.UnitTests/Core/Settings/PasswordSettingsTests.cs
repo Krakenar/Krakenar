@@ -35,12 +35,12 @@ public class PasswordSettingsTests
     Assert.Equal("PBKDF2", settings.HashingStrategy);
   }
 
-  [Fact(DisplayName = "ctor: it should copy settings from IPasswordSettings.")]
-  public void Given_PasswordSettings_When_CopyConstructed_Then_EqualValues()
+  [Fact(DisplayName = "Create: it should copy settings from IPasswordSettings.")]
+  public void Given_PasswordSettings_When_Create_Then_EqualValues()
   {
     PasswordSettingsDto source = new(12, 6, false, false, true, false, "ARGON2ID");
 
-    PasswordSettings copy = new(source);
+    PasswordSettings copy = PasswordSettings.Create(source);
 
     Assert.Equal(source.RequiredLength, copy.RequiredLength);
     Assert.Equal(source.RequiredUniqueChars, copy.RequiredUniqueChars);
@@ -49,6 +49,58 @@ public class PasswordSettingsTests
     Assert.Equal(source.RequireUppercase, copy.RequireUppercase);
     Assert.Equal(source.RequireDigit, copy.RequireDigit);
     Assert.Equal(source.HashingStrategy, copy.HashingStrategy);
+  }
+
+  [Fact(DisplayName = "Create: it should preserve a non-default hashing strategy.")]
+  public void Given_Argon2idHashingStrategy_When_Create_Then_HashingStrategySet()
+  {
+    PasswordSettingsDto source = new(8, 8, true, true, true, true, "Argon2id");
+
+    PasswordSettings settings = PasswordSettings.Create(source);
+
+    Assert.Equal("Argon2id", settings.HashingStrategy);
+  }
+
+  [Fact(DisplayName = "Create: it should throw ValidationException when RequiredUniqueChars exceeds RequiredLength.")]
+  public void Given_UniqueCharsAboveLength_When_Create_Then_ValidationException()
+  {
+    PasswordSettingsDto source = new(4, 5, false, false, false, false, "PBKDF2");
+
+    ValidationException exception = Assert.Throws<ValidationException>(() => PasswordSettings.Create(source));
+
+    Assert.Contains(exception.Errors, e => e.PropertyName == nameof(PasswordSettings.RequiredUniqueChars) && e.ErrorCode == "LessThanOrEqualValidator");
+  }
+
+  [Fact(DisplayName = "Create: it should throw ValidationException when HashingStrategy is empty.")]
+  public void Given_EmptyHashingStrategy_When_Create_Then_ValidationException()
+  {
+    PasswordSettingsDto source = new(8, 8, true, true, true, true, string.Empty);
+
+    ValidationException exception = Assert.Throws<ValidationException>(() => PasswordSettings.Create(source));
+
+    Assert.Contains(exception.Errors, e => e.PropertyName == nameof(PasswordSettings.HashingStrategy) && e.ErrorCode == "NotEmptyValidator");
+  }
+
+  [Fact(DisplayName = "Create: it should accept RequiredUniqueChars equal to RequiredLength.")]
+  public void Given_UniqueCharsEqualToLength_When_Create_Then_PropertiesSet()
+  {
+    PasswordSettingsDto source = new(4, 4, true, true, true, true, "PBKDF2");
+
+    PasswordSettings settings = PasswordSettings.Create(source);
+
+    Assert.Equal(4, settings.RequiredLength);
+    Assert.Equal(4, settings.RequiredUniqueChars);
+  }
+
+  [Fact(DisplayName = "Create: it should accept the maximum hashing strategy length.")]
+  public void Given_MaximumHashingStrategy_When_Create_Then_ValueSet()
+  {
+    string hashingStrategy = new('P', byte.MaxValue);
+    PasswordSettingsDto source = new(8, 8, true, true, true, true, hashingStrategy);
+
+    PasswordSettings settings = PasswordSettings.Create(source);
+
+    Assert.Equal(hashingStrategy, settings.HashingStrategy);
   }
 
   [Fact(DisplayName = "ctor: it should throw ValidationException when RequiredUniqueChars exceeds RequiredLength.")]

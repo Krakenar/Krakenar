@@ -4,7 +4,6 @@ using Krakenar.Contracts.Settings;
 using Krakenar.Contracts.Users;
 using Krakenar.Core.Passwords;
 using Krakenar.Core.Realms;
-using Krakenar.Core.Settings;
 using Krakenar.Core.Users;
 using Krakenar.Infrastructure.Passwords;
 using Krakenar.Infrastructure.Passwords.Argon2id;
@@ -140,22 +139,12 @@ public class PasswordHashingIntegrationTests : IntegrationTests
     Assert.NotNull(read);
     Assert.Equal(hashingStrategy, read.PasswordSettings.HashingStrategy);
 
-    realm.Update(
-      displayName: null,
-      description: null,
-      url: null,
-      uniqueNameSettings: null,
-      passwordSettings: new PasswordSettings(read.PasswordSettings),
-      requireUniqueEmail: null,
-      requireConfirmedAccount: null,
-      customAttributes: null,
-      Context.Timestamp,
-      Context.Party);
-    realm.ClearChanges();
+    Realm persisted = Assert.IsType<Realm>(await _realmRepository.LoadAsync(realm.Id));
+    Assert.Equal(hashingStrategy, persisted.PasswordSettings.HashingStrategy);
 
-    Context.Realm = realm;
+    Context.Realm = persisted;
     IRealmQuerier realmQuerier = ServiceProvider.GetRequiredService<IRealmQuerier>();
-    ResolvedRealm? resolved = await realmQuerier.ResolveAsync(realm.UniqueSlug.Value);
+    ResolvedRealm? resolved = await realmQuerier.ResolveAsync(persisted.UniqueSlug.Value);
     Assert.NotNull(resolved);
     Context.RealmRowId = resolved.RowId;
     Assert.Equal(hashingStrategy, Context.PasswordSettings.HashingStrategy);
