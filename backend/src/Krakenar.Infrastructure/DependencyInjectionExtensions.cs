@@ -17,6 +17,7 @@ using Krakenar.Infrastructure.Passwords.Pbkdf2;
 using Krakenar.Infrastructure.Tokens;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Quartz;
 
 namespace Krakenar.Infrastructure;
 
@@ -25,10 +26,8 @@ public static class DependencyInjectionExtensions
   public static IServiceCollection AddKrakenarInfrastructure(this IServiceCollection services)
   {
     return services
-      .AddHostedService<PurgeTokenBlacklistBackgroundService>()
-      .AddHostedService<PublishOutboxEventsBackgroundService>()
-      .AddHostedService<SendMessagesBackgroundService>()
       .AddHttpClient()
+      .AddJobs()
       .AddSingleton(serviceProvider => Argon2idSettings.Initialize(serviceProvider.GetService<IConfiguration>()))
       .AddSingleton(serviceProvider => EncryptionSettings.Initialize(serviceProvider.GetService<IConfiguration>()))
       .AddSingleton(serviceProvider => Pbkdf2Settings.Initialize(serviceProvider.GetService<IConfiguration>()))
@@ -46,5 +45,25 @@ public static class DependencyInjectionExtensions
       .AddScoped<IMessageProcessor, MessageProcessor>()
       .AddScoped<IMessageWorker, MessageWorker>()
       .AddScoped<ITokenManager, TokenManager>();
+  }
+
+  private static IServiceCollection AddJobs(this IServiceCollection services)
+  {
+    services.AddQuartz(quartz =>
+    {
+      quartz.ScheduleJob<PublishOutboxEventsJob>(trigger => trigger
+        .WithIdentity(nameof(PublishOutboxEventsJob))
+        .StartNow()
+        .WithSimpleSchedule(schedule => schedule.WithInterval(TimeSpan.FromSeconds(1)).RepeatForever()));
+      quartz.ScheduleJob<SendMessagesJob>(trigger => trigger
+        .WithIdentity(nameof(SendMessagesJob))
+        .StartNow()
+        .WithSimpleSchedule(schedule => schedule.WithInterval(TimeSpan.FromSeconds(5)).RepeatForever()));
+      quartz.ScheduleJob<PurgeTokenBlacklistJob>(trigger => trigger
+        .WithIdentity(nameof(PurgeTokenBlacklistJob))
+        .StartNow()
+        .WithSimpleSchedule(schedule => schedule.WithInterval(TimeSpan.FromHours(1)).RepeatForever()));
+    });
+    return services.AddQuartzHostedService(options => options.WaitForJobsToComplete = true);
   }
 }
