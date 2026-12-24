@@ -64,6 +64,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Using Include="System.Collections" />
     <Using Include="System.Linq.Expressions" />
     <Using Include="System.Reflection" />
     <Using Include="System.Text" />

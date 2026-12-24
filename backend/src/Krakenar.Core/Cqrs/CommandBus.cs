@@ -1,5 +1,4 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
-using System.Runtime.ExceptionServices;
 
 namespace Krakenar.Core.Cqrs;
 

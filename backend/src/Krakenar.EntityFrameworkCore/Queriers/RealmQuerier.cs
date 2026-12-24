@@ -56,11 +56,14 @@ internal sealed class RealmQuerier : IRealmQuerier
   public async Task<ResolvedRealm?> ResolveAsync(string idOrUniqueSlug, CancellationToken cancellationToken)
   {
     RealmEntity? realm = null;
+
     if (Guid.TryParse(idOrUniqueSlug, out Guid id))
     {
       realm = await _database.Realms.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
     }
+
     realm ??= await _database.Realms.AsNoTracking().SingleOrDefaultAsync(x => x.UniqueSlug == Slug.Normalize(idOrUniqueSlug), cancellationToken);
+
     if (realm is null)
     {
       return null;

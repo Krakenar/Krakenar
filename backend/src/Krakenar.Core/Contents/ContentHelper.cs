@@ -2,5 +2,5 @@
 
 public static class ContentHelper
 {
-  public static bool IsInvariant(string language) => language.Trim().Equals("invariant", StringComparison.InvariantCultureIgnoreCase);
+  public static bool IsInvariant(string language) => language.Trim().Equals("invariant", StringComparison.OrdinalIgnoreCase);
 }

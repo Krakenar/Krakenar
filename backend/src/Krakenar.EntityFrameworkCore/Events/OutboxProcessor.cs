@@ -4,7 +4,6 @@ using Krakenar.EntityFrameworkCore.Entities;
 using Krakenar.Infrastructure.Events;
 using Logitar;
 using Microsoft.EntityFrameworkCore;
-using System.Collections;
 
 namespace Krakenar.EntityFrameworkCore.Events;
 

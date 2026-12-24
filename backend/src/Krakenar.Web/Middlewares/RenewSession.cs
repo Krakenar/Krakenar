@@ -1,5 +1,7 @@
 ﻿using Krakenar.Contracts.Sessions;
+using Krakenar.Core;
 using Krakenar.Web.Extensions;
+using Microsoft.Net.Http.Headers;
 
 namespace Krakenar.Web.Middlewares;
 
@@ -14,7 +16,7 @@ public sealed class RenewSession
 
   public async Task InvokeAsync(HttpContext context, ISessionService sessionService)
   {
-    if (!context.IsSignedIn())
+    if (!context.Request.Headers.ContainsKey(HeaderNames.Authorization) && !context.GetSessionId().HasValue)
     {
       if (context.Request.Cookies.TryGetValue(Cookies.RefreshToken, out string? refreshToken) && refreshToken is not null)
       {
@@ -24,7 +26,7 @@ public sealed class RenewSession
           SessionDto session = await sessionService.RenewAsync(payload);
           context.SignIn(session);
         }
-        catch (Exception)
+        catch (UnauthorizedException)
         {
           context.Response.Cookies.Delete(Cookies.RefreshToken);
         }

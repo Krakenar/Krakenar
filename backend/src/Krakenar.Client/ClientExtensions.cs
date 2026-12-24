@@ -17,7 +17,7 @@ internal static class ClientExtensions
 
     if (!string.IsNullOrWhiteSpace(settings.ApiKey))
     {
-      client.DefaultRequestHeaders.Add(Headers.ApiKey, settings.ApiKey.Trim());
+      client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(Schemes.Bearer, settings.ApiKey.Trim());
     }
     if (settings.Basic is not null)
     {
@@ -44,7 +44,7 @@ internal static class ClientExtensions
 
     if (!string.IsNullOrWhiteSpace(options.ApiKey))
     {
-      request.Headers.Add(Headers.ApiKey, options.ApiKey.Trim());
+      request.Headers.Authorization = new AuthenticationHeaderValue(Schemes.Bearer, options.ApiKey.Trim());
     }
     if (options.Basic is not null)
     {

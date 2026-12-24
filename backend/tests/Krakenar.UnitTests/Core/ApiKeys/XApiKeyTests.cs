@@ -42,4 +42,27 @@ public class XApiKeyTests
   {
     Assert.Throws<ArgumentException>(() => XApiKey.Decode(value));
   }
+
+  [Fact(DisplayName = "HasPrefix: it should accept a three-part value that starts with KK.")]
+  public void Given_ApiKeyShape_When_HasPrefix_Then_True()
+  {
+    string secret = Convert.ToBase64String(Enumerable.Repeat((byte)7, XApiKey.SecretLength).ToArray());
+    string encoded = new XApiKey(Guid.NewGuid(), secret).ToString();
+
+    Assert.True(XApiKey.HasPrefix(encoded));
+    Assert.True(XApiKey.HasPrefix("KK.not-a-guid.not-a-secret"));
+  }
+
+  [Theory(DisplayName = "HasPrefix: it should reject values that are not a three-part KK key.")]
+  [InlineData("")]
+  [InlineData("KK")]
+  [InlineData("KK.onlytwo")]
+  [InlineData("KK.a.b.c")]
+  [InlineData("kk.abc.def")]
+  [InlineData("RT.abc.def")]
+  [InlineData("Bearer KK.abc.def")]
+  public void Given_OtherValue_When_HasPrefix_Then_False(string value)
+  {
+    Assert.False(XApiKey.HasPrefix(value));
+  }
 }
