@@ -1,9 +1,8 @@
 ﻿using FluentValidation;
-using Krakenar.Core.Cqrs;
 
-namespace Krakenar.EntityFrameworkCore.Events;
+namespace Krakenar.Infrastructure.Events;
 
-internal sealed class RetrySettingsValidator : AbstractValidator<RetrySettings>
+public sealed class RetrySettingsValidator : AbstractValidator<RetrySettings>
 {
   public RetrySettingsValidator()
   {
@@ -14,7 +13,6 @@ internal sealed class RetrySettingsValidator : AbstractValidator<RetrySettings>
       .Otherwise(() => RuleFor(x => x.ExponentialBase).Equal(0));
     When(x => x.Algorithm == RetryAlgorithm.Random, () => RuleFor(x => x.RandomVariation).GreaterThan(0).LessThan(x => x.Delay))
       .Otherwise(() => RuleFor(x => x.RandomVariation).Equal(0));
-    RuleFor(x => x.MaximumRetries).GreaterThanOrEqualTo(0);
-    RuleFor(x => x.MaximumDelay).GreaterThanOrEqualTo(0);
+    RuleFor(x => x.MaximumAttempts).GreaterThan(0);
   }
 }

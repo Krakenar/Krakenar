@@ -1,5 +1,5 @@
 ﻿using FluentValidation;
-using Krakenar.Core.Cqrs;
+using Krakenar.Infrastructure.Events;
 using Microsoft.Extensions.Configuration;
 
 namespace Krakenar.EntityFrameworkCore.Events;

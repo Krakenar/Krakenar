@@ -1,4 +1,4 @@
-using Krakenar.Core.Cqrs;
+﻿using Krakenar.Infrastructure.Events;
 using Microsoft.Extensions.Configuration;
 
 namespace Krakenar.Core.Cqrs;
