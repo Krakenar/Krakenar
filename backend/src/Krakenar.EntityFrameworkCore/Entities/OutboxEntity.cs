@@ -28,6 +28,24 @@ internal sealed class OutboxEntity
   {
   }
 
+  public void Fail(DateTime nextAttemptOn, string error)
+  {
+    Attempts++;
+    NextAttemptOn = nextAttemptOn.AsUniversalTime();
+
+    Error = error;
+  }
+
+  public void Succeed(DateTime? timestamp = null)
+  {
+    PublishedOn = (timestamp ?? DateTime.Now).AsUniversalTime();
+
+    Attempts++;
+    NextAttemptOn = null;
+
+    Error = null;
+  }
+
   public override bool Equals(object? obj) => obj is OutboxEntity entity && entity.EventId == EventId;
   public override int GetHashCode() => EventId.GetHashCode();
   public override string ToString() => $"{base.ToString()} (EventId={EventId})";

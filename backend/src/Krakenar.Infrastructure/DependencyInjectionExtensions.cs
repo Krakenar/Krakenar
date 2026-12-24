@@ -5,6 +5,7 @@ using Krakenar.Core.Messages;
 using Krakenar.Core.Passwords;
 using Krakenar.Core.Tokens;
 using Krakenar.Infrastructure.Encryption;
+using Krakenar.Infrastructure.Events;
 using Krakenar.Infrastructure.Messages;
 using Krakenar.Infrastructure.Messages.Mailgun;
 using Krakenar.Infrastructure.Messages.SendGrid;

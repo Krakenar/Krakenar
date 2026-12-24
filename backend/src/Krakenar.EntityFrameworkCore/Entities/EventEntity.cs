@@ -1,5 +1,5 @@
 ﻿using Krakenar.Core;
-using Krakenar.Infrastructure;
+using Krakenar.Infrastructure.Events;
 using Logitar;
 
 namespace Krakenar.EntityFrameworkCore.Entities;

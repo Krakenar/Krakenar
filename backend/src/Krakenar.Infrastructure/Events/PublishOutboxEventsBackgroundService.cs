@@ -2,7 +2,7 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-namespace Krakenar.Infrastructure;
+namespace Krakenar.Infrastructure.Events;
 
 internal sealed class PublishOutboxEventsBackgroundService : BackgroundService
 {
@@ -22,8 +22,8 @@ internal sealed class PublishOutboxEventsBackgroundService : BackgroundService
       try
       {
         using IServiceScope scope = _serviceScopeFactory.CreateScope();
-        //ITokenBlacklist blacklist = scope.ServiceProvider.GetRequiredService<ITokenBlacklist>();
-        //await blacklist.PurgeAsync(cancellationToken);
+        IOutboxWorker worker = scope.ServiceProvider.GetRequiredService<IOutboxWorker>();
+        await worker.PublishAsync(cancellationToken);
       }
       catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
       {

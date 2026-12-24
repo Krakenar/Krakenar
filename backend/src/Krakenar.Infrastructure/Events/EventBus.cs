@@ -1,7 +1,7 @@
 ﻿using Krakenar.Core;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Krakenar.Infrastructure;
+namespace Krakenar.Infrastructure.Events;
 
 public class EventBus : IEventBus
 {
