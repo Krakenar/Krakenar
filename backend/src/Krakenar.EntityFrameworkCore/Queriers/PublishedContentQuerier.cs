@@ -146,7 +146,7 @@ internal class PublishedContentQuerier : IPublishedContentQuerier
     IEnumerable<ActorId> actorIds = contents.SelectMany(content => content.GetActorIds());
     IReadOnlyDictionary<ActorId, ActorDto> actors = await _actorService.FindAsync(actorIds, cancellationToken);
     PublishedMapper mapper = new(actors);
-    return mapper.ToPublishedContent(contents);
+    return mapper.ToContent(contents, mapLocales: true);
   }
 
   private async Task<IReadOnlyCollection<PublishedContentLocaleDto>> MapLocalesAsync(IEnumerable<PublishedContentEntity> locales, CancellationToken cancellationToken)
@@ -154,6 +154,6 @@ internal class PublishedContentQuerier : IPublishedContentQuerier
     IEnumerable<ActorId> actorIds = locales.SelectMany(locale => locale.GetActorIds());
     IReadOnlyDictionary<ActorId, ActorDto> actors = await _actorService.FindAsync(actorIds, cancellationToken);
     PublishedMapper mapper = new(actors);
-    return locales.Select(mapper.ToPublishedContentLocale).ToList().AsReadOnly();
+    return locales.Select(locale => mapper.ToContentLocale(locale, mapContent: true)).ToList().AsReadOnly();
   }
 }

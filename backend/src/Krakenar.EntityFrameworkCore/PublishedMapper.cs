@@ -26,34 +26,40 @@ internal sealed class PublishedMapper
     _actors[ActorId.System] = _system;
   }
 
-  public PublishedContentDto ToPublishedContent(IEnumerable<PublishedContentEntity> sources)
+  public PublishedContentDto ToContent(IEnumerable<PublishedContentEntity> sources, bool mapLocales)
   {
     PublishedContentDto destination = new();
 
-    // TODO(fpion): ContentType
-
-    HashSet<Guid> ids = new(capacity: sources.Count());
+    ContentEntity content;
+    Dictionary<Guid, ContentEntity> contents = new(capacity: sources.Count());
     foreach (PublishedContentEntity source in sources)
     {
-      ContentEntity content = source.Content ?? throw new ArgumentException("The content is required.", nameof(sources));
-      ids.Add(content.Id);
+      content = source.Content ?? throw new ArgumentException("The content is required.", nameof(sources));
+      contents[content.Id] = content;
 
-      PublishedContentLocaleDto locale = ToPublishedContentLocale(source);
-      if (source.LanguageId.HasValue)
+      if (mapLocales)
       {
-        destination.Locales.Add(locale);
-      }
-      else
-      {
-        destination.Invariant = locale;
+        PublishedContentLocaleDto locale = ToContentLocale(source, mapContent: false);
+        if (source.LanguageId.HasValue)
+        {
+          destination.Locales.Add(locale);
+        }
+        else
+        {
+          destination.Invariant = locale;
+        }
       }
     }
-    destination.Id = ids.Single();
+    content = contents.Values.Single();
+    destination.Id = content.Id;
+
+    ContentTypeEntity contentType = content.ContentType ?? throw new ArgumentException("The content type is required.");
+    destination.ContentType = ToContentType(contentType);
 
     return destination;
   }
 
-  public PublishedContentLocaleDto ToPublishedContentLocale(PublishedContentEntity source)
+  public PublishedContentLocaleDto ToContentLocale(PublishedContentEntity source, bool mapContent)
   {
     PublishedContentLocaleDto destination = new()
     {
@@ -66,11 +72,14 @@ internal sealed class PublishedMapper
       PublishedOn = source.PublishedOn.AsUniversalTime()
     };
 
-    // TODO(fpion): Content
+    if (mapContent)
+    {
+      destination.Content = ToContent([source], mapLocales: false);
+    }
 
     if (source.Language is not null)
     {
-      destination.Language = ToPublishedLanguage(source.Language);
+      destination.Language = ToLanguage(source.Language);
     }
     else if (source.LanguageId.HasValue)
     {
@@ -80,17 +89,21 @@ internal sealed class PublishedMapper
     return destination;
   }
 
-  public static PublishedLanguageDto ToPublishedLanguage(LanguageEntity source)
+  public static PublishedContentTypeDto ToContentType(ContentTypeEntity source) => new()
   {
-    PublishedLanguageDto destination = new()
-    {
-      Id = source.Id,
-      IsDefault = source.IsDefault,
-      Locale = new LocaleDto(source.Code)
-    };
+    Id = source.Id,
+    IsInvariant = source.IsInvariant,
+    UniqueName = source.UniqueName,
+    DisplayName = source.DisplayName,
+    Description = source.Description
+  };
 
-    return destination;
-  }
+  public static PublishedLanguageDto ToLanguage(LanguageEntity source) => new()
+  {
+    Id = source.Id,
+    IsDefault = source.IsDefault,
+    Locale = new LocaleDto(source.Code)
+  };
 
   private ActorDto FindActor(string? value) => FindActor(value is null ? null : new ActorId(value));
   private ActorDto FindActor(ActorId? id) => TryFindActor(id) ?? _system;
