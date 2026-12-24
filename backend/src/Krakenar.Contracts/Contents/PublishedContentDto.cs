@@ -4,7 +4,7 @@ public class PublishedContentDto
 {
   public Guid Id { get; set; }
 
-  // TODO(fpion): ContentType
+  public PublishedContentTypeDto ContentType { get; set; } = new();
 
   public PublishedContentLocaleDto? Invariant { get; set; }
   public List<PublishedContentLocaleDto> Locales { get; set; } = [];
