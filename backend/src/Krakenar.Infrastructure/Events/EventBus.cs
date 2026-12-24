@@ -44,12 +44,14 @@ public class EventBus : IEventBus
     if (handlers.Count > 0)
     {
       Type[] parameterTypes = [@event.GetType(), typeof(CancellationToken)];
+
       object[] parameters = [@event, cancellationToken];
       foreach (object handler in handlers)
       {
         Type handlerType = handler.GetType();
         MethodInfo handle = handlerType.GetMethod(HandlerName, parameterTypes)
           ?? throw new InvalidOperationException($"The handler {handlerType} must define a '{HandlerName}' method.");
+
         object? result;
         try
         {
@@ -60,14 +62,13 @@ public class EventBus : IEventBus
           ExceptionDispatchInfo.Capture(exception.InnerException).Throw();
           throw;
         }
-        if (result is Task task)
-        {
-          await task;
-        }
-        else
+
+        if (result is not Task task)
         {
           throw new InvalidOperationException($"The handler {handlerType} {HandlerName} method must return a {nameof(Task)}.");
         }
+
+        await task;
       }
     }
   }
