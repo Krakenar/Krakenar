@@ -1,6 +1,7 @@
 ﻿using Krakenar.Core.ApiKeys;
 using Krakenar.Core.Configuration;
 using Krakenar.Core.Contents;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Dashboard;
 using Krakenar.Core.Fields;
 using Krakenar.Core.Localization;
@@ -16,13 +17,12 @@ using Krakenar.Core.Settings;
 using Krakenar.Core.Templates;
 using Krakenar.Core.Tokens;
 using Krakenar.Core.Users;
-using Logitar.CQRS;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Krakenar.Core;
 
-public static class DependencyInjectionExtensions // TODO(fpion): reimplement Logitar.CQRS
+public static class DependencyInjectionExtensions
 {
   public static IServiceCollection AddKrakenarCore(this IServiceCollection services)
   {
@@ -47,9 +47,8 @@ public static class DependencyInjectionExtensions // TODO(fpion): reimplement Lo
     UserService.Register(services);
     return services
       .AddSingleton(serviceProvider => PasswordSettings.Initialize(serviceProvider.GetRequiredService<IConfiguration>()))
-      .AddSingleton(serviceProvider => RetrySettings.Initialize(serviceProvider.GetRequiredService<IConfiguration>()))
       .AddSingleton(serviceProvider => UniqueNameSettings.Initialize(serviceProvider.GetRequiredService<IConfiguration>()))
-      .AddTransient<ICommandBus, CommandBus>()
+      .AddTransient<ICommandBus, TransactionalCommandBus>()
       .AddTransient<IQueryBus, QueryBus>()
       .AddTransient<ICommandHandler<InitializePlatformCommand, Unit>, InitializePlatformCommandHandler>();
   }
