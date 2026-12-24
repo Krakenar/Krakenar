@@ -14,30 +14,6 @@ public class EventBus : IEventBus
     ServiceProvider = serviceProvider;
   }
 
-  //public virtual async Task PublishAsync(DomainEvent @event, CancellationToken cancellationToken)
-  //{
-  //  IReadOnlyCollection<object> handlers = await GetHandlersAsync(@event, cancellationToken);
-  //  if (handlers.Count > 0)
-  //  {
-  //    Type[] parameterTypes = [@event.GetType(), typeof(CancellationToken)];
-  //    object[] parameters = [@event, cancellationToken];
-  //    foreach (object handler in handlers)
-  //    {
-  //      Type handlerType = handler.GetType();
-  //      MethodInfo handle = handlerType.GetMethod(HandlerName, parameterTypes)
-  //        ?? throw new InvalidOperationException($"The handler {handlerType} must define a '{HandlerName}' method.");
-  //      if (handle.Invoke(handler, parameters) is Task task)
-  //      {
-  //        await task;
-  //      }
-  //      else
-  //      {
-  //        throw new InvalidOperationException($"The handler {handlerType} {HandlerName} method must return a {nameof(Task)}.");
-  //      }
-  //    }
-  //  }
-  //} // TODO(fpion): validate; we would have the same issue in CommandBus & QueryBus.
-
   public virtual async Task PublishAsync(DomainEvent @event, CancellationToken cancellationToken)
   {
     IReadOnlyCollection<object> handlers = await GetHandlersAsync(@event, cancellationToken);
