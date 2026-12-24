@@ -1,7 +1,7 @@
 ﻿using Krakenar.Contracts;
 using Krakenar.Contracts.Configuration;
 using Krakenar.Core.Configuration.Queries;
-using Logitar.CQRS;
+using Krakenar.Core.Cqrs;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Krakenar.Core.Configuration;

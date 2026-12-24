@@ -1,4 +1,4 @@
-﻿using Logitar.CQRS;
+﻿using Krakenar.Core.Cqrs;
 using Microsoft.EntityFrameworkCore;
 
 namespace Krakenar.EntityFrameworkCore;

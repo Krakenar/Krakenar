@@ -2,7 +2,7 @@ using Krakenar.Contracts;
 using Krakenar.Contracts.Configuration;
 using Krakenar.Contracts.Settings;
 using Krakenar.Core.Configuration.Queries;
-using Logitar.CQRS;
+using Krakenar.Core.Cqrs;
 using Moq;
 
 namespace Krakenar.Core.Configuration;

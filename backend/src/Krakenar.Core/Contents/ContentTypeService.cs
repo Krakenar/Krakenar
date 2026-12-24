@@ -3,7 +3,7 @@ using Krakenar.Contracts.Contents;
 using Krakenar.Contracts.Search;
 using Krakenar.Core.Contents.Commands;
 using Krakenar.Core.Contents.Queries;
-using Logitar.CQRS;
+using Krakenar.Core.Cqrs;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Krakenar.Core.Contents;

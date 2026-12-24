@@ -1,6 +1,6 @@
 ﻿using Krakenar.Contracts;
 using Krakenar.Contracts.Realms;
-using Logitar.CQRS;
+using Krakenar.Core.Cqrs;
 
 namespace Krakenar.Core.Realms.Queries;
 

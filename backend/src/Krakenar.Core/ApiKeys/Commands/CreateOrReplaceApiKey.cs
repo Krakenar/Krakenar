@@ -2,9 +2,9 @@ using FluentValidation;
 using Krakenar.Contracts;
 using Krakenar.Contracts.ApiKeys;
 using Krakenar.Core.ApiKeys.Validators;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Passwords;
 using Krakenar.Core.Permissions;
-using Logitar.CQRS;
 
 namespace Krakenar.Core.ApiKeys.Commands;
 

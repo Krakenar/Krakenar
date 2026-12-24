@@ -1,12 +1,12 @@
 ﻿using FluentValidation;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Realms;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Encryption;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Realms.Validators;
 using Krakenar.Core.Settings;
 using Krakenar.Core.Tokens;
-using Logitar.CQRS;
 
 namespace Krakenar.Core.Realms.Commands;
 

@@ -1,8 +1,8 @@
 using FluentValidation;
 using Krakenar.Contracts.Realms;
 using Krakenar.Contracts.Search;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Realms.Validators;
-using Logitar.CQRS;
 
 namespace Krakenar.Core.Realms.Queries;
 

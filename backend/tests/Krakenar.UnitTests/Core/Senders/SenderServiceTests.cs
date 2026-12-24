@@ -1,9 +1,9 @@
 using Krakenar.Contracts;
 using Krakenar.Contracts.Search;
 using Krakenar.Contracts.Senders;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Senders.Commands;
 using Krakenar.Core.Senders.Queries;
-using Logitar.CQRS;
 using Moq;
 
 namespace Krakenar.Core.Senders;

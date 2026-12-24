@@ -1,8 +1,8 @@
 using FluentValidation;
 using Krakenar.Contracts.Roles;
 using Krakenar.Contracts.Search;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Roles.Validators;
-using Logitar.CQRS;
 
 namespace Krakenar.Core.Roles.Queries;
 

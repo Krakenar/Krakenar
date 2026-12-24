@@ -1,5 +1,5 @@
 ﻿using Krakenar.Contracts.Passwords;
-using Logitar.CQRS;
+using Krakenar.Core.Cqrs;
 
 namespace Krakenar.Core.Passwords.Queries;
 

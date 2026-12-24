@@ -1,5 +1,5 @@
 ﻿using Krakenar.Contracts.ApiKeys;
-using Logitar.CQRS;
+using Krakenar.Core.Cqrs;
 
 namespace Krakenar.Core.ApiKeys.Queries;
 
