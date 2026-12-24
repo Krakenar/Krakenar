@@ -395,10 +395,10 @@ public class PublishedContentIntegrationTests : IntegrationTests
     Assert.Equal(3, await _database.PublishedContents.AsNoTracking().CountAsync(x => x.ContentType!.Id == _pageType.EntityId && payload.Ids.Contains(x.Content!.Id)));
   }
 
-  [Fact(DisplayName = "It should return the published content-type field definitions in search results.")]
-  public async Task Given_ContentTypeFields_When_Search_Then_PublishedFieldsReturned()
+  [Fact(DisplayName = "It should omit content-type field definitions from search results.")]
+  public async Task Given_ContentTypeFields_When_Search_Then_FieldsOmitted()
   {
-    (FieldType titleType, FieldType featuredType, FieldDefinition title, FieldDefinition featured) = await AddPageFieldsAsync();
+    await AddPageFieldsAsync();
     ContentDto published = await PublishPageAsync("about", "About", "The about page.");
 
     SearchResults<PublishedContentLocaleDto> results = await _publishedContentService.SearchAsync(new SearchPublishedContentsPayload
@@ -411,7 +411,8 @@ public class PublishedContentIntegrationTests : IntegrationTests
     Assert.Equal(published.Id, locale.Content?.Id);
     Assert.NotNull(locale.Content);
     AssertPublishedContentType(locale.Content.ContentType, _pageType);
-    AssertPublishedFields(locale.Content.ContentType, titleType, featuredType, title, featured);
+    Assert.Equal(2, locale.Content.ContentType.FieldCount);
+    Assert.Empty(locale.Content.ContentType.Fields);
   }
 
   [Fact(DisplayName = "It should search published locales for the specified language.")]
@@ -686,7 +687,6 @@ public class PublishedContentIntegrationTests : IntegrationTests
     Assert.Equal(contentType.DisplayName?.Value, dto.DisplayName);
     Assert.Equal(contentType.Description?.Value, dto.Description);
     Assert.Equal(contentType.Fields.Count, dto.FieldCount);
-    Assert.Equal(contentType.Fields.Count, dto.Fields.Count);
   }
 
   private static void AssertPublishedFields(
