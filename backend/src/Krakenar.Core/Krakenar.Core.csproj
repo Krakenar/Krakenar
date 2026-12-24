@@ -53,8 +53,9 @@
   <ItemGroup>
     <PackageReference Include="FluentValidation" Version="12.2.0" />
     <PackageReference Include="libphonenumber-csharp" Version="9.0.45" />
-    <PackageReference Include="Logitar.CQRS" Version="10.1.1" />
     <PackageReference Include="Logitar.Security" Version="10.0.2" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
     <PackageReference Include="NodaTime" Version="3.3.7" />
   </ItemGroup>
 
@@ -69,13 +70,16 @@
   <ItemGroup>
     <Using Include="System.Buffers.Text" />
     <Using Include="System.Collections.Frozen" />
+    <Using Include="System.Diagnostics.CodeAnalysis" />
     <Using Include="System.Globalization" />
     <Using Include="System.Reflection" />
     <Using Include="System.Runtime.CompilerServices" />
+    <Using Include="System.Runtime.ExceptionServices" />
     <Using Include="System.Security.Claims" />
     <Using Include="System.Text" />
     <Using Include="System.Text.Json" />
     <Using Include="System.Text.Json.Serialization" />
+    <Using Include="System.Text.RegularExpressions" />
   </ItemGroup>
 
 </Project>

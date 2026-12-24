@@ -64,14 +64,14 @@ public class SessionIntegrationTests : IntegrationTests
   {
     SessionDto session = await _sessionService.CreateAsync(new CreateSessionPayload(_user.UniqueName.Value, isPersistent: true)
     {
-      CustomAttributes = [new Contracts.CustomAttributeDto("device", "laptop")]
+      CustomAttributes = { ["device"] = "laptop" }
     });
 
     Assert.Equal(_user.EntityId, session.User.Id);
     Assert.True(session.IsPersistent);
     Assert.True(session.IsActive);
     Assert.False(string.IsNullOrWhiteSpace(session.RefreshToken));
-    Assert.Contains(session.CustomAttributes, item => item.Key == "device" && item.Value == "laptop");
+    Assert.Equal("laptop", session.CustomAttributes["device"]);
 
     RefreshToken refreshToken = RefreshToken.Decode(session.RefreshToken!);
     Assert.Equal(session.Id, refreshToken.SessionId);
@@ -113,11 +113,11 @@ public class SessionIntegrationTests : IntegrationTests
 
     SessionDto renewed = await _sessionService.RenewAsync(new RenewSessionPayload(created.RefreshToken!)
     {
-      CustomAttributes = [new Contracts.CustomAttributeDto("device", "phone")]
+      CustomAttributes = { ["device"] = "phone" }
     });
     Assert.Equal(created.Id, renewed.Id);
     Assert.NotEqual(created.RefreshToken, renewed.RefreshToken);
-    Assert.Contains(renewed.CustomAttributes, item => item.Key == "device" && item.Value == "phone");
+    Assert.Equal("phone", renewed.CustomAttributes["device"]);
 
     IncorrectSessionSecretException exception = await Assert.ThrowsAsync<IncorrectSessionSecretException>(
       () => _sessionService.RenewAsync(new RenewSessionPayload(created.RefreshToken!)));

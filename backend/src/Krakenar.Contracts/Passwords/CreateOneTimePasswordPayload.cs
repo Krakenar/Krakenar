@@ -12,5 +12,5 @@ public record CreateOneTimePasswordPayload
   public DateTime? ExpiresOn { get; set; }
   public int? MaximumAttempts { get; set; }
 
-  public List<CustomAttributeDto> CustomAttributes { get; set; } = [];
+  public Dictionary<string, string> CustomAttributes { get; set; } = [];
 }

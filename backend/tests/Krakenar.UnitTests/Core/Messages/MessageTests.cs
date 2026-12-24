@@ -141,7 +141,7 @@ public class MessageTests
       CreatePhoneSender(null),
       CreateTemplate(null),
       [CreateEmailRecipient()],
-      _htmlBody));
+      _plainBody));
 
     Assert.Equal(SenderKind.Phone, exception.Data["SenderKind"]);
   }
@@ -159,27 +159,44 @@ public class MessageTests
     Assert.Equal(nameof(Message.Recipients), exception.Data["PropertyName"]);
   }
 
+  [Fact(DisplayName = "Constructor: it should create a phone message with a plain text body.")]
+  public void Given_PhoneSenderAndPlainTextBody_When_Constructed_Then_MessageCreated()
+  {
+    Message message = CreateMessage(
+      MessageId.NewId(null),
+      CreatePhoneSender(null),
+      CreateTemplate(null),
+      [new Recipient(RecipientType.To, phone: new Phone("+15148454636", "CA"))],
+      _plainBody);
+
+    Assert.Equal(SenderProvider.Twilio, message.Sender.Provider);
+    Assert.NotNull(message.Sender.Phone);
+    Assert.Equal(MediaTypeNames.Text.Plain, message.Body.Type);
+    Assert.Equal(_plainBody.Text, message.Body.Text);
+    Assert.Equal(MessageStatus.Pending, message.Status);
+  }
+
   [Fact(DisplayName = "Constructor: it should throw IncompatibleSenderKindException when content type does not match sender kind.")]
-  public void Given_PhoneSenderAndPlainTextBody_When_Constructed_Then_IncompatibleSenderKindException()
+  public void Given_PhoneSenderAndHtmlBody_When_Constructed_Then_IncompatibleSenderKindException()
   {
     IncompatibleSenderKindException exception = Assert.Throws<IncompatibleSenderKindException>(() => CreateMessage(
       MessageId.NewId(null),
       CreatePhoneSender(null),
       CreateTemplate(null),
       [new Recipient(RecipientType.To, phone: new Phone("+15148454636", "CA"))],
-      _plainBody));
+      _htmlBody));
 
     Assert.Equal(SenderKind.Phone, exception.Data["SenderKind"]);
-    Assert.Equal(MediaTypeNames.Text.Plain, exception.Data["ContentType"]);
+    Assert.Equal(MediaTypeNames.Text.Html, exception.Data["ContentType"]);
   }
 
-  [Fact(DisplayName = "AreCompatible: it should accept email with plain/html and phone with html only.")]
+  [Fact(DisplayName = "AreCompatible: it should accept email with plain/html and phone with plain only.")]
   public void Given_SenderKindAndContentType_When_AreCompatible_Then_Expected()
   {
     Assert.True(Message.AreCompatible(SenderKind.Email, MediaTypeNames.Text.Plain));
     Assert.True(Message.AreCompatible(SenderKind.Email, MediaTypeNames.Text.Html));
-    Assert.False(Message.AreCompatible(SenderKind.Phone, MediaTypeNames.Text.Plain));
-    Assert.True(Message.AreCompatible(SenderKind.Phone, MediaTypeNames.Text.Html));
+    Assert.True(Message.AreCompatible(SenderKind.Phone, MediaTypeNames.Text.Plain));
+    Assert.False(Message.AreCompatible(SenderKind.Phone, MediaTypeNames.Text.Html));
     Assert.Throws<SenderKindNotSupportedException>(() => Message.AreCompatible((SenderKind)999, MediaTypeNames.Text.Plain));
   }
 
@@ -219,6 +236,7 @@ public class MessageTests
       CreateTemplate(null),
       [CreateEmailRecipient()],
       _plainBody);
+    message.Process();
     if (status == MessageStatus.Succeeded)
     {
       message.Succeed();
@@ -233,12 +251,32 @@ public class MessageTests
 
     Assert.Equal(status, exception.Data["Status"]);
     Assert.Equal(message.EntityId, exception.Data["MessageId"]);
+    Assert.Equal(3, message.Version);
+    Assert.Empty(message.Changes);
+  }
+
+  [Fact(DisplayName = "Cancel: it should throw MessageCannotBeCancelledException when the message is processing.")]
+  public void Given_ProcessingMessage_When_Cancel_Then_MessageCannotBeCancelledException()
+  {
+    Message message = CreateMessage(
+      MessageId.NewId(null),
+      CreateEmailSender(null),
+      CreateTemplate(null),
+      [CreateEmailRecipient()],
+      _plainBody);
+    message.Process();
+    message.ClearChanges();
+
+    MessageCannotBeCancelledException exception = Assert.Throws<MessageCannotBeCancelledException>(() => message.Cancel());
+
+    Assert.Equal(MessageStatus.Processing, exception.Data["Status"]);
+    Assert.Equal(MessageStatus.Processing, message.Status);
     Assert.Equal(2, message.Version);
     Assert.Empty(message.Changes);
   }
 
-  [Fact(DisplayName = "Succeed/Fail: it should update Status and raise the corresponding event.")]
-  public void Given_Message_When_SucceedOrFail_Then_StatusUpdated()
+  [Fact(DisplayName = "Process: it should mark a pending message as processing.")]
+  public void Given_PendingMessage_When_Process_Then_Processing()
   {
     Message message = CreateMessage(
       MessageId.NewId(null),
@@ -247,21 +285,291 @@ public class MessageTests
       [CreateEmailRecipient()],
       _plainBody);
     message.ClearChanges();
-    DateTime succeededOn = new(2026, 12, 12, 10, 0, 0, DateTimeKind.Utc);
+    DateTime processingOn = new(2026, 12, 12, 9, 30, 0, DateTimeKind.Utc);
 
-    message.Succeed(succeededOn);
-    Assert.Equal(MessageStatus.Succeeded, message.Status);
+    message.Process(processingOn);
+
+    Assert.Equal(MessageStatus.Processing, message.Status);
     Assert.Equal(2, message.Version);
-    Assert.Equal(succeededOn, message.UpdatedOn);
-    Assert.IsType<MessageSucceeded>(Assert.Single(message.Changes));
+    Assert.Equal(processingOn, message.UpdatedOn);
+    Assert.IsType<MessageProcessing>(Assert.Single(message.Changes));
+  }
 
+  [Theory(DisplayName = "Process: it should throw InvalidOperationException when the message is not pending.")]
+  [InlineData(MessageStatus.Processing)]
+  [InlineData(MessageStatus.Succeeded)]
+  [InlineData(MessageStatus.Failed)]
+  [InlineData(MessageStatus.Cancelled)]
+  public void Given_NonPendingMessage_When_Process_Then_InvalidOperationException(MessageStatus status)
+  {
+    Message message = CreateMessage(
+      MessageId.NewId(null),
+      CreateEmailSender(null),
+      CreateTemplate(null),
+      [CreateEmailRecipient()],
+      _plainBody);
+    switch (status)
+    {
+      case MessageStatus.Processing:
+        message.Process();
+        break;
+      case MessageStatus.Succeeded:
+        message.Process();
+        message.Succeed();
+        break;
+      case MessageStatus.Failed:
+        message.Process();
+        message.Fail();
+        break;
+      case MessageStatus.Cancelled:
+        message.Cancel();
+        break;
+    }
+    long version = message.Version;
+    message.ClearChanges();
+
+    InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => message.Process());
+
+    Assert.Equal("Only a pending message can be processed.", exception.Message);
+    Assert.Equal(status, message.Status);
+    Assert.Equal(version, message.Version);
+    Assert.Empty(message.Changes);
+  }
+
+  [Fact(DisplayName = "Succeed: it should mark a processing message as succeeded and store result data.")]
+  public void Given_ProcessingMessage_When_Succeed_Then_Succeeded()
+  {
+    Message message = CreateMessage(
+      MessageId.NewId(null),
+      CreateEmailSender(null),
+      CreateTemplate(null),
+      [CreateEmailRecipient()],
+      _plainBody);
+    message.Process();
+    message.ClearChanges();
+    DateTime succeededOn = new(2026, 12, 12, 10, 0, 0, DateTimeKind.Utc);
+    Dictionary<string, string> data = new() { ["provider"] = "sendgrid", ["id"] = "abc" };
+
+    message.Succeed(data, succeededOn);
+
+    Assert.Equal(MessageStatus.Succeeded, message.Status);
+    Assert.Equal(3, message.Version);
+    Assert.Equal(succeededOn, message.UpdatedOn);
+    Assert.Equal("sendgrid", message.ResultData["provider"]);
+    Assert.Equal("abc", message.ResultData["id"]);
+    MessageSucceeded @event = Assert.IsType<MessageSucceeded>(Assert.Single(message.Changes));
+    Assert.Equal(data, @event.Data);
+  }
+
+  [Fact(DisplayName = "Fail: it should mark a processing message as failed and store result data.")]
+  public void Given_ProcessingMessage_When_Fail_Then_Failed()
+  {
+    Message message = CreateMessage(
+      MessageId.NewId(null),
+      CreateEmailSender(null),
+      CreateTemplate(null),
+      [CreateEmailRecipient()],
+      _plainBody);
+    message.Process();
     message.ClearChanges();
     DateTime failedOn = new(2026, 12, 12, 11, 0, 0, DateTimeKind.Utc);
-    message.Fail(failedOn);
+    Dictionary<string, string> data = new() { ["error"] = "rejected" };
+
+    message.Fail(data, failedOn);
+
     Assert.Equal(MessageStatus.Failed, message.Status);
     Assert.Equal(3, message.Version);
     Assert.Equal(failedOn, message.UpdatedOn);
-    Assert.IsType<MessageFailed>(Assert.Single(message.Changes));
+    Assert.Equal("rejected", message.ResultData["error"]);
+    MessageFailed @event = Assert.IsType<MessageFailed>(Assert.Single(message.Changes));
+    Assert.Equal(data, @event.Data);
+  }
+
+  [Fact(DisplayName = "Succeed: it should throw InvalidOperationException when the message is still pending.")]
+  public void Given_PendingMessage_When_Succeed_Then_InvalidOperationException()
+  {
+    Message message = CreateMessage(
+      MessageId.NewId(null),
+      CreateEmailSender(null),
+      CreateTemplate(null),
+      [CreateEmailRecipient()],
+      _plainBody);
+    message.ClearChanges();
+
+    InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => message.Succeed());
+
+    Assert.Equal("Only a message being processed can succeed.", exception.Message);
+    Assert.Equal(MessageStatus.Pending, message.Status);
+    Assert.Equal(1, message.Version);
+    Assert.Empty(message.Changes);
+  }
+
+  [Fact(DisplayName = "Fail: it should throw InvalidOperationException when the message is still pending.")]
+  public void Given_PendingMessage_When_Fail_Then_InvalidOperationException()
+  {
+    Message message = CreateMessage(
+      MessageId.NewId(null),
+      CreateEmailSender(null),
+      CreateTemplate(null),
+      [CreateEmailRecipient()],
+      _plainBody);
+    message.ClearChanges();
+
+    InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => message.Fail());
+
+    Assert.Equal("Only a message being processed can fail.", exception.Message);
+    Assert.Equal(MessageStatus.Pending, message.Status);
+    Assert.Equal(1, message.Version);
+    Assert.Empty(message.Changes);
+  }
+
+  [Fact(DisplayName = "Succeed: it should throw InvalidOperationException when the message already succeeded.")]
+  public void Given_SucceededMessage_When_Succeed_Then_InvalidOperationException()
+  {
+    Message message = CreateMessage(
+      MessageId.NewId(null),
+      CreateEmailSender(null),
+      CreateTemplate(null),
+      [CreateEmailRecipient()],
+      _plainBody);
+    message.Process();
+    message.Succeed();
+    message.ClearChanges();
+
+    InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => message.Succeed());
+
+    Assert.Equal("Only a message being processed can succeed.", exception.Message);
+    Assert.Equal(MessageStatus.Succeeded, message.Status);
+    Assert.Equal(3, message.Version);
+    Assert.Empty(message.Changes);
+  }
+
+  [Fact(DisplayName = "Fail: it should throw InvalidOperationException when the message already failed.")]
+  public void Given_FailedMessage_When_Fail_Then_InvalidOperationException()
+  {
+    Message message = CreateMessage(
+      MessageId.NewId(null),
+      CreateEmailSender(null),
+      CreateTemplate(null),
+      [CreateEmailRecipient()],
+      _plainBody);
+    message.Process();
+    message.Fail();
+    message.ClearChanges();
+
+    InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => message.Fail());
+
+    Assert.Equal("Only a message being processed can fail.", exception.Message);
+    Assert.Equal(MessageStatus.Failed, message.Status);
+    Assert.Equal(3, message.Version);
+    Assert.Empty(message.Changes);
+  }
+
+  [Fact(DisplayName = "Succeed: it should throw InvalidOperationException when the message already failed.")]
+  public void Given_FailedMessage_When_Succeed_Then_InvalidOperationException()
+  {
+    Message message = CreateMessage(
+      MessageId.NewId(null),
+      CreateEmailSender(null),
+      CreateTemplate(null),
+      [CreateEmailRecipient()],
+      _plainBody);
+    message.Process();
+    message.Fail();
+    message.ClearChanges();
+
+    InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => message.Succeed());
+
+    Assert.Equal("Only a message being processed can succeed.", exception.Message);
+    Assert.Equal(MessageStatus.Failed, message.Status);
+    Assert.Equal(3, message.Version);
+    Assert.Empty(message.Changes);
+  }
+
+  [Theory(DisplayName = "Succeed/Fail: it should throw InvalidOperationException when the message is cancelled.")]
+  [InlineData(true)]
+  [InlineData(false)]
+  public void Given_CancelledMessage_When_SucceedOrFail_Then_InvalidOperationException(bool succeed)
+  {
+    Message message = CreateMessage(
+      MessageId.NewId(null),
+      CreateEmailSender(null),
+      CreateTemplate(null),
+      [CreateEmailRecipient()],
+      _plainBody);
+    message.Cancel();
+    message.ClearChanges();
+
+    InvalidOperationException exception = succeed
+      ? Assert.Throws<InvalidOperationException>(() => message.Succeed())
+      : Assert.Throws<InvalidOperationException>(() => message.Fail());
+
+    Assert.Equal(succeed ? "Only a message being processed can succeed." : "Only a message being processed can fail.", exception.Message);
+    Assert.Equal(MessageStatus.Cancelled, message.Status);
+    Assert.Equal(2, message.Version);
+    Assert.Empty(message.Changes);
+  }
+
+  [Fact(DisplayName = "Succeed: it should leave ResultData empty when no provider data is supplied.")]
+  public void Given_NullData_When_Succeed_Then_ResultDataEmpty()
+  {
+    Message message = CreateMessage(
+      MessageId.NewId(null),
+      CreateEmailSender(null),
+      CreateTemplate(null),
+      [CreateEmailRecipient()],
+      _plainBody);
+    message.Process();
+    message.ClearChanges();
+
+    message.Succeed();
+
+    Assert.Equal(MessageStatus.Succeeded, message.Status);
+    Assert.Empty(message.ResultData);
+    MessageSucceeded @event = Assert.IsType<MessageSucceeded>(Assert.Single(message.Changes));
+    Assert.Null(@event.Data);
+  }
+
+  [Fact(DisplayName = "Fail: it should leave ResultData empty when no provider data is supplied.")]
+  public void Given_NullData_When_Fail_Then_ResultDataEmpty()
+  {
+    Message message = CreateMessage(
+      MessageId.NewId(null),
+      CreateEmailSender(null),
+      CreateTemplate(null),
+      [CreateEmailRecipient()],
+      _plainBody);
+    message.Process();
+    message.ClearChanges();
+
+    message.Fail();
+
+    Assert.Equal(MessageStatus.Failed, message.Status);
+    Assert.Empty(message.ResultData);
+    MessageFailed @event = Assert.IsType<MessageFailed>(Assert.Single(message.Changes));
+    Assert.Null(@event.Data);
+  }
+
+  [Theory(DisplayName = "Process: it should keep the supplied occurrence time, including unspecified and local kinds.")]
+  [InlineData(DateTimeKind.Utc)]
+  [InlineData(DateTimeKind.Unspecified)]
+  [InlineData(DateTimeKind.Local)]
+  public void Given_OccurrenceKind_When_Process_Then_UpdatedOnPreserved(DateTimeKind kind)
+  {
+    Message message = CreateMessage(
+      MessageId.NewId(null),
+      CreateEmailSender(null),
+      CreateTemplate(null),
+      [CreateEmailRecipient()],
+      _plainBody);
+    message.ClearChanges();
+    DateTime processingOn = new(2026, 12, 12, 9, 30, 0, kind);
+
+    message.Process(processingOn);
+
+    Assert.Equal(processingOn, message.UpdatedOn);
+    Assert.Equal(kind, message.UpdatedOn.Kind);
+    Assert.Equal(processingOn, Assert.Single(message.Changes).OccurredOn);
   }
 
   [Fact(DisplayName = "Delete: it should delete the message once and ignore subsequent calls.")]

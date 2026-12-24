@@ -48,10 +48,10 @@ public class UpdateLanguageTranslationsCommandHandlerTests
     UpdateLanguageTranslationsPayload payload = new()
     {
       Translations =
-      [
-        new TranslationUpdate("Greeting", "  Bonjour  "),
-        new TranslationUpdate("ToRemove", "   ")
-      ]
+      {
+        ["Greeting"] = "  Bonjour  ",
+        ["ToRemove"] = "   "
+      }
     };
     LanguageDto expected = new() { Id = id };
 
@@ -72,11 +72,7 @@ public class UpdateLanguageTranslationsCommandHandlerTests
   {
     UpdateLanguageTranslationsPayload payload = new()
     {
-      Translations =
-      [
-        new TranslationUpdate("Dup", "1"),
-        new TranslationUpdate("Dup", "2")
-      ]
+      Translations = { ["bad-key"] = "value" }
     };
 
     await Assert.ThrowsAsync<ValidationException>(

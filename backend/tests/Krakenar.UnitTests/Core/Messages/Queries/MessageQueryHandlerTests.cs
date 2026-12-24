@@ -30,10 +30,10 @@ public class MessageQueryHandlerTests
       Subject = "Welcome",
       Body = new TemplateContentDto("text/plain", "enc:Hello Ada"),
       Variables =
-      [
-        new VariableDto("first_name", "enc:Ada"),
-        new VariableDto("last_name", "enc:Lovelace")
-      ]
+      {
+        ["first_name"] = "enc:Ada",
+        ["last_name"] = "enc:Lovelace"
+      }
     };
     _messageQuerier.Setup(x => x.ReadAsync(id, _cancellationToken)).ReturnsAsync(expected);
 
@@ -42,8 +42,8 @@ public class MessageQueryHandlerTests
 
     Assert.Same(expected, result);
     Assert.Equal("Hello Ada", result!.Body.Text);
-    Assert.Equal("Ada", result.Variables[0].Value);
-    Assert.Equal("Lovelace", result.Variables[1].Value);
+    Assert.Equal("Ada", result.Variables["first_name"]);
+    Assert.Equal("Lovelace", result.Variables["last_name"]);
     _encryptionManager.Verify(x => x.Decrypt("enc:Hello Ada"), Times.Once);
     _encryptionManager.Verify(x => x.Decrypt("enc:Ada"), Times.Once);
     _encryptionManager.Verify(x => x.Decrypt("enc:Lovelace"), Times.Once);
@@ -95,7 +95,8 @@ public class MessageQueryHandlerTests
     {
       Subject = "Demo",
       Body = new TemplateContentDto("text/plain", "enc:secret-body"),
-      Variables = [new VariableDto("token", "enc:secret-token")]
+      Variables = { ["token"] = "enc:secret-token" },
+      ResultData = { ["id"] = "sg-1" }
     };
     MessageDto second = new()
     {
@@ -115,6 +116,7 @@ public class MessageQueryHandlerTests
     Assert.Equal(string.Empty, second.Body.Text);
     Assert.Equal("text/plain", first.Body.Type);
     Assert.Equal("text/html", second.Body.Type);
+    Assert.Equal("sg-1", first.ResultData["id"]);
   }
 
   [Fact(DisplayName = "SearchMessages: it should return empty results without clearing when there are no items.")]

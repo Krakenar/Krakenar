@@ -2,7 +2,7 @@
 using Krakenar.Core.Roles;
 using Krakenar.EntityFrameworkCore.Projectors;
 using Krakenar.EntityFrameworkCore.Queriers;
-using Krakenar.Infrastructure;
+using Krakenar.Infrastructure.Events;
 using Microsoft.EntityFrameworkCore;
 
 namespace Krakenar.EntityFrameworkCore.Repositories;

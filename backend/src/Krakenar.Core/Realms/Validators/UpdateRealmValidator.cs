@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Contracts.Realms;
 using Krakenar.Core.Settings.Validators;
 using Krakenar.Core.Validation;
@@ -17,7 +17,6 @@ public sealed class UpdateRealmValidator : AbstractValidator<UpdateRealmPayload>
     When(x => x.UniqueNameSettings is not null, () => RuleFor(x => x.UniqueNameSettings!).SetValidator(new UniqueNameSettingsValidator()));
     When(x => x.PasswordSettings is not null, () => RuleFor(x => x.PasswordSettings!).SetValidator(new PasswordSettingsValidator()));
 
-    When(x => x.CustomAttributes is not null, () => RuleFor(x => x.CustomAttributes!).CustomAttributes());
     RuleForEach(x => x.CustomAttributes).SetValidator(new CustomAttributeValidator());
   }
 }

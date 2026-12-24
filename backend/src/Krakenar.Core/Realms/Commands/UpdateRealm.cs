@@ -1,10 +1,10 @@
 ﻿using FluentValidation;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Realms;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Realms.Validators;
 using Krakenar.Core.Settings;
-using Logitar.CQRS;
 
 namespace Krakenar.Core.Realms.Commands;
 
@@ -50,8 +50,8 @@ internal sealed class UpdateRealmCommandHandler : ICommandHandler<UpdateRealmCom
       payload.DisplayName is null ? null : new Optional<DisplayName>(DisplayName.TryCreate(payload.DisplayName.Value)),
       payload.Description is null ? null : new Optional<Description>(Description.TryCreate(payload.Description.Value)),
       payload.Url is null ? null : new Optional<Url>(Url.TryCreate(payload.Url.Value)),
-      payload.UniqueNameSettings is null ? null : new UniqueNameSettings(payload.UniqueNameSettings),
-      payload.PasswordSettings is null ? null : new PasswordSettings(payload.PasswordSettings),
+      payload.UniqueNameSettings is null ? null : UniqueNameSettings.Create(payload.UniqueNameSettings),
+      payload.PasswordSettings is null ? null : PasswordSettings.Create(payload.PasswordSettings),
       payload.RequireUniqueEmail,
       payload.RequireConfirmedAccount,
       payload.CustomAttributes is null ? null : CustomAttributesHelper.ToDictionary(payload.CustomAttributes),

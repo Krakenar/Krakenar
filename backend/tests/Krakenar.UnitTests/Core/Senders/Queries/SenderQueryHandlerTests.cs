@@ -1,4 +1,5 @@
 using FluentValidation;
+using Krakenar.Contracts;
 using Krakenar.Contracts.Search;
 using Krakenar.Contracts.Senders;
 using Moq;

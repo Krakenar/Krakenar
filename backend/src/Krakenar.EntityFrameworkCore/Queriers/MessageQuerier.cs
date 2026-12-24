@@ -23,6 +23,18 @@ internal sealed class MessageQuerier : IMessageQuerier
     _database = database;
   }
 
+  public async Task<IReadOnlyCollection<MessageId>> FindDuePendingIdsAsync(int limit, CancellationToken cancellationToken)
+  {
+    DateTime timestamp = DateTime.UtcNow;
+    string[] streamIds = await _database.Messages
+      .Where(x => x.ScheduledOn <= timestamp && x.Status == MessageStatus.Pending)
+      .OrderBy(x => x.ScheduledOn).ThenBy(x => x.MessageId)
+      .Take(limit)
+      .Select(x => x.StreamId)
+      .ToArrayAsync(cancellationToken);
+    return streamIds.Select(streamId => new MessageId(streamId)).ToList().AsReadOnly();
+  }
+
   public async Task<MessageDto> ReadAsync(Message message, CancellationToken cancellationToken)
   {
     return await ReadAsync(message.Id, cancellationToken)
@@ -30,7 +42,7 @@ internal sealed class MessageQuerier : IMessageQuerier
   }
   public async Task<MessageDto?> ReadAsync(MessageId id, CancellationToken cancellationToken)
   {
-    MessageEntity? message = await _database.Messages.AsNoTracking().AsSplitQuery()
+    MessageEntity? message = await _database.Messages.AsNoTracking()
       .Include(x => x.Realm)
       .Include(x => x.Sender)
       .Include(x => x.Recipients).ThenInclude(x => x.User)
@@ -40,7 +52,7 @@ internal sealed class MessageQuerier : IMessageQuerier
   }
   public async Task<MessageDto?> ReadAsync(Guid id, CancellationToken cancellationToken)
   {
-    MessageEntity? message = await _database.Messages.AsNoTracking().AsSplitQuery()
+    MessageEntity? message = await _database.Messages.AsNoTracking()
       .Include(x => x.Realm)
       .Include(x => x.Sender)
       .Include(x => x.Recipients).ThenInclude(x => x.User)

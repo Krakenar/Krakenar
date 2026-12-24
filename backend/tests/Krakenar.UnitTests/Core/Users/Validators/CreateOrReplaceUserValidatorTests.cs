@@ -40,7 +40,7 @@ public class CreateOrReplaceUserValidatorTests
       Picture = "https://example.com/a.png",
       Profile = "https://example.com/ada",
       Website = "https://example.com",
-      CustomAttributes = [new CustomAttributeDto("team", "core")]
+      CustomAttributes = { ["team"] = "core" }
     };
 
     Assert.True(_validator.Validate(payload).IsValid);
@@ -59,7 +59,7 @@ public class CreateOrReplaceUserValidatorTests
       Locale = "not-a-locale",
       TimeZone = "Mars/Phobos",
       Picture = "ftp://example.com/a.png",
-      CustomAttributes = [new CustomAttributeDto("1key", "value")]
+      CustomAttributes = { ["1key"] = "value" }
     };
 
     ValidationResult result = _validator.Validate(payload);

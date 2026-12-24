@@ -1,12 +1,10 @@
-﻿using FluentValidation;
-using Krakenar.Contracts;
+﻿using Krakenar.Contracts;
 using Krakenar.Core;
-using Krakenar.Core.Settings;
-using Krakenar.Core.Settings.Validators;
 using Krakenar.Web.Authentication;
 using Krakenar.Web.Settings;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.HttpOverrides;
 
 namespace Krakenar.Web;
 
@@ -17,13 +15,15 @@ public static class DependencyInjectionExtensions
     AdminSettings adminSettings = AdminSettings.Initialize(configuration);
     services.AddSingleton(adminSettings);
 
-    services.AddControllersWithViews(/*options => options.Filters.Add<Logging>()*/)
+    services.AddControllersWithViews()
       .AddJsonOptions(options =>
       {
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
         options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
       });
     services.AddCors();
+
+    services.Configure<ForwardedHeadersOptions>(options => options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto);
 
     services.AddKrakenarSettings();
     services.AddKrakenarAuthentication(adminSettings);
@@ -41,25 +41,7 @@ public static class DependencyInjectionExtensions
   {
     return services
       .AddSingleton(serviceProvider => CorsSettings.Initialize(serviceProvider.GetService<IConfiguration>()))
-      .AddSingleton(serviceProvider => TokenSettings.Initialize(serviceProvider.GetService<IConfiguration>()))
-      .AddSingleton(serviceProvider =>
-      {
-        UniqueNameSettings settings = new();
-        serviceProvider.GetService<IConfiguration>()?.GetSection("UniqueNames").Bind(settings);
-
-        new UniqueNameSettingsValidator().ValidateAndThrow(settings);
-
-        return settings;
-      })
-      .AddSingleton(serviceProvider =>
-      {
-        PasswordSettings settings = new();
-        serviceProvider.GetService<IConfiguration>()?.GetSection("Passwords").Bind(settings);
-
-        new PasswordSettingsValidator().ValidateAndThrow(settings);
-
-        return settings;
-      });
+      .AddSingleton(serviceProvider => TokenSettings.Initialize(serviceProvider.GetService<IConfiguration>()));
   }
 
   private static IServiceCollection AddKrakenarAuthentication(this IServiceCollection services, AdminSettings adminSettings)

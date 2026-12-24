@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Contracts.ApiKeys;
 using Krakenar.Core.Validation;
 
@@ -11,7 +11,6 @@ public sealed class CreateOrReplaceApiKeyValidator : AbstractValidator<CreateOrR
     RuleFor(x => x.DisplayName).DisplayName();
     When(x => !string.IsNullOrWhiteSpace(x.Description), () => RuleFor(x => x.Description!).Description());
 
-    RuleFor(x => x.CustomAttributes).CustomAttributes();
     RuleForEach(x => x.CustomAttributes).SetValidator(new CustomAttributeValidator());
   }
 }

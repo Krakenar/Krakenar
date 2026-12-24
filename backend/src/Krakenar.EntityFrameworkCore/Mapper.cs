@@ -2,6 +2,9 @@
 using Krakenar.Contracts.Actors;
 using Krakenar.Contracts.ApiKeys;
 using Krakenar.Contracts.Contacts;
+using Krakenar.Contracts.Contents;
+using Krakenar.Contracts.Fields;
+using Krakenar.Contracts.Fields.Settings;
 using Krakenar.Contracts.Localization;
 using Krakenar.Contracts.Messages;
 using Krakenar.Contracts.Passwords;
@@ -14,8 +17,10 @@ using Krakenar.Contracts.Templates;
 using Krakenar.Contracts.Users;
 using Krakenar.Core;
 using Krakenar.Core.Actors;
+using Krakenar.Core.Fields;
 using Krakenar.Core.Senders;
 using Krakenar.EntityFrameworkCore.Entities;
+using Krakenar.EntityFrameworkCore.Serializers;
 using Logitar;
 
 namespace Krakenar.EntityFrameworkCore;
@@ -56,9 +61,9 @@ internal sealed class Mapper
       DisplayName = source.DisplayName,
       Description = source.Description,
       ExpiresOn = source.ExpiresOn?.AsUniversalTime(),
-      AuthenticatedOn = source.AuthenticatedOn?.AsUniversalTime()
+      AuthenticatedOn = source.AuthenticatedOn?.AsUniversalTime(),
+      CustomAttributes = CustomAttributesSerializer.Deserialize(source.CustomAttributes)
     };
-    destination.CustomAttributes.AddRange(CustomAttributesHelper.ToCustomAttributes(source.CustomAttributes));
 
     foreach (ApiKeyRoleEntity entity in source.Roles)
     {
@@ -80,14 +85,219 @@ internal sealed class Mapper
     return destination;
   }
 
+  public ContentDto ToContent(ContentEntity source)
+  {
+    ContentTypeEntity contentType = source.ContentType ?? throw new ArgumentException("The content type is required.", nameof(source));
+    ContentDto destination = new()
+    {
+      ContentType = ToContentType(contentType)
+    };
+
+    ContentLocaleEntity invariant = source.Locales.Single(x => x.LanguageId is null);
+    destination.Invariant = ToContentLocale(invariant);
+
+    foreach (ContentLocaleEntity locale in source.Locales.Where(x => x.LanguageId.HasValue).OrderBy(x => x.Language!.Code))
+    {
+      destination.Locales.Add(ToContentLocale(locale));
+    }
+
+    if (source.Realm is not null)
+    {
+      destination.Realm = ToRealm(source.Realm);
+    }
+    else if (source.RealmId.HasValue)
+    {
+      throw new ArgumentException("The realm is required.", nameof(source));
+    }
+
+    MapAggregate(source, destination);
+
+    return destination;
+  }
+
+  public ContentLocaleDto ToContentLocale(ContentLocaleEntity source)
+  {
+    ContentLocaleDto destination = new()
+    {
+      UniqueName = source.UniqueName,
+      DisplayName = source.DisplayName,
+      Description = source.Description,
+      FieldValues = FieldValuesSerializer.Deserialize(source.FieldValues),
+      Version = source.Version,
+      CreatedBy = FindActor(source.CreatedBy is null ? null : new ActorId(source.CreatedBy)),
+      CreatedOn = source.CreatedOn.AsUniversalTime(),
+      UpdatedBy = FindActor(source.UpdatedBy is null ? null : new ActorId(source.UpdatedBy)),
+      UpdatedOn = source.UpdatedOn.AsUniversalTime(),
+      IsPublished = source.IsPublished,
+      PublishedVersion = source.PublishedVersion,
+      PublishedBy = TryFindActor(source.PublishedBy),
+      PublishedOn = source.PublishedOn?.AsUniversalTime()
+    };
+
+    if (source.Language is not null)
+    {
+      destination.Language = ToLanguage(source.Language);
+    }
+
+    return destination;
+  }
+
+  public ContentLocaleDto ToSearchContentLocale(ContentLocaleEntity source)
+  {
+    ContentEntity content = source.Content ?? throw new ArgumentException("The content is required.", nameof(source));
+
+    ContentLocaleDto destination = ToContentLocale(source);
+    destination.Content = ToContentSummary(content);
+    return destination;
+  }
+
+  public ContentDto ToContentSummary(ContentEntity source)
+  {
+    ContentTypeEntity contentType = source.ContentType ?? throw new ArgumentException("The content type is required.", nameof(source));
+
+    ContentDto destination = new()
+    {
+      ContentType = ToContentType(contentType)
+    };
+
+    if (source.Realm is not null)
+    {
+      destination.Realm = ToRealm(source.Realm);
+    }
+    else if (source.RealmId.HasValue)
+    {
+      throw new ArgumentException("The realm is required.", nameof(source));
+    }
+
+    MapAggregate(source, destination);
+
+    return destination;
+  }
+
+  public ContentTypeDto ToContentType(ContentTypeEntity source)
+  {
+    ContentTypeDto destination = new()
+    {
+      IsInvariant = source.IsInvariant,
+      UniqueName = source.UniqueName,
+      DisplayName = source.DisplayName,
+      Description = source.Description
+    };
+
+    if (source.Realm is not null)
+    {
+      destination.Realm = ToRealm(source.Realm);
+    }
+    else if (source.RealmId.HasValue)
+    {
+      throw new ArgumentException("The realm is required.", nameof(source));
+    }
+
+    foreach (FieldDefinitionEntity field in source.Fields.OrderBy(x => x.Order))
+    {
+      destination.Fields.Add(ToFieldDefinition(field));
+    }
+    destination.FieldCount = source.FieldCount;
+
+    MapAggregate(source, destination);
+
+    return destination;
+  }
+
+  public FieldDefinitionDto ToFieldDefinition(FieldDefinitionEntity source)
+  {
+    FieldTypeEntity fieldType = source.FieldType ?? throw new ArgumentException("The field type is required.", nameof(source));
+    FieldDefinitionDto destination = new()
+    {
+      Id = source.Id,
+      Order = source.Order,
+      FieldType = ToFieldType(fieldType),
+      IsInvariant = source.IsInvariant,
+      IsRequired = source.IsRequired,
+      IsIndexed = source.IsIndexed,
+      IsUnique = source.IsUnique,
+      UniqueName = source.UniqueName,
+      DisplayName = source.DisplayName,
+      Description = source.Description,
+      Placeholder = source.Placeholder
+    };
+
+    return destination;
+  }
+
+  public FieldTypeDto ToFieldType(FieldTypeEntity source)
+  {
+    FieldTypeDto destination = new()
+    {
+      UniqueName = source.UniqueName,
+      DisplayName = source.DisplayName,
+      Description = source.Description,
+      DataType = source.DataType
+    };
+
+    if (source.Settings is not null)
+    {
+      switch (source.DataType)
+      {
+        case DataType.Boolean:
+          destination.Boolean = JsonSerializer.Deserialize<BooleanSettingsDto>(source.Settings)
+            ?? throw new InvalidOperationException($"The Boolean settings for field type 'StreamId={source.StreamId}' could not be deserialized.");
+          break;
+        case DataType.DateTime:
+          destination.DateTime = JsonSerializer.Deserialize<DateTimeSettingsDto>(source.Settings)
+            ?? throw new InvalidOperationException($"The DateTime settings for field type 'StreamId={source.StreamId}' could not be deserialized.");
+          break;
+        case DataType.Number:
+          destination.Number = JsonSerializer.Deserialize<NumberSettingsDto>(source.Settings)
+            ?? throw new InvalidOperationException($"The Number settings for field type 'StreamId={source.StreamId}' could not be deserialized.");
+          break;
+        case DataType.RelatedContent:
+          destination.RelatedContent = JsonSerializer.Deserialize<RelatedContentSettingsDto>(source.Settings)
+            ?? throw new InvalidOperationException($"The RelatedContent settings for field type 'StreamId={source.StreamId}' could not be deserialized.");
+          break;
+        case DataType.RichText:
+          destination.RichText = JsonSerializer.Deserialize<RichTextSettingsDto>(source.Settings)
+            ?? throw new InvalidOperationException($"The RichText settings for field type 'StreamId={source.StreamId}' could not be deserialized.");
+          break;
+        case DataType.Select:
+          destination.Select = JsonSerializer.Deserialize<SelectSettingsDto>(source.Settings)
+            ?? throw new InvalidOperationException($"The Select settings for field type 'StreamId={source.StreamId}' could not be deserialized.");
+          break;
+        case DataType.String:
+          destination.String = JsonSerializer.Deserialize<StringSettingsDto>(source.Settings)
+            ?? throw new InvalidOperationException($"The String settings for field type 'StreamId={source.StreamId}' could not be deserialized.");
+          break;
+        case DataType.Tags:
+          destination.Tags = JsonSerializer.Deserialize<TagsSettingsDto>(source.Settings)
+            ?? throw new InvalidOperationException($"The Tags settings for field type 'StreamId={source.StreamId}' could not be deserialized.");
+          break;
+        default:
+          throw new DataTypeNotSupportedException(source.DataType);
+      }
+    }
+
+    if (source.Realm is not null)
+    {
+      destination.Realm = ToRealm(source.Realm);
+    }
+    else if (source.RealmId.HasValue)
+    {
+      throw new ArgumentException("The realm is required.", nameof(source));
+    }
+
+    MapAggregate(source, destination);
+
+    return destination;
+  }
+
   public LanguageDto ToLanguage(LanguageEntity source)
   {
     LanguageDto destination = new()
     {
       IsDefault = source.IsDefault,
-      Locale = new LocaleDto(source.Code)
+      Locale = new LocaleDto(source.Code),
+      Translations = TranslationsSerializer.Deserialize(source.Translations)
     };
-    destination.Translations.AddRange(CustomAttributesHelper.Deserialize(source.Translations).Select(translation => new TranslationDto(translation)));
 
     if (source.Realm is not null)
     {
@@ -110,14 +320,15 @@ internal sealed class Mapper
       IgnoreUserLocale = source.IgnoreUserLocale,
       RequestedLocale = source.RequestedLocale is null ? null : new LocaleDto(source.RequestedLocale),
       ResolvedLocale = new LocaleDto(source.ResolvedLocale),
+      Variables = MessageSerializer.DeserializeVariables(source.Variables),
       Subject = source.Subject,
       IsDemo = source.IsDemo,
       IsDryRun = source.IsDryRun,
       ScheduledOn = source.ScheduledOn.AsUniversalTime(),
-      Status = source.Status
+      Status = source.Status,
+      ResultData = MessageSerializer.DeserializeResultData(source.ResultData)
     };
     destination.Recipients.AddRange(source.Recipients.Select(ToRecipient));
-    destination.Variables.AddRange(CustomAttributesHelper.Deserialize(source.Variables).Select(variable => new VariableDto(variable)));
     destination.Body.Type = source.BodyType;
     destination.Body.Text = source.BodyText;
 
@@ -177,9 +388,9 @@ internal sealed class Mapper
       ExpiresOn = source.ExpiresOn?.AsUniversalTime(),
       MaximumAttempts = source.MaximumAttempts,
       AttemptCount = source.AttemptCount,
-      HasValidationSucceeded = source.HasValidationSucceeded
+      HasValidationSucceeded = source.HasValidationSucceeded,
+      CustomAttributes = CustomAttributesSerializer.Deserialize(source.CustomAttributes)
     };
-    destination.CustomAttributes.AddRange(CustomAttributesHelper.ToCustomAttributes(source.CustomAttributes));
 
     if (source.Realm is not null)
     {
@@ -215,7 +426,8 @@ internal sealed class Mapper
       SigningKeyChangedBy = FindActor(source.SigningKeyChangedBy),
       SigningKeyChangedOn = source.SigningKeyChangedOn.AsUniversalTime(),
       RequireUniqueEmail = source.RequireUniqueEmail,
-      RequireConfirmedAccount = source.RequireConfirmedAccount
+      RequireConfirmedAccount = source.RequireConfirmedAccount,
+      CustomAttributes = CustomAttributesSerializer.Deserialize(source.CustomAttributes)
     };
     destination.UniqueNameSettings.AllowedCharacters = source.AllowedUniqueNameCharacters;
     destination.PasswordSettings.RequiredLength = source.RequiredPasswordLength;
@@ -225,7 +437,6 @@ internal sealed class Mapper
     destination.PasswordSettings.RequireUppercase = source.PasswordsRequireUppercase;
     destination.PasswordSettings.RequireDigit = source.PasswordsRequireDigit;
     destination.PasswordSettings.HashingStrategy = source.PasswordHashingStrategy;
-    destination.CustomAttributes.AddRange(CustomAttributesHelper.ToCustomAttributes(source.CustomAttributes));
 
     MapAggregate(source, destination);
 
@@ -280,9 +491,9 @@ internal sealed class Mapper
     {
       UniqueName = source.UniqueName,
       DisplayName = source.DisplayName,
-      Description = source.Description
+      Description = source.Description,
+      CustomAttributes = CustomAttributesSerializer.Deserialize(source.CustomAttributes)
     };
-    destination.CustomAttributes.AddRange(CustomAttributesHelper.ToCustomAttributes(source.CustomAttributes));
 
     if (source.Realm is not null)
     {
@@ -366,9 +577,9 @@ internal sealed class Mapper
       IsPersistent = source.IsPersistent,
       IsActive = source.IsActive,
       SignedOutBy = TryFindActor(source.SignedOutBy),
-      SignedOutOn = source.SignedOutOn?.AsUniversalTime()
+      SignedOutOn = source.SignedOutOn?.AsUniversalTime(),
+      CustomAttributes = CustomAttributesSerializer.Deserialize(source.CustomAttributes)
     };
-    destination.CustomAttributes.AddRange(CustomAttributesHelper.ToCustomAttributes(source.CustomAttributes));
 
     MapAggregate(source, destination);
 
@@ -425,7 +636,8 @@ internal sealed class Mapper
       Picture = source.Picture,
       Profile = source.Profile,
       Website = source.Website,
-      AuthenticatedOn = source.AuthenticatedOn?.AsUniversalTime()
+      AuthenticatedOn = source.AuthenticatedOn?.AsUniversalTime(),
+      CustomAttributes = CustomAttributesSerializer.Deserialize(source.CustomAttributes)
     };
 
     if (source.AddressStreet is not null && source.AddressLocality is not null && source.AddressCountry is not null && source.AddressFormatted is not null)
@@ -456,8 +668,10 @@ internal sealed class Mapper
       };
     }
 
-    destination.CustomAttributes.AddRange(CustomAttributesHelper.ToCustomAttributes(source.CustomAttributes));
-    destination.CustomIdentifiers.AddRange(source.Identifiers.Select(identifier => new CustomIdentifierDto(identifier.Key, identifier.Value)));
+    foreach (UserIdentifierEntity identifier in source.Identifiers)
+    {
+      destination.CustomIdentifiers[identifier.Key] = identifier.Value;
+    }
 
     foreach (UserRoleEntity entity in source.Roles)
     {

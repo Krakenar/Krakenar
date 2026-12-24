@@ -4,63 +4,56 @@ using Krakenar.Contracts.Realms;
 using Krakenar.Contracts.Sessions;
 using Krakenar.Contracts.Users;
 using Krakenar.Web.Settings;
-using Microsoft.Extensions.Primitives;
+using Microsoft.Net.Http.Headers;
 
 namespace Krakenar.Web.Extensions;
 
 public static class HttpContextExtensions
 {
-  private const string ApiKeyKey = "ApiKey";
-  private const string RealmKey = "Realm";
-  private const string RealmRowIdKey = "RealmRowId";
   private const string SessionIdKey = "SessionId";
-  private const string SessionKey = "Session";
-  private const string SigningKeyKey = "SigningKey";
-  private const string SubjectKey = "Subject";
-  private const string UserKey = "User";
 
-  public static IReadOnlyCollection<CustomAttributeDto> GetSessionCustomAttributes(this HttpContext context)
+  private static readonly object _apiKeyKey = new();
+  private static readonly object _realmKey = new();
+  private static readonly object _realmRowIdKey = new();
+  private static readonly object _sessionKey = new();
+  private static readonly object _signingKeyKey = new();
+  private static readonly object _subjectKey = new();
+  private static readonly object _timestampKey = new();
+  private static readonly object _userKey = new();
+
+  private static readonly string[] _additionalInformationHeaders =
+  [
+    HeaderNames.UserAgent,
+    Headers.SecureClientHintUserAgent,
+    Headers.SecureClientHintUserAgentMobile,
+    Headers.SecureClientHintUserAgentPlatform
+  ];
+
+  public static IReadOnlyDictionary<string, string> GetSessionCustomAttributes(this HttpContext context)
   {
-    List<CustomAttributeDto> customAttributes = new(capacity: 2)
+    Dictionary<string, string> customAttributes = new(capacity: 2)
     {
-      new("AdditionalInformation", context.GetAdditionalInformation())
+      ["AdditionalInformation"] = context.GetAdditionalInformation()
     };
 
-    string? ipAddress = context.GetClientIpAddress();
+    string? ipAddress = context.Connection.RemoteIpAddress?.ToString();
     if (ipAddress is not null)
     {
-      customAttributes.Add(new("IpAddress", ipAddress));
+      customAttributes["IpAddress"] = ipAddress;
     }
 
     return customAttributes.AsReadOnly();
   }
   public static string GetAdditionalInformation(this HttpContext context)
   {
-    HttpRequest request = context.Request;
-    Dictionary<string, string> additionalInformation = new(capacity: 4);
-
-    string userAgent = request.Headers.UserAgent.ToString();
-    if (!string.IsNullOrWhiteSpace(userAgent))
+    Dictionary<string, string> additionalInformation = new(capacity: _additionalInformationHeaders.Length);
+    foreach (string header in _additionalInformationHeaders)
     {
-      additionalInformation[Headers.UserAgent] = Sanitize(userAgent);
-    }
-
-    string secureClientHintUserAgent = request.Headers[Headers.SecureClientHintUserAgent].ToString();
-    if (!string.IsNullOrWhiteSpace(secureClientHintUserAgent))
-    {
-      additionalInformation[Headers.SecureClientHintUserAgent] = Sanitize(secureClientHintUserAgent);
-    }
-
-    string secureClientHintUserAgentMobile = request.Headers[Headers.SecureClientHintUserAgentMobile].ToString();
-    if (!string.IsNullOrWhiteSpace(secureClientHintUserAgentMobile))
-    {
-      additionalInformation[Headers.SecureClientHintUserAgentMobile] = Sanitize(secureClientHintUserAgentMobile);
-    }
-
-    string secureClientHintUserAgentPlatform = request.Headers[Headers.SecureClientHintUserAgentPlatform].ToString();
-    if (!string.IsNullOrWhiteSpace(secureClientHintUserAgentPlatform))
-    {
-      additionalInformation[Headers.SecureClientHintUserAgentPlatform] = Sanitize(secureClientHintUserAgentPlatform);
+      string value = context.Request.Headers[header].ToString();
+      if (!string.IsNullOrWhiteSpace(value))
+      {
+        additionalInformation[header] = Sanitize(value);
+      }
     }
 
     return JsonSerializer.Serialize(additionalInformation);
@@ -68,41 +61,35 @@ public static class HttpContextExtensions
   private static string Sanitize(string value)
   {
     value = value.Trim();
-    return value[1..^1].Contains('"') ? value : value.Trim('"');
+    return value.Length >= 2 && value[0] == '"' && value[^1] == '"' && !value[1..^1].Contains('"') ? value[1..^1] : value;
   }
-  public static string? GetClientIpAddress(this HttpContext context)
+
+  public static ApiKeyDto? GetApiKey(this HttpContext context) => context.GetItem<ApiKeyDto>(_apiKeyKey);
+  public static RealmDto? GetRealm(this HttpContext context) => context.GetItem<RealmDto>(_realmKey);
+  public static int? GetRealmRowId(this HttpContext context) => context.GetItem<int?>(_realmRowIdKey);
+  public static SessionDto? GetSession(this HttpContext context) => context.GetItem<SessionDto>(_sessionKey);
+  public static string? GetSigningKey(this HttpContext context) => context.GetItem<string>(_signingKeyKey);
+  public static UserDto? GetSubject(this HttpContext context) => context.GetItem<UserDto>(_subjectKey);
+  public static DateTime GetTimestamp(this HttpContext context)
   {
-    string? ipAddress = null;
-
-    if (context.Request.Headers.TryGetValue("X-Forwarded-For", out StringValues xForwardedFor))
+    DateTime? timestamp = context.GetItem<DateTime?>(_timestampKey);
+    if (!timestamp.HasValue)
     {
-      IReadOnlyCollection<string> sanitized = xForwardedFor.Sanitize();
-      if (sanitized.Count == 1)
-      {
-        ipAddress = sanitized.Single().Split(':').First();
-      }
+      timestamp = DateTime.Now;
+      context.SetItem(_timestampKey, timestamp);
     }
-    ipAddress ??= context.Connection.RemoteIpAddress?.ToString();
-
-    return ipAddress;
+    return timestamp.Value;
   }
-
-  public static ApiKeyDto? GetApiKey(this HttpContext context) => context.GetItem<ApiKeyDto>(ApiKeyKey);
-  public static RealmDto? GetRealm(this HttpContext context) => context.GetItem<RealmDto>(RealmKey);
-  public static int? GetRealmRowId(this HttpContext context) => context.GetItem<int?>(RealmRowIdKey);
-  public static SessionDto? GetSession(this HttpContext context) => context.GetItem<SessionDto>(SessionKey);
-  public static string? GetSigningKey(this HttpContext context) => context.GetItem<string>(SigningKeyKey);
-  public static UserDto? GetSubject(this HttpContext context) => context.GetItem<UserDto>(SubjectKey);
-  public static UserDto? GetUser(this HttpContext context) => context.GetItem<UserDto>(UserKey);
+  public static UserDto? GetUser(this HttpContext context) => context.GetItem<UserDto>(_userKey);
   private static T? GetItem<T>(this HttpContext context, object key) => context.Items.TryGetValue(key, out object? value) ? (T?)value : default;
 
-  public static void SetApiKey(this HttpContext context, ApiKeyDto? apiKey) => context.SetItem(ApiKeyKey, apiKey);
-  public static void SetRealm(this HttpContext context, RealmDto? realm) => context.SetItem(RealmKey, realm);
-  public static void SetRealmRowId(this HttpContext context, int? realmRowId) => context.SetItem(RealmRowIdKey, realmRowId);
-  public static void SetSession(this HttpContext context, SessionDto? session) => context.SetItem(SessionKey, session);
-  public static void SetSigningKey(this HttpContext context, string? signingKey) => context.SetItem(SigningKeyKey, signingKey);
-  public static void SetSubject(this HttpContext context, UserDto? user) => context.SetItem(SubjectKey, user);
-  public static void SetUser(this HttpContext context, UserDto? user) => context.SetItem(UserKey, user);
+  public static void SetApiKey(this HttpContext context, ApiKeyDto? apiKey) => context.SetItem(_apiKeyKey, apiKey);
+  public static void SetRealm(this HttpContext context, RealmDto? realm) => context.SetItem(_realmKey, realm);
+  public static void SetRealmRowId(this HttpContext context, int? realmRowId) => context.SetItem(_realmRowIdKey, realmRowId);
+  public static void SetSession(this HttpContext context, SessionDto? session) => context.SetItem(_sessionKey, session);
+  public static void SetSigningKey(this HttpContext context, string? signingKey) => context.SetItem(_signingKeyKey, signingKey);
+  public static void SetSubject(this HttpContext context, UserDto? user) => context.SetItem(_subjectKey, user);
+  public static void SetUser(this HttpContext context, UserDto? user) => context.SetItem(_userKey, user);
   private static void SetItem(this HttpContext context, object key, object? value)
   {
     if (value is null)
@@ -120,12 +107,15 @@ public static class HttpContextExtensions
     byte[]? bytes = context.Session.Get(SessionIdKey);
     return bytes is null ? null : new Guid(bytes);
   }
-  public static bool IsSignedIn(this HttpContext context) => context.GetSessionId().HasValue;
   public static void SignIn(this HttpContext context, SessionDto session)
   {
     context.Session.Set(SessionIdKey, session.Id.ToByteArray());
 
-    if (session.RefreshToken is not null)
+    if (session.RefreshToken is null)
+    {
+      context.Response.Cookies.Delete(Cookies.RefreshToken);
+    }
+    else
     {
       CookiesSettings cookiesSettings = context.RequestServices.GetRequiredService<CookiesSettings>();
       CookieOptions options = new()
@@ -143,8 +133,11 @@ public static class HttpContextExtensions
   }
   public static void SignOut(this HttpContext context)
   {
-    context.Session.Clear();
+    context.Session.Remove(SessionIdKey);
 
     context.Response.Cookies.Delete(Cookies.RefreshToken);
+
+    context.SetSession(null);
+    context.SetUser(null);
   }
 }

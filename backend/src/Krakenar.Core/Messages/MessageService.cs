@@ -1,9 +1,9 @@
 ﻿using Krakenar.Contracts;
 using Krakenar.Contracts.Messages;
 using Krakenar.Contracts.Search;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Messages.Commands;
 using Krakenar.Core.Messages.Queries;
-using Logitar.CQRS;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Krakenar.Core.Messages;

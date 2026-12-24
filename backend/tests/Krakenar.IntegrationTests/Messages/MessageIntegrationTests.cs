@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Builders;
 using Krakenar.Contracts.Actors;
 using Krakenar.Contracts.Contacts;
@@ -18,6 +18,9 @@ using Krakenar.Core.Settings;
 using Krakenar.Core.Templates;
 using Krakenar.Core.Tokens;
 using Krakenar.Core.Users;
+using Krakenar.EntityFrameworkCore;
+using Krakenar.EntityFrameworkCore.Entities;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Krakenar.Messages;
@@ -28,6 +31,7 @@ public class MessageIntegrationTests : IntegrationTests
   private const string SendGridSecret = "SG.secret";
   private const string PhoneNumber = "+15148454636";
 
+  private readonly KrakenarContext _database;
   private readonly IEncryptionManager _encryptionManager;
   private readonly ILanguageRepository _languageRepository;
   private readonly IMessageRepository _messageRepository;
@@ -47,6 +51,7 @@ public class MessageIntegrationTests : IntegrationTests
 
   public MessageIntegrationTests()
   {
+    _database = ServiceProvider.GetRequiredService<KrakenarContext>();
     _encryptionManager = ServiceProvider.GetRequiredService<IEncryptionManager>();
     _languageRepository = ServiceProvider.GetRequiredService<ILanguageRepository>();
     _messageRepository = ServiceProvider.GetRequiredService<IMessageRepository>();
@@ -113,6 +118,7 @@ public class MessageIntegrationTests : IntegrationTests
     Assert.Equal("text/html", message.Body.Type);
     Assert.Equal("Hello Ada!", message.Body.Text);
     Assert.Equal(MessageStatus.Pending, message.Status);
+    Assert.Empty(message.ResultData);
     Assert.False(message.IsDemo);
     Assert.False(message.IsDryRun);
     Assert.Equal("en", message.ResolvedLocale.Code);
@@ -125,9 +131,8 @@ public class MessageIntegrationTests : IntegrationTests
     Assert.Equal("ada@example.com", recipient.Email?.Address);
     Assert.Equal("Ada", recipient.DisplayName);
 
-    VariableDto variable = Assert.Single(message.Variables);
-    Assert.Equal("first_name", variable.Key);
-    Assert.Equal("Ada", variable.Value);
+    Assert.Single(message.Variables);
+    Assert.Equal("Ada", message.Variables["first_name"]);
 
     Message? persisted = await _messageRepository.LoadAsync(new MessageId(Context.RealmId, id));
     Assert.NotNull(persisted);
@@ -146,7 +151,7 @@ public class MessageIntegrationTests : IntegrationTests
     SendMessagePayload payload = new(_sender.EntityId.ToString(), _template.UniqueName.Value)
     {
       Recipients = [new RecipientPayload(user.EntityId)],
-      Variables = [new VariableDto("first_name", "Ada")]
+      Variables = { ["first_name"] = "Ada" }
     };
 
     SendMessageResult result = await _messageService.SendAsync(payload);
@@ -199,6 +204,116 @@ public class MessageIntegrationTests : IntegrationTests
     Assert.Equal("Welcome", message.Subject);
     Assert.Equal(string.Empty, message.Body.Text);
     Assert.Empty(message.Variables);
+    Assert.Empty(message.ResultData);
+  }
+
+  [Fact(DisplayName = "It should persist the processing status.")]
+  public async Task Given_PendingMessage_When_Process_Then_ProcessingPersisted()
+  {
+    SendMessageResult result = await _messageService.SendAsync(CreateSendPayload());
+    Guid id = Assert.Single(result.Ids);
+
+    Message persisted = await LoadMessageAsync(id);
+    persisted.Process();
+    await _messageRepository.SaveAsync(persisted);
+
+    MessageDto? message = await _messageService.ReadAsync(id);
+    Assert.NotNull(message);
+    Assert.Equal(MessageStatus.Processing, message.Status);
+    Assert.Empty(message.ResultData);
+
+    MessageEntity entity = await LoadEntityAsync(id);
+    Assert.Equal(MessageStatus.Processing, entity.Status);
+    Assert.Null(entity.ResultData);
+  }
+
+  [Fact(DisplayName = "It should persist result data when a message succeeds.")]
+  public async Task Given_ProcessingMessage_When_Succeed_Then_ResultDataPersisted()
+  {
+    SendMessageResult result = await _messageService.SendAsync(CreateSendPayload());
+    Guid id = Assert.Single(result.Ids);
+
+    Message persisted = await LoadMessageAsync(id);
+    persisted.Process();
+    await _messageRepository.SaveAsync(persisted);
+
+    persisted = await LoadMessageAsync(id);
+    persisted.Succeed(new Dictionary<string, string> { ["id"] = "sg-1", ["provider"] = "sendgrid" });
+    await _messageRepository.SaveAsync(persisted);
+
+    MessageDto? message = await _messageService.ReadAsync(id);
+    Assert.NotNull(message);
+    Assert.Equal(MessageStatus.Succeeded, message.Status);
+    Assert.Equal("sg-1", message.ResultData["id"]);
+    Assert.Equal("sendgrid", message.ResultData["provider"]);
+
+    SearchResults<MessageDto> results = await _messageService.SearchAsync(new SearchMessagesPayload
+    {
+      Ids = [id],
+      Status = MessageStatus.Succeeded,
+      Limit = 10
+    });
+    MessageDto searched = Assert.Single(results.Items);
+    Assert.Equal("sg-1", searched.ResultData["id"]);
+    Assert.Equal("sendgrid", searched.ResultData["provider"]);
+
+    MessageEntity entity = await LoadEntityAsync(id);
+    Assert.Equal(MessageStatus.Succeeded, entity.Status);
+    Assert.NotNull(entity.ResultData);
+    Dictionary<string, string> stored = Assert.IsType<Dictionary<string, string>>(
+      JsonSerializer.Deserialize<Dictionary<string, string>>(entity.ResultData));
+    Assert.Equal("sg-1", stored["id"]);
+    Assert.Equal("sendgrid", stored["provider"]);
+  }
+
+  [Fact(DisplayName = "It should persist result data when a message fails.")]
+  public async Task Given_ProcessingMessage_When_Fail_Then_ResultDataPersisted()
+  {
+    SendMessageResult result = await _messageService.SendAsync(CreateSendPayload());
+    Guid id = Assert.Single(result.Ids);
+
+    Message persisted = await LoadMessageAsync(id);
+    persisted.Process();
+    await _messageRepository.SaveAsync(persisted);
+
+    persisted = await LoadMessageAsync(id);
+    persisted.Fail(new Dictionary<string, string> { ["code"] = "550" });
+    await _messageRepository.SaveAsync(persisted);
+
+    MessageDto? message = await _messageService.ReadAsync(id);
+    Assert.NotNull(message);
+    Assert.Equal(MessageStatus.Failed, message.Status);
+    Assert.Equal("550", message.ResultData["code"]);
+
+    MessageEntity entity = await LoadEntityAsync(id);
+    Assert.Equal(MessageStatus.Failed, entity.Status);
+    Assert.NotNull(entity.ResultData);
+    Dictionary<string, string> stored = Assert.IsType<Dictionary<string, string>>(
+      JsonSerializer.Deserialize<Dictionary<string, string>>(entity.ResultData));
+    Assert.Equal("550", stored["code"]);
+  }
+
+  [Fact(DisplayName = "It should persist an empty result data payload as null.")]
+  public async Task Given_ProcessingMessage_When_SucceedWithoutData_Then_ResultDataEmpty()
+  {
+    SendMessageResult result = await _messageService.SendAsync(CreateSendPayload());
+    Guid id = Assert.Single(result.Ids);
+
+    Message persisted = await LoadMessageAsync(id);
+    persisted.Process();
+    await _messageRepository.SaveAsync(persisted);
+
+    persisted = await LoadMessageAsync(id);
+    persisted.Succeed();
+    await _messageRepository.SaveAsync(persisted);
+
+    MessageDto? message = await _messageService.ReadAsync(id);
+    Assert.NotNull(message);
+    Assert.Equal(MessageStatus.Succeeded, message.Status);
+    Assert.Empty(message.ResultData);
+
+    MessageEntity entity = await LoadEntityAsync(id);
+    Assert.Null(entity.ResultData);
   }
 
   [Fact(DisplayName = "It should search messages by user recipient.")]
@@ -210,7 +325,7 @@ public class MessageIntegrationTests : IntegrationTests
     SendMessageResult result = await _messageService.SendAsync(new SendMessagePayload(_sender.EntityId.ToString(), _template.EntityId.ToString())
     {
       Recipients = [new RecipientPayload(user.EntityId)],
-      Variables = [new VariableDto("first_name", "Ada")]
+      Variables = { ["first_name"] = "Ada" }
     });
     Guid id = Assert.Single(result.Ids);
 
@@ -355,8 +470,8 @@ public class MessageIntegrationTests : IntegrationTests
     Assert.Contains(exception.Errors, error => error.ErrorMessage.Contains("Email") && error.ErrorMessage.Contains("Phone"));
   }
 
-  [Fact(DisplayName = "It should throw IncompatibleSenderKindException when a phone sender uses a plain text template.")]
-  public async Task Given_PhoneSenderAndPlainTemplate_When_Send_Then_IncompatibleSenderKindException()
+  [Fact(DisplayName = "It should send a pending SMS when a phone sender uses a plain text template.")]
+  public async Task Given_PhoneSenderAndPlainTemplate_When_Send_Then_PendingMessagePersisted()
   {
     Sender phoneSender = new(
       SenderId.NewId(Context.RealmId),
@@ -373,12 +488,44 @@ public class MessageIntegrationTests : IntegrationTests
     SendMessagePayload payload = new(phoneSender.EntityId.ToString(), plainTemplate.UniqueName.Value)
     {
       Recipients = [new RecipientPayload(new PhonePayload(PhoneNumber, "CA"), "Ada")],
-      Variables = [new VariableDto("first_name", "Ada")]
+      Variables = { ["first_name"] = "Ada" }
+    };
+
+    SendMessageResult result = await _messageService.SendAsync(payload);
+    Guid id = Assert.Single(result.Ids);
+
+    MessageDto? message = await _messageService.ReadAsync(id);
+    Assert.NotNull(message);
+    Assert.Equal(SenderKind.Phone, message.Sender.Kind);
+    Assert.Equal("text/plain", message.Body.Type);
+    Assert.Equal("Hello Ada!", message.Body.Text);
+    Assert.Equal(MessageStatus.Pending, message.Status);
+
+    RecipientDto recipient = Assert.Single(message.Recipients);
+    Assert.Equal(PhoneNumber, recipient.Phone?.Number);
+  }
+
+  [Fact(DisplayName = "It should throw IncompatibleSenderKindException when a phone sender uses an HTML template.")]
+  public async Task Given_PhoneSenderAndHtmlTemplate_When_Send_Then_IncompatibleSenderKindException()
+  {
+    Sender phoneSender = new(
+      SenderId.NewId(Context.RealmId),
+      new Phone(PhoneNumber, "CA"),
+      new TwilioSettings("AC123", _encryptionManager.Encrypt("twilio-token")),
+      isDefault: true,
+      Context.Timestamp,
+      Context.Party);
+    await _senderRepository.SaveAsync(phoneSender);
+
+    SendMessagePayload payload = new(phoneSender.EntityId.ToString(), _template.UniqueName.Value)
+    {
+      Recipients = [new RecipientPayload(new PhonePayload(PhoneNumber, "CA"), "Ada")],
+      Variables = { ["first_name"] = "Ada" }
     };
 
     IncompatibleSenderKindException exception = await Assert.ThrowsAsync<IncompatibleSenderKindException>(() => _messageService.SendAsync(payload));
     Assert.Equal(SenderKind.Phone, exception.Data["SenderKind"]);
-    Assert.Equal("text/plain", exception.Data["ContentType"]);
+    Assert.Equal("text/html", exception.Data["ContentType"]);
   }
 
   [Fact(DisplayName = "It should throw EntityNotFoundException when cancelling a message from another realm.")]
@@ -403,10 +550,24 @@ public class MessageIntegrationTests : IntegrationTests
     Assert.DoesNotContain(results.Items, item => item.Id == foreignId);
   }
 
+  private async Task<Message> LoadMessageAsync(Guid id)
+  {
+    Message? message = await _messageRepository.LoadAsync(new MessageId(Context.RealmId, id));
+    Assert.NotNull(message);
+    return message;
+  }
+
+  private async Task<MessageEntity> LoadEntityAsync(Guid id)
+  {
+    MessageEntity? entity = await _database.Messages.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id);
+    Assert.NotNull(entity);
+    return entity;
+  }
+
   private SendMessagePayload CreateSendPayload() => new("Email", "welcome")
   {
     Recipients = [new RecipientPayload(new EmailPayload("ada@example.com"), "Ada")],
-    Variables = [new VariableDto("first_name", "Ada")]
+    Variables = { ["first_name"] = "Ada" }
   };
 
   private Template CreateTemplate(string uniqueName, string displayName, string subject, TemplateContent content)

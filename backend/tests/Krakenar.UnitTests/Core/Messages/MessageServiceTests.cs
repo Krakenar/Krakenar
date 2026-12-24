@@ -1,9 +1,9 @@
 using Krakenar.Contracts;
 using Krakenar.Contracts.Messages;
 using Krakenar.Contracts.Search;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Messages.Commands;
 using Krakenar.Core.Messages.Queries;
-using Logitar.CQRS;
 using Moq;
 
 namespace Krakenar.Core.Messages;
@@ -93,6 +93,20 @@ public class MessageServiceTests
       .ReturnsAsync(expected);
 
     SendMessageResult result = await _service.SendAsync(payload, options.Object);
+
+    Assert.Same(expected, result);
+  }
+
+  [Fact(DisplayName = "SendAsync: it should execute SendMessageCommand with the default cancellation token when options are omitted.")]
+  public async Task Given_NullOptions_When_SendAsync_Then_DefaultTokenUsed()
+  {
+    SendMessagePayload payload = new("Email", "Welcome");
+    SendMessageResult expected = new([Guid.NewGuid()]);
+
+    _commandBus.Setup(x => x.ExecuteAsync(It.Is<SendMessageCommand>(c => c.Payload == payload), default))
+      .ReturnsAsync(expected);
+
+    SendMessageResult result = await _service.SendAsync(payload, options: null);
 
     Assert.Same(expected, result);
   }

@@ -46,8 +46,8 @@ public class UserDto : IAggregateDto
 
   public DateTime? AuthenticatedOn { get; set; }
 
-  public List<CustomAttributeDto> CustomAttributes { get; set; } = [];
-  public List<CustomIdentifierDto> CustomIdentifiers { get; set; } = [];
+  public Dictionary<string, string> CustomAttributes { get; set; } = [];
+  public Dictionary<string, string> CustomIdentifiers { get; set; } = [];
   public List<RoleDto> Roles { get; set; } = [];
   public List<SessionDto> Sessions { get; set; } = [];
 

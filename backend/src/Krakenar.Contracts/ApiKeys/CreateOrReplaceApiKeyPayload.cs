@@ -7,7 +7,7 @@ public record CreateOrReplaceApiKeyPayload
 
   public DateTime? ExpiresOn { get; set; }
 
-  public List<CustomAttributeDto> CustomAttributes { get; set; } = [];
+  public Dictionary<string, string> CustomAttributes { get; set; } = [];
 
   public CreateOrReplaceApiKeyPayload()
   {

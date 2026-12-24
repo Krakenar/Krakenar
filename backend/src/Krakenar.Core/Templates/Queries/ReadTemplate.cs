@@ -1,5 +1,6 @@
+﻿using Krakenar.Contracts;
 using Krakenar.Contracts.Templates;
-using Logitar.CQRS;
+using Krakenar.Core.Cqrs;
 
 namespace Krakenar.Core.Templates.Queries;
 

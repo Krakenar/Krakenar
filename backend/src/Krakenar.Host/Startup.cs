@@ -11,7 +11,7 @@ using Krakenar.Web.Settings;
 
 namespace Krakenar.Host;
 
-internal class Startup : StartupBase
+internal sealed class Startup : StartupBase
 {
   private readonly IConfiguration _configuration;
 
@@ -56,8 +56,11 @@ internal class Startup : StartupBase
       Configure(application);
     }
   }
-  public virtual void Configure(WebApplication application)
+  public void Configure(WebApplication application)
   {
+    application.UseForwardedHeaders();
+    application.UseExceptionHandler();
+
     AdminSettings adminSettings = application.Services.GetRequiredService<AdminSettings>();
     if (adminSettings.EnableSwagger)
     {
@@ -67,9 +70,7 @@ internal class Startup : StartupBase
     application.UseHttpsRedirection();
     application.UseKrakenarCors();
     application.UseStaticFiles();
-    application.UseExceptionHandler();
     application.UseSession();
-    //application.UseMiddleware<Logging>();
     application.UseMiddleware<RenewSession>();
     application.UseMiddleware<RedirectNotFound>();
     application.UseAuthentication();

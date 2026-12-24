@@ -75,18 +75,18 @@ internal sealed class SenderEntity : AggregateEntity, IRealmScopedEntity
     SetEmail(@event.Email);
   }
 
-  public void Apply(SenderPhoneChanged @event)
-  {
-    base.Apply(@event);
-
-    SetPhone(@event.Phone);
-  }
-
   public void Apply(SenderMailgunSettingsChanged @event)
   {
     base.Apply(@event);
 
     Settings = JsonSerializer.Serialize(new MailgunSettingsDto(@event.Settings));
+  }
+
+  public void Apply(SenderPhoneChanged @event)
+  {
+    base.Apply(@event);
+
+    SetPhone(@event.Phone);
   }
 
   public void Apply(SenderSendGridSettingsChanged @event)

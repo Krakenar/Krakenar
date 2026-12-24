@@ -14,5 +14,5 @@ public record UpdateRealmPayload
   public bool? RequireUniqueEmail { get; set; }
   public bool? RequireConfirmedAccount { get; set; }
 
-  public List<CustomAttributeDto>? CustomAttributes { get; set; }
+  public Dictionary<string, string>? CustomAttributes { get; set; }
 }

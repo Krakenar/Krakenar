@@ -1,10 +1,11 @@
 ﻿using Krakenar.Contracts;
 using Krakenar.Contracts.Sessions;
 using Krakenar.Contracts.Users;
+using Krakenar.Core.ApiKeys;
 using Krakenar.Web.Extensions;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
-using Microsoft.Extensions.Primitives;
+using Microsoft.Net.Http.Headers;
 
 namespace Krakenar.Web.Authentication;
 
@@ -22,52 +23,42 @@ internal sealed class BearerAuthenticationHandler : AuthenticationHandler<Bearer
 
   protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
   {
-    if (Context.Request.Headers.TryGetValue(Headers.Authorization, out StringValues authorization))
+    int count = Context.Request.Headers.Authorization.Count;
+    if (count > 1)
     {
-      IReadOnlyCollection<string> sanitized = authorization.Sanitize();
-      if (sanitized.Count > 1)
+      return AuthenticateResult.Fail($"Multiple {HeaderNames.Authorization} header values ({count}) were received.");
+    }
+    else if (count == 1)
+    {
+      if (!AuthenticationHeaderValue.TryParse(Context.Request.Headers.Authorization.Single(), out AuthenticationHeaderValue? value))
       {
-        Logger.LogWarning(
-          "Multiple {Header} header values were received ({Sanitized} sanitized, {Total} total). Ignoring {Scheme} authentication.",
-          Headers.Authorization,
-          sanitized.Count,
-          authorization.Count,
-          Scheme.Name);
+        return AuthenticateResult.Fail($"The {HeaderNames.Authorization} header value is not valid.");
       }
-      else if (sanitized.Count == 1)
+      else if (value.Scheme.Equals(Schemes.Bearer, StringComparison.OrdinalIgnoreCase))
       {
-        string value = sanitized.Single();
-        string[] values = value.Split();
-        if (values.Length != 2)
+        if (string.IsNullOrWhiteSpace(value.Parameter))
         {
-          return AuthenticateResult.Fail($"The Authorization header value is not valid: '{value}'.");
+          return AuthenticateResult.Fail($"The {HeaderNames.Authorization} header parameter is missing.");
         }
-        else if (values[0] == Schemes.Bearer)
+        else if (!XApiKey.HasPrefix(value.Parameter))
         {
-          try
-          {
-            UserDto user = await _openAuthenticationService.GetUserAsync(accessToken: values[1]);
-            SessionDto? session = user.Sessions.Count == 1 ? user.Sessions.Single() : null;
+          UserDto user = await _openAuthenticationService.GetUserAsync(value.Parameter);
+          SessionDto? session = user.Sessions.Count == 1 ? user.Sessions.Single() : null;
 
-            ClaimsPrincipal principal;
-            Context.SetUser(user);
-            if (session is null)
-            {
-              principal = new(user.CreateClaimsIdentity(Scheme.Name));
-            }
-            else
-            {
-              Context.SetSession(session);
-              principal = new(session.CreateClaimsIdentity(Scheme.Name));
-            }
-            AuthenticationTicket ticket = new(principal, Scheme.Name);
-
-            return AuthenticateResult.Success(ticket);
-          }
-          catch (Exception exception)
+          Context.SetUser(user);
+          ClaimsPrincipal principal;
+          if (session is null)
           {
-            return AuthenticateResult.Fail(exception);
+            principal = new ClaimsPrincipal(user.CreateClaimsIdentity(Scheme.Name));
           }
+          else
+          {
+            Context.SetSession(session);
+            principal = new ClaimsPrincipal(session.CreateClaimsIdentity(Scheme.Name));
+          }
+          AuthenticationTicket ticket = new(principal, Scheme.Name);
+
+          return AuthenticateResult.Success(ticket);
         }
       }
     }

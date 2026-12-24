@@ -7,13 +7,13 @@ public record SignInSessionPayload
 
   public bool IsPersistent { get; set; }
 
-  public List<CustomAttributeDto> CustomAttributes { get; set; } = [];
+  public Dictionary<string, string> CustomAttributes { get; set; } = [];
 
   public SignInSessionPayload()
   {
   }
 
-  public SignInSessionPayload(string username, string password, bool isPersistent = false, IEnumerable<CustomAttributeDto>? customAttributes = null)
+  public SignInSessionPayload(string username, string password, bool isPersistent = false, IEnumerable<KeyValuePair<string, string>>? customAttributes = null)
   {
     Username = username;
     Password = password;
@@ -22,7 +22,10 @@ public record SignInSessionPayload
 
     if (customAttributes is not null)
     {
-      CustomAttributes.AddRange(customAttributes);
+      foreach (KeyValuePair<string, string> customAttribute in customAttributes)
+      {
+        CustomAttributes[customAttribute.Key] = customAttribute.Value;
+      }
     }
   }
 }

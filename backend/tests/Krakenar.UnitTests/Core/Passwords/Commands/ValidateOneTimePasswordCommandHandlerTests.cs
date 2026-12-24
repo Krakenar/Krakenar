@@ -52,7 +52,7 @@ public class ValidateOneTimePasswordCommandHandlerTests
 
     ValidateOneTimePasswordPayload payload = new("123456")
     {
-      CustomAttributes = [new CustomAttributeDto("ip", "127.0.0.1")]
+      CustomAttributes = { ["ip"] = "127.0.0.1" }
     };
 
     OneTimePasswordDto result = await _validateHandler.HandleAsync(new ValidateOneTimePasswordCommand(otp.EntityId, payload), _cancellationToken);
@@ -84,14 +84,14 @@ public class ValidateOneTimePasswordCommandHandlerTests
   {
     ValidateOneTimePasswordPayload payload = new("   ")
     {
-      CustomAttributes = [new CustomAttributeDto("123_invalid", string.Empty)]
+      CustomAttributes = { ["123_invalid"] = string.Empty }
     };
 
     var exception = await Assert.ThrowsAsync<FluentValidation.ValidationException>(
       () => _validateHandler.HandleAsync(new ValidateOneTimePasswordCommand(Guid.NewGuid(), payload), _cancellationToken));
 
     Assert.Contains(exception.Errors, e => e.PropertyName == "Password");
-    Assert.Contains(exception.Errors, e => e.PropertyName == "CustomAttributes[0].Key");
+    Assert.Contains(exception.Errors, e => e.PropertyName.Contains("Key"));
   }
 
   [Fact(DisplayName = "Validate: it should throw OneTimePasswordIsExpiredException when the OTP is expired.")]

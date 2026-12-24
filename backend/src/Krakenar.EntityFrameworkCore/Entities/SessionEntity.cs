@@ -3,6 +3,7 @@ using Krakenar.Core.Actors;
 using Krakenar.Core.Sessions;
 using Krakenar.Core.Sessions.Events;
 using Krakenar.EntityFrameworkCore.Projectors;
+using Krakenar.EntityFrameworkCore.Serializers;
 using Logitar;
 
 namespace Krakenar.EntityFrameworkCore.Entities;
@@ -40,7 +41,7 @@ internal sealed class SessionEntity : AggregateEntity, IRealmScopedEntity
 
     if (@event.CustomAttributes is not null)
     {
-      CustomAttributes = CustomAttributesHelper.Serialize(@event.CustomAttributes);
+      CustomAttributes = CustomAttributesSerializer.Serialize(@event.CustomAttributes);
     }
   }
 
@@ -85,12 +86,12 @@ internal sealed class SessionEntity : AggregateEntity, IRealmScopedEntity
 
   private void MergeCustomAttributes(IReadOnlyDictionary<Identifier, CustomAttributeValue> changes)
   {
-    Dictionary<string, string> customAttributes = new(CustomAttributesHelper.Deserialize(CustomAttributes));
+    Dictionary<string, string> customAttributes = CustomAttributesSerializer.Deserialize(CustomAttributes);
     foreach (KeyValuePair<Identifier, CustomAttributeValue> customAttribute in changes)
     {
       customAttributes[customAttribute.Key.Value] = customAttribute.Value.Value;
     }
-    CustomAttributes = CustomAttributesHelper.Serialize(customAttributes);
+    CustomAttributes = CustomAttributesSerializer.Serialize(customAttributes);
   }
 
   private void SetSecretHash(string? secretHash)

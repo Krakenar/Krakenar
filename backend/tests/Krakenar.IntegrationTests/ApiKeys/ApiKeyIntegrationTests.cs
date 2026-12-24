@@ -10,6 +10,9 @@ using Krakenar.Core.Realms;
 using Krakenar.Core.Roles;
 using Krakenar.Core.Settings;
 using Krakenar.Core.Tokens;
+using Krakenar.EntityFrameworkCore;
+using Krakenar.EntityFrameworkCore.Entities;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Krakenar.ApiKeys;
@@ -19,6 +22,7 @@ public class ApiKeyIntegrationTests : IntegrationTests
 {
   private readonly IApiKeyRepository _apiKeyRepository;
   private readonly IApiKeyService _apiKeyService;
+  private readonly KrakenarContext _database;
   private readonly IEncryptionManager _encryptionManager;
   private readonly IPasswordManager _passwordManager;
   private readonly IRealmQuerier _realmQuerier;
@@ -33,6 +37,7 @@ public class ApiKeyIntegrationTests : IntegrationTests
   {
     _apiKeyRepository = ServiceProvider.GetRequiredService<IApiKeyRepository>();
     _apiKeyService = ServiceProvider.GetRequiredService<IApiKeyService>();
+    _database = ServiceProvider.GetRequiredService<KrakenarContext>();
     _encryptionManager = ServiceProvider.GetRequiredService<IEncryptionManager>();
     _passwordManager = ServiceProvider.GetRequiredService<IPasswordManager>();
     _realmQuerier = ServiceProvider.GetRequiredService<IRealmQuerier>();
@@ -65,7 +70,7 @@ public class ApiKeyIntegrationTests : IntegrationTests
       DisplayName = " Service key ",
       Description = "  Used by the worker.  ",
       ExpiresOn = Context.Timestamp.AddDays(30),
-      CustomAttributes = [new CustomAttributeDto("scope", "worker")]
+      CustomAttributes = { ["scope"] = "worker" }
     };
 
     Guid id = Guid.NewGuid();
@@ -78,7 +83,7 @@ public class ApiKeyIntegrationTests : IntegrationTests
     Assert.Equal("Used by the worker.", apiKey.Description);
     Assert.NotNull(apiKey.ExpiresOn);
     Assert.False(string.IsNullOrWhiteSpace(apiKey.XApiKey));
-    Assert.Contains(apiKey.CustomAttributes, item => item.Key == "scope" && item.Value == "worker");
+    Assert.Equal("worker", apiKey.CustomAttributes["scope"]);
     Assert.NotNull(apiKey.Realm);
     Assert.Equal(Context.Realm!.Id.ToGuid(), apiKey.Realm.Id);
 
@@ -97,7 +102,7 @@ public class ApiKeyIntegrationTests : IntegrationTests
     {
       DisplayName = "Renamed key",
       Description = "Updated description",
-      CustomAttributes = [new CustomAttributeDto("scope", "cli")]
+      CustomAttributes = { ["scope"] = "cli" }
     };
 
     CreateOrReplaceApiKeyResult result = await _apiKeyService.CreateOrReplaceAsync(payload, _apiKey.EntityId);
@@ -120,7 +125,7 @@ public class ApiKeyIntegrationTests : IntegrationTests
       DisplayName = "Updated key",
       Description = new Optional<string>("  Updated description.  "),
       ExpiresOn = new Optional<DateTime?>(Context.Timestamp.AddDays(7)),
-      CustomAttributes = [new CustomAttributeDto("scope", "api")]
+      CustomAttributes = new() { ["scope"] = "api" }
     };
 
     ApiKeyDto apiKey = await _apiKeyService.UpdateAsync(_apiKey.EntityId, payload);
@@ -156,6 +161,32 @@ public class ApiKeyIntegrationTests : IntegrationTests
     Assert.Equal(created.ApiKey.Id, authenticated.Id);
     Assert.NotNull(authenticated.AuthenticatedOn);
     Assert.Null(authenticated.XApiKey);
+
+    ApiKeyEntity persisted = await _database.ApiKeys.AsNoTracking().SingleAsync(x => x.Id == created.ApiKey.Id);
+    Assert.NotNull(persisted.AuthenticatedOn);
+    Assert.Equal(authenticated.AuthenticatedOn.Value, persisted.AuthenticatedOn.Value, TimeSpan.FromSeconds(10));
+  }
+
+  [Fact(DisplayName = "It should throw InvalidXApiKeyException when the API key prefix is missing.")]
+  public async Task Given_MissingPrefix_When_Authenticate_Then_InvalidXApiKeyException()
+  {
+    await Assert.ThrowsAsync<InvalidXApiKeyException>(
+      () => _apiKeyService.AuthenticateAsync(new AuthenticateApiKeyPayload("not-an-api-key")));
+  }
+
+  [Fact(DisplayName = "It should throw ApiKeyNotFoundException when authenticating an API key from another realm.")]
+  public async Task Given_OtherRealmApiKey_When_Authenticate_Then_ApiKeyNotFoundException()
+  {
+    Realm otherRealm = await CreateRealmAsync("other-auth");
+    CreateOrReplaceApiKeyResult created;
+    Realm original = Context.Realm!;
+    await UseRealmAsync(otherRealm);
+    created = await _apiKeyService.CreateOrReplaceAsync(new CreateOrReplaceApiKeyPayload("Foreign auth key"));
+    await UseRealmAsync(original);
+
+    Assert.NotNull(created.ApiKey.XApiKey);
+    await Assert.ThrowsAsync<ApiKeyNotFoundException>(
+      () => _apiKeyService.AuthenticateAsync(new AuthenticateApiKeyPayload(created.ApiKey.XApiKey!)));
   }
 
   [Fact(DisplayName = "It should throw IncorrectApiKeySecretException when the secret is wrong.")]

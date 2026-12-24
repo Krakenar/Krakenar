@@ -45,7 +45,7 @@ public class CreateOrReplaceRoleCommandHandlerTests
     {
       DisplayName = "Editor",
       Description = "Can edit content.",
-      CustomAttributes = [new CustomAttributeDto("scope", "articles")]
+      CustomAttributes = { ["scope"] = "articles" }
     };
     RoleDto dto = new() { UniqueName = "editor" };
     _roleQuerier.Setup(x => x.ReadAsync(It.IsAny<Role>(), _cancellationToken)).ReturnsAsync(dto);

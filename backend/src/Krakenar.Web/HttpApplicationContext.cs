@@ -44,13 +44,16 @@ internal sealed class HttpApplicationContext : IApplicationContext
       if (context is not null)
       {
         ApiKeyDto? apiKey = context.GetApiKey();
-        if (apiKey is not null)
+        UserDto? user = context.GetUser();
+        if (apiKey is not null && user is not null)
+        {
+          throw new InvalidOperationException("Only one principal may be authenticated.");
+        }
+        else if (apiKey is not null)
         {
           principal = new ActorId(ActorType.ApiKey, apiKey.Id, GetRealmId(apiKey.Realm));
         }
-
-        UserDto? user = context.GetUser();
-        if (user is not null)
+        else if (user is not null)
         {
           principal = new ActorId(ActorType.User, user.Id, GetRealmId(user.Realm));
         }
@@ -65,7 +68,7 @@ internal sealed class HttpApplicationContext : IApplicationContext
       return new ActingParty(principal, subject);
     }
   }
-  public DateTime Timestamp => DateTime.Now;
+  public DateTime Timestamp => _httpContextAccessor.HttpContext?.GetTimestamp() ?? DateTime.Now;
 
   public RealmId? RealmId => GetRealmId(GetRealm());
   public int? RealmRowId => _httpContextAccessor.HttpContext?.GetRealmRowId();

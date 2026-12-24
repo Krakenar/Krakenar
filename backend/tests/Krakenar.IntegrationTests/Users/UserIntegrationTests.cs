@@ -1,4 +1,4 @@
-﻿using Krakenar.Builders;
+using Krakenar.Builders;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Actors;
 using Krakenar.Contracts.Contacts;
@@ -80,7 +80,7 @@ public class UserIntegrationTests : IntegrationTests
       LastName = " Hopper ",
       Gender = "Female",
       Locale = "en",
-      CustomAttributes = [new CustomAttributeDto("team", "compilers")]
+      CustomAttributes = { ["team"] = "compilers" }
     };
 
     Guid id = Guid.NewGuid();
@@ -97,7 +97,7 @@ public class UserIntegrationTests : IntegrationTests
     Assert.Equal("female", user.Gender);
     Assert.Equal("en", user.Locale?.Code);
     Assert.False(user.HasPassword);
-    Assert.Contains(user.CustomAttributes, item => item.Key == "team" && item.Value == "compilers");
+    Assert.Equal("compilers", user.CustomAttributes["team"]);
     Assert.NotNull(user.Realm);
     Assert.Equal(Context.Realm!.Id.ToGuid(), user.Realm.Id);
     AssertActor(user.CreatedBy);
@@ -117,7 +117,7 @@ public class UserIntegrationTests : IntegrationTests
       Email = new EmailPayload("ada.lovelace@example.com", isVerified: true),
       FirstName = "Ada",
       LastName = "Lovelace",
-      CustomAttributes = [new CustomAttributeDto("team", "analysis")]
+      CustomAttributes = { ["team"] = "analysis" }
     };
 
     CreateOrReplaceUserResult result = await _userService.CreateOrReplaceAsync(payload, _user.EntityId);
@@ -142,14 +142,14 @@ public class UserIntegrationTests : IntegrationTests
       UniqueName = "ada.updated",
       FirstName = new Optional<string>(" Augusta "),
       Email = new Optional<EmailPayload>(new EmailPayload("augusta@example.com", isVerified: true)),
-      CustomAttributes = [new CustomAttributeDto("team", "notes")]
+      CustomAttributes = new() { ["team"] = "notes" }
     };
 
     UserDto user = await _userService.UpdateAsync(_user.EntityId, payload);
     Assert.Equal("ada.updated", user.UniqueName);
     Assert.Equal("Augusta", user.FirstName);
     Assert.Equal("augusta@example.com", user.Email?.Address);
-    Assert.Contains(user.CustomAttributes, item => item.Key == "team" && item.Value == "notes");
+    Assert.Equal("notes", user.CustomAttributes["team"]);
 
     User? persisted = await _userRepository.LoadAsync(_user.Id);
     Assert.NotNull(persisted);
@@ -193,7 +193,7 @@ public class UserIntegrationTests : IntegrationTests
     Assert.NotNull(user);
     Assert.Equal(_user.EntityId, user.Id);
     Assert.Equal(_user.UniqueName.Value, user.UniqueName);
-    Assert.Contains(user.CustomIdentifiers, item => item.Key == "employee_id" && item.Value == "E-100");
+    Assert.Equal("E-100", user.CustomIdentifiers["employee_id"]);
   }
 
   [Fact(DisplayName = "It should return the user found by unique name.")]
@@ -348,10 +348,10 @@ public class UserIntegrationTests : IntegrationTests
   public async Task Given_User_When_SaveAndRemoveIdentifier_Then_Persisted()
   {
     UserDto saved = await _userService.SaveIdentifierAsync(_user.EntityId, " badge ", new SaveUserIdentifierPayload(" B-42 "));
-    Assert.Contains(saved.CustomIdentifiers, item => item.Key == "badge" && item.Value == "B-42");
+    Assert.Equal("B-42", saved.CustomIdentifiers["badge"]);
 
     UserDto removed = await _userService.RemoveIdentifierAsync(_user.EntityId, "badge");
-    Assert.DoesNotContain(removed.CustomIdentifiers, item => item.Key == "badge");
+    Assert.False(removed.CustomIdentifiers.ContainsKey("badge"));
 
     User? persisted = await _userRepository.LoadAsync(_user.Id);
     Assert.NotNull(persisted);

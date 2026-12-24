@@ -1,9 +1,9 @@
 ﻿using Krakenar.Contracts;
 using Krakenar.Contracts.Realms;
 using Krakenar.Contracts.Search;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Realms.Commands;
 using Krakenar.Core.Realms.Queries;
-using Logitar.CQRS;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Krakenar.Core.Realms;

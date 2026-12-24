@@ -1,6 +1,6 @@
 ﻿using Krakenar.Core.Messages;
 using Krakenar.EntityFrameworkCore.Projectors;
-using Krakenar.Infrastructure;
+using Krakenar.Infrastructure.Events;
 
 namespace Krakenar.EntityFrameworkCore.Repositories;
 

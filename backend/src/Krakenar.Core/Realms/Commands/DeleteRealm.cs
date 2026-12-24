@@ -1,6 +1,6 @@
 ﻿using Krakenar.Contracts.Realms;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Permissions;
-using Logitar.CQRS;
 
 namespace Krakenar.Core.Realms.Commands;
 
@@ -33,8 +33,6 @@ internal sealed class DeleteRealmCommandHandler : ICommandHandler<DeleteRealmCom
     await _permissionService.CheckAsync(Actions.Delete, realm, cancellationToken);
 
     RealmDto dto = await _realmQuerier.ReadAsync(realm, cancellationToken);
-
-    // TODO(fpion): delete everything!
 
     realm.Delete(_applicationContext.Timestamp, _applicationContext.Party);
     await _realmRepository.SaveAsync(realm, cancellationToken);

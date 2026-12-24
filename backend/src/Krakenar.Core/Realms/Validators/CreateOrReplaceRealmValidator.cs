@@ -17,7 +17,6 @@ public sealed class CreateOrReplaceRealmValidator : AbstractValidator<CreateOrRe
     RuleFor(x => x.UniqueNameSettings).SetValidator(new UniqueNameSettingsValidator());
     RuleFor(x => x.PasswordSettings).SetValidator(new PasswordSettingsValidator());
 
-    RuleFor(x => x.CustomAttributes).CustomAttributes();
     RuleForEach(x => x.CustomAttributes).SetValidator(new CustomAttributeValidator());
   }
 }

@@ -1,5 +1,4 @@
 ﻿using FluentValidation;
-using Krakenar.Contracts;
 using Krakenar.Contracts.Settings;
 
 namespace Krakenar.Core.Validation;
@@ -9,11 +8,6 @@ public static class ValidationExtensions
   public static IRuleBuilderOptions<T, string> CustomAttributeValue<T>(this IRuleBuilder<T, string> ruleBuilder)
   {
     return ruleBuilder.NotEmpty();
-  }
-
-  public static IRuleBuilderOptions<T, IEnumerable<CustomAttributeDto>> CustomAttributes<T>(this IRuleBuilder<T, IEnumerable<CustomAttributeDto>> ruleBuilder)
-  {
-    return ruleBuilder.SetValidator(new CustomAttributesValidator<T>());
   }
 
   public static IRuleBuilderOptions<T, string> CustomIdentifierValue<T>(this IRuleBuilder<T, string> ruleBuilder)
@@ -29,6 +23,11 @@ public static class ValidationExtensions
   public static IRuleBuilderOptions<T, string> DisplayName<T>(this IRuleBuilder<T, string> ruleBuilder)
   {
     return ruleBuilder.NotEmpty().MaximumLength(Core.DisplayName.MaximumLength);
+  }
+
+  public static IRuleBuilderOptions<T, string> FieldValue<T>(this IRuleBuilder<T, string> ruleBuilder)
+  {
+    return ruleBuilder.NotEmpty();
   }
 
   public static IRuleBuilderOptions<T, DateTime> Future<T>(this IRuleBuilder<T, DateTime> ruleBuilder)
@@ -49,11 +48,6 @@ public static class ValidationExtensions
   public static IRuleBuilderOptions<T, string> Locale<T>(this IRuleBuilder<T, string> ruleBuilder)
   {
     return ruleBuilder.NotEmpty().MaximumLength(Localization.Locale.MaximumLength).SetValidator(new LocaleValidator<T>());
-  }
-
-  public static IRuleBuilderOptions<T, string> TemplateSubject<T>(this IRuleBuilder<T, string> ruleBuilder)
-  {
-    return ruleBuilder.NotEmpty().MaximumLength(Templates.TemplateSubject.MaximumLength);
   }
 
   public static IRuleBuilderOptions<T, string> Password<T>(this IRuleBuilder<T, string> ruleBuilder, IPasswordSettings settings)
@@ -108,6 +102,16 @@ public static class ValidationExtensions
     return ruleBuilder.NotEmpty().MaximumLength(Users.PersonName.MaximumLength);
   }
 
+  public static IRuleBuilderOptions<T, string> Placeholder<T>(this IRuleBuilder<T, string> ruleBuilder)
+  {
+    return ruleBuilder.NotEmpty().MaximumLength(Fields.Placeholder.MaximumLength);
+  }
+
+  public static IRuleBuilderOptions<T, string> RichTextContentType<T>(this IRuleBuilder<T, string> ruleBuilder)
+  {
+    return ruleBuilder.NotEmpty().SetValidator(new MediaTypeValidator<T>());
+  }
+
   public static IRuleBuilderOptions<T, string> SigningKey<T>(this IRuleBuilder<T, string> ruleBuilder)
   {
     return ruleBuilder.NotEmpty().Length(Tokens.SigningKey.MinimumLength, Tokens.SigningKey.MaximumLength);
@@ -120,7 +124,12 @@ public static class ValidationExtensions
 
   public static IRuleBuilderOptions<T, string> TemplateContentType<T>(this IRuleBuilder<T, string> ruleBuilder)
   {
-    return ruleBuilder.NotEmpty().SetValidator(new TemplateContentTypeValidator<T>());
+    return ruleBuilder.NotEmpty().SetValidator(new MediaTypeValidator<T>());
+  }
+
+  public static IRuleBuilderOptions<T, string> TemplateSubject<T>(this IRuleBuilder<T, string> ruleBuilder)
+  {
+    return ruleBuilder.NotEmpty().MaximumLength(Templates.TemplateSubject.MaximumLength);
   }
 
   public static IRuleBuilderOptions<T, string> TimeZone<T>(this IRuleBuilder<T, string> ruleBuilder)

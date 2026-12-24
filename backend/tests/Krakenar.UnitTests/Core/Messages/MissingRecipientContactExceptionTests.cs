@@ -1,4 +1,5 @@
 using Krakenar.Contracts.Senders;
+using Krakenar.Core.Senders;
 
 namespace Krakenar.Core.Messages;
 

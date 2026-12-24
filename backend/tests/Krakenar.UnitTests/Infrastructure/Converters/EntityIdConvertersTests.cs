@@ -1,5 +1,7 @@
 ﻿using Krakenar.Core.Actors;
 using Krakenar.Core.ApiKeys;
+using Krakenar.Core.Contents;
+using Krakenar.Core.Fields;
 using Krakenar.Core.Localization;
 using Krakenar.Core.Messages;
 using Krakenar.Core.Passwords;
@@ -26,6 +28,8 @@ public class EntityIdConvertersTests
     AssertRoundTrip(new LanguageIdConverter(), LanguageId.NewId(realmId: null));
     AssertRoundTrip(new TemplateIdConverter(), TemplateId.NewId(realmId: null));
     AssertRoundTrip(new SenderIdConverter(), SenderId.NewId(realmId: null));
+    AssertRoundTrip(new FieldTypeIdConverter(), FieldTypeId.NewId(realmId: null));
+    AssertRoundTrip(new ContentTypeIdConverter(), ContentTypeId.NewId(realmId: null));
     AssertRoundTrip(new MessageIdConverter(), MessageId.NewId(realmId: null));
     AssertRoundTrip(new OneTimePasswordIdConverter(), OneTimePasswordId.NewId(realmId: null));
   }

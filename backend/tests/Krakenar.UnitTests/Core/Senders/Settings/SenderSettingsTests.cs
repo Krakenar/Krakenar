@@ -58,6 +58,19 @@ public class SenderSettingsTests
     Assert.Equal("pass", settings.Password);
   }
 
+  [Theory(DisplayName = "SmtpProviderSettings: it should accept every defined security mode.")]
+  [InlineData(SmtpSecurityMode.None)]
+  [InlineData(SmtpSecurityMode.Auto)]
+  [InlineData(SmtpSecurityMode.SslOnConnect)]
+  [InlineData(SmtpSecurityMode.StartTls)]
+  [InlineData(SmtpSecurityMode.StartTlsWhenAvailable)]
+  public void Given_DefinedSecurityMode_When_Constructed_Then_Preserved(SmtpSecurityMode security)
+  {
+    SmtpProviderSettings settings = new("smtp.example.com", 587, security, "user", "pass");
+
+    Assert.Equal(security, settings.Security);
+  }
+
   [Fact(DisplayName = "SmtpProviderSettings: it should throw ValidationException for empty fields and invalid Security enum.")]
   public void Given_InvalidSmtp_When_Constructed_Then_ValidationException()
   {

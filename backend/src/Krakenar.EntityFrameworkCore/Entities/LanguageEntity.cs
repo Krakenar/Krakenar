@@ -2,6 +2,7 @@
 using Krakenar.Core.Actors;
 using Krakenar.Core.Localization;
 using Krakenar.Core.Localization.Events;
+using Krakenar.EntityFrameworkCore.Serializers;
 using Logitar;
 
 namespace Krakenar.EntityFrameworkCore.Entities;
@@ -56,7 +57,7 @@ internal sealed class LanguageEntity : AggregateEntity, IRealmScopedEntity
   {
     base.Apply(@event);
 
-    Dictionary<string, string> translations = (Translations is null ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(Translations)) ?? [];
+    Dictionary<string, string> translations = TranslationsSerializer.Deserialize(Translations);
     foreach (KeyValuePair<Identifier, TranslationValue?> translation in @event.Translations)
     {
       if (translation.Value is null)
@@ -68,7 +69,7 @@ internal sealed class LanguageEntity : AggregateEntity, IRealmScopedEntity
         translations[translation.Key.Value] = translation.Value.Value;
       }
     }
-    Translations = translations.Count < 1 ? null : JsonSerializer.Serialize(translations);
+    Translations = translations.Count < 1 ? null : TranslationsSerializer.Serialize(translations);
   }
 
   public override IReadOnlyCollection<ActorId> GetActorIds()

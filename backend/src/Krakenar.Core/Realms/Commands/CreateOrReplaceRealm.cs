@@ -1,12 +1,12 @@
 ﻿using FluentValidation;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Realms;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Encryption;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Realms.Validators;
 using Krakenar.Core.Settings;
 using Krakenar.Core.Tokens;
-using Logitar.CQRS;
 
 namespace Krakenar.Core.Realms.Commands;
 
@@ -54,8 +54,8 @@ internal sealed class CreateOrReplaceRealmCommandHandler : ICommandHandler<Creat
     }
 
     Slug uniqueSlug = new(payload.UniqueSlug);
-    UniqueNameSettings uniqueNameSettings = new(payload.UniqueNameSettings);
-    PasswordSettings passwordSettings = new(payload.PasswordSettings);
+    UniqueNameSettings uniqueNameSettings = UniqueNameSettings.Create(payload.UniqueNameSettings);
+    PasswordSettings passwordSettings = PasswordSettings.Create(payload.PasswordSettings);
 
     bool created = false;
     if (realm is null)

@@ -1,4 +1,4 @@
-﻿using Bogus;
+using Bogus;
 using Krakenar.Builders;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Realms;
@@ -58,7 +58,7 @@ public class CreateOrReplaceRealmCommandHandlerTests
     CreateOrReplaceRealmPayload payload = new("Bad Slug!")
     {
       DisplayName = _faker.Random.String2(999),
-      CustomAttributes = [new CustomAttributeDto("123_invalid", string.Empty)]
+      CustomAttributes = { ["123_invalid"] = string.Empty }
     };
 
     var exception = await Assert.ThrowsAsync<FluentValidation.ValidationException>(
@@ -66,8 +66,8 @@ public class CreateOrReplaceRealmCommandHandlerTests
 
     Assert.Contains(exception.Errors, e => e.PropertyName == "UniqueSlug");
     Assert.Contains(exception.Errors, e => e.ErrorCode == "MaximumLengthValidator" && e.PropertyName == "DisplayName");
-    Assert.Contains(exception.Errors, e => e.ErrorCode == "IdentifierValidator" && e.PropertyName == "CustomAttributes[0].Key");
-    Assert.Contains(exception.Errors, e => e.ErrorCode == "NotEmptyValidator" && e.PropertyName == "CustomAttributes[0].Value");
+    Assert.Contains(exception.Errors, e => e.ErrorCode == "IdentifierValidator" && e.PropertyName.Contains("Key"));
+    Assert.Contains(exception.Errors, e => e.ErrorCode == "NotEmptyValidator" && e.PropertyName.Contains("Value"));
     _permissionService.Verify(x => x.CheckAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     _realmManager.Verify(x => x.SaveAsync(It.IsAny<Realm>(), It.IsAny<CancellationToken>()), Times.Never);
   }
@@ -141,22 +141,6 @@ public class CreateOrReplaceRealmCommandHandlerTests
       () => _handler.HandleAsync(new CreateOrReplaceRealmCommand(payload, Id: null), _cancellationToken));
 
     Assert.Contains(exception.Errors, e => e.ErrorCode == "MaximumLengthValidator" && e.PropertyName == "UniqueSlug");
-  }
-
-  [Fact(DisplayName = "It should reject duplicate custom attribute keys before creating the realm.")]
-  public async Task Given_DuplicateCustomAttributes_When_HandleAsync_Then_ValidationException()
-  {
-    CreateOrReplaceRealmPayload payload = new("acme")
-    {
-      CustomAttributes = [new CustomAttributeDto("key", "one"), new CustomAttributeDto("key", "two")]
-    };
-
-    var exception = await Assert.ThrowsAsync<FluentValidation.ValidationException>(
-      () => _handler.HandleAsync(new CreateOrReplaceRealmCommand(payload, Id: null), _cancellationToken));
-
-    Assert.Contains(exception.Errors, e => e.ErrorCode == "CustomAttributesValidator" && e.PropertyName == "CustomAttributes");
-    _realmRepository.Verify(x => x.LoadAsync(It.IsAny<RealmId>(), It.IsAny<CancellationToken>()), Times.Never);
-    _realmManager.Verify(x => x.SaveAsync(It.IsAny<Realm>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 
   [Fact(DisplayName = "It should clear a white-space display name and description.")]
@@ -251,7 +235,7 @@ public class CreateOrReplaceRealmCommandHandlerTests
     PasswordSettings = new PasswordSettingsDto(10, 4, false, true, true, true, "PBKDF2"),
     RequireUniqueEmail = false,
     RequireConfirmedAccount = true,
-    CustomAttributes = [new CustomAttributeDto(Key(), $"  {_faker.Commerce.Product()}  ")]
+    CustomAttributes = { [Key()] = $"  {_faker.Commerce.Product()}  " }
   };
 
   private RealmDto Dto() => new()

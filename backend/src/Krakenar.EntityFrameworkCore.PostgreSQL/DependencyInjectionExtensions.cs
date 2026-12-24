@@ -13,7 +13,7 @@ public static class DependencyInjectionExtensions
     string? connectionString = EnvironmentHelper.TryGetString("POSTGRESQLCONNSTR_Krakenar") ?? configuration.GetConnectionString("PostgreSQL");
     if (string.IsNullOrWhiteSpace(connectionString))
     {
-      throw new ArgumentException($"The connection string for the database provider '{DatabaseProvider.EntityFrameworkCorePostgreSQL}' could not be found.", nameof(configuration));
+      throw new ArgumentException($"The connection string for the database provider '{DatabaseProvider.EntityFrameworkCorePostgreSQL}' was not found.", nameof(configuration));
     }
     return services.AddKrakenarEntityFrameworkCorePostgreSQL(connectionString.Trim());
   }

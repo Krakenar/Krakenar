@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Contracts.Passwords;
 using Krakenar.Core.Validation;
 
@@ -10,7 +10,6 @@ public sealed class ValidateOneTimePasswordValidator : AbstractValidator<Validat
   {
     RuleFor(x => x.Password).NotEmpty();
 
-    RuleFor(x => x.CustomAttributes).CustomAttributes();
     RuleForEach(x => x.CustomAttributes).SetValidator(new CustomAttributeValidator());
   }
 }

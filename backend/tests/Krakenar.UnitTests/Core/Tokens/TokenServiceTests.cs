@@ -1,7 +1,7 @@
 using Krakenar.Contracts;
 using Krakenar.Contracts.Tokens;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Tokens.Commands;
-using Logitar.CQRS;
 using Moq;
 
 namespace Krakenar.Core.Tokens;

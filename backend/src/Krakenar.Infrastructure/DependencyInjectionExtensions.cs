@@ -1,15 +1,23 @@
-﻿using Krakenar.Core.Encryption;
+﻿using Krakenar.Contracts.Senders;
+using Krakenar.Core;
+using Krakenar.Core.Encryption;
 using Krakenar.Core.Messages;
 using Krakenar.Core.Passwords;
 using Krakenar.Core.Tokens;
 using Krakenar.Infrastructure.Encryption;
+using Krakenar.Infrastructure.Events;
 using Krakenar.Infrastructure.Messages;
+using Krakenar.Infrastructure.Messages.Mailgun;
+using Krakenar.Infrastructure.Messages.SendGrid;
+using Krakenar.Infrastructure.Messages.SmtpProvider;
+using Krakenar.Infrastructure.Messages.Twilio;
 using Krakenar.Infrastructure.Passwords;
 using Krakenar.Infrastructure.Passwords.Argon2id;
 using Krakenar.Infrastructure.Passwords.Pbkdf2;
 using Krakenar.Infrastructure.Tokens;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Quartz;
 
 namespace Krakenar.Infrastructure;
 
@@ -18,6 +26,8 @@ public static class DependencyInjectionExtensions
   public static IServiceCollection AddKrakenarInfrastructure(this IServiceCollection services)
   {
     return services
+      .AddHttpClient()
+      .AddJobs()
       .AddSingleton(serviceProvider => Argon2idSettings.Initialize(serviceProvider.GetService<IConfiguration>()))
       .AddSingleton(serviceProvider => EncryptionSettings.Initialize(serviceProvider.GetService<IConfiguration>()))
       .AddSingleton(serviceProvider => Pbkdf2Settings.Initialize(serviceProvider.GetService<IConfiguration>()))
@@ -25,8 +35,35 @@ public static class DependencyInjectionExtensions
       .AddSingleton<IEventSerializer, EventSerializer>()
       .AddSingleton<IMessageManager, MessageManager>()
       .AddSingleton<IPasswordManager, PasswordManager>()
-      .AddSingleton<IPasswordStrategy, Argon2idStrategy>()
-      .AddSingleton<IPasswordStrategy, Pbkdf2Strategy>()
+      .AddKeyedSingleton<IPasswordStrategy, Argon2idStrategy>(Argon2idPassword.Key)
+      .AddKeyedSingleton<IPasswordStrategy, Pbkdf2Strategy>(Pbkdf2Password.Key)
+      .AddKeyedSingleton<IMessageClient, MailgunClient>(SenderProvider.Mailgun)
+      .AddKeyedSingleton<IMessageClient, SendGridClient>(SenderProvider.SendGrid)
+      .AddKeyedSingleton<IMessageClient, SmtpProviderClient>(SenderProvider.SmtpProvider)
+      .AddKeyedSingleton<IMessageClient, TwilioClient>(SenderProvider.Twilio)
+      .AddScoped<IEventBus, EventBus>()
+      .AddScoped<IMessageProcessor, MessageProcessor>()
+      .AddScoped<IMessageWorker, MessageWorker>()
       .AddScoped<ITokenManager, TokenManager>();
+  }
+
+  private static IServiceCollection AddJobs(this IServiceCollection services)
+  {
+    services.AddQuartz(quartz =>
+    {
+      quartz.ScheduleJob<PublishOutboxEventsJob>(trigger => trigger
+        .WithIdentity(nameof(PublishOutboxEventsJob))
+        .StartNow()
+        .WithSimpleSchedule(schedule => schedule.WithInterval(TimeSpan.FromSeconds(1)).RepeatForever()));
+      quartz.ScheduleJob<SendMessagesJob>(trigger => trigger
+        .WithIdentity(nameof(SendMessagesJob))
+        .StartNow()
+        .WithSimpleSchedule(schedule => schedule.WithInterval(TimeSpan.FromSeconds(5)).RepeatForever()));
+      quartz.ScheduleJob<PurgeTokenBlacklistJob>(trigger => trigger
+        .WithIdentity(nameof(PurgeTokenBlacklistJob))
+        .StartNow()
+        .WithSimpleSchedule(schedule => schedule.WithInterval(TimeSpan.FromHours(1)).RepeatForever()));
+    });
+    return services.AddQuartzHostedService(options => options.WaitForJobsToComplete = true);
   }
 }

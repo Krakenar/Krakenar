@@ -1,8 +1,8 @@
 ﻿using Krakenar.Contracts;
 using Krakenar.Contracts.Passwords;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Passwords.Commands;
 using Krakenar.Core.Passwords.Queries;
-using Logitar.CQRS;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Krakenar.Core.Passwords;

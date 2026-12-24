@@ -1,5 +1,6 @@
-﻿using Krakenar.Contracts.Localization;
-using Logitar.CQRS;
+﻿using Krakenar.Contracts;
+using Krakenar.Contracts.Localization;
+using Krakenar.Core.Cqrs;
 
 namespace Krakenar.Core.Localization.Queries;
 

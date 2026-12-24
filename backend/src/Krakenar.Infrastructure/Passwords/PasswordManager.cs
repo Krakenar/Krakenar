@@ -1,18 +1,19 @@
 ﻿using Krakenar.Core;
 using Krakenar.Core.Passwords;
 using Logitar.Security.Cryptography;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Krakenar.Infrastructure.Passwords;
 
 public class PasswordManager : IPasswordManager
 {
   protected virtual IApplicationContext ApplicationContext { get; }
-  private readonly Dictionary<string, IPasswordStrategy> _strategies;
+  protected virtual IServiceProvider ServiceProvider { get; }
 
-  public PasswordManager(IApplicationContext applicationContext, IEnumerable<IPasswordStrategy> strategies)
+  public PasswordManager(IApplicationContext applicationContext, IServiceProvider serviceProvider)
   {
     ApplicationContext = applicationContext;
-    _strategies = strategies.ToDictionary(strategy => strategy.Key, strategy => strategy);
+    ServiceProvider = serviceProvider;
   }
 
   public virtual Password Decode(string password)
@@ -62,6 +63,6 @@ public class PasswordManager : IPasswordManager
 
   protected virtual IPasswordStrategy GetStrategy(string key)
   {
-    return _strategies.GetValueOrDefault(key) ?? throw new PasswordStrategyNotSupportedException(key);
+    return ServiceProvider.GetKeyedService<IPasswordStrategy>(key) ?? throw new PasswordStrategyNotSupportedException(key);
   }
 }

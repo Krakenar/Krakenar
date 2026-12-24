@@ -4,6 +4,7 @@ using Krakenar.Core.Contacts;
 using Krakenar.Core.Users;
 using Krakenar.Core.Users.Events;
 using Krakenar.EntityFrameworkCore.Projectors;
+using Krakenar.EntityFrameworkCore.Serializers;
 using Logitar;
 
 namespace Krakenar.EntityFrameworkCore.Entities;
@@ -309,7 +310,7 @@ internal sealed class UserEntity : AggregateEntity, IRealmScopedEntity
 
     if (@event.CustomAttributes is not null)
     {
-      CustomAttributes = CustomAttributesHelper.Serialize(@event.CustomAttributes);
+      CustomAttributes = CustomAttributesSerializer.Serialize(@event.CustomAttributes);
     }
   }
 

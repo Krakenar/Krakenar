@@ -23,18 +23,17 @@ public sealed class ActorId
     }
 
     EntityKey entity = new(type.ToString(), id, realmId);
-    Value = entity.ToString();
 
     RealmId = realmId;
     Type = type;
     Id = id;
+
+    Value = entity.ToString();
   }
 
   public ActorId(string value)
   {
-    Value = value.Trim();
-
-    EntityKey entity = EntityKey.Parse(Value);
+    EntityKey entity = EntityKey.Parse(value.Trim());
     if (!Enum.TryParse(entity.Type, out ActorType type) || !Enum.IsDefined(type))
     {
       throw new ArgumentException($"The actor type '{entity.Type}' is not valid.", nameof(value));
@@ -43,6 +42,8 @@ public sealed class ActorId
     RealmId = entity.RealmId;
     Type = type;
     Id = entity.Id;
+
+    Value = entity.ToString();
   }
 
   public ActorId(UserId userId)
@@ -54,9 +55,8 @@ public sealed class ActorId
     Value = new EntityKey(Type.ToString(), Id, RealmId).ToString();
   }
 
-  private ActorId()
+  private ActorId() : this(ActorType.System, Guid.Empty)
   {
-    Value = new EntityKey(Type.ToString(), Id).ToString();
   }
 
   public override bool Equals(object? obj) => obj is ActorId id && id.Value == Value;

@@ -62,7 +62,7 @@ public class UpdateRoleCommandHandlerTests
       UniqueName = "moderator",
       DisplayName = new Optional<string>("Moderator"),
       Description = new Optional<string>("Can moderate content."),
-      CustomAttributes = [new CustomAttributeDto("scope", "comments")]
+      CustomAttributes = new() { ["scope"] = "comments" }
     };
     RoleDto dto = new() { Id = id, UniqueName = "moderator" };
     _roleQuerier.Setup(x => x.ReadAsync(role, _cancellationToken)).ReturnsAsync(dto);

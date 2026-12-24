@@ -1,8 +1,9 @@
-﻿using Krakenar.Builders;
+using Krakenar.Builders;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Actors;
 using Krakenar.Contracts.Realms;
 using Krakenar.Contracts.Search;
+using Krakenar.Contracts.Settings;
 using Krakenar.Core;
 using Krakenar.Core.Encryption;
 using Krakenar.Core.Permissions;
@@ -53,7 +54,7 @@ public class RealmIntegrationTests : IntegrationTests
       Url = " https://atlas.example.com ",
       RequireUniqueEmail = true,
       RequireConfirmedAccount = true,
-      CustomAttributes = [new CustomAttributeDto("region", " east ")]
+      CustomAttributes = { ["region"] = " east " }
     };
 
     Guid id = Guid.NewGuid();
@@ -70,6 +71,37 @@ public class RealmIntegrationTests : IntegrationTests
     Assert.Equal("east", persisted.CustomAttributes[new Identifier("region")].Value);
   }
 
+  [Fact(DisplayName = "It should persist custom password and unique-name settings when a realm is created.")]
+  public async Task Given_CustomSettings_When_CreateOrReplace_Then_SettingsReloaded()
+  {
+    CreateOrReplaceRealmPayload payload = new()
+    {
+      UniqueSlug = "argon",
+      UniqueNameSettings = new UniqueNameSettingsDto("abcXYZ012-_"),
+      PasswordSettings = new PasswordSettingsDto(10, 4, false, true, true, false, "Argon2id")
+    };
+
+    Guid id = Guid.NewGuid();
+    CreateOrReplaceRealmResult result = await _realmService.CreateOrReplaceAsync(payload, id);
+    Assert.True(result.Created);
+    Assert.Equal("abcXYZ012-_", result.Realm.UniqueNameSettings.AllowedCharacters);
+    Assert.Equal(10, result.Realm.PasswordSettings.RequiredLength);
+    Assert.Equal(4, result.Realm.PasswordSettings.RequiredUniqueChars);
+    Assert.False(result.Realm.PasswordSettings.RequireNonAlphanumeric);
+    Assert.False(result.Realm.PasswordSettings.RequireDigit);
+    Assert.Equal("Argon2id", result.Realm.PasswordSettings.HashingStrategy);
+
+    Realm persisted = Assert.IsType<Realm>(await _realmRepository.LoadAsync(new RealmId(id)));
+    Assert.Equal("abcXYZ012-_", persisted.UniqueNameSettings.AllowedCharacters);
+    Assert.Equal(10, persisted.PasswordSettings.RequiredLength);
+    Assert.Equal(4, persisted.PasswordSettings.RequiredUniqueChars);
+    Assert.False(persisted.PasswordSettings.RequireNonAlphanumeric);
+    Assert.True(persisted.PasswordSettings.RequireLowercase);
+    Assert.True(persisted.PasswordSettings.RequireUppercase);
+    Assert.False(persisted.PasswordSettings.RequireDigit);
+    Assert.Equal("Argon2id", persisted.PasswordSettings.HashingStrategy);
+  }
+
   [Fact(DisplayName = "It should replace an existing realm.")]
   public async Task Given_Exist_When_CreateOrReplace_Then_Replaced()
   {
@@ -81,7 +113,7 @@ public class RealmIntegrationTests : IntegrationTests
       Url = "https://kraken.example.com",
       RequireUniqueEmail = true,
       RequireConfirmedAccount = false,
-      CustomAttributes = [new CustomAttributeDto("tier", "production")]
+      CustomAttributes = { ["tier"] = "production" }
     };
 
     CreateOrReplaceRealmResult result = await _realmService.CreateOrReplaceAsync(payload, _realm.Id.ToGuid());
@@ -104,7 +136,7 @@ public class RealmIntegrationTests : IntegrationTests
       Description = new Optional<string>("  Updated description.  "),
       Url = new Optional<string>(" https://updated.example.com "),
       RequireConfirmedAccount = false,
-      CustomAttributes = [new CustomAttributeDto("tier", "staging")]
+      CustomAttributes = new() { ["tier"] = "staging" }
     };
 
     RealmDto realm = await _realmService.UpdateAsync(_realm.Id.ToGuid(), payload);
@@ -113,11 +145,37 @@ public class RealmIntegrationTests : IntegrationTests
     Assert.Equal("Updated description.", realm.Description);
     Assert.Equal("https://updated.example.com", realm.Url);
     Assert.False(realm.RequireConfirmedAccount);
-    Assert.Contains(realm.CustomAttributes, item => item.Key == "tier" && item.Value == "staging");
+    Assert.Equal("staging", realm.CustomAttributes["tier"]);
 
     Realm? persisted = await _realmRepository.LoadAsync(_realm.Id);
     Assert.NotNull(persisted);
     Assert.Equal("kraken-updated", persisted.UniqueSlug.Value);
+  }
+
+  [Fact(DisplayName = "It should persist updated password and unique-name settings.")]
+  public async Task Given_Realm_When_UpdateSettings_Then_SettingsReloaded()
+  {
+    UpdateRealmPayload payload = new()
+    {
+      UniqueNameSettings = new UniqueNameSettingsDto("abcXYZ"),
+      PasswordSettings = new PasswordSettingsDto(12, 5, false, false, true, false, "Argon2id")
+    };
+
+    RealmDto realm = await _realmService.UpdateAsync(_realm.Id.ToGuid(), payload);
+    Assert.Equal("abcXYZ", realm.UniqueNameSettings.AllowedCharacters);
+    Assert.Equal(12, realm.PasswordSettings.RequiredLength);
+    Assert.Equal(5, realm.PasswordSettings.RequiredUniqueChars);
+    Assert.Equal("Argon2id", realm.PasswordSettings.HashingStrategy);
+
+    Realm persisted = Assert.IsType<Realm>(await _realmRepository.LoadAsync(_realm.Id));
+    Assert.Equal("abcXYZ", persisted.UniqueNameSettings.AllowedCharacters);
+    Assert.Equal(12, persisted.PasswordSettings.RequiredLength);
+    Assert.Equal(5, persisted.PasswordSettings.RequiredUniqueChars);
+    Assert.False(persisted.PasswordSettings.RequireNonAlphanumeric);
+    Assert.False(persisted.PasswordSettings.RequireLowercase);
+    Assert.True(persisted.PasswordSettings.RequireUppercase);
+    Assert.False(persisted.PasswordSettings.RequireDigit);
+    Assert.Equal("Argon2id", persisted.PasswordSettings.HashingStrategy);
   }
 
   [Fact(DisplayName = "It should delete an empty realm.")]
@@ -291,9 +349,9 @@ public class RealmIntegrationTests : IntegrationTests
     Assert.Equal(url, realm.Url);
     Assert.Equal(payload.RequireUniqueEmail, realm.RequireUniqueEmail);
     Assert.Equal(payload.RequireConfirmedAccount, realm.RequireConfirmedAccount);
-    foreach (CustomAttributeDto customAttribute in payload.CustomAttributes)
+    foreach (KeyValuePair<string, string> customAttribute in payload.CustomAttributes)
     {
-      Assert.Contains(realm.CustomAttributes, item => item.Key == customAttribute.Key.Trim() && item.Value == customAttribute.Value.Trim());
+      Assert.Equal(customAttribute.Value.Trim(), realm.CustomAttributes[customAttribute.Key.Trim()]);
     }
     AssertActor(realm.CreatedBy);
     Assert.Equal(Context.Timestamp.ToUniversalTime(), realm.CreatedOn, TimeSpan.FromSeconds(10));

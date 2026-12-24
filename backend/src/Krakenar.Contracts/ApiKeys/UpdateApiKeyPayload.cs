@@ -7,5 +7,5 @@ public record UpdateApiKeyPayload
 
   public Optional<DateTime?>? ExpiresOn { get; set; }
 
-  public List<CustomAttributeDto>? CustomAttributes { get; set; }
+  public Dictionary<string, string>? CustomAttributes { get; set; }
 }

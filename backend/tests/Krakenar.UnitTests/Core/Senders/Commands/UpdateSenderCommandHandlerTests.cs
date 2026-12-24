@@ -73,6 +73,75 @@ public class UpdateSenderCommandHandlerTests
     _senderRepository.Verify(x => x.SaveAsync(sender, _cancellationToken), Times.Once);
   }
 
+  [Fact(DisplayName = "HandleAsync: it should update a phone sender with Twilio settings.")]
+  public async Task Given_ValidPhonePayload_When_HandleAsync_Then_Updated()
+  {
+    Guid id = Guid.NewGuid();
+    SenderId senderId = new(realmId: null, id);
+    Sender sender = new(senderId, new Phone("+15145550100", "CA"), new TwilioSettings("AC-old", "old-token"));
+
+    TwilioSettingsDto twilioDto = new("AC-new", "plain-token");
+    TwilioSettings newSettings = new("AC-new", "enc-token");
+    UpdateSenderPayload payload = new()
+    {
+      Phone = new PhonePayload("+15148454636", "CA"),
+      Twilio = twilioDto
+    };
+    SenderDto dto = new() { Id = id, Kind = SenderKind.Phone, Provider = SenderProvider.Twilio };
+
+    _senderRepository.Setup(x => x.LoadAsync(senderId, _cancellationToken)).ReturnsAsync(sender);
+    _senderManager.Setup(x => x.CreateTwilioSettings(twilioDto)).Returns(newSettings);
+    _senderQuerier.Setup(x => x.ReadAsync(sender, _cancellationToken)).ReturnsAsync(dto);
+
+    SenderDto result = await _handler.HandleAsync(new UpdateSenderCommand(id, payload), _cancellationToken);
+
+    Assert.Same(dto, result);
+    Assert.Equal("+15148454636", sender.Phone.Number);
+    Assert.Equal(newSettings, sender.Settings);
+    _senderRepository.Verify(x => x.SaveAsync(sender, _cancellationToken), Times.Once);
+  }
+
+  [Fact(DisplayName = "HandleAsync: it should succeed for an empty payload without changing settings.")]
+  public async Task Given_EmptyPayload_When_HandleAsync_Then_SavedUnchangedSettings()
+  {
+    Guid id = Guid.NewGuid();
+    SenderId senderId = new(realmId: null, id);
+    SendGridSettings settings = new("sg-key");
+    Sender sender = new(senderId, new Email("no-reply@example.com"), settings);
+    SenderDto dto = new() { Id = id };
+
+    _senderRepository.Setup(x => x.LoadAsync(senderId, _cancellationToken)).ReturnsAsync(sender);
+    _senderQuerier.Setup(x => x.ReadAsync(sender, _cancellationToken)).ReturnsAsync(dto);
+
+    SenderDto result = await _handler.HandleAsync(new UpdateSenderCommand(id, new UpdateSenderPayload()), _cancellationToken);
+
+    Assert.Same(dto, result);
+    Assert.Equal(settings, sender.Settings);
+    Assert.Equal("no-reply@example.com", sender.Email.Address);
+    _senderManager.Verify(x => x.CreateSendGridSettings(It.IsAny<ISendGridSettings>()), Times.Never);
+    _senderRepository.Verify(x => x.SaveAsync(sender, _cancellationToken), Times.Once);
+  }
+
+  [Fact(DisplayName = "HandleAsync: it should clear DisplayName when Optional value is whitespace.")]
+  public async Task Given_WhitespaceDisplayName_When_HandleAsync_Then_DisplayNameCleared()
+  {
+    Guid id = Guid.NewGuid();
+    SenderId senderId = new(realmId: null, id);
+    Sender sender = new(senderId, new Email("no-reply@example.com"), new SendGridSettings("sg-key"));
+    sender.Update(new Optional<DisplayName>(new DisplayName("Support")), description: null, _now, _party);
+    sender.ClearChanges();
+
+    UpdateSenderPayload payload = new() { DisplayName = new Optional<string>("   ") };
+    SenderDto dto = new() { Id = id };
+
+    _senderRepository.Setup(x => x.LoadAsync(senderId, _cancellationToken)).ReturnsAsync(sender);
+    _senderQuerier.Setup(x => x.ReadAsync(sender, _cancellationToken)).ReturnsAsync(dto);
+
+    await _handler.HandleAsync(new UpdateSenderCommand(id, payload), _cancellationToken);
+
+    Assert.Null(sender.DisplayName);
+  }
+
   [Fact(DisplayName = "HandleAsync: it should throw EntityNotFoundException when sender is not found.")]
   public async Task Given_NotFound_When_HandleAsync_Then_EntityNotFoundException()
   {
@@ -82,12 +151,37 @@ public class UpdateSenderCommandHandlerTests
       () => _handler.HandleAsync(new UpdateSenderCommand(Guid.NewGuid(), new UpdateSenderPayload()), _cancellationToken));
   }
 
-  [Fact(DisplayName = "HandleAsync: it should throw ValidationException when payload is invalid.")]
+  [Fact(DisplayName = "HandleAsync: it should throw ValidationException when payload fields are invalid.")]
   public async Task Given_InvalidPayload_When_HandleAsync_Then_ValidationException()
   {
     UpdateSenderPayload payload = new() { Email = new EmailPayload("not-an-email") };
 
     await Assert.ThrowsAsync<ValidationException>(
       () => _handler.HandleAsync(new UpdateSenderCommand(Guid.NewGuid(), payload), _cancellationToken));
+
+    _senderRepository.Verify(x => x.LoadAsync(It.IsAny<SenderId>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
+
+  [Fact(DisplayName = "HandleAsync: it should throw ValidationException when payload kind or provider mismatches the sender.")]
+  public async Task Given_MismatchedKindOrProvider_When_HandleAsync_Then_ValidationException()
+  {
+    Guid id = Guid.NewGuid();
+    SenderId senderId = new(realmId: null, id);
+    Sender sender = new(senderId, new Email("no-reply@example.com"), new SendGridSettings("sg-key"));
+    UpdateSenderPayload payload = new()
+    {
+      Phone = new PhonePayload("+15148454636", "CA"),
+      Mailgun = new MailgunSettingsDto("mg-key", "mg.example.com")
+    };
+
+    _senderRepository.Setup(x => x.LoadAsync(senderId, _cancellationToken)).ReturnsAsync(sender);
+
+    ValidationException exception = await Assert.ThrowsAsync<ValidationException>(
+      () => _handler.HandleAsync(new UpdateSenderCommand(id, payload), _cancellationToken));
+
+    Assert.Contains(exception.Errors, e => e.PropertyName == nameof(UpdateSenderPayload.Phone) && e.ErrorCode == "NullValidator");
+    Assert.Contains(exception.Errors, e => e.PropertyName == nameof(UpdateSenderPayload.Mailgun) && e.ErrorCode == "NullValidator");
+    _permissionService.Verify(x => x.CheckAsync(Actions.Update, It.IsAny<Sender>(), It.IsAny<CancellationToken>()), Times.Never);
+    _senderRepository.Verify(x => x.SaveAsync(It.IsAny<Sender>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 }

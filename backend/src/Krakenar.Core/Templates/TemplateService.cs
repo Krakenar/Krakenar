@@ -1,9 +1,9 @@
 using Krakenar.Contracts;
 using Krakenar.Contracts.Search;
 using Krakenar.Contracts.Templates;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Templates.Commands;
 using Krakenar.Core.Templates.Queries;
-using Logitar.CQRS;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Krakenar.Core.Templates;

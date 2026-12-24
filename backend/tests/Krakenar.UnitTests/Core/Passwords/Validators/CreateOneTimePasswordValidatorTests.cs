@@ -53,18 +53,18 @@ public class CreateOneTimePasswordValidatorTests
     Assert.Contains(result.Errors, e => e.PropertyName.Contains(nameof(CreateOneTimePasswordPayload.ExpiresOn), StringComparison.Ordinal));
   }
 
-  [Fact(DisplayName = "Validate: it should fail when custom attribute keys are duplicated.")]
-  public void Given_DuplicateCustomAttributes_When_Validate_Then_Invalid()
+  [Fact(DisplayName = "Validate: it should fail when a custom attribute key is invalid.")]
+  public void Given_InvalidCustomAttribute_When_Validate_Then_Invalid()
   {
     CreateOneTimePasswordPayload payload = new()
     {
       Length = 6,
       MaximumAttempts = 1,
-      CustomAttributes = [new CustomAttributeDto("purpose", "a"), new CustomAttributeDto("purpose", "b")]
+      CustomAttributes = { ["1purpose"] = "login" }
     };
 
     ValidationResult result = _validator.Validate(payload);
 
-    Assert.Contains(result.Errors, e => e.PropertyName == nameof(CreateOneTimePasswordPayload.CustomAttributes));
+    Assert.Contains(result.Errors, e => e.PropertyName.Contains("Key") && e.ErrorCode == "IdentifierValidator");
   }
 }

@@ -1,42 +1,30 @@
 ﻿using FluentValidation;
 using Krakenar.Contracts.Settings;
 using Krakenar.Core.Settings.Validators;
+using Microsoft.Extensions.Configuration;
 
 namespace Krakenar.Core.Settings;
 
 public sealed record PasswordSettings : IPasswordSettings
 {
-  public int RequiredLength { get; } = 8;
-  public int RequiredUniqueChars { get; } = 8;
-  public bool RequireNonAlphanumeric { get; } = true;
-  public bool RequireLowercase { get; } = true;
-  public bool RequireUppercase { get; } = true;
-  public bool RequireDigit { get; } = true;
-  public string HashingStrategy { get; } = "PBKDF2";
+  private const string SectionKey = "Passwords";
 
-  public PasswordSettings()
-  {
-  }
-
-  public PasswordSettings(IPasswordSettings settings) : this(
-    settings.RequiredLength,
-    settings.RequiredUniqueChars,
-    settings.RequireNonAlphanumeric,
-    settings.RequireLowercase,
-    settings.RequireUppercase,
-    settings.RequireDigit,
-    settings.HashingStrategy)
-  {
-  }
+  public int RequiredLength { get; }
+  public int RequiredUniqueChars { get; }
+  public bool RequireNonAlphanumeric { get; }
+  public bool RequireLowercase { get; }
+  public bool RequireUppercase { get; }
+  public bool RequireDigit { get; }
+  public string HashingStrategy { get; }
 
   public PasswordSettings(
-    int requiredLength,
-    int requiredUniqueChars,
-    bool requireNonAlphanumeric,
-    bool requireLowercase,
-    bool requireUppercase,
-    bool requireDigit,
-    string hashingStrategy)
+    int requiredLength = 8,
+    int requiredUniqueChars = 8,
+    bool requireNonAlphanumeric = true,
+    bool requireLowercase = true,
+    bool requireUppercase = true,
+    bool requireDigit = true,
+    string hashingStrategy = "PBKDF2")
   {
     RequiredLength = requiredLength;
     RequiredUniqueChars = requiredUniqueChars;
@@ -46,5 +34,21 @@ public sealed record PasswordSettings : IPasswordSettings
     RequireDigit = requireDigit;
     HashingStrategy = hashingStrategy;
     new PasswordSettingsValidator().ValidateAndThrow(this);
+  }
+
+  public static PasswordSettings Create(IPasswordSettings password) => new(
+    password.RequiredLength,
+    password.RequiredUniqueChars,
+    password.RequireNonAlphanumeric,
+    password.RequireLowercase,
+    password.RequireUppercase,
+    password.RequireDigit,
+    password.HashingStrategy);
+
+  public static PasswordSettings Initialize(IConfiguration? configuration = null)
+  {
+    PasswordSettingsDto settings = new();
+    configuration?.GetSection(SectionKey).Bind(settings);
+    return PasswordSettings.Create(settings);
   }
 }

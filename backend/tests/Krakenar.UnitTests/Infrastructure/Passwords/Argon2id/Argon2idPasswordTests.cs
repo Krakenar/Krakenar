@@ -155,9 +155,8 @@ public class Argon2idPasswordTests
     };
     Argon2idStrategy strategy = new(settings);
 
-    Assert.Equal("Argon2id", strategy.Key);
-
     Password hashed = strategy.Hash("strategy-secret");
+    Assert.StartsWith($"{Argon2idPassword.Key}{Password.Separator}", hashed.Encode());
     Password decoded = strategy.Decode(hashed.Encode());
 
     Assert.True(hashed.IsMatch("strategy-secret"));

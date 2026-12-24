@@ -21,7 +21,7 @@ public class RealmDto : IAggregateDto
   public bool RequireUniqueEmail { get; set; }
   public bool RequireConfirmedAccount { get; set; }
 
-  public List<CustomAttributeDto> CustomAttributes { get; set; } = [];
+  public Dictionary<string, string> CustomAttributes { get; set; } = [];
 
   public ActorDto CreatedBy { get; set; } = new();
   public DateTime CreatedOn { get; set; }

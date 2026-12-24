@@ -1,9 +1,9 @@
 ﻿using FluentValidation;
 using Krakenar.Contracts.Passwords;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Passwords.Validators;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Users;
-using Logitar.CQRS;
 
 namespace Krakenar.Core.Passwords.Commands;
 

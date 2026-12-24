@@ -2,6 +2,7 @@
 using Krakenar.Web.Extensions;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
+using Microsoft.Net.Http.Headers;
 
 namespace Krakenar.Web.Authentication;
 
@@ -19,30 +20,33 @@ internal sealed class SessionAuthenticationHandler : AuthenticationHandler<Sessi
 
   protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
   {
-    Guid? sessionId = Context.GetSessionId();
-    if (sessionId.HasValue)
+    if (!Context.Request.Headers.ContainsKey(HeaderNames.Authorization))
     {
-      SessionDto? session = await _sessionService.ReadAsync(sessionId.Value);
-      if (session is null)
+      Guid? sessionId = Context.GetSessionId();
+      if (sessionId.HasValue)
       {
-        return Fail($"The session 'Id={sessionId}' could not be found.");
-      }
-      else if (!session.IsActive)
-      {
-        return Fail($"The session 'Id={session.Id}' has ended.");
-      }
-      else if (session.User.IsDisabled)
-      {
-        return Fail($"The User is disabled for session 'Id={session.Id}'.");
-      }
+        SessionDto? session = await _sessionService.ReadAsync(sessionId.Value);
+        if (session is null)
+        {
+          return Fail($"The session 'Id={sessionId}' was not found.");
+        }
+        else if (!session.IsActive)
+        {
+          return Fail($"The session 'Id={session.Id}' has ended.");
+        }
+        else if (session.User.IsDisabled)
+        {
+          return Fail($"The User is disabled for session 'Id={session.Id}'.");
+        }
 
-      Context.SetSession(session);
-      Context.SetUser(session.User);
+        Context.SetSession(session);
+        Context.SetUser(session.User);
 
-      ClaimsPrincipal principal = new(session.CreateClaimsIdentity(Scheme.Name));
-      AuthenticationTicket ticket = new(principal, Scheme.Name);
+        ClaimsPrincipal principal = new(session.CreateClaimsIdentity(Scheme.Name));
+        AuthenticationTicket ticket = new(principal, Scheme.Name);
 
-      return AuthenticateResult.Success(ticket);
+        return AuthenticateResult.Success(ticket);
+      }
     }
 
     return AuthenticateResult.NoResult();

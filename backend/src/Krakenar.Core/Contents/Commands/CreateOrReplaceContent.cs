@@ -1,0 +1,80 @@
+﻿using FluentValidation;
+using Krakenar.Contracts.Contents;
+using Krakenar.Core.Contents.Validators;
+using Krakenar.Core.Cqrs;
+using Krakenar.Core.Fields;
+using Krakenar.Core.Permissions;
+
+namespace Krakenar.Core.Contents.Commands;
+
+public sealed record CreateOrReplaceContentCommand(CreateOrReplaceContentPayload Payload, Guid? Id) : ICommand<CreateOrReplaceContentResult>;
+
+internal sealed class CreateOrReplaceContentCommandHandler : ICommandHandler<CreateOrReplaceContentCommand, CreateOrReplaceContentResult>
+{
+  private readonly IApplicationContext _applicationContext;
+  private readonly IContentManager _contentManager;
+  private readonly IContentQuerier _contentQuerier;
+  private readonly IContentRepository _contentRepository;
+  private readonly IPermissionService _permissionService;
+
+  public CreateOrReplaceContentCommandHandler(
+    IApplicationContext applicationContext,
+    IContentManager contentManager,
+    IContentQuerier contentQuerier,
+    IContentRepository contentRepository,
+    IPermissionService permissionService)
+  {
+    _applicationContext = applicationContext;
+    _contentManager = contentManager;
+    _contentQuerier = contentQuerier;
+    _contentRepository = contentRepository;
+    _permissionService = permissionService;
+  }
+
+  public async Task<CreateOrReplaceContentResult> HandleAsync(CreateOrReplaceContentCommand command, CancellationToken cancellationToken)
+  {
+    CreateOrReplaceContentPayload payload = command.Payload;
+    new CreateOrReplaceContentValidator(_applicationContext.UniqueNameSettings).ValidateAndThrow(payload);
+
+    ContentId contentId = ContentId.NewId(_applicationContext.RealmId);
+    Content? content = null;
+    if (command.Id.HasValue)
+    {
+      contentId = new ContentId(_applicationContext.RealmId, command.Id.Value);
+      content = await _contentRepository.LoadAsync(contentId, cancellationToken);
+    }
+
+    ContentType contentType = await _contentManager.FindAsync(payload.ContentType, nameof(payload.ContentType), cancellationToken);
+
+    ContentLocale invariant = new(
+      new UniqueName(_applicationContext.UniqueNameSettings, payload.UniqueName),
+      DisplayName.TryCreate(payload.DisplayName),
+      Description.TryCreate(payload.Description),
+      FieldHelper.ToDictionary(payload.FieldValues, contentType));
+
+    bool created = false;
+    if (content is null)
+    {
+      await _permissionService.CheckAsync(Actions.CreateContent, cancellationToken);
+
+      content = new Content(contentId, contentType, invariant, _applicationContext.Timestamp, _applicationContext.Party);
+      created = true;
+    }
+    else
+    {
+      await _permissionService.CheckAsync(Actions.Update, content, cancellationToken);
+
+      if (!content.ContentTypeId.Equals(contentType.Id))
+      {
+        throw new ContentTypeCannotBeChangedException(content, contentType);
+      }
+
+      content.SetInvariant(invariant, _applicationContext.Timestamp, _applicationContext.Party);
+    }
+
+    await _contentManager.SaveAsync(content, contentType, cancellationToken);
+
+    ContentDto dto = await _contentQuerier.ReadAsync(content, cancellationToken);
+    return new CreateOrReplaceContentResult(dto, created);
+  }
+}

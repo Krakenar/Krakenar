@@ -1,10 +1,9 @@
 ﻿using FluentValidation;
-using Krakenar.Contracts.Messages;
 using Krakenar.Core.Validation;
 
 namespace Krakenar.Core.Messages.Validators;
 
-public sealed class VariableValidator : AbstractValidator<VariableDto>
+public sealed class VariableValidator : AbstractValidator<KeyValuePair<string, string>>
 {
   public VariableValidator()
   {

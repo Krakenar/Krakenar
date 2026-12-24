@@ -1,7 +1,7 @@
-using Krakenar.Contracts;
+﻿using Krakenar.Contracts;
 using Krakenar.Contracts.Contacts;
 using Krakenar.Contracts.Users;
-using Logitar.CQRS;
+using Krakenar.Core.Cqrs;
 
 namespace Krakenar.Core.Users.Queries;
 

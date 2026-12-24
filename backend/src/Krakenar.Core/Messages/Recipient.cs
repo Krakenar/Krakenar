@@ -17,7 +17,7 @@ public sealed record Recipient
   public UserId? UserId { get; }
 
   [JsonIgnore]
-  public User? User { get; }
+  public User? User { get; private set; }
 
   public Recipient(RecipientType type = RecipientType.To, Email? email = null, Phone? phone = null, DisplayName? displayName = null, UserId? userId = null)
   {
@@ -35,7 +35,10 @@ public sealed record Recipient
   public static Recipient Create(User user, RecipientType type = RecipientType.To)
   {
     DisplayName displayName = new(user.FullName is null ? user.UniqueName.Value : user.FullName.Truncate(DisplayName.MaximumLength));
-    return new Recipient(type, user.Email, user.Phone, displayName, user.Id);
+    return new Recipient(type, user.Email, user.Phone, displayName, user.Id)
+    {
+      User = user
+    };
   }
 
   private sealed class Validator : AbstractValidator<Recipient>

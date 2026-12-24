@@ -20,7 +20,7 @@ internal sealed class UserEntityProjector : IProjector<UserId>
 
   public async Task ProjectAsync(UserId userId, IEnumerable<DomainEvent> changes, CancellationToken cancellationToken)
   {
-    UserEntity? user = await _database.Users
+    UserEntity? user = await _database.Users.AsSplitQuery()
       .Include(x => x.Identifiers)
       .Include(x => x.Roles).ThenInclude(x => x.Role)
       .SingleOrDefaultAsync(x => x.StreamId == userId.Value, cancellationToken);

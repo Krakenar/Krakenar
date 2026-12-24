@@ -1,9 +1,9 @@
 using Krakenar.Contracts;
 using Krakenar.Contracts.Roles;
 using Krakenar.Contracts.Search;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Roles.Commands;
 using Krakenar.Core.Roles.Queries;
-using Logitar.CQRS;
 using Moq;
 
 namespace Krakenar.Core.Roles;

@@ -21,25 +21,9 @@ public sealed class SendMessageValidator : AbstractValidator<SendMessagePayload>
 
     When(x => !string.IsNullOrWhiteSpace(x.Locale), () => RuleFor(x => x.Locale!).Locale());
 
-    RuleFor(x => x.Variables).Must(HaveUniqueKeys)
-      .WithErrorCode("VariablesValidator")
-      .WithMessage("'{PropertyName}' may only contain unique variable keys.");
     RuleForEach(x => x.Variables).SetValidator(new VariableValidator());
   }
 
   private static bool BeAValidSender(string sender)
     => Guid.TryParse(sender, out _) || (Enum.TryParse(sender, ignoreCase: true, out SenderKind kind) && Enum.IsDefined(kind));
-
-  private static bool HaveUniqueKeys(IEnumerable<VariableDto> variables)
-  {
-    HashSet<string> keys = new(capacity: variables.Count());
-    foreach (VariableDto variable in variables)
-    {
-      if (!keys.Add(variable.Key))
-      {
-        return false;
-      }
-    }
-    return true;
-  }
 }

@@ -19,7 +19,7 @@ public class LanguageDto : IAggregateDto
   public ActorDto UpdatedBy { get; set; } = new();
   public DateTime UpdatedOn { get; set; }
 
-  public List<TranslationDto> Translations { get; set; } = [];
+  public Dictionary<string, string> Translations { get; set; } = [];
 
   public override bool Equals(object? obj) => obj is LanguageDto language && language.Realm?.Id == Realm?.Id && language.Id == Id;
   public override int GetHashCode() => HashCode.Combine(Realm?.Id, Id);

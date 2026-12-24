@@ -64,7 +64,7 @@ public class CreateOneTimePasswordCommandHandlerTests
     {
       ExpiresOn = DateTime.UtcNow.AddMinutes(5),
       MaximumAttempts = 3,
-      CustomAttributes = [new CustomAttributeDto("purpose", "login")]
+      CustomAttributes = { ["purpose"] = "login" }
     };
 
     OneTimePasswordDto result = await _handler.HandleAsync(new CreateOneTimePasswordCommand(payload), _cancellationToken);
@@ -85,7 +85,7 @@ public class CreateOneTimePasswordCommandHandlerTests
       Length = 0,
       ExpiresOn = DateTime.UtcNow.AddMinutes(-1),
       MaximumAttempts = 0,
-      CustomAttributes = [new CustomAttributeDto("123_invalid", string.Empty)]
+      CustomAttributes = { ["123_invalid"] = string.Empty }
     };
 
     var exception = await Assert.ThrowsAsync<FluentValidation.ValidationException>(
@@ -94,7 +94,7 @@ public class CreateOneTimePasswordCommandHandlerTests
     Assert.Contains(exception.Errors, e => e.PropertyName == "Length");
     Assert.Contains(exception.Errors, e => e.PropertyName.StartsWith("ExpiresOn"));
     Assert.Contains(exception.Errors, e => e.PropertyName == "MaximumAttempts");
-    Assert.Contains(exception.Errors, e => e.PropertyName == "CustomAttributes[0].Key");
+    Assert.Contains(exception.Errors, e => e.PropertyName.Contains("Key"));
     _oneTimePasswordRepository.Verify(x => x.SaveAsync(It.IsAny<OneTimePassword>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 

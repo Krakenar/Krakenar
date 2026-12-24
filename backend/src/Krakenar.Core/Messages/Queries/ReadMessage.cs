@@ -1,6 +1,6 @@
 ﻿using Krakenar.Contracts.Messages;
+using Krakenar.Core.Cqrs;
 using Krakenar.Core.Encryption;
-using Logitar.CQRS;
 
 namespace Krakenar.Core.Messages.Queries;
 
@@ -23,9 +23,9 @@ internal sealed class ReadMessageQueryHandler : IQueryHandler<ReadMessageQuery, 
 
     if (message is not null)
     {
-      foreach (VariableDto variable in message.Variables)
+      foreach (KeyValuePair<string, string> variable in message.Variables.ToArray())
       {
-        variable.Value = _encryptionManager.Decrypt(variable.Value);
+        message.Variables[variable.Key] = _encryptionManager.Decrypt(variable.Value);
       }
 
       message.Body.Text = _encryptionManager.Decrypt(message.Body.Text);

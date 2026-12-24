@@ -2,7 +2,7 @@
 using Krakenar.Core.Localization;
 using Krakenar.EntityFrameworkCore.Projectors;
 using Krakenar.EntityFrameworkCore.Queriers;
-using Krakenar.Infrastructure;
+using Krakenar.Infrastructure.Events;
 using Microsoft.EntityFrameworkCore;
 
 namespace Krakenar.EntityFrameworkCore.Repositories;
@@ -58,9 +58,9 @@ internal sealed class LanguageRepository : Repository, ILanguageRepository
       .Where(x => x.IsDefault)
       .Select(x => x.StreamId)
       .SingleOrDefaultAsync(cancellationToken)
-      ?? throw new InvalidOperationException($"The default language for realm 'Id={_applicationContext.RealmId?.Value ?? "<null>"}' could not be found.");
+      ?? throw new InvalidOperationException($"The default language for realm 'Id={_applicationContext.RealmId?.Value ?? "<null>"}' was not found.");
     return await LoadAsync(new LanguageId(streamId), cancellationToken)
-      ?? throw new InvalidOperationException($"The default language stream 'StreamId={streamId}' could not be loaded.");
+      ?? throw new InvalidOperationException($"The default language stream 'StreamId={streamId}' was not loaded.");
   }
 
   public async Task SaveAsync(Language language, CancellationToken cancellationToken)

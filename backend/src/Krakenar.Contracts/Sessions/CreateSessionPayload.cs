@@ -6,13 +6,13 @@ public record CreateSessionPayload
 
   public bool IsPersistent { get; set; }
 
-  public List<CustomAttributeDto> CustomAttributes { get; set; } = [];
+  public Dictionary<string, string> CustomAttributes { get; set; } = [];
 
   public CreateSessionPayload()
   {
   }
 
-  public CreateSessionPayload(string user, bool isPersistent = false, IEnumerable<CustomAttributeDto>? customAttributes = null)
+  public CreateSessionPayload(string user, bool isPersistent = false, IEnumerable<KeyValuePair<string, string>>? customAttributes = null)
   {
     User = user;
 
@@ -20,7 +20,10 @@ public record CreateSessionPayload
 
     if (customAttributes is not null)
     {
-      CustomAttributes.AddRange(customAttributes);
+      foreach (KeyValuePair<string, string> customAttribute in customAttributes)
+      {
+        CustomAttributes[customAttribute.Key] = customAttribute.Value;
+      }
     }
   }
 }
