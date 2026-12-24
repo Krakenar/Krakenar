@@ -81,20 +81,18 @@ public class MessageWorkerTests : IDisposable
     _messageProcessor.Verify(x => x.ProcessAsync(second, It.IsAny<CancellationToken>()), Times.Never);
   }
 
-  [Fact(DisplayName = "ProcessAsync: it should stop remaining messages when a processor throws.")]
-  public async Task Given_ProcessorFailure_When_ProcessAsync_Then_RemainingSkipped()
+  [Fact(DisplayName = "ProcessAsync: it should continue remaining messages when a processor throws.")]
+  public async Task Given_ProcessorFailure_When_ProcessAsync_Then_RemainingProcessed()
   {
     MessageId first = MessageId.NewId(realmId: null);
     MessageId second = MessageId.NewId(realmId: null);
-    InvalidOperationException expected = new("processor failed");
     _messageQuerier.Setup(x => x.FindDuePendingIdsAsync(10, _cancellationToken)).ReturnsAsync([first, second]);
-    _messageProcessor.Setup(x => x.ProcessAsync(first, _cancellationToken)).ThrowsAsync(expected);
+    _messageProcessor.Setup(x => x.ProcessAsync(first, _cancellationToken)).ThrowsAsync(new InvalidOperationException("processor failed"));
+    _messageProcessor.Setup(x => x.ProcessAsync(second, _cancellationToken)).Returns(Task.CompletedTask);
 
-    InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
-      () => _worker.ProcessAsync(_cancellationToken));
+    await _worker.ProcessAsync(_cancellationToken);
 
-    Assert.Same(expected, exception);
     _messageProcessor.Verify(x => x.ProcessAsync(first, _cancellationToken), Times.Once);
-    _messageProcessor.Verify(x => x.ProcessAsync(second, It.IsAny<CancellationToken>()), Times.Never);
+    _messageProcessor.Verify(x => x.ProcessAsync(second, _cancellationToken), Times.Once);
   }
 }
