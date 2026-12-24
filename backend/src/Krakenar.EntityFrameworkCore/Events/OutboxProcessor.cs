@@ -74,7 +74,7 @@ internal sealed class OutboxProcessor : IOutboxProcessor
       int attempt = outbox.Attempts + 1;
       TimeSpan? delay = CalculateRetryDelay(attempt);
       DateTime? nextAttemptOn = delay.HasValue ? timestamp.Add(delay.Value) : null;
-      if (nextAttemptOn >= outbox.ExpiresOn)
+      if (nextAttemptOn?.AsUniversalTime() >= outbox.ExpiresOn?.AsUniversalTime())
       {
         nextAttemptOn = null;
       }
