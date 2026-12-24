@@ -143,9 +143,8 @@ public class Pbkdf2PasswordTests
     };
     Pbkdf2Strategy strategy = new(settings);
 
-    Assert.Equal("PBKDF2", strategy.Key);
-
     Password hashed = strategy.Hash("strategy-secret");
+    Assert.StartsWith($"{Pbkdf2Password.Key}{Password.Separator}", hashed.Encode());
     Password decoded = strategy.Decode(hashed.Encode());
 
     Assert.True(hashed.IsMatch("strategy-secret"));
