@@ -1,5 +1,8 @@
 using Krakenar.Client;
+using Krakenar.Client.Users;
 using Krakenar.Contracts;
+using Krakenar.Contracts.Contacts;
+using Krakenar.Contracts.Users;
 
 namespace Krakenar.Web;
 
@@ -55,6 +58,40 @@ public class ResolveRealmE2ETests : E2ETests
     Assert.Equal(problemDetails.Detail, problemDetails.Error.Message);
   }
 
+  [Fact(DisplayName = "X-Realm GUID should resolve the realm.")]
+  public async Task Given_RealmIdHeader_When_ReadUser_Then_RealmResolved()
+  {
+    await InitializeRealmAsync();
+
+    KrakenarSettings settings = KrakenarSettings with { Realm = Realm.UniqueSlug };
+    using HttpClient userHttpClient = new();
+    UserClient users = new(userHttpClient, settings);
+
+    string uniqueName = $"realm_id_{Guid.NewGuid():N}";
+    CreateOrReplaceUserResult created = await users.CreateOrReplaceAsync(new CreateOrReplaceUserPayload(uniqueName)
+    {
+      Email = new EmailPayload($"{uniqueName}@example.com", isVerified: true)
+    }, id: null, RequestOptions);
+    Assert.True(created.Created);
+
+    try
+    {
+      using HttpResponseMessage missingRealm = await SendUserAsync(created.User.Id, realm: null);
+      Assert.Equal(HttpStatusCode.NotFound, missingRealm.StatusCode);
+
+      using HttpResponseMessage response = await SendUserAsync(created.User.Id, Realm.Id.ToString());
+      response.EnsureSuccessStatusCode();
+      UserDto? user = await response.Content.ReadFromJsonAsync<UserDto>(SerializerOptions);
+      Assert.NotNull(user);
+      Assert.Equal(created.User.Id, user.Id);
+      Assert.Equal(Realm.Id, user.Realm?.Id);
+    }
+    finally
+    {
+      _ = await users.DeleteAsync(created.User.Id, RequestOptions);
+    }
+  }
+
   [Fact(DisplayName = "Unknown X-Realm header should return 404 Not Found.")]
   public async Task Given_UnknownRealmHeader_When_ReadConfiguration_Then_NotFound()
   {
@@ -85,6 +122,20 @@ public class ResolveRealmE2ETests : E2ETests
     using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
     request.Headers.Authorization = new AuthenticationHeaderValue(Schemes.Basic, KrakenarSettings.Basic.Encode());
     Assert.True(request.Headers.TryAddWithoutValidation(Headers.Realm, realm));
+    return await HttpClient.SendAsync(request);
+  }
+
+  private async Task<HttpResponseMessage> SendUserAsync(Guid id, string? realm)
+  {
+    Assert.NotNull(KrakenarSettings.Basic);
+
+    Uri requestUri = new($"/api/users/{id}", UriKind.Relative);
+    using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
+    request.Headers.Authorization = new AuthenticationHeaderValue(Schemes.Basic, KrakenarSettings.Basic.Encode());
+    if (!string.IsNullOrWhiteSpace(realm))
+    {
+      Assert.True(request.Headers.TryAddWithoutValidation(Headers.Realm, realm));
+    }
     return await HttpClient.SendAsync(request);
   }
 

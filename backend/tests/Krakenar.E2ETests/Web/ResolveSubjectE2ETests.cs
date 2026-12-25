@@ -97,6 +97,40 @@ public class ResolveSubjectE2ETests : E2ETests
     }
   }
 
+  [Fact(DisplayName = "X-Subject unique name should resolve the subject.")]
+  public async Task Given_UniqueNameSubject_When_UpdateUser_Then_SubjectResolved()
+  {
+    await InitializeRealmAsync();
+
+    KrakenarSettings settings = KrakenarSettings with { Realm = Realm.UniqueSlug };
+    using HttpClient httpClient = new();
+    UserClient users = new(httpClient, settings);
+
+    string uniqueName = $"subject_{Guid.NewGuid():N}";
+    CreateOrReplaceUserResult created = await users.CreateOrReplaceAsync(new CreateOrReplaceUserPayload(uniqueName)
+    {
+      Email = new EmailPayload($"{uniqueName}@example.com", isVerified: true)
+    }, id: null, RequestOptions);
+    Assert.True(created.Created);
+
+    try
+    {
+      string firstName = $"Subject_{Guid.NewGuid():N}";
+      UserDto updated = await users.UpdateAsync(created.User.Id, new UpdateUserPayload
+      {
+        FirstName = new Optional<string>(firstName)
+      }, new RequestOptions { Subject = uniqueName });
+
+      Assert.Equal(firstName, updated.FirstName);
+      Assert.Equal(created.User.Id, updated.UpdatedBy.Id);
+      Assert.Equal(Realm.Id, updated.UpdatedBy.RealmId);
+    }
+    finally
+    {
+      _ = await users.DeleteAsync(created.User.Id, RequestOptions);
+    }
+  }
+
   [Fact(DisplayName = "Unknown X-Subject header should return 404 Not Found.")]
   public async Task Given_UnknownSubjectHeader_When_ReadConfiguration_Then_NotFound()
   {

@@ -46,6 +46,37 @@ public class AuthorizationE2ETests : E2ETests
       "The specified API key is not valid.");
   }
 
+  [Theory(DisplayName = "Malformed Authorization header should return an empty 401 Unauthorized.")]
+  [InlineData("Basic !!!")]
+  [InlineData("NotAScheme")]
+  public async Task Given_MalformedAuthorization_When_AuthorizeEndpoint_Then_EmptyUnauthorized(string authorization)
+  {
+    Uri requestUri = new("/api/configuration", UriKind.Relative);
+    using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
+    Assert.True(request.Headers.TryAddWithoutValidation("Authorization", authorization));
+
+    using HttpResponseMessage response = await HttpClient.SendAsync(request);
+    Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+
+    string content = await response.Content.ReadAsStringAsync();
+    Assert.True(string.IsNullOrWhiteSpace(content));
+  }
+
+  [Fact(DisplayName = "Multiple Authorization headers should return an empty 401 Unauthorized.")]
+  public async Task Given_MultipleAuthorizationHeaders_When_AuthorizeEndpoint_Then_EmptyUnauthorized()
+  {
+    Assert.NotNull(KrakenarSettings.Basic);
+    Assert.NotNull(HttpClient.BaseAddress);
+
+    RawHttpResponse response = await RawHttp.GetAsync(HttpClient.BaseAddress, "/api/configuration",
+    [
+      new("Authorization", $"{Schemes.Basic} {KrakenarSettings.Basic.Encode()}"),
+      new("Authorization", $"{Schemes.Bearer} other-token")
+    ]);
+    Assert.Equal((int)HttpStatusCode.Unauthorized, response.StatusCode);
+    Assert.True(string.IsNullOrWhiteSpace(response.Body));
+  }
+
   private async Task AssertUnauthorizedAsync(string scheme, string parameter, string code, string title, string detail)
   {
     Uri requestUri = new("/api/configuration", UriKind.Relative);

@@ -4,6 +4,17 @@ using System.Text;
 
 namespace Krakenar;
 
+internal sealed class AlternateHostOptions
+{
+  public string BasePath { get; init; } = "admin";
+  public bool EnableBasicAuthentication { get; init; } = true;
+  public bool EnableSwagger { get; init; } = true;
+  public bool ExposeErrorDetail { get; init; }
+  public bool CorsAllowAnyOrigin { get; init; }
+  public string? CorsAllowedOrigin { get; init; } = AlternateHost.AllowedOrigin;
+  public bool CorsAllowCredentials { get; init; }
+}
+
 internal sealed class AlternateHost : IAsyncDisposable
 {
   public const string AllowedOrigin = "https://example.com";
@@ -13,16 +24,21 @@ internal sealed class AlternateHost : IAsyncDisposable
 
   public Uri HttpBaseAddress { get; }
   public Uri HttpsBaseAddress { get; }
+  public AlternateHostOptions Options { get; }
 
-  private AlternateHost(Process process, StringBuilder output, Uri httpBaseAddress, Uri httpsBaseAddress)
+  private AlternateHost(Process process, StringBuilder output, Uri httpBaseAddress, Uri httpsBaseAddress, AlternateHostOptions options)
   {
     _process = process;
     _output = output;
     HttpBaseAddress = httpBaseAddress;
     HttpsBaseAddress = httpsBaseAddress;
+    Options = options;
   }
 
-  public static async Task<AlternateHost> StartAsync(CancellationToken cancellationToken = default)
+  public static Task<AlternateHost> StartAsync(CancellationToken cancellationToken = default)
+    => StartAsync(new AlternateHostOptions { CorsAllowCredentials = true }, cancellationToken);
+
+  public static async Task<AlternateHost> StartAsync(AlternateHostOptions options, CancellationToken cancellationToken = default)
   {
     string directory = AppContext.BaseDirectory;
     string assemblyPath = Path.Combine(directory, "Krakenar.Host.dll");
@@ -46,10 +62,18 @@ internal sealed class AlternateHost : IAsyncDisposable
       CreateNoWindow = true
     };
     startInfo.ArgumentList.Add(assemblyPath);
-    startInfo.ArgumentList.Add("--Admin:ExposeErrorDetail=false");
-    startInfo.ArgumentList.Add($"--Cors:AllowedOrigins:0={AllowedOrigin}");
+    startInfo.ArgumentList.Add($"--Admin:BasePath={options.BasePath}");
+    startInfo.ArgumentList.Add($"--Admin:EnableBasicAuthentication={options.EnableBasicAuthentication}");
+    startInfo.ArgumentList.Add($"--Admin:EnableSwagger={options.EnableSwagger}");
+    startInfo.ArgumentList.Add($"--Admin:ExposeErrorDetail={options.ExposeErrorDetail}");
+    startInfo.ArgumentList.Add($"--Cors:AllowAnyOrigin={options.CorsAllowAnyOrigin}");
     startInfo.ArgumentList.Add("--Cors:AllowAnyMethod=true");
     startInfo.ArgumentList.Add("--Cors:AllowAnyHeader=true");
+    startInfo.ArgumentList.Add($"--Cors:AllowCredentials={options.CorsAllowCredentials}");
+    if (!options.CorsAllowAnyOrigin && !string.IsNullOrWhiteSpace(options.CorsAllowedOrigin))
+    {
+      startInfo.ArgumentList.Add($"--Cors:AllowedOrigins:0={options.CorsAllowedOrigin}");
+    }
     startInfo.Environment["ASPNETCORE_ENVIRONMENT"] = "Development";
     startInfo.Environment["ASPNETCORE_URLS"] = $"{httpBaseAddress};{httpsBaseAddress}";
     startInfo.Environment["ASPNETCORE_HTTPS_PORTS"] = httpsPort.ToString();
@@ -61,7 +85,7 @@ internal sealed class AlternateHost : IAsyncDisposable
     process.BeginOutputReadLine();
     process.BeginErrorReadLine();
 
-    AlternateHost host = new(process, output, httpBaseAddress, httpsBaseAddress);
+    AlternateHost host = new(process, output, httpBaseAddress, httpsBaseAddress, options);
     try
     {
       await host.WaitUntilReadyAsync(cancellationToken);

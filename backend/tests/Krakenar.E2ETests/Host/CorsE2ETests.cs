@@ -50,6 +50,7 @@ public class CorsE2ETests : E2ETests
     using HttpResponseMessage response = await httpClient.SendAsync(request);
     response.EnsureSuccessStatusCode();
     Assert.Equal(AlternateHost.AllowedOrigin, Assert.Single(response.Headers.GetValues("Access-Control-Allow-Origin")));
+    Assert.Equal("true", Assert.Single(response.Headers.GetValues("Access-Control-Allow-Credentials")));
   }
 
   [Fact(DisplayName = "CORS preflight should allow a configured origin.")]
@@ -67,6 +68,7 @@ public class CorsE2ETests : E2ETests
     Assert.Equal(AlternateHost.AllowedOrigin, Assert.Single(response.Headers.GetValues("Access-Control-Allow-Origin")));
     Assert.Contains("GET", Assert.Single(response.Headers.GetValues("Access-Control-Allow-Methods")));
     Assert.Contains("authorization", Assert.Single(response.Headers.GetValues("Access-Control-Allow-Headers")), StringComparison.OrdinalIgnoreCase);
+    Assert.Equal("true", Assert.Single(response.Headers.GetValues("Access-Control-Allow-Credentials")));
   }
 
   [Fact(DisplayName = "CORS should not allow an origin missing from the alternate host configuration.")]

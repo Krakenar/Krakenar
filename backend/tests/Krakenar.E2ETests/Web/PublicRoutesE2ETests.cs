@@ -26,6 +26,25 @@ public class PublicRoutesE2ETests : E2ETests
     Assert.Equal("/admin/404", locations.Single());
   }
 
+  [Fact(DisplayName = "404 redirect should preserve the request query string.")]
+  public async Task Given_NotFound_When_QueryString_Then_RedirectPreservesQuery()
+  {
+    using HttpClientHandler handler = new()
+    {
+      AllowAutoRedirect = false
+    };
+    using HttpClient httpClient = CreateHttpClient(handler);
+
+    Uri requestUri = new("/missing?foo=bar&x=1", UriKind.Relative);
+    using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
+
+    using HttpResponseMessage response = await httpClient.SendAsync(request);
+    Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+
+    Assert.True(response.Headers.TryGetValues("Location", out IEnumerable<string>? locations));
+    Assert.Equal("/admin/missing?foo=bar&x=1", locations.Single());
+  }
+
   [Fact(DisplayName = "API 404 responses should not be redirected to the frontend app.")]
   public async Task Given_ApiNotFound_When_Get_Then_NotRedirected()
   {

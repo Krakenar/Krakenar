@@ -1,6 +1,7 @@
 ﻿using Krakenar.Client;
 using Krakenar.Client.Sessions;
 using Krakenar.Client.Users;
+using Krakenar.Contracts;
 using Krakenar.Contracts.Contacts;
 using Krakenar.Contracts.Sessions;
 using Krakenar.Contracts.Users;
@@ -84,6 +85,36 @@ public class SessionE2ETests : E2ETests
     Assert.True(readSessionResponse.Headers.TryGetValues("Set-Cookie", out cookies));
     Assert.Contains(cookies, value => value.StartsWith(".AspNetCore.Session="));
     Assert.NotEqual(refreshToken, cookies.Single(value => value.StartsWith("refresh_token=")).Split(';')[0]);
+  }
+
+  [Fact(DisplayName = "RenewSession should be skipped when an Authorization header is present.")]
+  public async Task Given_AuthorizationHeader_When_RefreshTokenCookie_Then_SessionNotRenewed()
+  {
+    Assert.NotNull(KrakenarSettings.Basic);
+    string refreshToken = await SignInAndGetRefreshTokenAsync();
+
+    Uri requestUri = new("/api/configuration", UriKind.Relative);
+    using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
+    request.Headers.Authorization = new AuthenticationHeaderValue(Schemes.Basic, KrakenarSettings.Basic.Encode());
+    request.Headers.Add("Cookie", refreshToken);
+
+    using HttpResponseMessage response = await HttpClient.SendAsync(request);
+    response.EnsureSuccessStatusCode();
+    AssertRefreshTokenNotRenewed(response, refreshToken);
+  }
+
+  [Fact(DisplayName = "RenewSession should be skipped when a session already exists.")]
+  public async Task Given_ExistingSession_When_RefreshTokenCookie_Then_SessionNotRenewed()
+  {
+    (string sessionCookie, string refreshToken) = await SignInAndGetCookiesAsync();
+
+    Uri requestUri = new("/api/configuration", UriKind.Relative);
+    using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
+    request.Headers.Add("Cookie", $"{sessionCookie}; {refreshToken}");
+
+    using HttpResponseMessage response = await HttpClient.SendAsync(request);
+    response.EnsureSuccessStatusCode();
+    AssertRefreshTokenNotRenewed(response, refreshToken);
   }
 
   [Fact(DisplayName = "Invalid refresh token cookie should be deleted by the renewal middleware.")]
@@ -192,6 +223,45 @@ public class SessionE2ETests : E2ETests
     Assert.True(response.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? cookies));
     string sessionCookie = cookies.Single(value => value.StartsWith(".AspNetCore.Session=")).Split(';')[0];
     return (currentUser, sessionCookie);
+  }
+
+  private async Task<string> SignInAndGetRefreshTokenAsync()
+  {
+    (_, string refreshToken) = await SignInAndGetCookiesAsync();
+    return refreshToken;
+  }
+
+  private async Task<(string SessionCookie, string RefreshToken)> SignInAndGetCookiesAsync()
+  {
+    Assert.NotNull(KrakenarSettings.Basic);
+
+    Uri requestUri = new("/api/sign/in", UriKind.Relative);
+    using HttpRequestMessage request = new(HttpMethod.Post, requestUri);
+    request.Content = JsonContent.Create(
+      new SignInAccountPayload(KrakenarSettings.Basic.Username.Trim(), KrakenarSettings.Basic.Password.Trim()),
+      mediaType: null,
+      SerializerOptions);
+
+    using HttpResponseMessage response = await HttpClient.SendAsync(request);
+    response.EnsureSuccessStatusCode();
+    Assert.True(response.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? cookies));
+    string sessionCookie = cookies.Single(value => value.StartsWith(".AspNetCore.Session=")).Split(';')[0];
+    string refreshToken = cookies.Single(value => value.StartsWith("refresh_token=")).Split(';')[0];
+    return (sessionCookie, refreshToken);
+  }
+
+  private static void AssertRefreshTokenNotRenewed(HttpResponseMessage response, string refreshToken)
+  {
+    if (!response.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? cookies))
+    {
+      return;
+    }
+
+    string? renewed = cookies.SingleOrDefault(value => value.StartsWith("refresh_token="));
+    if (renewed is not null)
+    {
+      Assert.Equal(refreshToken, renewed.Split(';')[0]);
+    }
   }
 
   private async Task AssertSessionRejectedAsync(string sessionCookie)
