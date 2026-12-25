@@ -118,14 +118,14 @@ public class ContentClientE2ETests : E2ETests
     Assert.NotNull(locale.PublishedVersion);
     Assert.NotNull(locale.PublishedOn);
 
-    PublishedContentDto? published = await publishedContents.ReadAsync(contentId, key: null, CancellationToken.None);
+    PublishedContentDto? published = await publishedContents.ReadAsync(contentId, key: null, RequestOptions);
     Assert.NotNull(published);
     Assert.Equal(contentId, published.Id);
     PublishedContentLocaleDto publishedLocale = Assert.Single(published.Locales);
     Assert.Equal(saveLocalePayload.UniqueName, publishedLocale.UniqueName);
     Assert.Equal(saveLocalePayload.DisplayName.Trim(), publishedLocale.DisplayName);
 
-    published = await publishedContents.ReadAsync(id: null, new PublishedContentKey(contentType.UniqueName, saveLocalePayload.UniqueName, english.Locale.Code), CancellationToken.None);
+    published = await publishedContents.ReadAsync(id: null, new PublishedContentKey(contentType.UniqueName, saveLocalePayload.UniqueName, english.Locale.Code), RequestOptions);
     Assert.NotNull(published);
     Assert.Equal(contentId, published.Id);
 
@@ -137,7 +137,7 @@ public class ContentClientE2ETests : E2ETests
       Search = new TextSearch(["Bag"]),
       Limit = 1
     };
-    SearchResults<PublishedContentLocaleDto> publishedResults = await publishedContents.SearchAsync(searchPublished, CancellationToken.None);
+    SearchResults<PublishedContentLocaleDto> publishedResults = await publishedContents.SearchAsync(searchPublished, RequestOptions);
     Assert.Equal(1, publishedResults.Total);
     publishedLocale = Assert.Single(publishedResults.Items);
     Assert.Equal(contentId, publishedLocale.Content?.Id);
@@ -145,7 +145,7 @@ public class ContentClientE2ETests : E2ETests
     content = await contents.UnpublishAsync(contentId, english.Locale.Code, RequestOptions);
     locale = Assert.Single(content.Locales);
     Assert.False(locale.IsPublished);
-    Assert.Null(await publishedContents.ReadAsync(contentId, key: null, CancellationToken.None));
+    Assert.Null(await publishedContents.ReadAsync(contentId, key: null, RequestOptions));
 
     content = await contents.DeleteAsync(contentId, english.Locale.Code, RequestOptions);
     Assert.Equal(contentId, content.Id);

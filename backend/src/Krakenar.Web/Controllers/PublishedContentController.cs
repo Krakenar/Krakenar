@@ -1,4 +1,5 @@
-﻿using Krakenar.Contracts.Contents;
+﻿using Krakenar.Contracts;
+using Krakenar.Contracts.Contents;
 using Krakenar.Contracts.Search;
 using Krakenar.Web.Models.PublishedContent;
 using Microsoft.AspNetCore.Mvc;
@@ -19,7 +20,7 @@ public class PublishedContentController : ControllerBase
   [HttpGet("{id}/published")]
   public async Task<ActionResult<PublishedContentDto>> ReadAsync(Guid id, CancellationToken cancellationToken)
   {
-    PublishedContentDto? content = await _publishedContentService.ReadAsync(id, key: null, cancellationToken);
+    PublishedContentDto? content = await _publishedContentService.ReadAsync(id, key: null, new RequestOptions(cancellationToken));
     return content is null ? NotFound() : Ok(content);
   }
 
@@ -27,7 +28,7 @@ public class PublishedContentController : ControllerBase
   public async Task<ActionResult<PublishedContentDto>> ReadAsync(string contentType, string uniqueName, string? language, CancellationToken cancellationToken)
   {
     PublishedContentKey key = new(contentType, uniqueName, language);
-    PublishedContentDto? content = await _publishedContentService.ReadAsync(id: null, key, cancellationToken);
+    PublishedContentDto? content = await _publishedContentService.ReadAsync(id: null, key, new RequestOptions(cancellationToken));
     return content is null ? NotFound() : Ok(content);
   }
 
@@ -35,7 +36,7 @@ public class PublishedContentController : ControllerBase
   public async Task<ActionResult<SearchResults<PublishedContentLocaleDto>>> SearchAsync([FromQuery] SearchPublishedContentsParameters parameters, CancellationToken cancellationToken)
   {
     SearchPublishedContentsPayload payload = parameters.ToPayload();
-    SearchResults<PublishedContentLocaleDto> contents = await _publishedContentService.SearchAsync(payload, cancellationToken);
+    SearchResults<PublishedContentLocaleDto> contents = await _publishedContentService.SearchAsync(payload, new RequestOptions(cancellationToken));
     return Ok(contents);
   }
 }
