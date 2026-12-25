@@ -1,7 +1,6 @@
 ﻿using FluentValidation;
 using Krakenar.Contracts.Tokens;
 using Krakenar.Core.Actors;
-using Krakenar.Core.Encryption;
 using Krakenar.Core.Permissions;
 using Logitar.Security.Claims;
 using Moq;
@@ -16,7 +15,6 @@ public class ValidateTokenCommandHandlerTests
   private readonly SigningKey _signingKey = new(new string('e', SigningKey.MinimumLength));
 
   private readonly Mock<IApplicationContext> _applicationContext = new();
-  private readonly Mock<IEncryptionManager> _encryptionManager = new();
   private readonly Mock<IPermissionService> _permissionService = new();
   private readonly Mock<ITokenManager> _tokenManager = new();
 
@@ -26,7 +24,6 @@ public class ValidateTokenCommandHandlerTests
   {
     _handler = new ValidateTokenCommandHandler(
       _applicationContext.Object,
-      _encryptionManager.Object,
       _permissionService.Object,
       _tokenManager.Object);
 
@@ -64,7 +61,6 @@ public class ValidateTokenCommandHandlerTests
     ValidatedToken result = await _handler.HandleAsync(new ValidateTokenCommand(payload), _cancellationToken);
 
     _permissionService.Verify(x => x.CheckAsync(Actions.ValidateToken, _cancellationToken), Times.Once);
-    _encryptionManager.Verify(x => x.Decrypt(It.IsAny<string>()), Times.Never);
 
     Assert.NotNull(capturedOptions);
     Assert.True(capturedOptions.Consume);
@@ -82,23 +78,21 @@ public class ValidateTokenCommandHandlerTests
     Assert.Equal(ClaimValueTypes.String, claim.Type);
   }
 
-  [Fact(DisplayName = "HandleAsync: it should decrypt ApplicationContext.SigningKey when Secret is not provided and preserve orphan IsEmailVerified.")]
-  public async Task Given_NoSecretAndIsEmailVerifiedWithoutEmail_When_HandleAsync_Then_DecryptsAndPreservesClaim()
+  [Fact(DisplayName = "HandleAsync: it should use ApplicationContext.SigningKey when Secret is not provided and preserve orphan IsEmailVerified.")]
+  public async Task Given_NoSecretAndIsEmailVerifiedWithoutEmail_When_HandleAsync_Then_UsesContextSigningKeyAndPreservesClaim()
   {
-    string decrypted = new('d', SigningKey.MinimumLength);
     ValidateTokenPayload payload = new("jwt-token");
     ClaimsPrincipal principal = new(new ClaimsIdentity(
     [
       new Claim(Rfc7519ClaimNames.IsEmailVerified, bool.TrueString)
     ]));
 
-    _encryptionManager.Setup(x => x.Decrypt(_signingKey.Value)).Returns(decrypted);
-    _tokenManager.Setup(x => x.ValidateAsync("jwt-token", decrypted, It.IsAny<ValidateTokenOptions>(), _cancellationToken))
+    _tokenManager.Setup(x => x.ValidateAsync("jwt-token", _signingKey.Value, It.IsAny<ValidateTokenOptions>(), _cancellationToken))
       .ReturnsAsync(principal);
 
     ValidatedToken result = await _handler.HandleAsync(new ValidateTokenCommand(payload), _cancellationToken);
 
-    _encryptionManager.Verify(x => x.Decrypt(_signingKey.Value), Times.Once);
+    _tokenManager.Verify(x => x.ValidateAsync("jwt-token", _signingKey.Value, It.IsAny<ValidateTokenOptions>(), _cancellationToken), Times.Once);
     Assert.Null(result.Email);
     ClaimDto claim = Assert.Single(result.Claims);
     Assert.Equal(Rfc7519ClaimNames.IsEmailVerified, claim.Name);

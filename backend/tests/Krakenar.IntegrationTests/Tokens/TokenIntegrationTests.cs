@@ -183,7 +183,7 @@ public class TokenIntegrationTests : IntegrationTests
   [Fact(DisplayName = "It should throw InvalidTokenException when the token is not yet valid.")]
   public async Task Given_NotYetValidToken_When_Validate_Then_InvalidTokenException()
   {
-    string secret = _encryptionManager.Decrypt(Context.SigningKey.Value);
+    string secret = Context.SigningKey.Value;
     string token = await _tokenManager.CreateAsync(
       new ClaimsIdentity([new Claim("sub", "user-42")]),
       secret,
@@ -272,7 +272,7 @@ public class TokenIntegrationTests : IntegrationTests
   [Fact(DisplayName = "It should validate a token from another realm when the original secret is supplied.")]
   public async Task Given_OtherRealm_When_ValidateWithSecret_Then_Validated()
   {
-    string secret = _encryptionManager.Decrypt(Context.SigningKey.Value);
+    string secret = Context.SigningKey.Value;
     CreatedToken created = await _tokenService.CreateAsync(new CreateTokenPayload
     {
       Subject = "user-42",
@@ -295,7 +295,7 @@ public class TokenIntegrationTests : IntegrationTests
 
   private async Task<string> CreateExpiredTokenAsync()
   {
-    string secret = _encryptionManager.Decrypt(Context.SigningKey.Value);
+    string secret = Context.SigningKey.Value;
     return await _tokenManager.CreateAsync(
       new ClaimsIdentity([new Claim("sub", "user-42")]),
       secret,
