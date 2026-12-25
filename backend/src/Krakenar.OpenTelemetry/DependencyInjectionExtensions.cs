@@ -60,6 +60,7 @@ public static class DependencyInjectionExtensions
         .AddHttpClientInstrumentation()
         .AddRuntimeInstrumentation()
         .AddProcessInstrumentation()
+        .AddMeter("Krakenar.Smtp")
         .AddMeter("Npgsql")
         .AddOtlpExporter(options => options.Endpoint = otlpEndpoint))
       .WithLogging(

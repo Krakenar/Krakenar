@@ -19,6 +19,20 @@ public class KrakenarActivityTests
     Assert.Equal("unit-test", collector.Single("unit-test").OperationName);
   }
 
+  [Fact(DisplayName = "Start: it should create an activity with the requested kind.")]
+  public void Given_ClientKind_When_Start_Then_ActivityKindSet()
+  {
+    using ActivityCollector collector = new();
+
+    using (Activity? activity = KrakenarActivity.Start("smtp-test", ActivityKind.Client))
+    {
+      Assert.NotNull(activity);
+      Assert.Equal(ActivityKind.Client, activity.Kind);
+    }
+
+    Assert.Equal(ActivityKind.Client, collector.Single("smtp-test").Kind);
+  }
+
   [Fact(DisplayName = "Fail: it should mark the activity as failed and record the exception.")]
   public void Given_Activity_When_Fail_Then_ErrorStatusAndException()
   {

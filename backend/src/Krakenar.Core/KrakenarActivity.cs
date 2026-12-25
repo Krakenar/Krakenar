@@ -6,7 +6,8 @@ public static class KrakenarActivity
 
   private static ActivitySource Source { get; } = new(Name);
 
-  public static Activity? Start(string name) => Source.StartActivity(name);
+  public static Activity? Start(string name) => Start(name, ActivityKind.Internal);
+  public static Activity? Start(string name, ActivityKind kind) => Source.StartActivity(name, kind);
   public static Activity? Start(string name, ActivityContext linkedContext)
   {
     if (linkedContext == default)
