@@ -20,6 +20,7 @@ using Moq;
 namespace Krakenar.Infrastructure.Messages.SmtpProvider;
 
 [Trait(Traits.Category, Categories.Unit)]
+[Collection(nameof(KrakenarActivityCollection))]
 public class SmtpProviderClientTests : IDisposable
 {
   private readonly CancellationToken _cancellationToken = default;
@@ -180,6 +181,63 @@ public class SmtpProviderClientTests : IDisposable
     Assert.Null(server.Data);
   }
 
+  [Fact(DisplayName = "SendAsync: it should emit SMTP spans and metrics for connect, authenticate, send, and disconnect.")]
+  public async Task Given_SuccessfulDelivery_When_SendAsync_Then_SmtpTelemetryEmitted()
+  {
+    using ActivityCollector collector = new();
+    List<(string Instrument, string Operation, string Outcome, double? Duration)> measurements = [];
+    using MeterListener listener = ListenToSmtpMetrics(measurements);
+
+    await using SmtpTestServer server = SmtpTestServer.Start();
+    Sender sender = CreateEmailSender(server);
+    Message message = CreateMessage(sender);
+
+    await _client.SendAsync(message, sender, _cancellationToken);
+    await server.WaitForMessageAsync(_cancellationToken);
+
+    Activity smtp = collector.Single("SMTP");
+    Assert.Equal(ActivityKind.Client, smtp.Kind);
+    Assert.Equal("smtp", smtp.GetTagItem("messaging.system.name"));
+    Assert.Equal("send", smtp.GetTagItem("messaging.operation.name"));
+    Assert.Equal(server.Host, smtp.GetTagItem("server.address"));
+    Assert.Equal((int)server.Port, smtp.GetTagItem("server.port"));
+    Assert.Null(smtp.GetTagItem("smtp.username"));
+    Assert.Equal(ActivityStatusCode.Unset, smtp.Status);
+
+    Assert.Equal("connect", collector.Single("SMTP connect").GetTagItem("krakenar.smtp.operation"));
+    Assert.Equal("authenticate", collector.Single("SMTP authenticate").GetTagItem("krakenar.smtp.operation"));
+    Assert.Equal("send", collector.Single("SMTP send").GetTagItem("krakenar.smtp.operation"));
+    Assert.Equal("disconnect", collector.Single("SMTP disconnect").GetTagItem("krakenar.smtp.operation"));
+
+    Assert.Contains(measurements, item => item.Instrument == "smtp.client.operation.duration" && item.Operation == "connect" && item.Outcome == "success" && item.Duration >= 0);
+    Assert.Contains(measurements, item => item.Instrument == "smtp.client.operation.duration" && item.Operation == "authenticate" && item.Outcome == "success");
+    Assert.Contains(measurements, item => item.Instrument == "smtp.client.operation.duration" && item.Operation == "send" && item.Outcome == "success");
+    Assert.Contains(measurements, item => item.Instrument == "smtp.client.operation.duration" && item.Operation == "disconnect" && item.Outcome == "success");
+    Assert.DoesNotContain(measurements, item => item.Instrument == "smtp.client.operation.failed");
+  }
+
+  [Fact(DisplayName = "SendAsync: it should mark SMTP spans as failed and count the error when authentication fails.")]
+  public async Task Given_AuthenticationFailure_When_SendAsync_Then_SmtpTelemetryFailed()
+  {
+    using ActivityCollector collector = new();
+    List<(string Instrument, string Operation, string Outcome, double? Duration)> measurements = [];
+    using MeterListener listener = ListenToSmtpMetrics(measurements);
+
+    await using SmtpTestServer server = SmtpTestServer.Start();
+    Sender sender = CreateEmailSender(server, password: "enc:wrong-pass");
+    Message message = CreateMessage(sender);
+
+    await Assert.ThrowsAsync<AuthenticationException>(() => _client.SendAsync(message, sender, _cancellationToken));
+
+    Activity smtp = collector.Single("SMTP");
+    Assert.Equal(ActivityStatusCode.Error, smtp.Status);
+    Assert.Equal(ActivityStatusCode.Unset, collector.Single("SMTP connect").Status);
+    Assert.Equal(ActivityStatusCode.Error, collector.Single("SMTP authenticate").Status);
+
+    Assert.Contains(measurements, item => item.Instrument == "smtp.client.operation.duration" && item.Operation == "authenticate" && item.Outcome == "error");
+    Assert.Contains(measurements, item => item.Instrument == "smtp.client.operation.failed" && item.Operation == "authenticate" && item.Outcome == "error");
+  }
+
   [Fact(DisplayName = "SendAsync: it should throw when authentication fails.")]
   public async Task Given_AuthenticationFailure_When_SendAsync_Then_Throws()
   {
@@ -286,5 +344,41 @@ public class SmtpProviderClientTests : IDisposable
   {
     using MemoryStream stream = new(Encoding.UTF8.GetBytes(data));
     return await MimeMessage.LoadAsync(stream);
+  }
+
+  private static MeterListener ListenToSmtpMetrics(List<(string Instrument, string Operation, string Outcome, double? Duration)> measurements)
+  {
+    MeterListener listener = new()
+    {
+      InstrumentPublished = (instrument, meterListener) =>
+      {
+        if (instrument.Meter.Name == "Krakenar.Smtp")
+        {
+          meterListener.EnableMeasurementEvents(instrument);
+        }
+      }
+    };
+    listener.SetMeasurementEventCallback<double>((instrument, measurement, tags, _) =>
+    {
+      measurements.Add((instrument.Name, GetTag(tags, "smtp.operation"), GetTag(tags, "outcome"), measurement));
+    });
+    listener.SetMeasurementEventCallback<long>((instrument, _, tags, _) =>
+    {
+      measurements.Add((instrument.Name, GetTag(tags, "smtp.operation"), GetTag(tags, "outcome"), Duration: null));
+    });
+    listener.Start();
+    return listener;
+  }
+
+  private static string GetTag(ReadOnlySpan<KeyValuePair<string, object?>> tags, string name)
+  {
+    foreach (KeyValuePair<string, object?> tag in tags)
+    {
+      if (tag.Key == name)
+      {
+        return tag.Value?.ToString() ?? string.Empty;
+      }
+    }
+    return string.Empty;
   }
 }

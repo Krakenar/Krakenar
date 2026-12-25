@@ -15,6 +15,24 @@ public class QueryBus : IQueryBus
 
   public virtual async Task<TResult> ExecuteAsync<TResult>(IQuery<TResult> query, CancellationToken cancellationToken)
   {
+    string name = query.GetType().Name;
+    using Activity? activity = KrakenarActivity.Start(name);
+    activity?.SetTag("krakenar.cqrs.type", "query");
+    activity?.SetTag("krakenar.cqrs.name", name);
+
+    try
+    {
+      return await ExecuteHandlerAsync(query, cancellationToken);
+    }
+    catch (Exception exception)
+    {
+      KrakenarActivity.Fail(activity, exception);
+      throw;
+    }
+  }
+
+  protected virtual async Task<TResult> ExecuteHandlerAsync<TResult>(IQuery<TResult> query, CancellationToken cancellationToken)
+  {
     object handler = await GetHandlerAsync(query, cancellationToken);
 
     Type[] parameterTypes = [query.GetType(), typeof(CancellationToken)];

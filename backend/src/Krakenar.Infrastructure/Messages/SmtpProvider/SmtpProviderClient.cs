@@ -1,4 +1,5 @@
-﻿using Krakenar.Core.Encryption;
+﻿using Krakenar.Core;
+using Krakenar.Core.Encryption;
 using Krakenar.Core.Messages;
 using Krakenar.Core.Senders;
 using Krakenar.Core.Senders.Settings;
@@ -21,20 +22,63 @@ internal sealed class SmtpProviderClient : IMessageClient
   {
     SmtpProviderSettings settings = (SmtpProviderSettings)sender.Settings;
 
-    using SmtpClient client = new();
-    await client.ConnectAsync(settings.Host, settings.Port, SmtpProviderHelper.GetSecureSocketOptions(settings.Security), cancellationToken);
-    await client.AuthenticateAsync(settings.Username, _encryptionManager.Decrypt(settings.Password), cancellationToken);
+    using Activity? activity = KrakenarActivity.Start("SMTP", ActivityKind.Client);
+    activity?.SetTag("messaging.system.name", "smtp");
+    activity?.SetTag("messaging.operation.name", "send");
+    activity?.SetTag("server.address", settings.Host);
+    activity?.SetTag("server.port", (int)settings.Port);
 
-    MimeMessage mimeMessage = SmtpProviderHelper.ToMimeMessage(message, sender, _encryptionManager.Decrypt(message.Body.Text));
-    SendResult result = await client.SendAsync(mimeMessage, cancellationToken);
-
-    await client.DisconnectAsync(quit: true, cancellationToken);
-
-    return new Dictionary<string, string>
+    try
     {
-      ["Response"] = result.ResponseText,
-      ["AcceptedRecipients"] = result.AcceptedRecipients.Count.ToString(),
-      ["RejectedRecipients"] = result.RejectedRecipients.Count.ToString()
-    }.AsReadOnly();
+      using SmtpClient client = new();
+      await ExecuteAsync("connect", () => client.ConnectAsync(settings.Host, settings.Port, SmtpProviderHelper.GetSecureSocketOptions(settings.Security), cancellationToken));
+      await ExecuteAsync("authenticate", () => client.AuthenticateAsync(settings.Username, _encryptionManager.Decrypt(settings.Password), cancellationToken));
+
+      MimeMessage mimeMessage = SmtpProviderHelper.ToMimeMessage(message, sender, _encryptionManager.Decrypt(message.Body.Text));
+      SendResult result = await ExecuteAsync("send", () => client.SendAsync(mimeMessage, cancellationToken));
+
+      await ExecuteAsync("disconnect", () => client.DisconnectAsync(quit: true, cancellationToken));
+
+      return new Dictionary<string, string>
+      {
+        ["Response"] = result.ResponseText,
+        ["AcceptedRecipients"] = result.AcceptedRecipients.Count.ToString(),
+        ["RejectedRecipients"] = result.RejectedRecipients.Count.ToString()
+      }.AsReadOnly();
+    }
+    catch (Exception exception)
+    {
+      KrakenarActivity.Fail(activity, exception);
+      throw;
+    }
+  }
+
+  private static async Task ExecuteAsync(string operation, Func<Task> action)
+  {
+    await ExecuteAsync(operation, async () =>
+    {
+      await action();
+      return true;
+    });
+  }
+
+  private static async Task<T> ExecuteAsync<T>(string operation, Func<Task<T>> action)
+  {
+    using Activity? activity = KrakenarActivity.Start($"SMTP {operation}");
+    activity?.SetTag("krakenar.smtp.operation", operation);
+
+    long started = Stopwatch.GetTimestamp();
+    try
+    {
+      T result = await action();
+      SmtpMetrics.Record(operation, Stopwatch.GetElapsedTime(started), succeeded: true);
+      return result;
+    }
+    catch (Exception exception)
+    {
+      SmtpMetrics.Record(operation, Stopwatch.GetElapsedTime(started), succeeded: false);
+      KrakenarActivity.Fail(activity, exception);
+      throw;
+    }
   }
 }

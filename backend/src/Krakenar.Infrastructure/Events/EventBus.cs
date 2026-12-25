@@ -13,7 +13,28 @@ public class EventBus : IEventBus
     ServiceProvider = serviceProvider;
   }
 
-  public virtual async Task PublishAsync(DomainEvent @event, CancellationToken cancellationToken)
+  public virtual async Task PublishAsync(DomainEvent @event, Guid? id, ActivityContext? linkedContext, CancellationToken cancellationToken)
+  {
+    string name = @event.GetType().Name;
+    using Activity? activity = linkedContext is { } context ? KrakenarActivity.Start(name, context) : KrakenarActivity.Start(name);
+    activity?.SetTag("krakenar.domain_event.name", name);
+    if (id.HasValue)
+    {
+      activity?.SetTag("krakenar.domain_event.id", id.Value);
+    }
+
+    try
+    {
+      await PublishHandlersAsync(@event, cancellationToken);
+    }
+    catch (Exception exception)
+    {
+      KrakenarActivity.Fail(activity, exception);
+      throw;
+    }
+  }
+
+  private async Task PublishHandlersAsync(DomainEvent @event, CancellationToken cancellationToken)
   {
     IReadOnlyCollection<object> handlers = await GetHandlersAsync(@event, cancellationToken);
     if (handlers.Count > 0)

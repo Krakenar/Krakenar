@@ -6,6 +6,7 @@ using Quartz;
 namespace Krakenar.Infrastructure.Tokens;
 
 [Trait(Traits.Category, Categories.Unit)]
+[Collection(nameof(KrakenarActivityCollection))]
 public class PurgeTokenBlacklistJobTests
 {
   private static readonly Type JobType = typeof(ITokenBlacklist).Assembly
@@ -39,6 +40,19 @@ public class PurgeTokenBlacklistJobTests
     Assert.Equal(cts.Token, observed);
   }
 
+  [Fact(DisplayName = "Execute: it should emit a job span.")]
+  public async Task Given_Blacklist_When_Execute_Then_JobSpanEmitted()
+  {
+    using ActivityCollector collector = new();
+    _blacklist.Setup(x => x.PurgeAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+
+    await CreateJob().Execute(_context.Object, CancellationToken.None);
+
+    Activity activity = collector.Single("PurgeTokenBlacklistJob");
+    Assert.Equal("PurgeTokenBlacklistJob", activity.GetTagItem("krakenar.job.name"));
+    Assert.Equal(ActivityStatusCode.Unset, activity.Status);
+  }
+
   [Fact(DisplayName = "Execute: it should propagate a purge failure.")]
   public async Task Given_PurgeFailure_When_Execute_Then_ExceptionThrown()
   {
@@ -49,6 +63,20 @@ public class PurgeTokenBlacklistJobTests
       async () => await CreateJob().Execute(_context.Object, CancellationToken.None));
 
     Assert.Same(exception, thrown);
+  }
+
+  [Fact(DisplayName = "Execute: it should mark the job span as failed when purge fails.")]
+  public async Task Given_PurgeFailure_When_Execute_Then_JobSpanFailed()
+  {
+    using ActivityCollector collector = new();
+    _blacklist.Setup(x => x.PurgeAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("purge failed"));
+
+    await Assert.ThrowsAsync<InvalidOperationException>(
+      async () => await CreateJob().Execute(_context.Object, CancellationToken.None));
+
+    Activity activity = collector.Single("PurgeTokenBlacklistJob");
+    Assert.Equal(ActivityStatusCode.Error, activity.Status);
+    Assert.Equal("purge failed", activity.StatusDescription);
   }
 
   [Fact(DisplayName = "Execute: it should propagate cancellation from PurgeAsync.")]

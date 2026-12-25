@@ -1,4 +1,5 @@
-﻿using Quartz;
+﻿using Krakenar.Core;
+using Quartz;
 
 namespace Krakenar.Infrastructure.Messages;
 
@@ -14,6 +15,17 @@ internal sealed class SendMessagesJob : IJob
 
   public async ValueTask Execute(IJobExecutionContext _, CancellationToken cancellationToken)
   {
-    await _worker.ProcessAsync(cancellationToken);
+    using Activity? activity = KrakenarActivity.Start(nameof(SendMessagesJob));
+    activity?.SetTag("krakenar.job.name", nameof(SendMessagesJob));
+
+    try
+    {
+      await _worker.ProcessAsync(cancellationToken);
+    }
+    catch (Exception exception)
+    {
+      KrakenarActivity.Fail(activity, exception);
+      throw;
+    }
   }
 }

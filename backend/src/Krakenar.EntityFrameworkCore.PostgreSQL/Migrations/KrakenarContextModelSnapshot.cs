@@ -1070,6 +1070,14 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL.Migrations
                     b.Property<DateTime?>("PublishedOn")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("TraceParent")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("TraceState")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
                     b.HasKey("EventId");
 
                     b.HasIndex("Attempts");

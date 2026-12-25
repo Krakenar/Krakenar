@@ -17,6 +17,7 @@ using Moq;
 namespace Krakenar.Infrastructure.Messages;
 
 [Trait(Traits.Category, Categories.Unit)]
+[Collection(nameof(KrakenarActivityCollection))]
 public class MessageProcessorTests : IDisposable
 {
   private readonly CancellationToken _cancellationToken = default;
@@ -76,6 +77,28 @@ public class MessageProcessorTests : IDisposable
     Assert.Equal("sg-1", message.ResultData["id"]);
     _client.Verify(x => x.SendAsync(message, sender, _cancellationToken), Times.Once);
     _messageRepository.Verify(x => x.SaveAsync(message, _cancellationToken), Times.Exactly(2));
+  }
+
+  [Fact(DisplayName = "ProcessAsync: it should leave the current activity unset when sending succeeds.")]
+  public async Task Given_PendingMessage_When_ProcessAsync_Then_CurrentActivityUnset()
+  {
+    using ActivityCollector collector = new();
+    Sender sender = CreateEmailSender();
+    Message message = CreateMessage(sender);
+
+    _messageRepository.Setup(x => x.LoadAsync(message.Id, _cancellationToken)).ReturnsAsync(message);
+    _senderRepository.Setup(x => x.LoadAsync(sender.Id, _cancellationToken)).ReturnsAsync(sender);
+    _client.Setup(x => x.SendAsync(message, sender, _cancellationToken)).ReturnsAsync(new Dictionary<string, string>());
+    _messageRepository.Setup(x => x.SaveAsync(message, _cancellationToken)).Returns(Task.CompletedTask);
+
+    using (KrakenarActivity.Start("SendMessagesJob"))
+    {
+      await _processor.ProcessAsync(message.Id, _cancellationToken);
+    }
+
+    Activity recorded = collector.Single("SendMessagesJob");
+    Assert.Equal(MessageStatus.Succeeded, message.Status);
+    Assert.Equal(ActivityStatusCode.Unset, recorded.Status);
   }
 
   [Fact(DisplayName = "ProcessAsync: it should skip sending when the message is a dry run.")]
@@ -204,6 +227,29 @@ public class MessageProcessorTests : IDisposable
     Assert.Equal("550", message.ResultData["code"]);
   }
 
+  [Fact(DisplayName = "ProcessAsync: it should mark the current activity as failed when sending fails.")]
+  public async Task Given_MessageSendingException_When_ProcessAsync_Then_CurrentActivityFailed()
+  {
+    using ActivityCollector collector = new();
+    Sender sender = CreateEmailSender();
+    Message message = CreateMessage(sender);
+
+    _messageRepository.Setup(x => x.LoadAsync(message.Id, _cancellationToken)).ReturnsAsync(message);
+    _senderRepository.Setup(x => x.LoadAsync(sender.Id, _cancellationToken)).ReturnsAsync(sender);
+    _client.Setup(x => x.SendAsync(message, sender, _cancellationToken)).ThrowsAsync(new MessageSendingException());
+    _messageRepository.Setup(x => x.SaveAsync(message, _cancellationToken)).Returns(Task.CompletedTask);
+
+    using (KrakenarActivity.Start("SendMessagesJob"))
+    {
+      await _processor.ProcessAsync(message.Id, _cancellationToken);
+    }
+
+    Activity recorded = collector.Single("SendMessagesJob");
+    Assert.Equal(MessageStatus.Failed, message.Status);
+    Assert.Equal(ActivityStatusCode.Error, recorded.Status);
+    Assert.Equal("An error occurred while sending the message.", recorded.StatusDescription);
+  }
+
   [Fact(DisplayName = "ProcessAsync: it should fail the message with empty result data when sending fails without provider data.")]
   public async Task Given_MessageSendingExceptionWithoutData_When_ProcessAsync_Then_Failed()
   {
@@ -236,6 +282,29 @@ public class MessageProcessorTests : IDisposable
 
     Assert.Equal(MessageStatus.Failed, message.Status);
     Assert.Empty(message.ResultData);
+  }
+
+  [Fact(DisplayName = "ProcessAsync: it should mark the current activity as failed when an unexpected exception occurs.")]
+  public async Task Given_UnexpectedException_When_ProcessAsync_Then_CurrentActivityFailed()
+  {
+    using ActivityCollector collector = new();
+    Sender sender = CreateEmailSender();
+    Message message = CreateMessage(sender);
+
+    _messageRepository.Setup(x => x.LoadAsync(message.Id, _cancellationToken)).ReturnsAsync(message);
+    _senderRepository.Setup(x => x.LoadAsync(sender.Id, _cancellationToken)).ReturnsAsync(sender);
+    _client.Setup(x => x.SendAsync(message, sender, _cancellationToken)).ThrowsAsync(new InvalidOperationException("smtp down"));
+    _messageRepository.Setup(x => x.SaveAsync(message, _cancellationToken)).Returns(Task.CompletedTask);
+
+    using (KrakenarActivity.Start("SendMessagesJob"))
+    {
+      await _processor.ProcessAsync(message.Id, _cancellationToken);
+    }
+
+    Activity recorded = collector.Single("SendMessagesJob");
+    Assert.Equal(MessageStatus.Failed, message.Status);
+    Assert.Equal(ActivityStatusCode.Error, recorded.Status);
+    Assert.Equal("smtp down", recorded.StatusDescription);
   }
 
   [Fact(DisplayName = "ProcessAsync: it should fail the message when the provider client is missing.")]

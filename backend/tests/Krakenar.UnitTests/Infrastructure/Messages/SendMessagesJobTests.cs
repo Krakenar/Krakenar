@@ -6,6 +6,7 @@ using Quartz;
 namespace Krakenar.Infrastructure.Messages;
 
 [Trait(Traits.Category, Categories.Unit)]
+[Collection(nameof(KrakenarActivityCollection))]
 public class SendMessagesJobTests
 {
   private static readonly Type JobType = typeof(IMessageWorker).Assembly
@@ -39,6 +40,19 @@ public class SendMessagesJobTests
     Assert.Equal(cts.Token, observed);
   }
 
+  [Fact(DisplayName = "Execute: it should emit a job span.")]
+  public async Task Given_Worker_When_Execute_Then_JobSpanEmitted()
+  {
+    using ActivityCollector collector = new();
+    _worker.Setup(x => x.ProcessAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+
+    await CreateJob().Execute(_context.Object, CancellationToken.None);
+
+    Activity activity = collector.Single("SendMessagesJob");
+    Assert.Equal("SendMessagesJob", activity.GetTagItem("krakenar.job.name"));
+    Assert.Equal(ActivityStatusCode.Unset, activity.Status);
+  }
+
   [Fact(DisplayName = "Execute: it should propagate a process failure.")]
   public async Task Given_ProcessFailure_When_Execute_Then_ExceptionThrown()
   {
@@ -49,6 +63,20 @@ public class SendMessagesJobTests
       async () => await CreateJob().Execute(_context.Object, CancellationToken.None));
 
     Assert.Same(exception, thrown);
+  }
+
+  [Fact(DisplayName = "Execute: it should mark the job span as failed when process fails.")]
+  public async Task Given_ProcessFailure_When_Execute_Then_JobSpanFailed()
+  {
+    using ActivityCollector collector = new();
+    _worker.Setup(x => x.ProcessAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("process failed"));
+
+    await Assert.ThrowsAsync<InvalidOperationException>(
+      async () => await CreateJob().Execute(_context.Object, CancellationToken.None));
+
+    Activity activity = collector.Single("SendMessagesJob");
+    Assert.Equal(ActivityStatusCode.Error, activity.Status);
+    Assert.Equal("process failed", activity.StatusDescription);
   }
 
   [Fact(DisplayName = "Execute: it should propagate cancellation from ProcessAsync.")]

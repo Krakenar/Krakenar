@@ -67,7 +67,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Using Include="System.Diagnostics" />
     <Using Include="System.Diagnostics.CodeAnalysis" />
+    <Using Include="System.Diagnostics.Metrics" />
     <Using Include="System.Globalization" />
     <Using Include="System.IdentityModel.Tokens.Jwt" />
     <Using Include="System.Net.Http.Headers" />

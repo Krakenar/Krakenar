@@ -17,5 +17,6 @@
   <Project Path="src/Krakenar.EntityFrameworkCore/Krakenar.EntityFrameworkCore.csproj" Id="4a64f90d-7258-4290-b29f-07ed505542e1" />
   <Project Path="src/Krakenar.Host/Krakenar.Host.csproj" Id="86e05b2a-f6c5-4592-9b5a-305b99b0ea8d" />
   <Project Path="src/Krakenar.Infrastructure/Krakenar.Infrastructure.csproj" Id="6290becc-c07f-4c40-af8c-7ce41ede5481" />
+  <Project Path="src/Krakenar.OpenTelemetry/Krakenar.OpenTelemetry.csproj" Id="77a7f4e2-fe9a-4c81-b597-83fc902f2140" />
   <Project Path="src/Krakenar.Web/Krakenar.Web.csproj" Id="c05eb294-1245-46e1-9e7b-cfd812058410" />
 </Solution>

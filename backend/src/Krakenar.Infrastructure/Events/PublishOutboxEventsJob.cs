@@ -1,4 +1,5 @@
-﻿using Quartz;
+﻿using Krakenar.Core;
+using Quartz;
 
 namespace Krakenar.Infrastructure.Events;
 
@@ -14,6 +15,17 @@ internal sealed class PublishOutboxEventsJob : IJob
 
   public async ValueTask Execute(IJobExecutionContext _, CancellationToken cancellationToken)
   {
-    await _worker.PublishAsync(cancellationToken);
+    using Activity? activity = KrakenarActivity.Start(nameof(PublishOutboxEventsJob));
+    activity?.SetTag("krakenar.job.name", nameof(PublishOutboxEventsJob));
+
+    try
+    {
+      await _worker.PublishAsync(cancellationToken);
+    }
+    catch (Exception exception)
+    {
+      KrakenarActivity.Fail(activity, exception);
+      throw;
+    }
   }
 }

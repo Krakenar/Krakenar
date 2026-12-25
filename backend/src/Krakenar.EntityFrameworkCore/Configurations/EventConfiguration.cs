@@ -1,4 +1,4 @@
-using Krakenar.Core;
+﻿using Krakenar.Core;
 using Krakenar.Core.Actors;
 using Krakenar.EntityFrameworkCore.Entities;
 using Microsoft.EntityFrameworkCore;

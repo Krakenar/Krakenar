@@ -6,6 +6,7 @@ using Quartz;
 namespace Krakenar.Infrastructure.Events;
 
 [Trait(Traits.Category, Categories.Unit)]
+[Collection(nameof(KrakenarActivityCollection))]
 public class PublishOutboxEventsJobTests
 {
   private static readonly Type JobType = typeof(IOutboxWorker).Assembly
@@ -39,6 +40,19 @@ public class PublishOutboxEventsJobTests
     Assert.Equal(cts.Token, observed);
   }
 
+  [Fact(DisplayName = "Execute: it should emit a job span.")]
+  public async Task Given_Worker_When_Execute_Then_JobSpanEmitted()
+  {
+    using ActivityCollector collector = new();
+    _worker.Setup(x => x.PublishAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+
+    await CreateJob().Execute(_context.Object, CancellationToken.None);
+
+    Activity activity = collector.Single("PublishOutboxEventsJob");
+    Assert.Equal("PublishOutboxEventsJob", activity.GetTagItem("krakenar.job.name"));
+    Assert.Equal(ActivityStatusCode.Unset, activity.Status);
+  }
+
   [Fact(DisplayName = "Execute: it should propagate a publish failure.")]
   public async Task Given_PublishFailure_When_Execute_Then_ExceptionThrown()
   {
@@ -49,6 +63,20 @@ public class PublishOutboxEventsJobTests
       async () => await CreateJob().Execute(_context.Object, CancellationToken.None));
 
     Assert.Same(exception, thrown);
+  }
+
+  [Fact(DisplayName = "Execute: it should mark the job span as failed when publish fails.")]
+  public async Task Given_PublishFailure_When_Execute_Then_JobSpanFailed()
+  {
+    using ActivityCollector collector = new();
+    _worker.Setup(x => x.PublishAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("publish failed"));
+
+    await Assert.ThrowsAsync<InvalidOperationException>(
+      async () => await CreateJob().Execute(_context.Object, CancellationToken.None));
+
+    Activity activity = collector.Single("PublishOutboxEventsJob");
+    Assert.Equal(ActivityStatusCode.Error, activity.Status);
+    Assert.Equal("publish failed", activity.StatusDescription);
   }
 
   [Fact(DisplayName = "Execute: it should propagate cancellation from PublishAsync.")]

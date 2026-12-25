@@ -67,9 +67,8 @@ public abstract class IntegrationTests : IAsyncLifetime
   }
   protected virtual async Task MigrateDatabaseAsync()
   {
-    MigrateDatabaseCommand command = new();
-    ICommandHandler<MigrateDatabaseCommand, Unit> handler = ServiceProvider.GetRequiredService<ICommandHandler<MigrateDatabaseCommand, Unit>>();
-    await handler.HandleAsync(command);
+    ICommandBus commandBus = new CommandBus(ServiceProvider);
+    await commandBus.ExecuteAsync(new MigrateDatabaseCommand());
   }
   protected virtual async Task ResetDatabaseAsync()
   {
@@ -94,8 +93,8 @@ public abstract class IntegrationTests : IAsyncLifetime
   protected virtual async Task InitializePlatformAsync()
   {
     InitializePlatformCommand command = new("en", Username, "P@s$W0rD");
-    ICommandHandler<InitializePlatformCommand, Unit> handler = ServiceProvider.GetRequiredService<ICommandHandler<InitializePlatformCommand, Unit>>();
-    await handler.HandleAsync(command);
+    ICommandBus commandBus = new CommandBus(ServiceProvider);
+    await commandBus.ExecuteAsync(command);
   }
   protected virtual async Task SetUpContextAsync()
   {

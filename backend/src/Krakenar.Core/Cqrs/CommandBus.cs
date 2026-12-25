@@ -15,6 +15,24 @@ public class CommandBus : ICommandBus
 
   public virtual async Task<TResult> ExecuteAsync<TResult>(ICommand<TResult> command, CancellationToken cancellationToken)
   {
+    string name = command.GetType().Name;
+    using Activity? activity = KrakenarActivity.Start(name);
+    activity?.SetTag("krakenar.cqrs.type", "command");
+    activity?.SetTag("krakenar.cqrs.name", name);
+
+    try
+    {
+      return await ExecuteHandlerAsync(command, cancellationToken);
+    }
+    catch (Exception exception)
+    {
+      KrakenarActivity.Fail(activity, exception);
+      throw;
+    }
+  }
+
+  protected virtual async Task<TResult> ExecuteHandlerAsync<TResult>(ICommand<TResult> command, CancellationToken cancellationToken)
+  {
     object handler = await GetHandlerAsync(command, cancellationToken);
 
     Type[] parameterTypes = [command.GetType(), typeof(CancellationToken)];

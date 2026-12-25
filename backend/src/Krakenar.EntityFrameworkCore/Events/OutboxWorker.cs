@@ -1,4 +1,5 @@
-﻿using Krakenar.Infrastructure.Events;
+﻿using Krakenar.Core;
+using Krakenar.Infrastructure.Events;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -48,6 +49,7 @@ internal sealed class OutboxWorker : IOutboxWorker
       }
       catch (Exception exception)
       {
+        KrakenarActivity.Fail(Activity.Current, exception);
         _logger.LogError(exception, "An exception occurred while publishing outbox event 'Id={EventId}'.", eventId);
       }
     }
