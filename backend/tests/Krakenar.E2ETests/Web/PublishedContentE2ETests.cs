@@ -77,6 +77,14 @@ public class PublishedContentE2ETests : E2ETests
       content = await byKey.Content.ReadFromJsonAsync<PublishedContentDto>(SerializerOptions);
       Assert.NotNull(content);
       Assert.Equal(contentId, content.Id);
+
+      using HttpResponseMessage search = await ReadPublishedAsync(
+        $"/api/contents/published?type={contentTypeResult.ContentType.Id}&language={english.Id}&ids={contentId}");
+      search.EnsureSuccessStatusCode();
+      SearchResults<PublishedContentLocaleDto>? results = await search.Content.ReadFromJsonAsync<SearchResults<PublishedContentLocaleDto>>(SerializerOptions);
+      Assert.NotNull(results);
+      PublishedContentLocaleDto locale = Assert.Single(results.Items);
+      Assert.Equal(contentId, locale.Content?.Id);
     }
     finally
     {
@@ -85,12 +93,43 @@ public class PublishedContentE2ETests : E2ETests
     }
   }
 
-  private async Task<HttpResponseMessage> ReadPublishedAsync(string path)
+  [Fact(DisplayName = "Missing published content should return an empty 404 without credentials.")]
+  public async Task Given_NoCredentials_When_ReadMissingPublished_Then_EmptyNotFound()
+  {
+    Guid id = Guid.Parse("00000000-0000-0000-0000-000000000098");
+    using HttpResponseMessage byId = await ReadPublishedAsync($"/api/contents/{id}/published", realm: null);
+    await AssertEmptyNotFoundAsync(byId);
+
+    using HttpResponseMessage byKey = await ReadPublishedAsync("/api/contents/types/Missing/published/name:missing", realm: null);
+    await AssertEmptyNotFoundAsync(byKey);
+  }
+
+  private Task<HttpResponseMessage> ReadPublishedAsync(string path) => ReadPublishedAsync(path, Realm.UniqueSlug);
+
+  private async Task<HttpResponseMessage> ReadPublishedAsync(string path, string? realm)
   {
     Uri requestUri = new(path, UriKind.Relative);
     using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
-    Assert.True(request.Headers.TryAddWithoutValidation(Headers.Realm, Realm.UniqueSlug));
+    if (!string.IsNullOrWhiteSpace(realm))
+    {
+      Assert.True(request.Headers.TryAddWithoutValidation(Headers.Realm, realm));
+    }
     return await HttpClient.SendAsync(request);
+  }
+
+  private async Task AssertEmptyNotFoundAsync(HttpResponseMessage response)
+  {
+    Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    Assert.Null(response.Headers.Location);
+
+    string content = await response.Content.ReadAsStringAsync();
+    ProblemDetails? problemDetails = JsonSerializer.Deserialize<ProblemDetails>(content, SerializerOptions);
+    Assert.NotNull(problemDetails);
+    Assert.Equal("https://tools.ietf.org/html/rfc9110#section-15.5.5", problemDetails.Type);
+    Assert.Equal("Not Found", problemDetails.Title);
+    Assert.Equal((int)HttpStatusCode.NotFound, problemDetails.Status);
+    Assert.True(string.IsNullOrWhiteSpace(problemDetails.Detail));
+    Assert.Null(problemDetails.Error);
   }
 
   private async Task<LanguageDto> EnsureDefaultLanguageAsync(LanguageClient languages)

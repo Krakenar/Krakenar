@@ -6,12 +6,18 @@ namespace Krakenar;
 
 internal sealed class AlternateHostOptions
 {
+  public string Title { get; init; } = "Krakenar API";
+  public string Version { get; init; } = "3.0.0";
   public string BasePath { get; init; } = "admin";
   public bool EnableBasicAuthentication { get; init; } = true;
   public bool EnableSwagger { get; init; } = true;
   public bool ExposeErrorDetail { get; init; }
   public bool CorsAllowAnyOrigin { get; init; }
   public string? CorsAllowedOrigin { get; init; } = AlternateHost.AllowedOrigin;
+  public bool CorsAllowAnyMethod { get; init; } = true;
+  public string[] CorsAllowedMethods { get; init; } = [];
+  public bool CorsAllowAnyHeader { get; init; } = true;
+  public string[] CorsAllowedHeaders { get; init; } = [];
   public bool CorsAllowCredentials { get; init; }
 }
 
@@ -62,17 +68,33 @@ internal sealed class AlternateHost : IAsyncDisposable
       CreateNoWindow = true
     };
     startInfo.ArgumentList.Add(assemblyPath);
+    startInfo.ArgumentList.Add($"--Admin:Title={options.Title}");
+    startInfo.ArgumentList.Add($"--Admin:Version={options.Version}");
     startInfo.ArgumentList.Add($"--Admin:BasePath={options.BasePath}");
     startInfo.ArgumentList.Add($"--Admin:EnableBasicAuthentication={options.EnableBasicAuthentication}");
     startInfo.ArgumentList.Add($"--Admin:EnableSwagger={options.EnableSwagger}");
     startInfo.ArgumentList.Add($"--Admin:ExposeErrorDetail={options.ExposeErrorDetail}");
     startInfo.ArgumentList.Add($"--Cors:AllowAnyOrigin={options.CorsAllowAnyOrigin}");
-    startInfo.ArgumentList.Add("--Cors:AllowAnyMethod=true");
-    startInfo.ArgumentList.Add("--Cors:AllowAnyHeader=true");
+    startInfo.ArgumentList.Add($"--Cors:AllowAnyMethod={options.CorsAllowAnyMethod}");
+    startInfo.ArgumentList.Add($"--Cors:AllowAnyHeader={options.CorsAllowAnyHeader}");
     startInfo.ArgumentList.Add($"--Cors:AllowCredentials={options.CorsAllowCredentials}");
     if (!options.CorsAllowAnyOrigin && !string.IsNullOrWhiteSpace(options.CorsAllowedOrigin))
     {
       startInfo.ArgumentList.Add($"--Cors:AllowedOrigins:0={options.CorsAllowedOrigin}");
+    }
+    if (!options.CorsAllowAnyMethod)
+    {
+      for (int i = 0; i < options.CorsAllowedMethods.Length; i++)
+      {
+        startInfo.ArgumentList.Add($"--Cors:AllowedMethods:{i}={options.CorsAllowedMethods[i]}");
+      }
+    }
+    if (!options.CorsAllowAnyHeader)
+    {
+      for (int i = 0; i < options.CorsAllowedHeaders.Length; i++)
+      {
+        startInfo.ArgumentList.Add($"--Cors:AllowedHeaders:{i}={options.CorsAllowedHeaders[i]}");
+      }
     }
     startInfo.Environment["ASPNETCORE_ENVIRONMENT"] = "Development";
     startInfo.Environment["ASPNETCORE_URLS"] = $"{httpBaseAddress};{httpsBaseAddress}";

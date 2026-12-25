@@ -82,15 +82,22 @@ public class SessionClientE2ETests : E2ETests
     Assert.True(otherSession.IsActive);
     Assert.Empty(otherSession.CustomAttributes);
 
+    SearchResults<SessionDto> activeSessions = await sessions.SearchAsync(new SearchSessionsPayload
+    {
+      IsActive = true,
+      Limit = 1
+    }, RequestOptions);
+    Assert.True(activeSessions.Total > 1);
+
     SearchSessionsPayload searchSessions = new()
     {
+      UserId = otherUser.Id,
       IsActive = true,
       Sort = [new SortOption<SessionSort>(SessionSort.UpdatedOn, SortDirection.Descending)],
       Offset = 0,
       Limit = 1
     };
     SearchResults<SessionDto> results = await sessions.SearchAsync(searchSessions, RequestOptions);
-    Assert.True(results.Total > 1);
     Assert.Equal(otherSession.Id, Assert.Single(results.Items).Id);
 
     Assert.NotNull(await users.SignOutAsync(otherUser.Id, RequestOptions));

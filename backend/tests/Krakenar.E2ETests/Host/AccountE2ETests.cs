@@ -1,5 +1,11 @@
 using Krakenar.Client;
+using Krakenar.Client.Sessions;
+using Krakenar.Client.Users;
+using Krakenar.Contracts;
+using Krakenar.Contracts.Contacts;
+using Krakenar.Contracts.Users;
 using Krakenar.Host.Models.Account;
+using Krakenar.Web.Models.Authentication;
 
 namespace Krakenar.Host;
 
@@ -82,6 +88,68 @@ public class AccountE2ETests : E2ETests
     AssertInvalidCredentials(problemDetails, "/api/auth/token");
   }
 
+  [Fact(DisplayName = "GetToken should return InvalidCredentials for an invalid refresh token when ExposeErrorDetail is false.")]
+  public async Task Given_InvalidRefreshToken_When_GetTokenWithoutErrorDetail_Then_InvalidCredentials()
+  {
+    ProblemDetails problemDetails = await PostAlternateAsync("/api/auth/token", new GetTokenPayload("not-a-valid-refresh-token"));
+    AssertInvalidCredentials(problemDetails, "/api/auth/token");
+  }
+
+  [Fact(DisplayName = "Realm user should sign in and get a token when X-Realm is specified.")]
+  public async Task Given_RealmUserAndRealmHeader_When_SignInAndGetToken_Then_Success()
+  {
+    await InitializeRealmAsync();
+
+    KrakenarSettings settings = KrakenarSettings with { Realm = Realm.UniqueSlug };
+    using HttpClient userHttpClient = new();
+    UserClient users = new(userHttpClient, settings);
+
+    string uniqueName = $"account_{Guid.NewGuid():N}";
+    const string password = "P@s$W0rD";
+    CreateOrReplaceUserResult created = await users.CreateOrReplaceAsync(new CreateOrReplaceUserPayload(uniqueName)
+    {
+      Email = new EmailPayload($"{uniqueName}@example.com", isVerified: true)
+    }, id: null, RequestOptions);
+    Assert.True(created.Created);
+
+    try
+    {
+      _ = await users.EnableAsync(created.User.Id, RequestOptions);
+      _ = await users.ResetPasswordAsync(created.User.Id, new ResetUserPasswordPayload(password), RequestOptions);
+
+      using HttpResponseMessage signInResponse = await PostWithRealmAsync("/api/sign/in", new SignInAccountPayload(uniqueName, password));
+      signInResponse.EnsureSuccessStatusCode();
+      CurrentUser? currentUser = await signInResponse.Content.ReadFromJsonAsync<CurrentUser>(SerializerOptions);
+      Assert.NotNull(currentUser);
+      Assert.Equal(created.User.Id, currentUser.Id);
+
+      using HttpResponseMessage getTokenResponse = await PostWithRealmAsync(
+        "/api/auth/token",
+        new GetTokenPayload(new SignInAccountPayload(uniqueName, password)));
+      getTokenResponse.EnsureSuccessStatusCode();
+      TokenResponse? tokenResponse = await getTokenResponse.Content.ReadFromJsonAsync<TokenResponse>(SerializerOptions);
+      Assert.NotNull(tokenResponse);
+      Assert.Equal("Bearer", tokenResponse.TokenType);
+      Assert.NotEmpty(tokenResponse.AccessToken);
+      Assert.NotNull(tokenResponse.RefreshToken);
+
+      using HttpResponseMessage refreshResponse = await PostWithRealmAsync("/api/auth/token", new GetTokenPayload(tokenResponse.RefreshToken));
+      refreshResponse.EnsureSuccessStatusCode();
+      tokenResponse = await refreshResponse.Content.ReadFromJsonAsync<TokenResponse>(SerializerOptions);
+      Assert.NotNull(tokenResponse);
+      Assert.NotEmpty(tokenResponse.AccessToken);
+      Assert.NotNull(tokenResponse.RefreshToken);
+
+      using HttpClient sessionHttpClient = new();
+      SessionClient sessions = new(sessionHttpClient, settings);
+      _ = await sessions.SignOutAsync(currentUser.SessionId, RequestOptions);
+    }
+    finally
+    {
+      _ = await users.DeleteAsync(created.User.Id, RequestOptions);
+    }
+  }
+
   private async Task<ProblemDetails> PostAsync(string path, object payload, HttpStatusCode expectedStatusCode)
   {
     Uri requestUri = new(path, UriKind.Relative);
@@ -99,6 +167,15 @@ public class AccountE2ETests : E2ETests
     Assert.NotNull(problemDetails.Error);
     Assert.Equal(problemDetails.Detail, problemDetails.Error.Message);
     return problemDetails;
+  }
+
+  private async Task<HttpResponseMessage> PostWithRealmAsync(string path, object payload)
+  {
+    Uri requestUri = new(path, UriKind.Relative);
+    using HttpRequestMessage request = new(HttpMethod.Post, requestUri);
+    Assert.True(request.Headers.TryAddWithoutValidation(Headers.Realm, Realm.UniqueSlug));
+    request.Content = JsonContent.Create(payload, mediaType: null, SerializerOptions);
+    return await HttpClient.SendAsync(request);
   }
 
   private async Task<ProblemDetails> PostAlternateAsync(string path, object payload)

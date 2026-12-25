@@ -31,6 +31,7 @@ public class SessionE2ETests : E2ETests
     Assert.NotNull(currentUser);
 
     Assert.True(signInResponse.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? cookies));
+    AssertCookieFlags(cookies);
     string session = cookies.Single(v => v.StartsWith(".AspNetCore.Session=")).Split(';')[0];
 
     requestUri = new($"/api/users/{currentUser.Id}", UriKind.Relative);
@@ -85,6 +86,23 @@ public class SessionE2ETests : E2ETests
     Assert.True(readSessionResponse.Headers.TryGetValues("Set-Cookie", out cookies));
     Assert.Contains(cookies, value => value.StartsWith(".AspNetCore.Session="));
     Assert.NotEqual(refreshToken, cookies.Single(value => value.StartsWith("refresh_token=")).Split(';')[0]);
+  }
+
+  [Fact(DisplayName = "Session authentication should be skipped when an Authorization header is present.")]
+  public async Task Given_SessionCookieAndInvalidAuthorization_When_AuthorizeEndpoint_Then_Unauthorized()
+  {
+    (_, string sessionCookie) = await SignInAdminAsync();
+
+    Uri requestUri = new("/api/configuration", UriKind.Relative);
+    using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
+    request.Headers.Add("Cookie", sessionCookie);
+    Assert.True(request.Headers.TryAddWithoutValidation("Authorization", "Basic !!!"));
+
+    using HttpResponseMessage response = await HttpClient.SendAsync(request);
+    Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+
+    string content = await response.Content.ReadAsStringAsync();
+    Assert.True(string.IsNullOrWhiteSpace(content));
   }
 
   [Fact(DisplayName = "RenewSession should be skipped when an Authorization header is present.")]
@@ -248,6 +266,20 @@ public class SessionE2ETests : E2ETests
     string sessionCookie = cookies.Single(value => value.StartsWith(".AspNetCore.Session=")).Split(';')[0];
     string refreshToken = cookies.Single(value => value.StartsWith("refresh_token=")).Split(';')[0];
     return (sessionCookie, refreshToken);
+  }
+
+  private static void AssertCookieFlags(IEnumerable<string> cookies)
+  {
+    string refreshToken = Assert.Single(cookies, value => value.StartsWith("refresh_token="));
+    Assert.Contains("httponly", refreshToken, StringComparison.OrdinalIgnoreCase);
+    Assert.Contains("samesite=strict", refreshToken, StringComparison.OrdinalIgnoreCase);
+    Assert.Contains("secure", refreshToken, StringComparison.OrdinalIgnoreCase);
+    Assert.Contains("max-age=604800", refreshToken, StringComparison.OrdinalIgnoreCase);
+
+    string session = Assert.Single(cookies, value => value.StartsWith(".AspNetCore.Session="));
+    Assert.Contains("httponly", session, StringComparison.OrdinalIgnoreCase);
+    Assert.Contains("samesite=strict", session, StringComparison.OrdinalIgnoreCase);
+    Assert.Contains("secure", session, StringComparison.OrdinalIgnoreCase);
   }
 
   private static void AssertRefreshTokenNotRenewed(HttpResponseMessage response, string refreshToken)

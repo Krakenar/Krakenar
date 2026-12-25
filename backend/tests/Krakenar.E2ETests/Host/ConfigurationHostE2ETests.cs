@@ -1,4 +1,5 @@
 using Krakenar.Contracts;
+using Krakenar.Host.Models.Index;
 
 namespace Krakenar.Host;
 
@@ -42,6 +43,22 @@ public class ConfigurationHostE2ETests : E2ETests
 
     string content = await response.Content.ReadAsStringAsync();
     Assert.DoesNotContain("swagger-ui", content, StringComparison.OrdinalIgnoreCase);
+  }
+
+  [Fact(DisplayName = "Custom admin title and version should be returned by the API index.")]
+  public async Task Given_CustomTitleAndVersion_When_Index_Then_ApiVersion()
+  {
+    using HttpClient httpClient = _configurationHost.Host.CreateClient(_configurationHost.Host.HttpsBaseAddress);
+    Uri requestUri = new("/api", UriKind.Relative);
+    using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
+
+    using HttpResponseMessage response = await httpClient.SendAsync(request);
+    response.EnsureSuccessStatusCode();
+
+    ApiVersion? apiVersion = await response.Content.ReadFromJsonAsync<ApiVersion>(SerializerOptions);
+    Assert.NotNull(apiVersion);
+    Assert.Equal("Krakenar Console", apiVersion.Title);
+    Assert.Equal("3.1.4", apiVersion.Version);
   }
 
   [Fact(DisplayName = "Custom admin base path should serve the frontend application.")]
