@@ -269,7 +269,6 @@ public class OutboxIntegrationTests : IntegrationTests
     Assert.Equal(command.TraceId, link.Context.TraceId);
     Assert.Equal(command.SpanId, link.Context.SpanId);
     Assert.Equal(persisted.Id, domainEvent.GetTagItem("krakenar.domain_event.id"));
-    Assert.Equal(persisted.EventId, domainEvent.GetTagItem("krakenar.domain_event.event_id"));
   }
 
   [Fact(DisplayName = "It should publish an outbox event when the stored trace parent is invalid.")]
@@ -318,7 +317,6 @@ public class OutboxIntegrationTests : IntegrationTests
     EventEntity persisted = Assert.Single(await LoadEventsAsync(StreamIdOf(role)));
     Activity domainEvent = Assert.Single(activities, item => item.OperationName == nameof(RoleCreated));
     Assert.Equal(persisted.Id, domainEvent.GetTagItem("krakenar.domain_event.id"));
-    Assert.Equal(persisted.EventId, domainEvent.GetTagItem("krakenar.domain_event.event_id"));
   }
 
   [Fact(DisplayName = "It should publish at most one hundred due outbox rows.")]

@@ -21,33 +21,30 @@ public class EventBusTelemetryTests
     using ServiceProvider provider = BuildProvider(handler.Object);
     EventBus bus = new(provider);
 
-    await bus.PublishAsync(@event, eventId: null, id: null, linkedContext: null, cancellationToken: _cancellationToken);
+    await bus.PublishAsync(@event, id: null, linkedContext: null, cancellationToken: _cancellationToken);
 
     Activity activity = collector.Single(nameof(RoleDeleted));
     Assert.Equal(nameof(RoleDeleted), activity.GetTagItem("krakenar.domain_event.name"));
     Assert.Null(activity.GetTagItem("krakenar.domain_event.id"));
-    Assert.Null(activity.GetTagItem("krakenar.domain_event.event_id"));
     Assert.Equal(ActivityStatusCode.Unset, activity.Status);
   }
 
-  [Fact(DisplayName = "PublishAsync: it should tag the domain event span with the persisted identifiers.")]
-  public async Task Given_PersistedIdentifiers_When_PublishAsync_Then_DomainEventSpanTagged()
+  [Fact(DisplayName = "PublishAsync: it should tag the domain event span with the persisted identifier.")]
+  public async Task Given_PersistedIdentifier_When_PublishAsync_Then_DomainEventSpanTagged()
   {
     using ActivityCollector collector = new();
     RoleDeleted @event = new();
     Guid id = Guid.NewGuid();
-    const long eventId = 42;
     Mock<IEventHandler<RoleDeleted>> handler = new();
     handler.Setup(x => x.HandleAsync(@event, _cancellationToken)).Returns(Task.CompletedTask);
     using ServiceProvider provider = BuildProvider(handler.Object);
     EventBus bus = new(provider);
 
-    await bus.PublishAsync(@event, eventId, id, linkedContext: null, cancellationToken: _cancellationToken);
+    await bus.PublishAsync(@event, id, linkedContext: null, cancellationToken: _cancellationToken);
 
     Activity activity = collector.Single(nameof(RoleDeleted));
     Assert.Equal(nameof(RoleDeleted), activity.GetTagItem("krakenar.domain_event.name"));
     Assert.Equal(id, activity.GetTagItem("krakenar.domain_event.id"));
-    Assert.Equal(eventId, activity.GetTagItem("krakenar.domain_event.event_id"));
   }
 
   [Fact(DisplayName = "PublishAsync: it should link the domain event span to the stored command context.")]
@@ -69,7 +66,7 @@ public class EventBusTelemetryTests
 
     using (KrakenarActivity.Start("PublishOutboxEventsJob"))
     {
-      await bus.PublishAsync(@event, eventId: null, id: null, linkedContext, cancellationToken: _cancellationToken);
+      await bus.PublishAsync(@event, id: null, linkedContext, cancellationToken: _cancellationToken);
     }
 
     Activity job = collector.Single("PublishOutboxEventsJob");
@@ -91,7 +88,7 @@ public class EventBusTelemetryTests
     using ServiceProvider provider = BuildProvider(handler.Object);
     EventBus bus = new(provider);
 
-    await Assert.ThrowsAsync<InvalidOperationException>(() => bus.PublishAsync(@event, eventId: null, id: null, linkedContext: null, cancellationToken: _cancellationToken));
+    await Assert.ThrowsAsync<InvalidOperationException>(() => bus.PublishAsync(@event, id: null, linkedContext: null, cancellationToken: _cancellationToken));
 
     Activity activity = collector.Single(nameof(RoleDeleted));
     Assert.Equal(ActivityStatusCode.Error, activity.Status);
