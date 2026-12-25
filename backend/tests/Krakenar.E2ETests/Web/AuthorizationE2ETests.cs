@@ -1,3 +1,6 @@
+using Krakenar.Client;
+using Krakenar.Contracts;
+
 namespace Krakenar.Web;
 
 [Trait(Traits.Category, Categories.EndToEnd)]
@@ -18,5 +21,50 @@ public class AuthorizationE2ETests : E2ETests
 
     string content = await response.Content.ReadAsStringAsync();
     Assert.True(string.IsNullOrWhiteSpace(content));
+  }
+
+  [Fact(DisplayName = "Invalid Basic credentials should return 401 Unauthorized.")]
+  public async Task Given_InvalidBasic_When_AuthorizeEndpoint_Then_Unauthorized()
+  {
+    Assert.NotNull(KrakenarSettings.Basic);
+    Credentials credentials = new(KrakenarSettings.Basic.Username.Trim(), "wrong");
+    await AssertUnauthorizedAsync(Schemes.Basic, credentials.Encode(), "IncorrectUserPassword", "Incorrect User Password",
+      "The specified password did not match the user.");
+  }
+
+  [Fact(DisplayName = "Invalid Bearer token should return 401 Unauthorized.")]
+  public async Task Given_InvalidBearer_When_AuthorizeEndpoint_Then_Unauthorized()
+  {
+    await AssertUnauthorizedAsync(Schemes.Bearer, "not-a-valid-token", "InvalidToken", "Invalid Token",
+      "The specified token is not valid.");
+  }
+
+  [Fact(DisplayName = "Invalid API key should return 401 Unauthorized.")]
+  public async Task Given_InvalidApiKey_When_AuthorizeEndpoint_Then_Unauthorized()
+  {
+    await AssertUnauthorizedAsync(Schemes.Bearer, "KK.invalid.invalid", "InvalidXApiKey", "Invalid X Api Key",
+      "The specified API key is not valid.");
+  }
+
+  private async Task AssertUnauthorizedAsync(string scheme, string parameter, string code, string title, string detail)
+  {
+    Uri requestUri = new("/api/configuration", UriKind.Relative);
+    using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
+    request.Headers.Authorization = new AuthenticationHeaderValue(scheme, parameter);
+
+    using HttpResponseMessage response = await HttpClient.SendAsync(request);
+    Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+
+    string content = await response.Content.ReadAsStringAsync();
+    ProblemDetails? problemDetails = JsonSerializer.Deserialize<ProblemDetails>(content, SerializerOptions);
+    Assert.NotNull(problemDetails);
+    Assert.Equal("https://tools.ietf.org/html/rfc9110#section-15.5.2", problemDetails.Type);
+    Assert.Equal(title, problemDetails.Title);
+    Assert.Equal((int)HttpStatusCode.Unauthorized, problemDetails.Status);
+    Assert.Equal(detail, problemDetails.Detail);
+    Assert.EndsWith("/api/configuration", problemDetails.Instance);
+    Assert.NotNull(problemDetails.Error);
+    Assert.Equal(code, problemDetails.Error.Code);
+    Assert.Equal(detail, problemDetails.Error.Message);
   }
 }

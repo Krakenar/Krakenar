@@ -20,11 +20,15 @@ using Krakenar.Host.Models.Account;
 
 namespace Krakenar.Web;
 
+[Collection(nameof(AlternateHostCollection))]
 [Trait(Traits.Category, Categories.EndToEnd)]
 public class ExceptionHandlerE2ETests : E2ETests
 {
-  public ExceptionHandlerE2ETests() : base()
+  private readonly AlternateHostFixture _alternateHost;
+
+  public ExceptionHandlerE2ETests(AlternateHostFixture alternateHost) : base()
   {
+    _alternateHost = alternateHost;
   }
 
   [Fact(DisplayName = "It should handle 400 Bad Request errors correctly.")]
@@ -230,6 +234,47 @@ public class ExceptionHandlerE2ETests : E2ETests
         Assert.Equal("Internal Server Error", result.ReasonPhrase);
         Assert.True(result.ProblemDetails?.Error is null || result.ProblemDetails.Error.Code != "InvalidOperation");
       }
+    }
+    finally
+    {
+      _ = await realms.DeleteAsync(created.Realm.Id, RequestOptions);
+    }
+  }
+
+  [Fact(DisplayName = "Unmapped exceptions should not expose details when ExposeErrorDetail is false.")]
+  public async Task Given_UnmappedException_When_ExposeErrorDetailFalse_Then_GenericInternalServerError()
+  {
+    Assert.NotNull(KrakenarSettings.Basic);
+
+    using HttpClient realmClient = new();
+    RealmClient realms = new(realmClient, KrakenarSettings);
+
+    string uniqueSlug = $"ex-handler-{Guid.NewGuid():N}";
+    CreateOrReplaceRealmResult created = await realms.CreateOrReplaceAsync(new CreateOrReplaceRealmPayload(uniqueSlug), id: null, RequestOptions);
+    Assert.True(created.Created);
+
+    try
+    {
+      using HttpClient httpClient = _alternateHost.Host.CreateClient(_alternateHost.Host.HttpsBaseAddress);
+      Uri requestUri = new("/api/languages/default", UriKind.Relative);
+      using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
+      request.Headers.Authorization = new AuthenticationHeaderValue(Schemes.Basic, KrakenarSettings.Basic.Encode());
+      Assert.True(request.Headers.TryAddWithoutValidation(Headers.Realm, uniqueSlug));
+
+      using HttpResponseMessage response = await httpClient.SendAsync(request);
+      Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+
+      string content = await response.Content.ReadAsStringAsync();
+      Assert.DoesNotContain("default language", content);
+      Assert.DoesNotContain("InvalidOperation", content);
+
+      ProblemDetails? problemDetails = JsonSerializer.Deserialize<ProblemDetails>(content, SerializerOptions);
+      Assert.NotNull(problemDetails);
+      Assert.Equal("https://tools.ietf.org/html/rfc9110#section-15.6.1", problemDetails.Type);
+      Assert.Equal("An error occurred while processing your request.", problemDetails.Title);
+      Assert.Equal((int)HttpStatusCode.InternalServerError, problemDetails.Status);
+      Assert.True(string.IsNullOrWhiteSpace(problemDetails.Detail));
+      Assert.Null(problemDetails.Error);
     }
     finally
     {

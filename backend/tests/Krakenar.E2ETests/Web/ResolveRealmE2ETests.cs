@@ -28,6 +28,33 @@ public class ResolveRealmE2ETests : E2ETests
     Assert.Equal(problemDetails.Detail, problemDetails.Error.Message);
   }
 
+  [Fact(DisplayName = "Multiple X-Realm headers should return 400 Bad Request.")]
+  public async Task Given_MultipleRealmHeaders_When_ReadConfiguration_Then_BadRequest()
+  {
+    Assert.NotNull(KrakenarSettings.Basic);
+    Assert.NotNull(HttpClient.BaseAddress);
+
+    RawHttpResponse response = await RawHttp.GetAsync(HttpClient.BaseAddress, "/api/configuration",
+    [
+      new("Authorization", $"{Schemes.Basic} {KrakenarSettings.Basic.Encode()}"),
+      new(Headers.Realm, "e2e-tests"),
+      new(Headers.Realm, "other-realm")
+    ]);
+    Assert.Equal((int)HttpStatusCode.BadRequest, response.StatusCode);
+
+    ProblemDetails? problemDetails = JsonSerializer.Deserialize<ProblemDetails>(response.Body, SerializerOptions);
+    Assert.NotNull(problemDetails);
+    Assert.Equal("https://tools.ietf.org/html/rfc9110#section-15.5.1", problemDetails.Type);
+    Assert.Equal("Validation", problemDetails.Title);
+    Assert.Equal((int)HttpStatusCode.BadRequest, problemDetails.Status);
+    Assert.EndsWith("/api/configuration", problemDetails.Instance);
+    Assert.Contains("At most one realm header value is expected, but multiple were specified.", problemDetails.Detail);
+
+    Assert.NotNull(problemDetails.Error);
+    Assert.Equal("Validation", problemDetails.Error.Code);
+    Assert.Equal(problemDetails.Detail, problemDetails.Error.Message);
+  }
+
   [Fact(DisplayName = "Unknown X-Realm header should return 404 Not Found.")]
   public async Task Given_UnknownRealmHeader_When_ReadConfiguration_Then_NotFound()
   {

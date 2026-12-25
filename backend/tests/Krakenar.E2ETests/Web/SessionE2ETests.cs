@@ -1,4 +1,8 @@
-﻿using Krakenar.Contracts.Sessions;
+﻿using Krakenar.Client;
+using Krakenar.Client.Sessions;
+using Krakenar.Client.Users;
+using Krakenar.Contracts.Contacts;
+using Krakenar.Contracts.Sessions;
 using Krakenar.Contracts.Users;
 using Krakenar.Host.Models.Account;
 
@@ -99,5 +103,124 @@ public class SessionE2ETests : E2ETests
     string deleted = Assert.Single(cookies, value => value.StartsWith("refresh_token="));
     Assert.StartsWith("refresh_token=;", deleted);
     Assert.Contains("expires=Thu, 01 Jan 1970 00:00:00 GMT", deleted);
+  }
+
+  [Fact(DisplayName = "Missing session cookie should return 401 Unauthorized.")]
+  public async Task Given_MissingSession_When_AuthorizeEndpoint_Then_Unauthorized()
+  {
+    (UserDto user, _, string sessionCookie) = await CreatePlatformSessionAsync();
+    using HttpClient userHttpClient = new();
+    UserClient users = new(userHttpClient, KrakenarSettings);
+
+    try
+    {
+      _ = await users.DeleteAsync(user.Id, RequestOptions);
+      await AssertSessionRejectedAsync(sessionCookie);
+    }
+    finally
+    {
+      _ = await TryDeleteUserAsync(users, user.Id);
+    }
+  }
+
+  [Fact(DisplayName = "Ended session cookie should return 401 Unauthorized.")]
+  public async Task Given_EndedSession_When_AuthorizeEndpoint_Then_Unauthorized()
+  {
+    (CurrentUser currentUser, string sessionCookie) = await SignInAdminAsync();
+    using HttpClient sessionHttpClient = new();
+    SessionClient sessions = new(sessionHttpClient, KrakenarSettings);
+
+    SessionDto session = await sessions.SignOutAsync(currentUser.SessionId, RequestOptions);
+    Assert.False(session.IsActive);
+
+    await AssertSessionRejectedAsync(sessionCookie);
+  }
+
+  [Fact(DisplayName = "Disabled user session cookie should return 401 Unauthorized.")]
+  public async Task Given_DisabledUserSession_When_AuthorizeEndpoint_Then_Unauthorized()
+  {
+    (UserDto user, _, string sessionCookie) = await CreatePlatformSessionAsync();
+    using HttpClient userHttpClient = new();
+    UserClient users = new(userHttpClient, KrakenarSettings);
+
+    try
+    {
+      UserDto disabled = await users.DisableAsync(user.Id, RequestOptions);
+      Assert.True(disabled.IsDisabled);
+      await AssertSessionRejectedAsync(sessionCookie);
+    }
+    finally
+    {
+      _ = await TryDeleteUserAsync(users, user.Id);
+    }
+  }
+
+  private async Task<(UserDto User, CurrentUser CurrentUser, string SessionCookie)> CreatePlatformSessionAsync()
+  {
+    using HttpClient userHttpClient = new();
+    UserClient users = new(userHttpClient, KrakenarSettings);
+
+    string uniqueName = $"session_{Guid.NewGuid():N}";
+    CreateOrReplaceUserResult created = await users.CreateOrReplaceAsync(new CreateOrReplaceUserPayload(uniqueName)
+    {
+      Email = new EmailPayload($"{uniqueName}@example.com", isVerified: true)
+    }, id: null, RequestOptions);
+    Assert.True(created.Created);
+
+    _ = await users.ResetPasswordAsync(created.User.Id, new ResetUserPasswordPayload("P@s$W0rD"), RequestOptions);
+    (CurrentUser currentUser, string sessionCookie) = await SignInAsync(uniqueName, "P@s$W0rD");
+    return (created.User, currentUser, sessionCookie);
+  }
+
+  private async Task<(CurrentUser CurrentUser, string SessionCookie)> SignInAdminAsync()
+  {
+    Assert.NotNull(KrakenarSettings.Basic);
+    return await SignInAsync(KrakenarSettings.Basic.Username.Trim(), KrakenarSettings.Basic.Password.Trim());
+  }
+
+  private async Task<(CurrentUser CurrentUser, string SessionCookie)> SignInAsync(string username, string password)
+  {
+    Uri requestUri = new("/api/sign/in", UriKind.Relative);
+    using HttpRequestMessage request = new(HttpMethod.Post, requestUri);
+    request.Content = JsonContent.Create(new SignInAccountPayload(username, password), mediaType: null, SerializerOptions);
+
+    using HttpResponseMessage response = await HttpClient.SendAsync(request);
+    response.EnsureSuccessStatusCode();
+    CurrentUser? currentUser = await response.Content.ReadFromJsonAsync<CurrentUser>();
+    Assert.NotNull(currentUser);
+
+    Assert.True(response.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? cookies));
+    string sessionCookie = cookies.Single(value => value.StartsWith(".AspNetCore.Session=")).Split(';')[0];
+    return (currentUser, sessionCookie);
+  }
+
+  private async Task AssertSessionRejectedAsync(string sessionCookie)
+  {
+    Uri requestUri = new("/api/configuration", UriKind.Relative);
+    using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
+    request.Headers.Add("Cookie", sessionCookie);
+
+    using HttpResponseMessage response = await HttpClient.SendAsync(request);
+    Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+
+    string content = await response.Content.ReadAsStringAsync();
+    Assert.True(string.IsNullOrWhiteSpace(content));
+
+    Assert.True(response.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? cookies));
+    string deleted = Assert.Single(cookies, value => value.StartsWith("refresh_token="));
+    Assert.StartsWith("refresh_token=;", deleted);
+    Assert.Contains("expires=Thu, 01 Jan 1970 00:00:00 GMT", deleted);
+  }
+
+  private async Task<UserDto?> TryDeleteUserAsync(UserClient users, Guid id)
+  {
+    try
+    {
+      return await users.DeleteAsync(id, RequestOptions);
+    }
+    catch (KrakenarClientException)
+    {
+      return null;
+    }
   }
 }

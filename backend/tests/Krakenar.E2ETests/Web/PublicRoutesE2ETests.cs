@@ -14,11 +14,7 @@ public class PublicRoutesE2ETests : E2ETests
     {
       AllowAutoRedirect = false
     };
-    using HttpClient httpClient = new(handler);
-    if (!string.IsNullOrWhiteSpace(KrakenarSettings.BaseUrl))
-    {
-      httpClient.BaseAddress = new Uri(KrakenarSettings.BaseUrl.Trim(), UriKind.Absolute);
-    }
+    using HttpClient httpClient = CreateHttpClient(handler);
 
     Uri requestUri = new("/404", UriKind.Relative);
     using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
@@ -28,6 +24,38 @@ public class PublicRoutesE2ETests : E2ETests
 
     Assert.True(response.Headers.TryGetValues("Location", out IEnumerable<string>? locations));
     Assert.Equal("/admin/404", locations.Single());
+  }
+
+  [Fact(DisplayName = "API 404 responses should not be redirected to the frontend app.")]
+  public async Task Given_ApiNotFound_When_Get_Then_NotRedirected()
+  {
+    await AssertNotRedirectedAsync(HttpMethod.Get, "/api/this-route-does-not-exist", HttpStatusCode.NotFound);
+  }
+
+  [Fact(DisplayName = "Admin routes should not be redirected by the not-found middleware.")]
+  public async Task Given_AdminRoute_When_Get_Then_NotRedirected()
+  {
+    using HttpClientHandler handler = new()
+    {
+      AllowAutoRedirect = false
+    };
+    using HttpClient httpClient = CreateHttpClient(handler);
+
+    Uri requestUri = new("/admin/missing-page", UriKind.Relative);
+    using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
+    using HttpResponseMessage response = await httpClient.SendAsync(request);
+
+    Assert.NotEqual(HttpStatusCode.Redirect, response.StatusCode);
+    Assert.Null(response.Headers.Location);
+    response.EnsureSuccessStatusCode();
+  }
+
+  [Theory(DisplayName = "Non-GET 404 responses should not be redirected to the frontend app.")]
+  [InlineData("HEAD")]
+  [InlineData("POST")]
+  public async Task Given_NotFound_When_NonGet_Then_NotRedirected(string method)
+  {
+    await AssertNotRedirectedAsync(new HttpMethod(method), "/404", HttpStatusCode.NotFound);
   }
 
   [Fact(DisplayName = "Static files should be downloaded.")]
@@ -41,5 +69,30 @@ public class PublicRoutesE2ETests : E2ETests
 
     string content = await response.Content.ReadAsStringAsync();
     Assert.NotEmpty(content);
+  }
+
+  private async Task AssertNotRedirectedAsync(HttpMethod method, string path, HttpStatusCode expectedStatusCode)
+  {
+    using HttpClientHandler handler = new()
+    {
+      AllowAutoRedirect = false
+    };
+    using HttpClient httpClient = CreateHttpClient(handler);
+
+    Uri requestUri = new(path, UriKind.Relative);
+    using HttpRequestMessage request = new(method, requestUri);
+    using HttpResponseMessage response = await httpClient.SendAsync(request);
+    Assert.Equal(expectedStatusCode, response.StatusCode);
+    Assert.Null(response.Headers.Location);
+  }
+
+  private HttpClient CreateHttpClient(HttpClientHandler handler)
+  {
+    HttpClient httpClient = new(handler);
+    if (!string.IsNullOrWhiteSpace(KrakenarSettings.BaseUrl))
+    {
+      httpClient.BaseAddress = new Uri(KrakenarSettings.BaseUrl.Trim(), UriKind.Absolute);
+    }
+    return httpClient;
   }
 }
