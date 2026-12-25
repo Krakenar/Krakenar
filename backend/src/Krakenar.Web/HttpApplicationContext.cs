@@ -5,6 +5,7 @@ using Krakenar.Contracts.Settings;
 using Krakenar.Contracts.Users;
 using Krakenar.Core;
 using Krakenar.Core.Actors;
+using Krakenar.Core.Encryption;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Settings;
 using Krakenar.Core.Tokens;
@@ -16,17 +17,20 @@ namespace Krakenar.Web;
 
 internal sealed class HttpApplicationContext : IApplicationContext
 {
+  private readonly IEncryptionManager _encryptionManager;
   private readonly IHttpContextAccessor _httpContextAccessor;
   private readonly PasswordSettings _passwordSettings;
   private readonly TokenSettings _tokenSettings;
   private readonly UniqueNameSettings _uniqueNameSettings;
 
   public HttpApplicationContext(
+    IEncryptionManager encryptionManager,
     IHttpContextAccessor httpContextAccessor,
     PasswordSettings passwordSettings,
     TokenSettings tokenSettings,
     UniqueNameSettings uniqueNameSettings)
   {
+    _encryptionManager = encryptionManager;
     _httpContextAccessor = httpContextAccessor;
     _passwordSettings = passwordSettings;
     _tokenSettings = tokenSettings;
@@ -72,7 +76,22 @@ internal sealed class HttpApplicationContext : IApplicationContext
 
   public RealmId? RealmId => GetRealmId(GetRealm());
   public int? RealmRowId => _httpContextAccessor.HttpContext?.GetRealmRowId();
-  public SigningKey SigningKey => new(_httpContextAccessor.HttpContext?.GetSigningKey() ?? _tokenSettings.SigningKey);
+  public SigningKey SigningKey
+  {
+    get
+    {
+      string? secret = _httpContextAccessor.HttpContext?.GetSigningKey();
+      if (string.IsNullOrWhiteSpace(secret))
+      {
+        secret = _tokenSettings.SigningKey;
+      }
+      else
+      {
+        secret = _encryptionManager.Decrypt(secret);
+      }
+      return new SigningKey(secret);
+    }
+  }
   public IUniqueNameSettings UniqueNameSettings => (IUniqueNameSettings?)GetRealm()?.UniqueNameSettings ?? _uniqueNameSettings;
   public IPasswordSettings PasswordSettings => (IPasswordSettings?)GetRealm()?.PasswordSettings ?? _passwordSettings;
   public bool RequireUniqueEmail => GetRealm()?.RequireUniqueEmail ?? false;

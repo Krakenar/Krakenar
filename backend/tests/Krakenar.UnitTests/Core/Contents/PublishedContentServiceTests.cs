@@ -1,4 +1,5 @@
 using Bogus;
+using Krakenar.Contracts;
 using Krakenar.Contracts.Actors;
 using Krakenar.Contracts.Contents;
 using Krakenar.Contracts.Search;
@@ -30,7 +31,7 @@ public class PublishedContentServiceTests
     _queryBus.Setup(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == id && q.Key == null), cts.Token))
       .ReturnsAsync(expected);
 
-    PublishedContentDto? result = await _service.ReadAsync(id, key: null, cts.Token);
+    PublishedContentDto? result = await _service.ReadAsync(id, key: null, new RequestOptions(cts.Token));
 
     Assert.Same(expected, result);
     Assert.Equal(id, result!.Id);
@@ -50,7 +51,7 @@ public class PublishedContentServiceTests
     _queryBus.Setup(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == null && q.Key == key), cts.Token))
       .ReturnsAsync(expected);
 
-    PublishedContentDto? result = await _service.ReadAsync(id: null, key, cts.Token);
+    PublishedContentDto? result = await _service.ReadAsync(id: null, key, new RequestOptions(cts.Token));
 
     Assert.Same(expected, result);
     _queryBus.Verify(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == null && q.Key == key), cts.Token), Times.Once);
@@ -85,8 +86,8 @@ public class PublishedContentServiceTests
     _queryBus.Verify(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == null && q.Key == null), default), Times.Once);
   }
 
-  [Fact(DisplayName = "ReadAsync: it should use the default cancellation token when the interface omits one.")]
-  public async Task Given_InterfaceWithoutToken_When_ReadAsync_Then_DefaultTokenUsed()
+  [Fact(DisplayName = "ReadAsync: it should use the default cancellation token when options are omitted.")]
+  public async Task Given_InterfaceWithoutOptions_When_ReadAsync_Then_DefaultTokenUsed()
   {
     Guid id = _faker.Random.Guid();
     PublishedContentDto expected = CreatePublishedContent(id);
@@ -207,7 +208,7 @@ public class PublishedContentServiceTests
       .ThrowsAsync(new OperationCanceledException(cts.Token));
 
     OperationCanceledException exception = await Assert.ThrowsAsync<OperationCanceledException>(
-      () => _service.ReadAsync(id, key: null, cts.Token));
+      () => _service.ReadAsync(id, key: null, new RequestOptions(cts.Token)));
 
     Assert.Equal(cts.Token, exception.CancellationToken);
     _queryBus.Verify(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == id && q.Key == null), cts.Token), Times.Once);
@@ -242,7 +243,7 @@ public class PublishedContentServiceTests
     _queryBus.Setup(x => x.ExecuteAsync(It.Is<SearchPublishedContentsQuery>(q => q.Payload == payload), cts.Token))
       .ReturnsAsync(expected);
 
-    SearchResults<PublishedContentLocaleDto> result = await _service.SearchAsync(payload, cts.Token);
+    SearchResults<PublishedContentLocaleDto> result = await _service.SearchAsync(payload, new RequestOptions(cts.Token));
 
     Assert.Same(expected, result);
     Assert.Equal(1, result.Total);
@@ -250,8 +251,8 @@ public class PublishedContentServiceTests
     _queryBus.Verify(x => x.ExecuteAsync(It.Is<SearchPublishedContentsQuery>(q => q.Payload == payload), cts.Token), Times.Once);
   }
 
-  [Fact(DisplayName = "SearchAsync: it should use the default cancellation token when the interface omits one.")]
-  public async Task Given_InterfaceWithoutToken_When_SearchAsync_Then_DefaultTokenUsed()
+  [Fact(DisplayName = "SearchAsync: it should use the default cancellation token when options are omitted.")]
+  public async Task Given_InterfaceWithoutOptions_When_SearchAsync_Then_DefaultTokenUsed()
   {
     SearchPublishedContentsPayload payload = new() { Limit = 10 };
     SearchResults<PublishedContentLocaleDto> expected = new([], 0);
@@ -307,7 +308,7 @@ public class PublishedContentServiceTests
       .ThrowsAsync(new OperationCanceledException(cts.Token));
 
     OperationCanceledException exception = await Assert.ThrowsAsync<OperationCanceledException>(
-      () => _service.SearchAsync(payload, cts.Token));
+      () => _service.SearchAsync(payload, new RequestOptions(cts.Token)));
 
     Assert.Equal(cts.Token, exception.CancellationToken);
     _queryBus.Verify(x => x.ExecuteAsync(It.Is<SearchPublishedContentsQuery>(q => q.Payload == payload), cts.Token), Times.Once);

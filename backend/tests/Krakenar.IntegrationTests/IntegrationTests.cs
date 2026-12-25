@@ -34,6 +34,7 @@ public abstract class IntegrationTests : IAsyncLifetime
   {
     Configuration = BuildConfiguration();
     ServiceProvider = BuildServiceProvider();
+    Context.EncryptionManager = ServiceProvider.GetRequiredService<IEncryptionManager>();
   }
 
   protected virtual IConfiguration BuildConfiguration() => new ConfigurationBuilder()

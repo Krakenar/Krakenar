@@ -2,7 +2,6 @@
 using Krakenar.Contracts.Contacts;
 using Krakenar.Contracts.Tokens;
 using Krakenar.Core.Actors;
-using Krakenar.Core.Encryption;
 using Krakenar.Core.Permissions;
 using Logitar.Security.Claims;
 using Moq;
@@ -18,7 +17,6 @@ public class CreateTokenCommandHandlerTests
   private readonly SigningKey _signingKey = new(new string('e', SigningKey.MinimumLength));
 
   private readonly Mock<IApplicationContext> _applicationContext = new();
-  private readonly Mock<IEncryptionManager> _encryptionManager = new();
   private readonly Mock<IPermissionService> _permissionService = new();
   private readonly Mock<ITokenManager> _tokenManager = new();
 
@@ -28,7 +26,6 @@ public class CreateTokenCommandHandlerTests
   {
     _handler = new CreateTokenCommandHandler(
       _applicationContext.Object,
-      _encryptionManager.Object,
       _permissionService.Object,
       _tokenManager.Object);
 
@@ -70,7 +67,6 @@ public class CreateTokenCommandHandlerTests
 
     Assert.Equal("created-jwt", result.Token);
     _permissionService.Verify(x => x.CheckAsync(Actions.CreateToken, _cancellationToken), Times.Once);
-    _encryptionManager.Verify(x => x.Decrypt(It.IsAny<string>()), Times.Never);
 
     Assert.NotNull(capturedOptions);
     Assert.Equal("HS512", capturedOptions.SigningAlgorithm);
@@ -87,18 +83,16 @@ public class CreateTokenCommandHandlerTests
     Assert.Contains(capturedSubject.Claims, c => c.Type == "role" && c.Value == "admin" && c.ValueType == ClaimValueTypes.String);
   }
 
-  [Fact(DisplayName = "HandleAsync: it should decrypt ApplicationContext.SigningKey when Secret is not provided.")]
-  public async Task Given_NoSecret_When_HandleAsync_Then_DecryptsContextSigningKey()
+  [Fact(DisplayName = "HandleAsync: it should use ApplicationContext.SigningKey when Secret is not provided.")]
+  public async Task Given_NoSecret_When_HandleAsync_Then_UsesContextSigningKey()
   {
-    string decrypted = new('d', SigningKey.MinimumLength);
-    _encryptionManager.Setup(x => x.Decrypt(_signingKey.Value)).Returns(decrypted);
-    _tokenManager.Setup(x => x.CreateAsync(It.IsAny<ClaimsIdentity>(), decrypted, It.IsAny<CreateTokenOptions>(), _cancellationToken))
+    _tokenManager.Setup(x => x.CreateAsync(It.IsAny<ClaimsIdentity>(), _signingKey.Value, It.IsAny<CreateTokenOptions>(), _cancellationToken))
       .ReturnsAsync("created-jwt");
 
     CreatedToken result = await _handler.HandleAsync(new CreateTokenCommand(new CreateTokenPayload()), _cancellationToken);
 
     Assert.Equal("created-jwt", result.Token);
-    _encryptionManager.Verify(x => x.Decrypt(_signingKey.Value), Times.Once);
+    _tokenManager.Verify(x => x.CreateAsync(It.IsAny<ClaimsIdentity>(), _signingKey.Value, It.IsAny<CreateTokenOptions>(), _cancellationToken), Times.Once);
   }
 
   [Fact(DisplayName = "HandleAsync: it should throw ValidationException when the payload is invalid.")]

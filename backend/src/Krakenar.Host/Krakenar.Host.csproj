@@ -29,6 +29,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Krakenar.EntityFrameworkCore.PostgreSQL\Krakenar.EntityFrameworkCore.PostgreSQL.csproj" />
     <ProjectReference Include="..\Krakenar.OpenTelemetry\Krakenar.OpenTelemetry.csproj" />
     <ProjectReference Include="..\Krakenar.Web\Krakenar.Web.csproj" />
   </ItemGroup>

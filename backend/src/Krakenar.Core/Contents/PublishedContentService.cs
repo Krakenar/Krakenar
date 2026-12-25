@@ -1,4 +1,5 @@
-﻿using Krakenar.Contracts.Contents;
+﻿using Krakenar.Contracts;
+using Krakenar.Contracts.Contents;
 using Krakenar.Contracts.Search;
 using Krakenar.Core.Contents.Queries;
 using Krakenar.Core.Cqrs;
@@ -22,15 +23,15 @@ public class PublishedContentService : IPublishedContentService
     QueryBus = queryBus;
   }
 
-  public async Task<PublishedContentDto?> ReadAsync(Guid? id, PublishedContentKey? key, CancellationToken cancellationToken)
+  public async Task<PublishedContentDto?> ReadAsync(Guid? id, PublishedContentKey? key, IRequestOptions? options)
   {
     ReadPublishedContentQuery query = new(id, key);
-    return await QueryBus.ExecuteAsync(query, cancellationToken);
+    return await QueryBus.ExecuteAsync(query, options?.CancellationToken ?? default);
   }
 
-  public async Task<SearchResults<PublishedContentLocaleDto>> SearchAsync(SearchPublishedContentsPayload payload, CancellationToken cancellationToken)
+  public async Task<SearchResults<PublishedContentLocaleDto>> SearchAsync(SearchPublishedContentsPayload payload, IRequestOptions? options)
   {
     SearchPublishedContentsQuery query = new(payload);
-    return await QueryBus.ExecuteAsync(query, cancellationToken);
+    return await QueryBus.ExecuteAsync(query, options?.CancellationToken ?? default);
   }
 }

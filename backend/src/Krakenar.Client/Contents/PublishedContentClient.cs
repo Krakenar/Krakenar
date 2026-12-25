@@ -13,9 +13,8 @@ internal sealed class PublishedContentClient : KrakenarClient, IPublishedContent
   {
   }
 
-  public async Task<PublishedContentDto?> ReadAsync(Guid? id, PublishedContentKey? key, CancellationToken cancellationToken)
+  public async Task<PublishedContentDto?> ReadAsync(Guid? id, PublishedContentKey? key, IRequestOptions? options)
   {
-    RequestOptions options = new(cancellationToken);
     Dictionary<Guid, PublishedContentDto> contents = new(capacity: 2);
 
     if (id.HasValue)
@@ -32,7 +31,7 @@ internal sealed class PublishedContentClient : KrakenarClient, IPublishedContent
       Dictionary<string, List<object?>> parameters = new(capacity: 1);
       if (!string.IsNullOrWhiteSpace(key.Language))
       {
-        parameters["languages"] = [key.Language.Trim()];
+        parameters["language"] = [key.Language.Trim()];
       }
       string path = $"{BasePath}/types/{key.ContentType}/published/name:{key.UniqueName}?{parameters.ToQueryString()}";
 
@@ -51,7 +50,7 @@ internal sealed class PublishedContentClient : KrakenarClient, IPublishedContent
     return contents.Values.SingleOrDefault();
   }
 
-  public async Task<SearchResults<PublishedContentLocaleDto>> SearchAsync(SearchPublishedContentsPayload payload, CancellationToken cancellationToken)
+  public async Task<SearchResults<PublishedContentLocaleDto>> SearchAsync(SearchPublishedContentsPayload payload, IRequestOptions? options)
   {
     Dictionary<string, List<object?>> parameters = payload.ToQueryParameters();
     if (payload.ContentTypeId.HasValue)
@@ -62,6 +61,6 @@ internal sealed class PublishedContentClient : KrakenarClient, IPublishedContent
     {
       parameters["language"] = [payload.LanguageId.Value];
     }
-    return (await GetAsync<SearchResults<PublishedContentLocaleDto>>(new Uri($"{BasePath}/published?{parameters.ToQueryString()}", UriKind.Relative), new RequestOptions(cancellationToken))).GetValue();
+    return (await GetAsync<SearchResults<PublishedContentLocaleDto>>(new Uri($"{BasePath}/published?{parameters.ToQueryString()}", UriKind.Relative), options)).GetValue();
   }
 }
