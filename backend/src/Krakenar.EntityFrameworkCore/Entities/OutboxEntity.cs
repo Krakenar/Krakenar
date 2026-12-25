@@ -15,6 +15,9 @@ internal sealed class OutboxEntity
 
   public string? Error { get; private set; }
 
+  public string? TraceParent { get; private set; }
+  public string? TraceState { get; private set; }
+
   public OutboxEntity(EventEntity @event, DateTime? expiresOn = null)
   {
     Event = @event;
@@ -22,6 +25,13 @@ internal sealed class OutboxEntity
 
     NextAttemptOn = @event.OccurredOn.AsUniversalTime();
     ExpiresOn = expiresOn?.AsUniversalTime();
+
+    Activity? current = Activity.Current;
+    if (current is not null && current.IdFormat == ActivityIdFormat.W3C && !string.IsNullOrWhiteSpace(current.Id))
+    {
+      TraceParent = current.Id;
+      TraceState = current.TraceStateString;
+    }
   }
 
   private OutboxEntity()

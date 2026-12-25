@@ -13,10 +13,10 @@ public class EventBus : IEventBus
     ServiceProvider = serviceProvider;
   }
 
-  public virtual async Task PublishAsync(DomainEvent @event, CancellationToken cancellationToken)
+  public virtual async Task PublishAsync(DomainEvent @event, ActivityContext? linkedContext, CancellationToken cancellationToken)
   {
     string name = @event.GetType().Name;
-    using Activity? activity = KrakenarActivity.Start(name);
+    using Activity? activity = linkedContext is { } context ? KrakenarActivity.Start(name, context) : KrakenarActivity.Start(name);
     activity?.SetTag("krakenar.domain_event.name", name);
 
     try

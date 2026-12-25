@@ -16,6 +16,9 @@ internal sealed class OutboxConfiguration : IEntityTypeConfiguration<OutboxEntit
     builder.HasIndex(x => x.NextAttemptOn);
     builder.HasIndex(x => x.ExpiresOn);
 
+    builder.Property(x => x.TraceParent).HasMaxLength(64);
+    builder.Property(x => x.TraceState).HasMaxLength(512);
+
     builder.HasOne(x => x.Event).WithOne(x => x.Outbox)
       .HasPrincipalKey<EventEntity>(x => x.EventId)
       .HasForeignKey<OutboxEntity>(x => x.EventId)

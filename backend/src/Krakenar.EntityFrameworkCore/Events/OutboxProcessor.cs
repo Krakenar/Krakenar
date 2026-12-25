@@ -52,7 +52,8 @@ internal sealed class OutboxProcessor : IOutboxProcessor
     try
     {
       DomainEvent @event = _eventSerializer.Deserialize(outbox.Event.Type, outbox.Event.Data);
-      await _eventBus.PublishAsync(@event, cancellationToken);
+      ActivityContext? linkedContext = TryGetLinkedContext(outbox);
+      await _eventBus.PublishAsync(@event, linkedContext, cancellationToken);
     }
     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
     {
@@ -110,6 +111,16 @@ internal sealed class OutboxProcessor : IOutboxProcessor
     return (delay.HasValue && double.IsFinite(delay.Value) && delay.Value < TimeSpan.MaxValue.TotalMilliseconds)
       ? TimeSpan.FromMilliseconds(delay.Value)
       : null;
+  }
+
+  private static ActivityContext? TryGetLinkedContext(OutboxEntity @event)
+  {
+    if (string.IsNullOrWhiteSpace(@event.TraceParent))
+    {
+      return null;
+    }
+
+    return ActivityContext.TryParse(@event.TraceParent, @event.TraceState, out ActivityContext context) ? context : null;
   }
 
   private static string ToError(Exception exception)
