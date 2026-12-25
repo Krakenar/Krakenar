@@ -15,14 +15,39 @@ public class QueryBus : IQueryBus
 
   public virtual async Task<TResult> ExecuteAsync<TResult>(IQuery<TResult> query, CancellationToken cancellationToken)
   {
-    object handler = await GetHandlerAsync(query, cancellationToken);
+    string name = query.GetType().Name;
+    using Activity? activity = KrakenarActivitySource.Instance.StartActivity(name);
+    if (activity is not null)
+    {
+      activity.SetTag("krakenar.cqrs.type", "query");
+      activity.SetTag("krakenar.cqrs.name", name);
+    }
 
-    Type[] parameterTypes = [query.GetType(), typeof(CancellationToken)];
+    try
+    {
+      return await ExecuteHandlerAsync(query, cancellationToken);
+    }
+    catch (Exception exception)
+    {
+      if (activity is not null)
+      {
+        activity.SetStatus(ActivityStatusCode.Error, exception.Message);
+        activity.AddException(exception);
+      }
+      throw;
+    }
+  }
+
+  protected virtual async Task<TResult> ExecuteHandlerAsync<TResult>(IQuery<TResult> command, CancellationToken cancellationToken)
+  {
+    object handler = await GetHandlerAsync(command, cancellationToken);
+
+    Type[] parameterTypes = [command.GetType(), typeof(CancellationToken)];
     Type handlerType = handler.GetType();
     MethodInfo handle = handlerType.GetMethod(HandlerName, parameterTypes)
       ?? throw new InvalidOperationException($"The handler {handlerType} must define a '{HandlerName}' method.");
 
-    object[] parameters = [query, cancellationToken];
+    object[] parameters = [command, cancellationToken];
     object? result;
     try
     {

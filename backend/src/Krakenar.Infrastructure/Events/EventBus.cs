@@ -15,6 +15,28 @@ public class EventBus : IEventBus
 
   public virtual async Task PublishAsync(DomainEvent @event, CancellationToken cancellationToken)
   {
+    string name = @event.GetType().Name;
+    using Activity? activity = KrakenarActivitySource.Instance.StartActivity(name);
+    activity?.SetTag("krakenar.domain_event.name", name);
+    // TODO(fpion): activity.SetTag("agriextra.domain_event.id", identifiable.Id.Value);
+
+    try
+    {
+      await PublishHandlersAsync(@event, cancellationToken);
+    }
+    catch (Exception exception)
+    {
+      if (activity is not null)
+      {
+        activity.SetStatus(ActivityStatusCode.Error, exception.Message);
+        activity.AddException(exception);
+      }
+      throw;
+    }
+  }
+
+  private async Task PublishHandlersAsync(DomainEvent @event, CancellationToken cancellationToken)
+  {
     IReadOnlyCollection<object> handlers = await GetHandlersAsync(@event, cancellationToken);
     if (handlers.Count > 0)
     {

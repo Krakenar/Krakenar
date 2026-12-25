@@ -6,6 +6,7 @@ using Quartz;
 namespace Krakenar.Infrastructure.Tokens;
 
 [Trait(Traits.Category, Categories.Unit)]
+[Collection(nameof(KrakenarActivitySourceCollection))]
 public class PurgeTokenBlacklistJobTests
 {
   private static readonly Type JobType = typeof(ITokenBlacklist).Assembly
@@ -37,6 +38,19 @@ public class PurgeTokenBlacklistJobTests
     await CreateJob().Execute(_context.Object, cts.Token);
 
     Assert.Equal(cts.Token, observed);
+  }
+
+  [Fact(DisplayName = "Execute: it should emit a job span.")]
+  public async Task Given_Blacklist_When_Execute_Then_JobSpanEmitted()
+  {
+    using ActivityCollector collector = new();
+    _blacklist.Setup(x => x.PurgeAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+
+    await CreateJob().Execute(_context.Object, CancellationToken.None);
+
+    Activity activity = collector.Single("PurgeTokenBlacklistJob");
+    Assert.Equal("PurgeTokenBlacklistJob", activity.GetTagItem("krakenar.job.name"));
+    Assert.Equal(ActivityStatusCode.Unset, activity.Status);
   }
 
   [Fact(DisplayName = "Execute: it should propagate a purge failure.")]

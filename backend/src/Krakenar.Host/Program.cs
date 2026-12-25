@@ -11,8 +11,16 @@ internal class Program
   {
     WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
     IConfiguration configuration = builder.Configuration;
+    IWebHostEnvironment environment = builder.Environment;
 
-    Startup startup = new(configuration);
+    #region TODO(fpion): implement
+    //if (!environment.IsDevelopment())
+    //{
+    //  builder.Logging.AddFilter<ConsoleLoggerProvider>(null, LogLevel.None);
+    //}
+    #endregion
+
+    Startup startup = new(configuration, environment);
     startup.ConfigureServices(builder.Services);
 
     WebApplication application = builder.Build();

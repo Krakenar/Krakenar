@@ -85,6 +85,6 @@ internal sealed class Startup : StartupBase
 
     application.MapControllers();
     application.MapControllerRoute(name: "Admin", pattern: $"{adminSettings.BasePath}/{{**anything}}", defaults: new { Controller = "Admin", Action = "Index" });
-    application.MapHealthChecks("/health");
+    application.MapHealthChecks("/health"); // TODO(fpion): .DisableHttpMetrics()
   }
 }

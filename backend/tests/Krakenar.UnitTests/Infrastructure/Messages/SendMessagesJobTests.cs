@@ -6,6 +6,7 @@ using Quartz;
 namespace Krakenar.Infrastructure.Messages;
 
 [Trait(Traits.Category, Categories.Unit)]
+[Collection(nameof(KrakenarActivitySourceCollection))]
 public class SendMessagesJobTests
 {
   private static readonly Type JobType = typeof(IMessageWorker).Assembly
@@ -37,6 +38,19 @@ public class SendMessagesJobTests
     await CreateJob().Execute(_context.Object, cts.Token);
 
     Assert.Equal(cts.Token, observed);
+  }
+
+  [Fact(DisplayName = "Execute: it should emit a job span.")]
+  public async Task Given_Worker_When_Execute_Then_JobSpanEmitted()
+  {
+    using ActivityCollector collector = new();
+    _worker.Setup(x => x.ProcessAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+
+    await CreateJob().Execute(_context.Object, CancellationToken.None);
+
+    Activity activity = collector.Single("SendMessagesJob");
+    Assert.Equal("SendMessagesJob", activity.GetTagItem("krakenar.job.name"));
+    Assert.Equal(ActivityStatusCode.Unset, activity.Status);
   }
 
   [Fact(DisplayName = "Execute: it should propagate a process failure.")]

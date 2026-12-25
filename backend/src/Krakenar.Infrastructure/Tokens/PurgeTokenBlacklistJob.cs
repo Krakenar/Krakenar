@@ -1,4 +1,5 @@
-﻿using Quartz;
+﻿using Krakenar.Core;
+using Quartz;
 
 namespace Krakenar.Infrastructure.Tokens;
 
@@ -14,6 +15,21 @@ internal sealed class PurgeTokenBlacklistJob : IJob
 
   public async ValueTask Execute(IJobExecutionContext _, CancellationToken cancellationToken)
   {
-    await _tokenBlacklist.PurgeAsync(cancellationToken);
+    using Activity? activity = KrakenarActivitySource.Instance.StartActivity(nameof(PurgeTokenBlacklistJob));
+    activity?.SetTag("krakenar.job.name", nameof(PurgeTokenBlacklistJob));
+
+    try
+    {
+      await _tokenBlacklist.PurgeAsync(cancellationToken);
+    }
+    catch (Exception exception)
+    {
+      if (activity is not null)
+      {
+        activity.SetStatus(ActivityStatusCode.Error, exception.Message);
+        activity.AddException(exception);
+      }
+      throw;
+    }
   }
 }

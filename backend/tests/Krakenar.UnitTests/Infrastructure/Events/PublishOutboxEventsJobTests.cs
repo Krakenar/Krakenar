@@ -6,6 +6,7 @@ using Quartz;
 namespace Krakenar.Infrastructure.Events;
 
 [Trait(Traits.Category, Categories.Unit)]
+[Collection(nameof(KrakenarActivitySourceCollection))]
 public class PublishOutboxEventsJobTests
 {
   private static readonly Type JobType = typeof(IOutboxWorker).Assembly
@@ -37,6 +38,19 @@ public class PublishOutboxEventsJobTests
     await CreateJob().Execute(_context.Object, cts.Token);
 
     Assert.Equal(cts.Token, observed);
+  }
+
+  [Fact(DisplayName = "Execute: it should emit a job span.")]
+  public async Task Given_Worker_When_Execute_Then_JobSpanEmitted()
+  {
+    using ActivityCollector collector = new();
+    _worker.Setup(x => x.PublishAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+
+    await CreateJob().Execute(_context.Object, CancellationToken.None);
+
+    Activity activity = collector.Single("PublishOutboxEventsJob");
+    Assert.Equal("PublishOutboxEventsJob", activity.GetTagItem("krakenar.job.name"));
+    Assert.Equal(ActivityStatusCode.Unset, activity.Status);
   }
 
   [Fact(DisplayName = "Execute: it should propagate a publish failure.")]
