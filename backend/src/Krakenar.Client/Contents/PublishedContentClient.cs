@@ -32,7 +32,7 @@ internal sealed class PublishedContentClient : KrakenarClient, IPublishedContent
       Dictionary<string, List<object?>> parameters = new(capacity: 1);
       if (!string.IsNullOrWhiteSpace(key.Language))
       {
-        parameters["languages"] = [key.Language.Trim()];
+        parameters["language"] = [key.Language.Trim()];
       }
       string path = $"{BasePath}/types/{key.ContentType}/published/name:{key.UniqueName}?{parameters.ToQueryString()}";
 
