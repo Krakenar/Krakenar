@@ -31,16 +31,16 @@ public class QueryBus : IQueryBus
     }
   }
 
-  protected virtual async Task<TResult> ExecuteHandlerAsync<TResult>(IQuery<TResult> command, CancellationToken cancellationToken)
+  protected virtual async Task<TResult> ExecuteHandlerAsync<TResult>(IQuery<TResult> query, CancellationToken cancellationToken)
   {
-    object handler = await GetHandlerAsync(command, cancellationToken);
+    object handler = await GetHandlerAsync(query, cancellationToken);
 
-    Type[] parameterTypes = [command.GetType(), typeof(CancellationToken)];
+    Type[] parameterTypes = [query.GetType(), typeof(CancellationToken)];
     Type handlerType = handler.GetType();
     MethodInfo handle = handlerType.GetMethod(HandlerName, parameterTypes)
       ?? throw new InvalidOperationException($"The handler {handlerType} must define a '{HandlerName}' method.");
 
-    object[] parameters = [command, cancellationToken];
+    object[] parameters = [query, cancellationToken];
     object? result;
     try
     {
