@@ -53,12 +53,7 @@ internal sealed class OutboxProcessor : IOutboxProcessor
     {
       DomainEvent @event = _eventSerializer.Deserialize(outbox.Event.Type, outbox.Event.Data);
       ActivityContext? linkedContext = TryGetLinkedContext(outbox);
-      await _eventBus.PublishAsync(
-        @event,
-        outbox.Event.EventId,
-        outbox.Event.Id,
-        linkedContext,
-        cancellationToken);
+      await _eventBus.PublishAsync(@event, outbox.Event.Id, linkedContext, cancellationToken);
     }
     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
     {
