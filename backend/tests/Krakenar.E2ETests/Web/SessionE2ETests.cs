@@ -81,4 +81,23 @@ public class SessionE2ETests : E2ETests
     Assert.Contains(cookies, value => value.StartsWith(".AspNetCore.Session="));
     Assert.NotEqual(refreshToken, cookies.Single(value => value.StartsWith("refresh_token=")).Split(';')[0]);
   }
+
+  [Fact(DisplayName = "Invalid refresh token cookie should be deleted by the renewal middleware.")]
+  public async Task Given_InvalidRefreshTokenCookie_When_RenewSession_Then_CookieDeleted()
+  {
+    Uri requestUri = new("/api/configuration", UriKind.Relative);
+    using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
+    request.Headers.Add("Cookie", "refresh_token=not-a-valid-refresh-token");
+
+    using HttpResponseMessage response = await HttpClient.SendAsync(request);
+    Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+
+    string content = await response.Content.ReadAsStringAsync();
+    Assert.True(string.IsNullOrWhiteSpace(content));
+
+    Assert.True(response.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? cookies));
+    string deleted = Assert.Single(cookies, value => value.StartsWith("refresh_token="));
+    Assert.StartsWith("refresh_token=;", deleted);
+    Assert.Contains("expires=Thu, 01 Jan 1970 00:00:00 GMT", deleted);
+  }
 }
