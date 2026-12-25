@@ -65,6 +65,20 @@ public class PurgeTokenBlacklistJobTests
     Assert.Same(exception, thrown);
   }
 
+  [Fact(DisplayName = "Execute: it should mark the job span as failed when purge fails.")]
+  public async Task Given_PurgeFailure_When_Execute_Then_JobSpanFailed()
+  {
+    using ActivityCollector collector = new();
+    _blacklist.Setup(x => x.PurgeAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("purge failed"));
+
+    await Assert.ThrowsAsync<InvalidOperationException>(
+      async () => await CreateJob().Execute(_context.Object, CancellationToken.None));
+
+    Activity activity = collector.Single("PurgeTokenBlacklistJob");
+    Assert.Equal(ActivityStatusCode.Error, activity.Status);
+    Assert.Equal("purge failed", activity.StatusDescription);
+  }
+
   [Fact(DisplayName = "Execute: it should propagate cancellation from PurgeAsync.")]
   public async Task Given_CancelledPurge_When_Execute_Then_OperationCanceledException()
   {

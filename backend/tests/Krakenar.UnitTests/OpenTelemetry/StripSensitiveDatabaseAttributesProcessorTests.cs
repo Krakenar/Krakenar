@@ -17,4 +17,17 @@ public class StripSensitiveDatabaseAttributesProcessorTests
     Assert.Null(activity.GetTagItem("db.statement"));
     Assert.Equal("postgresql", activity.GetTagItem("db.system"));
   }
+
+  [Fact(DisplayName = "OnEnd: it should leave an activity unchanged when SQL text attributes are absent.")]
+  public void Given_NoDatabaseTags_When_OnEnd_Then_ActivityUnchanged()
+  {
+    using Activity activity = new("db");
+    activity.SetTag("db.system", "postgresql");
+
+    new StripSensitiveDatabaseAttributesProcessor().OnEnd(activity);
+
+    Assert.Null(activity.GetTagItem("db.query.text"));
+    Assert.Null(activity.GetTagItem("db.statement"));
+    Assert.Equal("postgresql", activity.GetTagItem("db.system"));
+  }
 }

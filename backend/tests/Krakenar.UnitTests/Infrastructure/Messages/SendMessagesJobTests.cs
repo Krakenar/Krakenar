@@ -65,6 +65,20 @@ public class SendMessagesJobTests
     Assert.Same(exception, thrown);
   }
 
+  [Fact(DisplayName = "Execute: it should mark the job span as failed when process fails.")]
+  public async Task Given_ProcessFailure_When_Execute_Then_JobSpanFailed()
+  {
+    using ActivityCollector collector = new();
+    _worker.Setup(x => x.ProcessAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("process failed"));
+
+    await Assert.ThrowsAsync<InvalidOperationException>(
+      async () => await CreateJob().Execute(_context.Object, CancellationToken.None));
+
+    Activity activity = collector.Single("SendMessagesJob");
+    Assert.Equal(ActivityStatusCode.Error, activity.Status);
+    Assert.Equal("process failed", activity.StatusDescription);
+  }
+
   [Fact(DisplayName = "Execute: it should propagate cancellation from ProcessAsync.")]
   public async Task Given_CancelledProcess_When_Execute_Then_OperationCanceledException()
   {

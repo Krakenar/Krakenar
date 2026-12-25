@@ -88,6 +88,8 @@ public class OutboxIntegrationTests : IntegrationTests
       Assert.NotNull(row.NextAttemptOn);
       Assert.Null(row.ExpiresOn);
       Assert.Null(row.Error);
+      Assert.Null(row.TraceParent);
+      Assert.Null(row.TraceState);
     });
   }
 
@@ -223,17 +225,79 @@ public class OutboxIntegrationTests : IntegrationTests
     Assert.Equal(1, unchanged.Attempts);
   }
 
+  [Fact(DisplayName = "It should persist the command trace context on outbox rows.")]
+  public async Task Given_CurrentActivity_When_CreateOrReplace_Then_TraceContextPersisted()
+  {
+    List<Activity> activities = [];
+    using ActivityListener listener = ListenToKrakenarActivities(activities);
+
+    RoleDto role;
+    using (Activity? parent = KrakenarActivity.Start("integration-test"))
+    {
+      Assert.NotNull(parent);
+      parent.TraceStateString = "krakenar=outbox";
+      role = await CreateRoleAsync("editor");
+    }
+
+    Activity command = Assert.Single(activities, item => item.OperationName == "CreateOrReplaceRoleCommand");
+    OutboxEntity outbox = Assert.Single(await LoadOutboxAsync(StreamIdOf(role)));
+    Assert.Equal(command.Id, outbox.TraceParent);
+    Assert.Equal(command.TraceStateString, outbox.TraceState);
+  }
+
+  [Fact(DisplayName = "It should link the published domain event span to the stored command context.")]
+  public async Task Given_StoredTraceContext_When_Publish_Then_DomainEventLinkedToCommand()
+  {
+    List<Activity> activities = [];
+    using ActivityListener listener = ListenToKrakenarActivities(activities);
+
+    RoleDto role = await CreateRoleAsync("editor");
+    Activity command = Assert.Single(activities, item => item.OperationName == "CreateOrReplaceRoleCommand");
+    EventEntity persisted = Assert.Single(await LoadEventsAsync(StreamIdOf(role)));
+
+    using (KrakenarActivity.Start("PublishOutboxEventsJob"))
+    {
+      await _outboxWorker.PublishAsync();
+    }
+
+    Activity job = Assert.Single(activities, item => item.OperationName == "PublishOutboxEventsJob");
+    Activity domainEvent = Assert.Single(activities, item => item.OperationName == nameof(RoleCreated));
+    Assert.Equal(job.SpanId, domainEvent.ParentSpanId);
+    Assert.Equal(job.TraceId, domainEvent.TraceId);
+    Assert.NotEqual(command.TraceId, domainEvent.TraceId);
+    ActivityLink link = Assert.Single(domainEvent.Links);
+    Assert.Equal(command.TraceId, link.Context.TraceId);
+    Assert.Equal(command.SpanId, link.Context.SpanId);
+    Assert.Equal(persisted.Id, domainEvent.GetTagItem("krakenar.domain_event.id"));
+    Assert.Equal(persisted.EventId, domainEvent.GetTagItem("krakenar.domain_event.event_id"));
+  }
+
+  [Fact(DisplayName = "It should publish an outbox event when the stored trace parent is invalid.")]
+  public async Task Given_InvalidTraceParent_When_Publish_Then_PublishedWithoutLink()
+  {
+    List<Activity> activities = [];
+    using ActivityListener listener = ListenToKrakenarActivities(activities);
+
+    RoleDto role = await CreateRoleAsync("editor");
+    await SetTraceParentAsync(StreamIdOf(role), "not-a-trace-parent");
+
+    using (KrakenarActivity.Start("PublishOutboxEventsJob"))
+    {
+      await _outboxWorker.PublishAsync();
+    }
+
+    OutboxEntity outbox = Assert.Single(await LoadOutboxAsync(StreamIdOf(role)));
+    Assert.NotNull(outbox.PublishedOn);
+    Activity domainEvent = Assert.Single(activities, item => item.OperationName == nameof(RoleCreated));
+    Assert.Empty(domainEvent.Links);
+    Assert.Single(_handlerControl.Received);
+  }
+
   [Fact(DisplayName = "It should mark the current activity as failed when a handler fails.")]
   public async Task Given_HandlerFailure_When_Publish_Then_CurrentActivityFailed()
   {
     List<Activity> activities = [];
-    using ActivityListener listener = new()
-    {
-      ShouldListenTo = static source => source.Name == KrakenarActivity.Name,
-      Sample = static (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
-      ActivityStopped = activity => activities.Add(activity)
-    };
-    ActivitySource.AddActivityListener(listener);
+    using ActivityListener listener = ListenToKrakenarActivities(activities);
 
     RoleDto role = await CreateRoleAsync("editor");
     _handlerControl.ShouldFail = true;
@@ -295,6 +359,18 @@ public class OutboxIntegrationTests : IntegrationTests
 
   private StreamId StreamIdOf(RoleDto role) => new RoleId(Context.RealmId, role.Id).StreamId;
 
+  private static ActivityListener ListenToKrakenarActivities(List<Activity> activities)
+  {
+    ActivityListener listener = new()
+    {
+      ShouldListenTo = static source => source.Name == KrakenarActivity.Name,
+      Sample = static (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+      ActivityStopped = activity => activities.Add(activity)
+    };
+    ActivitySource.AddActivityListener(listener);
+    return listener;
+  }
+
   private async Task<EventEntity[]> LoadEventsAsync(StreamId streamId)
   {
     return await _database.Events.AsNoTracking()
@@ -331,6 +407,16 @@ public class OutboxIntegrationTests : IntegrationTests
       await _database.Outbox.Where(x => eventIds.Contains(x.EventId))
         .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.ExpiresOn, expiresOn.Value.AsUniversalTime()));
     }
+  }
+
+  private async Task SetTraceParentAsync(StreamId streamId, string traceParent)
+  {
+    long[] eventIds = await _database.Events.AsNoTracking()
+      .Where(x => x.StreamId == streamId.Value)
+      .Select(x => x.EventId)
+      .ToArrayAsync();
+    await _database.Outbox.Where(x => eventIds.Contains(x.EventId))
+      .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.TraceParent, traceParent));
   }
 
   private Task<int> CountUnpublishedAsync()

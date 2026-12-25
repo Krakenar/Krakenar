@@ -23,6 +23,20 @@ public class CommandBusTelemetryTests
     Assert.Equal(ActivityStatusCode.Unset, activity.Status);
   }
 
+  [Fact(DisplayName = "ExecuteAsync: it should mark the command span as failed when no handler is registered.")]
+  public async Task Given_MissingHandler_When_ExecuteAsync_Then_CommandSpanFailed()
+  {
+    using ActivityCollector collector = new();
+    using ServiceProvider provider = new ServiceCollection().BuildServiceProvider();
+    CommandBus bus = new(provider);
+
+    await Assert.ThrowsAsync<InvalidOperationException>(() => bus.ExecuteAsync(new PingCommand("pong"), _cancellationToken));
+
+    Activity activity = collector.Single(nameof(PingCommand));
+    Assert.Equal(ActivityStatusCode.Error, activity.Status);
+    Assert.Contains("none was found", activity.StatusDescription);
+  }
+
   [Fact(DisplayName = "ExecuteAsync: it should mark the command span as failed when the handler throws.")]
   public async Task Given_HandlerFailure_When_ExecuteAsync_Then_CommandSpanFailed()
   {

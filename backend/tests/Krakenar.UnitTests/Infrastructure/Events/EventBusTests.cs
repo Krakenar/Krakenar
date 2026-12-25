@@ -16,7 +16,7 @@ public class EventBusTests
     using ServiceProvider provider = BuildProvider();
     EventBus bus = new(provider);
 
-    await bus.PublishAsync(new RoleDeleted(), linkedContext: null, _cancellationToken);
+    await bus.PublishAsync(new RoleDeleted(), eventId: null, id: null, linkedContext: null, cancellationToken: _cancellationToken);
   }
 
   [Fact(DisplayName = "PublishAsync: it should invoke the registered handler.")]
@@ -28,7 +28,7 @@ public class EventBusTests
     using ServiceProvider provider = BuildProvider(handler.Object);
     EventBus bus = new(provider);
 
-    await bus.PublishAsync(@event, linkedContext: null, _cancellationToken);
+    await bus.PublishAsync(@event, eventId: null, id: null, linkedContext: null, cancellationToken: _cancellationToken);
 
     handler.Verify(x => x.HandleAsync(@event, _cancellationToken), Times.Once);
   }
@@ -44,7 +44,7 @@ public class EventBusTests
     using ServiceProvider provider = BuildProvider(first.Object, second.Object);
     EventBus bus = new(provider);
 
-    await bus.PublishAsync(@event, linkedContext: null, _cancellationToken);
+    await bus.PublishAsync(@event, eventId: null, id: null, linkedContext: null, cancellationToken: _cancellationToken);
 
     first.Verify(x => x.HandleAsync(@event, _cancellationToken), Times.Once);
     second.Verify(x => x.HandleAsync(@event, _cancellationToken), Times.Once);
@@ -57,7 +57,7 @@ public class EventBusTests
     using ServiceProvider provider = BuildProvider(roleCreatedHandler: other.Object);
     EventBus bus = new(provider);
 
-    await bus.PublishAsync(new RoleDeleted(), linkedContext: null, _cancellationToken);
+    await bus.PublishAsync(new RoleDeleted(), eventId: null, id: null, linkedContext: null, cancellationToken: _cancellationToken);
 
     other.Verify(x => x.HandleAsync(It.IsAny<RoleCreated>(), It.IsAny<CancellationToken>()), Times.Never);
   }
@@ -72,7 +72,7 @@ public class EventBusTests
     using ServiceProvider provider = BuildProvider(handler.Object);
     EventBus bus = new(provider);
 
-    await bus.PublishAsync(@event, linkedContext: null, cts.Token);
+    await bus.PublishAsync(@event, eventId: null, id: null, linkedContext: null, cancellationToken: cts.Token);
 
     handler.Verify(x => x.HandleAsync(@event, cts.Token), Times.Once);
   }
@@ -88,7 +88,7 @@ public class EventBusTests
     EventBus bus = new(provider);
 
     InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
-      () => bus.PublishAsync(@event, linkedContext: null, _cancellationToken));
+      () => bus.PublishAsync(@event, eventId: null, id: null, linkedContext: null, cancellationToken: _cancellationToken));
 
     Assert.Same(expected, exception);
   }
@@ -100,7 +100,7 @@ public class EventBusTests
     EventBus bus = new(provider);
 
     InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
-      () => bus.PublishAsync(new RoleDeleted(), linkedContext: null, _cancellationToken));
+      () => bus.PublishAsync(new RoleDeleted(), eventId: null, id: null, linkedContext: null, cancellationToken: _cancellationToken));
 
     Assert.Equal("handler failed", exception.Message);
     Assert.IsNotType<TargetInvocationException>(exception);
@@ -116,7 +116,7 @@ public class EventBusTests
     using ServiceProvider provider = BuildProvider(first.Object, second.Object);
     EventBus bus = new(provider);
 
-    await Assert.ThrowsAsync<InvalidOperationException>(() => bus.PublishAsync(@event, linkedContext: null, _cancellationToken));
+    await Assert.ThrowsAsync<InvalidOperationException>(() => bus.PublishAsync(@event, eventId: null, id: null, linkedContext: null, cancellationToken: _cancellationToken));
 
     second.Verify(x => x.HandleAsync(It.IsAny<RoleDeleted>(), It.IsAny<CancellationToken>()), Times.Never);
   }
@@ -128,7 +128,7 @@ public class EventBusTests
     EventBus bus = new(provider);
 
     InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
-      () => bus.PublishAsync(new RoleDeleted(), linkedContext: null, _cancellationToken));
+      () => bus.PublishAsync(new RoleDeleted(), eventId: null, id: null, linkedContext: null, cancellationToken: _cancellationToken));
 
     Assert.Contains("HandleAsync", exception.Message);
   }
@@ -139,7 +139,7 @@ public class EventBusTests
     TestableEventBus bus = new(new ServiceCollection().BuildServiceProvider(), [new object()]);
 
     InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
-      () => bus.PublishAsync(new RoleDeleted(), linkedContext: null, _cancellationToken));
+      () => bus.PublishAsync(new RoleDeleted(), eventId: null, id: null, linkedContext: null, cancellationToken: _cancellationToken));
 
     Assert.Contains("HandleAsync", exception.Message);
   }
@@ -150,7 +150,7 @@ public class EventBusTests
     TestableEventBus bus = new(new ServiceCollection().BuildServiceProvider(), [new NonTaskRoleDeletedHandler()]);
 
     InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
-      () => bus.PublishAsync(new RoleDeleted(), linkedContext: null, _cancellationToken));
+      () => bus.PublishAsync(new RoleDeleted(), eventId: null, id: null, linkedContext: null, cancellationToken: _cancellationToken));
 
     Assert.Contains(nameof(Task), exception.Message);
   }

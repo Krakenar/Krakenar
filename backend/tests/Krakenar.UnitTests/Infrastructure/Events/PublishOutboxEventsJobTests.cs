@@ -65,6 +65,20 @@ public class PublishOutboxEventsJobTests
     Assert.Same(exception, thrown);
   }
 
+  [Fact(DisplayName = "Execute: it should mark the job span as failed when publish fails.")]
+  public async Task Given_PublishFailure_When_Execute_Then_JobSpanFailed()
+  {
+    using ActivityCollector collector = new();
+    _worker.Setup(x => x.PublishAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("publish failed"));
+
+    await Assert.ThrowsAsync<InvalidOperationException>(
+      async () => await CreateJob().Execute(_context.Object, CancellationToken.None));
+
+    Activity activity = collector.Single("PublishOutboxEventsJob");
+    Assert.Equal(ActivityStatusCode.Error, activity.Status);
+    Assert.Equal("publish failed", activity.StatusDescription);
+  }
+
   [Fact(DisplayName = "Execute: it should propagate cancellation from PublishAsync.")]
   public async Task Given_CancelledPublish_When_Execute_Then_OperationCanceledException()
   {
