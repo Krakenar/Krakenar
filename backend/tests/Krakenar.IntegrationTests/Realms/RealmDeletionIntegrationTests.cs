@@ -100,11 +100,15 @@ public class RealmDeletionIntegrationTests : IntegrationTests
 
     _database.ChangeTracker.Clear();
     await UsePlatformAsync();
+    RealmDto? realm = await _realmService.ReadAsync(_realm.Id.ToGuid());
+    Assert.NotNull(realm);
+
     RealmDto deleted = await _realmService.DeleteAsync(_realm.Id.ToGuid());
-    Assert.Equal(_realm.Id.ToGuid(), deleted.Id);
-    Assert.Equal(_realm.UniqueSlug.Value, deleted.UniqueSlug);
-    Assert.Equal(DateTime.UtcNow, deleted.UpdatedOn, TimeSpan.FromSeconds(10));
-    AssertActor(deleted.UpdatedBy);
+    Assert.Equal(realm.Id, deleted.Id);
+    Assert.Equal(realm.UniqueSlug, deleted.UniqueSlug);
+    Assert.Equal(realm.Version, deleted.Version);
+    Assert.Equal(realm.UpdatedOn, deleted.UpdatedOn);
+    Assert.Equal(realm.UpdatedBy, deleted.UpdatedBy);
 
     Assert.Null(await _realmService.ReadAsync(_realm.Id.ToGuid()));
     Assert.Null(await _realmRepository.LoadAsync(_realm.UniqueSlug.Value));
@@ -409,13 +413,6 @@ public class RealmDeletionIntegrationTests : IntegrationTests
       .WithIsIndexed(isIndexed)
       .WithIsUnique(isUnique)
       .Build();
-  }
-
-  private static void AssertActor(ActorDto actor)
-  {
-    Assert.Equal(ActorType.User, actor.Type);
-    Assert.Equal("admin", actor.DisplayName);
-    Assert.Null(actor.RealmId);
   }
 
   private async Task<Realm> CreateRealmAsync(string uniqueSlug)
