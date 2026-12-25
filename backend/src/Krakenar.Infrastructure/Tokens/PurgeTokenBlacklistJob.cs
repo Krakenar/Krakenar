@@ -15,7 +15,7 @@ internal sealed class PurgeTokenBlacklistJob : IJob
 
   public async ValueTask Execute(IJobExecutionContext _, CancellationToken cancellationToken)
   {
-    using Activity? activity = KrakenarActivitySource.Instance.StartActivity(nameof(PurgeTokenBlacklistJob));
+    using Activity? activity = KrakenarActivity.Start(nameof(PurgeTokenBlacklistJob));
     activity?.SetTag("krakenar.job.name", nameof(PurgeTokenBlacklistJob));
 
     try
@@ -24,11 +24,7 @@ internal sealed class PurgeTokenBlacklistJob : IJob
     }
     catch (Exception exception)
     {
-      if (activity is not null)
-      {
-        activity.SetStatus(ActivityStatusCode.Error, exception.Message);
-        activity.AddException(exception);
-      }
+      KrakenarActivity.Fail(activity, exception);
       throw;
     }
   }

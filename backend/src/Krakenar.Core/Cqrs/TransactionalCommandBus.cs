@@ -14,12 +14,9 @@ public class TransactionalCommandBus : CommandBus
   public override async Task<TResult> ExecuteAsync<TResult>(ICommand<TResult> command, CancellationToken cancellationToken)
   {
     string name = command.GetType().Name;
-    using Activity? activity = KrakenarActivitySource.Instance.StartActivity(name);
-    if (activity is not null)
-    {
-      activity.SetTag("krakenar.cqrs.type", "command");
-      activity.SetTag("krakenar.cqrs.name", name);
-    }
+    using Activity? activity = KrakenarActivity.Start(name);
+    activity?.SetTag("krakenar.cqrs.type", "command");
+    activity?.SetTag("krakenar.cqrs.name", name);
 
     try
     {
@@ -45,11 +42,7 @@ public class TransactionalCommandBus : CommandBus
     }
     catch (Exception exception)
     {
-      if (activity is not null)
-      {
-        activity.SetStatus(ActivityStatusCode.Error, exception.Message);
-        activity.AddException(exception);
-      }
+      KrakenarActivity.Fail(activity, exception);
       throw;
     }
   }

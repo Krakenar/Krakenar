@@ -6,7 +6,7 @@ using Moq;
 namespace Krakenar.Infrastructure.Events;
 
 [Trait(Traits.Category, Categories.Unit)]
-[Collection(nameof(KrakenarActivitySourceCollection))]
+[Collection(nameof(KrakenarActivityCollection))]
 public class EventBusTelemetryTests
 {
   private readonly CancellationToken _cancellationToken = default;

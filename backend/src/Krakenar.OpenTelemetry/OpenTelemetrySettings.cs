@@ -4,11 +4,11 @@ using Microsoft.Extensions.Configuration;
 
 namespace Krakenar.OpenTelemetry;
 
-internal sealed record OpenTelemetrySettings
+public sealed record OpenTelemetrySettings
 {
   private const string SectionKey = "OpenTelemetry";
 
-  public string? ServiceName { get; set; }
+  public string ServiceName { get; set; } = string.Empty;
   public string? OtlpEndpoint { get; set; }
 
   public static OpenTelemetrySettings Initialize(IConfiguration? configuration = null)

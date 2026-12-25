@@ -16,9 +16,8 @@ public class EventBus : IEventBus
   public virtual async Task PublishAsync(DomainEvent @event, CancellationToken cancellationToken)
   {
     string name = @event.GetType().Name;
-    using Activity? activity = KrakenarActivitySource.Instance.StartActivity(name);
+    using Activity? activity = KrakenarActivity.Start(name);
     activity?.SetTag("krakenar.domain_event.name", name);
-    // TODO(fpion): activity.SetTag("agriextra.domain_event.id", identifiable.Id.Value);
 
     try
     {
@@ -26,11 +25,7 @@ public class EventBus : IEventBus
     }
     catch (Exception exception)
     {
-      if (activity is not null)
-      {
-        activity.SetStatus(ActivityStatusCode.Error, exception.Message);
-        activity.AddException(exception);
-      }
+      KrakenarActivity.Fail(activity, exception);
       throw;
     }
   }

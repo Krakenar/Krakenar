@@ -3,7 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Krakenar.Core.Cqrs;
 
 [Trait(Traits.Category, Categories.Unit)]
-[Collection(nameof(KrakenarActivitySourceCollection))]
+[Collection(nameof(KrakenarActivityCollection))]
 public class QueryBusTelemetryTests
 {
   private readonly CancellationToken _cancellationToken = default;

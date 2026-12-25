@@ -4,7 +4,7 @@ using Moq;
 namespace Krakenar.Core.Cqrs;
 
 [Trait(Traits.Category, Categories.Unit)]
-[Collection(nameof(KrakenarActivitySourceCollection))]
+[Collection(nameof(KrakenarActivityCollection))]
 public class TransactionalCommandBusTelemetryTests
 {
   private readonly CancellationToken _cancellationToken = default;

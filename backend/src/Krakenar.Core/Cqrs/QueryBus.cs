@@ -16,12 +16,9 @@ public class QueryBus : IQueryBus
   public virtual async Task<TResult> ExecuteAsync<TResult>(IQuery<TResult> query, CancellationToken cancellationToken)
   {
     string name = query.GetType().Name;
-    using Activity? activity = KrakenarActivitySource.Instance.StartActivity(name);
-    if (activity is not null)
-    {
-      activity.SetTag("krakenar.cqrs.type", "query");
-      activity.SetTag("krakenar.cqrs.name", name);
-    }
+    using Activity? activity = KrakenarActivity.Start(name);
+    activity?.SetTag("krakenar.cqrs.type", "query");
+    activity?.SetTag("krakenar.cqrs.name", name);
 
     try
     {
@@ -29,11 +26,7 @@ public class QueryBus : IQueryBus
     }
     catch (Exception exception)
     {
-      if (activity is not null)
-      {
-        activity.SetStatus(ActivityStatusCode.Error, exception.Message);
-        activity.AddException(exception);
-      }
+      KrakenarActivity.Fail(activity, exception);
       throw;
     }
   }

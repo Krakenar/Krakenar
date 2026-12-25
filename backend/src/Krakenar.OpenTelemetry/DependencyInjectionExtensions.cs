@@ -20,7 +20,7 @@ public static class DependencyInjectionExtensions
     OpenTelemetrySettings settings = OpenTelemetrySettings.Initialize(configuration);
     services.AddSingleton(settings);
 
-    if (string.IsNullOrWhiteSpace(settings.OtlpEndpoint) || string.IsNullOrWhiteSpace(settings.ServiceName))
+    if (string.IsNullOrWhiteSpace(settings.OtlpEndpoint))
     {
       return services;
     }
@@ -51,7 +51,7 @@ public static class DependencyInjectionExtensions
         })
         .AddEntityFrameworkCoreInstrumentation()
         .AddNpgsql()
-        .AddSource(KrakenarActivitySource.Name)
+        .AddSource(KrakenarActivity.Name)
         .AddProcessor(new StripSensitiveDatabaseAttributesProcessor())
         .AddOtlpExporter(options => options.Endpoint = otlpEndpoint))
       .WithMetrics(metrics => metrics

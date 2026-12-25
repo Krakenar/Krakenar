@@ -13,7 +13,7 @@ internal sealed class ActivityCollector : IDisposable
   {
     _listener = new ActivityListener
     {
-      ShouldListenTo = static source => source.Name == KrakenarActivitySource.Name,
+      ShouldListenTo = static source => source.Name == KrakenarActivity.Name,
       Sample = static (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
       ActivityStopped = activity =>
       {

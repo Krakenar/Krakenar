@@ -15,7 +15,7 @@ internal sealed class PublishOutboxEventsJob : IJob
 
   public async ValueTask Execute(IJobExecutionContext _, CancellationToken cancellationToken)
   {
-    using Activity? activity = KrakenarActivitySource.Instance.StartActivity(nameof(PublishOutboxEventsJob));
+    using Activity? activity = KrakenarActivity.Start(nameof(PublishOutboxEventsJob));
     activity?.SetTag("krakenar.job.name", nameof(PublishOutboxEventsJob));
 
     try
@@ -24,11 +24,7 @@ internal sealed class PublishOutboxEventsJob : IJob
     }
     catch (Exception exception)
     {
-      if (activity is not null)
-      {
-        activity.SetStatus(ActivityStatusCode.Error, exception.Message);
-        activity.AddException(exception);
-      }
+      KrakenarActivity.Fail(activity, exception);
       throw;
     }
   }

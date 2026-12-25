@@ -6,7 +6,7 @@ using Quartz;
 namespace Krakenar.Infrastructure.Tokens;
 
 [Trait(Traits.Category, Categories.Unit)]
-[Collection(nameof(KrakenarActivitySourceCollection))]
+[Collection(nameof(KrakenarActivityCollection))]
 public class PurgeTokenBlacklistJobTests
 {
   private static readonly Type JobType = typeof(ITokenBlacklist).Assembly

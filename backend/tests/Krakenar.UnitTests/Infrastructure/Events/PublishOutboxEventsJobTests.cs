@@ -6,7 +6,7 @@ using Quartz;
 namespace Krakenar.Infrastructure.Events;
 
 [Trait(Traits.Category, Categories.Unit)]
-[Collection(nameof(KrakenarActivitySourceCollection))]
+[Collection(nameof(KrakenarActivityCollection))]
 public class PublishOutboxEventsJobTests
 {
   private static readonly Type JobType = typeof(IOutboxWorker).Assembly

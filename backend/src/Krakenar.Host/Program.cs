@@ -2,6 +2,8 @@
 using Krakenar.Core.Platform.Commands;
 using Krakenar.EntityFrameworkCore;
 using Krakenar.Host.Settings;
+using Krakenar.OpenTelemetry;
+using Microsoft.Extensions.Logging.Console;
 
 namespace Krakenar.Host;
 
@@ -13,15 +15,14 @@ internal class Program
     IConfiguration configuration = builder.Configuration;
     IWebHostEnvironment environment = builder.Environment;
 
-    #region TODO(fpion): implement
-    //if (!environment.IsDevelopment())
-    //{
-    //  builder.Logging.AddFilter<ConsoleLoggerProvider>(null, LogLevel.None);
-    //}
-    #endregion
-
     Startup startup = new(configuration, environment);
     startup.ConfigureServices(builder.Services);
+
+    OpenTelemetrySettings settings = OpenTelemetrySettings.Initialize(configuration);
+    if (!environment.IsDevelopment() && !string.IsNullOrWhiteSpace(settings.OtlpEndpoint))
+    {
+      builder.Logging.AddFilter<ConsoleLoggerProvider>(category: null, LogLevel.None);
+    }
 
     WebApplication application = builder.Build();
 

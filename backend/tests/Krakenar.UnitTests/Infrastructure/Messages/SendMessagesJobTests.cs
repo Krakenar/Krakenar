@@ -6,7 +6,7 @@ using Quartz;
 namespace Krakenar.Infrastructure.Messages;
 
 [Trait(Traits.Category, Categories.Unit)]
-[Collection(nameof(KrakenarActivitySourceCollection))]
+[Collection(nameof(KrakenarActivityCollection))]
 public class SendMessagesJobTests
 {
   private static readonly Type JobType = typeof(IMessageWorker).Assembly
