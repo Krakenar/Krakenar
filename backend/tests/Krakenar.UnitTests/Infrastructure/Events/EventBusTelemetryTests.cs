@@ -21,7 +21,7 @@ public class EventBusTelemetryTests
     using ServiceProvider provider = BuildProvider(handler.Object);
     EventBus bus = new(provider);
 
-    await bus.PublishAsync(@event, _cancellationToken);
+    await bus.PublishAsync(@event, linkedContext: null, _cancellationToken);
 
     Activity activity = collector.Single(nameof(RoleDeleted));
     Assert.Equal(nameof(RoleDeleted), activity.GetTagItem("krakenar.domain_event.name"));
@@ -38,7 +38,7 @@ public class EventBusTelemetryTests
     using ServiceProvider provider = BuildProvider(handler.Object);
     EventBus bus = new(provider);
 
-    await Assert.ThrowsAsync<InvalidOperationException>(() => bus.PublishAsync(@event, _cancellationToken));
+    await Assert.ThrowsAsync<InvalidOperationException>(() => bus.PublishAsync(@event, linkedContext: null, _cancellationToken));
 
     Activity activity = collector.Single(nameof(RoleDeleted));
     Assert.Equal(ActivityStatusCode.Error, activity.Status);

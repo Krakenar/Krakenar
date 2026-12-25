@@ -1,3 +1,4 @@
+using Krakenar.Core;
 using Krakenar.Core.Messages;
 using Krakenar.Infrastructure;
 using Microsoft.Extensions.Configuration;
@@ -7,6 +8,7 @@ using Moq;
 namespace Krakenar.Infrastructure.Messages;
 
 [Trait(Traits.Category, Categories.Unit)]
+[Collection(nameof(KrakenarActivityCollection))]
 public class MessageWorkerTests : IDisposable
 {
   private readonly CancellationToken _cancellationToken = default;
@@ -93,6 +95,27 @@ public class MessageWorkerTests : IDisposable
     await _worker.ProcessAsync(_cancellationToken);
 
     _messageProcessor.Verify(x => x.ProcessAsync(first, _cancellationToken), Times.Once);
+    _messageProcessor.Verify(x => x.ProcessAsync(second, _cancellationToken), Times.Once);
+  }
+
+  [Fact(DisplayName = "ProcessAsync: it should mark the current activity as failed when a processor throws.")]
+  public async Task Given_ProcessorFailure_When_ProcessAsync_Then_CurrentActivityFailed()
+  {
+    using ActivityCollector collector = new();
+    MessageId first = MessageId.NewId(realmId: null);
+    MessageId second = MessageId.NewId(realmId: null);
+    _messageQuerier.Setup(x => x.FindDuePendingIdsAsync(10, _cancellationToken)).ReturnsAsync([first, second]);
+    _messageProcessor.Setup(x => x.ProcessAsync(first, _cancellationToken)).ThrowsAsync(new InvalidOperationException("processor failed"));
+    _messageProcessor.Setup(x => x.ProcessAsync(second, _cancellationToken)).Returns(Task.CompletedTask);
+
+    using (KrakenarActivity.Start("SendMessagesJob"))
+    {
+      await _worker.ProcessAsync(_cancellationToken);
+    }
+
+    Activity recorded = collector.Single("SendMessagesJob");
+    Assert.Equal(ActivityStatusCode.Error, recorded.Status);
+    Assert.Equal("processor failed", recorded.StatusDescription);
     _messageProcessor.Verify(x => x.ProcessAsync(second, _cancellationToken), Times.Once);
   }
 }

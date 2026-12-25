@@ -1,4 +1,5 @@
-﻿using Krakenar.Core.Messages;
+﻿using Krakenar.Core;
+using Krakenar.Core.Messages;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -43,6 +44,7 @@ internal sealed class MessageWorker : IMessageWorker
       }
       catch (Exception exception)
       {
+        KrakenarActivity.Fail(Activity.Current, exception);
         _logger.LogError(exception, "An exception occurred while processing message 'Id={MessageId}'.", messageId);
       }
     }

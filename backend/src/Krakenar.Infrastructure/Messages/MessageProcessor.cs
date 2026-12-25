@@ -69,9 +69,11 @@ internal sealed class MessageProcessor : IMessageProcessor
       {
         data = exception.ProviderData;
       }
+      KrakenarActivity.Fail(Activity.Current, exception);
     }
     catch (Exception exception)
     {
+      KrakenarActivity.Fail(Activity.Current, exception);
       _logger.LogError(exception, "An exception occurred while processing message 'Id={MessageId}'.", message.Id);
     }
 

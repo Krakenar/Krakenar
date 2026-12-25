@@ -12,6 +12,7 @@ using Logitar;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using System.Diagnostics;
 
 namespace Krakenar.Events;
 
@@ -220,6 +221,35 @@ public class OutboxIntegrationTests : IntegrationTests
     OutboxEntity unchanged = Assert.Single(await LoadOutboxAsync(StreamIdOf(role)));
     Assert.Null(unchanged.PublishedOn);
     Assert.Equal(1, unchanged.Attempts);
+  }
+
+  [Fact(DisplayName = "It should mark the current activity as failed when a handler fails.")]
+  public async Task Given_HandlerFailure_When_Publish_Then_CurrentActivityFailed()
+  {
+    List<Activity> activities = [];
+    using ActivityListener listener = new()
+    {
+      ShouldListenTo = static source => source.Name == KrakenarActivity.Name,
+      Sample = static (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+      ActivityStopped = activity => activities.Add(activity)
+    };
+    ActivitySource.AddActivityListener(listener);
+
+    RoleDto role = await CreateRoleAsync("editor");
+    _handlerControl.ShouldFail = true;
+    _handlerControl.ErrorMessage = "handler failed";
+
+    using (KrakenarActivity.Start("PublishOutboxEventsJob"))
+    {
+      await _outboxWorker.PublishAsync();
+    }
+
+    Activity recorded = Assert.Single(activities, item => item.OperationName == "PublishOutboxEventsJob");
+    Assert.Equal(ActivityStatusCode.Error, recorded.Status);
+    Assert.Equal("handler failed", recorded.StatusDescription);
+    OutboxEntity outbox = Assert.Single(await LoadOutboxAsync(StreamIdOf(role)));
+    Assert.Null(outbox.PublishedOn);
+    Assert.Equal(1, outbox.Attempts);
   }
 
   [Fact(DisplayName = "It should publish at most one hundred due outbox rows.")]
