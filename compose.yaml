@@ -1,8 +1,8 @@
 name: krakenar
 services:
-  krakenar_postgres:
+  postgres:
     image: postgres
-    container_name: Krakenar_postgres
+    container_name: krakenar_postgres
     restart: unless-stopped
     environment:
       POSTGRES_PASSWORD: w7eZ5fSW6KQpdBX2
@@ -11,18 +11,18 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
-  krakenar:
+  host:
     build:
       context: ./backend
-      dockerfile: /src/Krakenar/Dockerfile
-    image: krakenar
-    container_name: Krakenar
+      dockerfile: /src/Krakenar.Host/Dockerfile
+    image: host
+    container_name: krakenar_host
     depends_on:
-      - krakenar_postgres
+      - postgres
     restart: unless-stopped
     environment:
       ASPNETCORE_Environment: Development
-      POSTGRESQLCONNSTR_Krakenar: User ID=postgres;Password=w7eZ5fSW6KQpdBX2;Host=krakenar_postgres;Port=5432;Database=Krakenar;
+      POSTGRESQLCONNSTR_Krakenar: User ID=postgres;Password=w7eZ5fSW6KQpdBX2;Host=postgres;Port=5432;Database=Krakenar;
     ports:
       - 8096:8080
 
