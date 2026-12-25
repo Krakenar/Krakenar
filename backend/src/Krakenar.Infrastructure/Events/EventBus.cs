@@ -13,11 +13,19 @@ public class EventBus : IEventBus
     ServiceProvider = serviceProvider;
   }
 
-  public virtual async Task PublishAsync(DomainEvent @event, ActivityContext? linkedContext, CancellationToken cancellationToken)
+  public virtual async Task PublishAsync(DomainEvent @event, long? eventId, Guid? id, ActivityContext? linkedContext, CancellationToken cancellationToken)
   {
     string name = @event.GetType().Name;
     using Activity? activity = linkedContext is { } context ? KrakenarActivity.Start(name, context) : KrakenarActivity.Start(name);
     activity?.SetTag("krakenar.domain_event.name", name);
+    if (id.HasValue)
+    {
+      activity?.SetTag("krakenar.domain_event.id", id.Value);
+    }
+    if (eventId.HasValue)
+    {
+      activity?.SetTag("krakenar.domain_event.event_id", eventId.Value);
+    }
 
     try
     {

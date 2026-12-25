@@ -25,7 +25,29 @@ public class EventBusTelemetryTests
 
     Activity activity = collector.Single(nameof(RoleDeleted));
     Assert.Equal(nameof(RoleDeleted), activity.GetTagItem("krakenar.domain_event.name"));
+    Assert.Null(activity.GetTagItem("krakenar.domain_event.id"));
+    Assert.Null(activity.GetTagItem("krakenar.domain_event.event_id"));
     Assert.Equal(ActivityStatusCode.Unset, activity.Status);
+  }
+
+  [Fact(DisplayName = "PublishAsync: it should tag the domain event span with the persisted identifiers.")]
+  public async Task Given_PersistedIdentifiers_When_PublishAsync_Then_DomainEventSpanTagged()
+  {
+    using ActivityCollector collector = new();
+    RoleDeleted @event = new();
+    Guid id = Guid.NewGuid();
+    const long eventId = 42;
+    Mock<IEventHandler<RoleDeleted>> handler = new();
+    handler.Setup(x => x.HandleAsync(@event, _cancellationToken)).Returns(Task.CompletedTask);
+    using ServiceProvider provider = BuildProvider(handler.Object);
+    EventBus bus = new(provider);
+
+    await bus.PublishAsync(@event, linkedContext: null, _cancellationToken, id, eventId);
+
+    Activity activity = collector.Single(nameof(RoleDeleted));
+    Assert.Equal(nameof(RoleDeleted), activity.GetTagItem("krakenar.domain_event.name"));
+    Assert.Equal(id, activity.GetTagItem("krakenar.domain_event.id"));
+    Assert.Equal(eventId, activity.GetTagItem("krakenar.domain_event.event_id"));
   }
 
   [Fact(DisplayName = "PublishAsync: it should mark the domain event span as failed when a handler throws.")]

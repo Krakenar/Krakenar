@@ -250,6 +250,11 @@ public class OutboxIntegrationTests : IntegrationTests
     OutboxEntity outbox = Assert.Single(await LoadOutboxAsync(StreamIdOf(role)));
     Assert.Null(outbox.PublishedOn);
     Assert.Equal(1, outbox.Attempts);
+
+    EventEntity persisted = Assert.Single(await LoadEventsAsync(StreamIdOf(role)));
+    Activity domainEvent = Assert.Single(activities, item => item.OperationName == nameof(RoleCreated));
+    Assert.Equal(persisted.Id, domainEvent.GetTagItem("krakenar.domain_event.id"));
+    Assert.Equal(persisted.EventId, domainEvent.GetTagItem("krakenar.domain_event.event_id"));
   }
 
   [Fact(DisplayName = "It should publish at most one hundred due outbox rows.")]
