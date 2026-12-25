@@ -239,9 +239,9 @@ public class OutboxIntegrationTests : IntegrationTests
       role = await CreateRoleAsync("editor");
     }
 
-    Activity command = Assert.Single(activities, item => item.OperationName == "CreateOrReplaceRoleCommand");
     OutboxEntity outbox = Assert.Single(await LoadOutboxAsync(StreamIdOf(role)));
-    Assert.Equal(command.Id, outbox.TraceParent);
+    Activity command = SingleActivity(activities, item => item.Id == outbox.TraceParent);
+    Assert.Equal("CreateOrReplaceRoleCommand", command.OperationName);
     Assert.Equal(command.TraceStateString, outbox.TraceState);
   }
 
@@ -252,23 +252,23 @@ public class OutboxIntegrationTests : IntegrationTests
     using ActivityListener listener = ListenToKrakenarActivities(activities);
 
     RoleDto role = await CreateRoleAsync("editor");
-    Activity command = Assert.Single(activities, item => item.OperationName == "CreateOrReplaceRoleCommand");
     EventEntity persisted = Assert.Single(await LoadEventsAsync(StreamIdOf(role)));
+    OutboxEntity stored = Assert.Single(await LoadOutboxAsync(StreamIdOf(role)));
+    Activity command = SingleActivity(activities, item => item.Id == stored.TraceParent);
+    Assert.Equal("CreateOrReplaceRoleCommand", command.OperationName);
 
     using (KrakenarActivity.Start("PublishOutboxEventsJob"))
     {
       await _outboxWorker.PublishAsync();
     }
 
-    Activity job = Assert.Single(activities, item => item.OperationName == "PublishOutboxEventsJob");
-    Activity domainEvent = Assert.Single(activities, item => item.OperationName == nameof(RoleCreated));
-    Assert.Equal(job.SpanId, domainEvent.ParentSpanId);
+    Activity domainEvent = SingleDomainEvent(activities, persisted.Id);
+    Activity job = SingleActivity(activities, item => item.OperationName == "PublishOutboxEventsJob" && item.SpanId == domainEvent.ParentSpanId);
     Assert.Equal(job.TraceId, domainEvent.TraceId);
     Assert.NotEqual(command.TraceId, domainEvent.TraceId);
     ActivityLink link = Assert.Single(domainEvent.Links);
     Assert.Equal(command.TraceId, link.Context.TraceId);
     Assert.Equal(command.SpanId, link.Context.SpanId);
-    Assert.Equal(persisted.Id, domainEvent.GetTagItem("krakenar.domain_event.id"));
   }
 
   [Fact(DisplayName = "It should publish an outbox event when the stored trace parent is invalid.")]
@@ -278,6 +278,7 @@ public class OutboxIntegrationTests : IntegrationTests
     using ActivityListener listener = ListenToKrakenarActivities(activities);
 
     RoleDto role = await CreateRoleAsync("editor");
+    EventEntity persisted = Assert.Single(await LoadEventsAsync(StreamIdOf(role)));
     await SetTraceParentAsync(StreamIdOf(role), "not-a-trace-parent");
 
     using (KrakenarActivity.Start("PublishOutboxEventsJob"))
@@ -287,7 +288,7 @@ public class OutboxIntegrationTests : IntegrationTests
 
     OutboxEntity outbox = Assert.Single(await LoadOutboxAsync(StreamIdOf(role)));
     Assert.NotNull(outbox.PublishedOn);
-    Activity domainEvent = Assert.Single(activities, item => item.OperationName == nameof(RoleCreated));
+    Activity domainEvent = SingleDomainEvent(activities, persisted.Id);
     Assert.Empty(domainEvent.Links);
     Assert.Single(_handlerControl.Received);
   }
@@ -307,16 +308,14 @@ public class OutboxIntegrationTests : IntegrationTests
       await _outboxWorker.PublishAsync();
     }
 
-    Activity recorded = Assert.Single(activities, item => item.OperationName == "PublishOutboxEventsJob");
+    EventEntity persisted = Assert.Single(await LoadEventsAsync(StreamIdOf(role)));
+    Activity domainEvent = SingleDomainEvent(activities, persisted.Id);
+    Activity recorded = SingleActivity(activities, item => item.OperationName == "PublishOutboxEventsJob" && item.SpanId == domainEvent.ParentSpanId);
     Assert.Equal(ActivityStatusCode.Error, recorded.Status);
     Assert.Equal("handler failed", recorded.StatusDescription);
     OutboxEntity outbox = Assert.Single(await LoadOutboxAsync(StreamIdOf(role)));
     Assert.Null(outbox.PublishedOn);
     Assert.Equal(1, outbox.Attempts);
-
-    EventEntity persisted = Assert.Single(await LoadEventsAsync(StreamIdOf(role)));
-    Activity domainEvent = Assert.Single(activities, item => item.OperationName == nameof(RoleCreated));
-    Assert.Equal(persisted.Id, domainEvent.GetTagItem("krakenar.domain_event.id"));
   }
 
   [Fact(DisplayName = "It should publish at most one hundred due outbox rows.")]
@@ -363,10 +362,29 @@ public class OutboxIntegrationTests : IntegrationTests
     {
       ShouldListenTo = static source => source.Name == KrakenarActivity.Name,
       Sample = static (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
-      ActivityStopped = activity => activities.Add(activity)
+      ActivityStopped = activity =>
+      {
+        lock (activities)
+        {
+          activities.Add(activity);
+        }
+      }
     };
     ActivitySource.AddActivityListener(listener);
     return listener;
+  }
+
+  private static Activity SingleDomainEvent(List<Activity> activities, Guid id)
+    => SingleActivity(activities, item => item.OperationName == nameof(RoleCreated) && Equals(item.GetTagItem("krakenar.domain_event.id"), id));
+
+  private static Activity SingleActivity(List<Activity> activities, Func<Activity, bool> predicate)
+  {
+    Activity[] snapshot;
+    lock (activities)
+    {
+      snapshot = [.. activities];
+    }
+    return Assert.Single(snapshot, activity => predicate(activity));
   }
 
   private async Task<EventEntity[]> LoadEventsAsync(StreamId streamId)
