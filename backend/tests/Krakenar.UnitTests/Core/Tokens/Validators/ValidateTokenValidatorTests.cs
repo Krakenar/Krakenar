@@ -49,4 +49,23 @@ public class ValidateTokenValidatorTests
     Assert.False(longResult.IsValid);
     Assert.Contains(longResult.Errors, e => e.PropertyName == nameof(ValidateTokenPayload.Secret) && e.ErrorCode == "LengthValidator");
   }
+
+  [Fact(DisplayName = "Validate: it should succeed when Token is at the maximum length.")]
+  public void Given_MaximumTokenLength_When_Validate_Then_Valid()
+  {
+    ValidateTokenPayload payload = new(new string('a', 8 * 1024));
+
+    Assert.True(_validator.Validate(payload).IsValid);
+  }
+
+  [Fact(DisplayName = "Validate: it should fail when Token exceeds the maximum length.")]
+  public void Given_TokenTooLong_When_Validate_Then_MaximumLengthValidator()
+  {
+    ValidateTokenPayload payload = new(new string('a', 8 * 1024 + 1));
+
+    ValidationResult result = _validator.Validate(payload);
+
+    Assert.False(result.IsValid);
+    Assert.Contains(result.Errors, e => e.PropertyName == nameof(ValidateTokenPayload.Token) && e.ErrorCode == "MaximumLengthValidator");
+  }
 }

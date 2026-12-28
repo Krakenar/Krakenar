@@ -55,7 +55,7 @@ public class CreateTokenValidatorTests
     ValidationResult result = _validator.Validate(payload);
 
     Assert.False(result.IsValid);
-    Assert.Contains(result.Errors, e => e.PropertyName == nameof(CreateTokenPayload.LifetimeSeconds) && e.ErrorCode == "GreaterThanValidator");
+    Assert.Contains(result.Errors, e => e.PropertyName.StartsWith(nameof(CreateTokenPayload.LifetimeSeconds), StringComparison.Ordinal) && e.ErrorCode == "InclusiveBetweenValidator");
   }
 
   [Fact(DisplayName = "Validate: it should fail when Secret is outside [MinimumLength, MaximumLength].")]
@@ -106,5 +106,57 @@ public class CreateTokenValidatorTests
 
     Assert.False(result.IsValid);
     Assert.Contains(result.Errors, e => e.PropertyName.StartsWith(nameof(CreateTokenPayload.Claims)));
+  }
+
+  [Theory(DisplayName = "Validate: it should fail when Algorithm is not permitted.")]
+  [InlineData("none")]
+  [InlineData("RS256")]
+  [InlineData("HS257")]
+  public void Given_UnknownAlgorithm_When_Validate_Then_Invalid(string algorithm)
+  {
+    CreateTokenPayload payload = new() { Algorithm = algorithm };
+
+    ValidationResult result = _validator.Validate(payload);
+
+    Assert.False(result.IsValid);
+    Assert.Contains(result.Errors, e => e.PropertyName == nameof(CreateTokenPayload.Algorithm) && e.ErrorCode == "TokenAlgorithmValidator");
+  }
+
+  [Fact(DisplayName = "Validate: it should fail when Algorithm exceeds the maximum length.")]
+  public void Given_AlgorithmTooLong_When_Validate_Then_MaximumLengthValidator()
+  {
+    CreateTokenPayload payload = new() { Algorithm = "HS2567" };
+
+    ValidationResult result = _validator.Validate(payload);
+
+    Assert.Contains(result.Errors, e => e.PropertyName == nameof(CreateTokenPayload.Algorithm) && e.ErrorCode == "MaximumLengthValidator");
+  }
+
+  [Fact(DisplayName = "Validate: it should succeed when LifetimeSeconds is at the maximum.")]
+  public void Given_MaximumLifetimeSeconds_When_Validate_Then_Valid()
+  {
+    CreateTokenPayload payload = new() { LifetimeSeconds = 365 * 24 * 60 * 60 };
+
+    Assert.True(_validator.Validate(payload).IsValid);
+  }
+
+  [Fact(DisplayName = "Validate: it should fail when LifetimeSeconds exceeds the maximum.")]
+  public void Given_LifetimeSecondsTooLarge_When_Validate_Then_InclusiveBetweenValidator()
+  {
+    CreateTokenPayload payload = new() { LifetimeSeconds = 365 * 24 * 60 * 60 + 1 };
+
+    ValidationResult result = _validator.Validate(payload);
+
+    Assert.Contains(result.Errors, e => e.PropertyName.StartsWith(nameof(CreateTokenPayload.LifetimeSeconds), StringComparison.Ordinal) && e.ErrorCode == "InclusiveBetweenValidator");
+  }
+
+  [Fact(DisplayName = "Validate: it should fail when Audience or Issuer exceeds Url.MaximumLength.")]
+  public void Given_AudienceOrIssuerTooLong_When_Validate_Then_MaximumLengthValidator()
+  {
+    CreateTokenPayload tooLongAudience = new() { Audience = new string('a', Url.MaximumLength + 1) };
+    CreateTokenPayload tooLongIssuer = new() { Issuer = new string('b', Url.MaximumLength + 1) };
+
+    Assert.Contains(_validator.Validate(tooLongAudience).Errors, e => e.PropertyName == nameof(CreateTokenPayload.Audience) && e.ErrorCode == "MaximumLengthValidator");
+    Assert.Contains(_validator.Validate(tooLongIssuer).Errors, e => e.PropertyName == nameof(CreateTokenPayload.Issuer) && e.ErrorCode == "MaximumLengthValidator");
   }
 }

@@ -2,6 +2,7 @@
 
 public sealed class RefreshToken
 {
+  public const int EncodedLength = 69;
   public const int SecretLength = 256 / 8;
   private const string Prefix = "RT";
   private const char Separator = '.';

@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using Krakenar.Core.Validation;
 
 namespace Krakenar.Web.Settings;
 
@@ -11,8 +12,8 @@ internal sealed record AccessTokenSettings
   {
     public Validator()
     {
-      RuleFor(x => x.Type).NotEmpty();
-      RuleFor(x => x.LifetimeSeconds).GreaterThan(0);
+      RuleFor(x => x.Type).TokenType();
+      RuleFor(x => x.LifetimeSeconds).TokenLifetime();
     }
   }
 }

@@ -1,4 +1,4 @@
-using Krakenar.Contracts;
+﻿using Krakenar.Contracts;
 using Krakenar.Contracts.Realms;
 using Krakenar.Contracts.Search;
 using Krakenar.Web.Models.Realm;
@@ -45,6 +45,7 @@ public sealed class RealmController : ControllerBase
   [HttpGet("slug:{uniqueSlug}")]
   public async Task<ActionResult<RealmDto>> ReadAsync(string uniqueSlug, CancellationToken cancellationToken)
   {
+    QueryParameterValidator.ValidateSlug(uniqueSlug);
     RealmDto? realm = await _realmService.ReadAsync(id: null, uniqueSlug, new RequestOptions(cancellationToken));
     return realm is null ? NotFound() : Ok(realm);
   }

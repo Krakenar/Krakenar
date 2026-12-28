@@ -29,6 +29,13 @@ public class PublishedContentController : ControllerBase
   [HttpGet("types/{contentType}/published/name:{uniqueName}")]
   public async Task<ActionResult<PublishedContentDto>> ReadAsync(string contentType, string uniqueName, string? language, CancellationToken cancellationToken)
   {
+    QueryParameterValidator.ValidateIdentifier(contentType);
+    QueryParameterValidator.ValidateUniqueName(uniqueName);
+    if (!string.IsNullOrEmpty(language))
+    {
+      QueryParameterValidator.ValidateIdOrLocale(language);
+    }
+
     PublishedContentKey key = new(contentType, uniqueName, language);
     PublishedContentDto? content = await _publishedContentService.ReadAsync(id: null, key, new RequestOptions(cancellationToken));
     return content is null ? NotFound() : Ok(content);

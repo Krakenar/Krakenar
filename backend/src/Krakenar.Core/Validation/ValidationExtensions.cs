@@ -52,7 +52,7 @@ public static class ValidationExtensions
 
   public static IRuleBuilderOptions<T, string> Password<T>(this IRuleBuilder<T, string> ruleBuilder, IPasswordSettings settings)
   {
-    IRuleBuilderOptions<T, string> options = ruleBuilder.NotEmpty();
+    IRuleBuilderOptions<T, string> options = ruleBuilder.NotEmpty().MaximumLength(Passwords.Password.MaximumLength);
     if (settings.RequiredLength > 0)
     {
       options = options.MinimumLength(settings.RequiredLength)
@@ -135,6 +135,41 @@ public static class ValidationExtensions
   public static IRuleBuilderOptions<T, string> TimeZone<T>(this IRuleBuilder<T, string> ruleBuilder)
   {
     return ruleBuilder.NotEmpty().MaximumLength(Localization.TimeZone.MaximumLength).SetValidator(new TimeZoneValidator<T>());
+  }
+
+  public static IRuleBuilderOptions<T, string> Token<T>(this IRuleBuilder<T, string> ruleBuilder)
+  {
+    return ruleBuilder.NotEmpty().MaximumLength(8 * 1024);
+  }
+
+  public static IRuleBuilderOptions<T, string> TokenAlgorithm<T>(this IRuleBuilder<T, string> ruleBuilder)
+  {
+    return ruleBuilder.NotEmpty().MaximumLength(5).SetValidator(new TokenAlgorithmValidator<T>());
+  }
+
+  public static IRuleBuilderOptions<T, string> TokenAudience<T>(this IRuleBuilder<T, string> ruleBuilder)
+  {
+    return ruleBuilder.NotEmpty().MaximumLength(Core.Url.MaximumLength);
+  }
+
+  public static IRuleBuilderOptions<T, string> TokenIssuer<T>(this IRuleBuilder<T, string> ruleBuilder)
+  {
+    return ruleBuilder.NotEmpty().MaximumLength(Core.Url.MaximumLength);
+  }
+
+  public static IRuleBuilderOptions<T, int> TokenLifetime<T>(this IRuleBuilder<T, int> ruleBuilder)
+  {
+    return ruleBuilder.InclusiveBetween(1, 365 * 24 * 60 * 60);
+  }
+
+  public static IRuleBuilderOptions<T, string> TokenSubject<T>(this IRuleBuilder<T, string> ruleBuilder)
+  {
+    return ruleBuilder.NotEmpty().MaximumLength(byte.MaxValue);
+  }
+
+  public static IRuleBuilderOptions<T, string> TokenType<T>(this IRuleBuilder<T, string> ruleBuilder)
+  {
+    return ruleBuilder.NotEmpty().MaximumLength(byte.MaxValue);
   }
 
   public static IRuleBuilderOptions<T, string> UniqueName<T>(this IRuleBuilder<T, string> ruleBuilder, IUniqueNameSettings settings)

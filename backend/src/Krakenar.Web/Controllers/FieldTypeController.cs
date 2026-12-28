@@ -1,4 +1,4 @@
-using Krakenar.Contracts;
+﻿using Krakenar.Contracts;
 using Krakenar.Contracts.Fields;
 using Krakenar.Contracts.Search;
 using Krakenar.Web.Models.FieldType;
@@ -45,6 +45,7 @@ public sealed class FieldTypeController : ControllerBase
   [HttpGet("name:{uniqueName}")]
   public async Task<ActionResult<FieldTypeDto>> ReadAsync(string uniqueName, CancellationToken cancellationToken)
   {
+    QueryParameterValidator.ValidateUniqueName(uniqueName);
     FieldTypeDto? fieldType = await _fieldTypeService.ReadAsync(id: null, uniqueName, new RequestOptions(cancellationToken));
     return fieldType is null ? NotFound() : Ok(fieldType);
   }

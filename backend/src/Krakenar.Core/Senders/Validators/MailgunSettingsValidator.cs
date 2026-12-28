@@ -5,9 +5,11 @@ namespace Krakenar.Core.Senders.Validators;
 
 public sealed class MailgunSettingsValidator : AbstractValidator<IMailgunSettings>
 {
-  public MailgunSettingsValidator()
+  private const int MaximumLength = byte.MaxValue;
+
+  public MailgunSettingsValidator(bool encrypted = false)
   {
-    RuleFor(x => x.ApiKey).NotEmpty();
-    RuleFor(x => x.DomainName).NotEmpty();
+    RuleFor(x => x.ApiKey).NotEmpty().MaximumLength(encrypted ? MaximumLength * 2 : MaximumLength);
+    RuleFor(x => x.DomainName).NotEmpty().MaximumLength(MaximumLength);
   }
 }

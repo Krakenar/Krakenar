@@ -7,7 +7,7 @@ public sealed class SwapFieldDefinitionsValidator : AbstractValidator<SwapFieldD
 {
   public SwapFieldDefinitionsValidator()
   {
-    RuleFor(x => x.First).NotEmpty();
-    RuleFor(x => x.Second).NotEmpty().NotEqual(x => x.First);
+    RuleFor(x => x.First).NotEmpty().MaximumLength(Identifier.MaximumLength);
+    RuleFor(x => x.Second).NotEmpty().MaximumLength(Identifier.MaximumLength).NotEqual(x => x.First);
   }
 }

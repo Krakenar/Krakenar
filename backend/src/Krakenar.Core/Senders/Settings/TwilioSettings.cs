@@ -17,6 +17,6 @@ public sealed record TwilioSettings : SenderSettings, ITwilioSettings
   {
     AccountSid = accountSid.Trim();
     AuthenticationToken = authenticationToken.Trim();
-    new TwilioSettingsValidator().ValidateAndThrow(this);
+    new TwilioSettingsValidator(encrypted: true).ValidateAndThrow(this);
   }
 }

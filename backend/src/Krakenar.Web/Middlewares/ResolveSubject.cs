@@ -36,7 +36,7 @@ public sealed class ResolveSubject
       }
 
       string? value = values.SingleOrDefault();
-      if (string.IsNullOrWhiteSpace(value))
+      if (!IsValid(value))
       {
         ValidationFailure failure = CreateFailure(value);
         failure.ErrorMessage = "The subject header value is not valid.";
@@ -44,7 +44,7 @@ public sealed class ResolveSubject
       }
 
       bool parsed = Guid.TryParse(value, out Guid id);
-      int index = value.IndexOf(':');
+      int index = value!.IndexOf(':');
       CustomIdentifierDto? customIdentifier = index < 0 ? null : new(value[..index], value[(index + 1)..]);
       UserDto user = await userService.ReadAsync(parsed ? id : null, value, customIdentifier)
         ?? throw new EntityNotFoundException(applicationContext.RealmId, User.EntityType, value, Headers.Subject);
@@ -61,4 +61,22 @@ public sealed class ResolveSubject
     ErrorCode = "InvalidSubjectHeader",
     PropertyName = Headers.Subject
   };
+
+  private static bool IsValid(string? value) // TODO(fpion): refactor
+  {
+    if (string.IsNullOrWhiteSpace(value))
+    {
+      return false;
+    }
+
+    int index = value.IndexOf(':');
+    if (index < 0)
+    {
+      return value.Length <= UniqueName.MaximumLength;
+    }
+
+    string identifierKey = value[..index];
+    string identifierValue = value[(index + 1)..];
+    return identifierKey.Length <= Identifier.MaximumLength && identifierValue.Length <= CustomIdentifierValue.MaximumLength;
+  }
 }

@@ -10,7 +10,7 @@ public sealed class CreateOrReplaceContentValidator : AbstractValidator<CreateOr
 {
   public CreateOrReplaceContentValidator(IUniqueNameSettings uniqueNameSettings)
   {
-    RuleFor(x => x.ContentType).NotEmpty();
+    RuleFor(x => x.ContentType).NotEmpty().MaximumLength(UniqueName.MaximumLength);
 
     RuleFor(x => x.UniqueName).UniqueName(uniqueNameSettings);
     When(x => !string.IsNullOrWhiteSpace(x.DisplayName), () => RuleFor(x => x.DisplayName!).DisplayName());

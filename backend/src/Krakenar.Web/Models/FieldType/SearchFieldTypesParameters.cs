@@ -1,4 +1,4 @@
-using Krakenar.Contracts.Fields;
+﻿using Krakenar.Contracts.Fields;
 using Krakenar.Web.Models.Search;
 using Microsoft.AspNetCore.Mvc;
 

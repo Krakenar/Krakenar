@@ -1,5 +1,6 @@
 ﻿using FluentValidation;
 using Krakenar.Contracts.Sessions;
+using Krakenar.Core.Passwords;
 using Krakenar.Core.Validation;
 
 namespace Krakenar.Core.Sessions.Validators;
@@ -8,8 +9,8 @@ public sealed class SignInSessionValidator : AbstractValidator<SignInSessionPayl
 {
   public SignInSessionValidator()
   {
-    RuleFor(x => x.Username).NotEmpty();
-    RuleFor(x => x.Password).NotEmpty();
+    RuleFor(x => x.Username).NotEmpty().MaximumLength(UniqueName.MaximumLength);
+    RuleFor(x => x.Password).NotEmpty().MaximumLength(Password.MaximumLength);
 
     RuleForEach(x => x.CustomAttributes).SetValidator(new CustomAttributeValidator());
   }

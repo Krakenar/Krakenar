@@ -42,7 +42,7 @@ public class AuthorizationE2ETests : E2ETests
   [Fact(DisplayName = "Invalid API key should return 401 Unauthorized.")]
   public async Task Given_InvalidApiKey_When_AuthorizeEndpoint_Then_Unauthorized()
   {
-    await AssertUnauthorizedAsync(Schemes.Bearer, "KK.invalid.invalid", "InvalidXApiKey", "Invalid X Api Key",
+    await AssertUnauthorizedAsync(Schemes.Bearer, $"KK.{new string('a', 22)}.{new string('b', 43)}", "InvalidXApiKey", "Invalid X Api Key",
       "The specified API key is not valid.");
   }
 

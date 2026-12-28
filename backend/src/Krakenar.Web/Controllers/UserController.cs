@@ -24,6 +24,7 @@ public sealed class UserController : ControllerBase
   [HttpPut("{id}/roles/{role}")]
   public async Task<ActionResult<UserDto>> AssignRoleAsync(Guid id, string role, CancellationToken cancellationToken)
   {
+    QueryParameterValidator.ValidateIdOrUniqueName(role);
     UserDto user = await _userService.AssignRoleAsync(id, role, new RequestOptions(cancellationToken));
     return Ok(user);
   }
@@ -80,6 +81,7 @@ public sealed class UserController : ControllerBase
   [HttpGet("name:{uniqueName}")]
   public async Task<ActionResult<UserDto>> ReadAsync(string uniqueName, CancellationToken cancellationToken)
   {
+    QueryParameterValidator.ValidateUniqueNameOrEmailAddress(uniqueName);
     UserDto? user = await _userService.ReadAsync(id: null, uniqueName, customIdentifier: null, new RequestOptions(cancellationToken));
     return user is null ? NotFound() : Ok(user);
   }
@@ -87,6 +89,9 @@ public sealed class UserController : ControllerBase
   [HttpGet("identifier/key:{key}/value:{value}")]
   public async Task<ActionResult<UserDto>> ReadAsync(string key, string value, CancellationToken cancellationToken)
   {
+    QueryParameterValidator.ValidateIdentifier(key);
+    QueryParameterValidator.ValidateCustomIdentifierValue(value);
+
     UserDto? user = await _userService.ReadAsync(id: null, uniqueName: null, new CustomIdentifierDto(key, value), new RequestOptions(cancellationToken));
     return user is null ? NotFound() : Ok(user);
   }
@@ -109,6 +114,7 @@ public sealed class UserController : ControllerBase
   [HttpDelete("{id}/identifiers/key:{key}")]
   public async Task<ActionResult<UserDto>> RemoveIdentifierAsync(Guid id, string key, CancellationToken cancellationToken)
   {
+    QueryParameterValidator.ValidateIdentifier(key);
     UserDto user = await _userService.RemoveIdentifierAsync(id, key, new RequestOptions(cancellationToken));
     return Ok(user);
   }
@@ -123,6 +129,7 @@ public sealed class UserController : ControllerBase
   [HttpPut("{id}/identifiers/key:{key}")]
   public async Task<ActionResult<UserDto>> SaveIdentifierAsync(Guid id, string key, [FromBody] SaveUserIdentifierPayload payload, CancellationToken cancellationToken)
   {
+    QueryParameterValidator.ValidateIdentifier(key);
     UserDto user = await _userService.SaveIdentifierAsync(id, key, payload, new RequestOptions(cancellationToken));
     return Ok(user);
   }
@@ -137,6 +144,7 @@ public sealed class UserController : ControllerBase
   [HttpDelete("{id}/roles/{role}")]
   public async Task<ActionResult<UserDto>> UnassignAsync(Guid id, string role, CancellationToken cancellationToken)
   {
+    QueryParameterValidator.ValidateIdOrUniqueName(role);
     UserDto user = await _userService.UnassignAsync(id, role, new RequestOptions(cancellationToken));
     return Ok(user);
   }

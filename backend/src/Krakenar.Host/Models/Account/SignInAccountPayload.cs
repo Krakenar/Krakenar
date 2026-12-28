@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using Krakenar.Core;
 
 namespace Krakenar.Host.Models.Account;
 
@@ -21,8 +22,8 @@ public sealed record SignInAccountPayload
   {
     public Validator()
     {
-      RuleFor(x => x.Username).NotEmpty();
-      RuleFor(x => x.Password).NotEmpty();
+      RuleFor(x => x.Username).NotEmpty().MaximumLength(UniqueName.MaximumLength);
+      RuleFor(x => x.Password).NotEmpty().MaximumLength(Core.Passwords.Password.MaximumLength);
     }
   }
 }

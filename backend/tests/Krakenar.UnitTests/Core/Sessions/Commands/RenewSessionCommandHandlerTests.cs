@@ -74,7 +74,7 @@ public class RenewSessionCommandHandlerTests
   public async Task Given_MalformedToken_When_HandleAsync_Then_InvalidRefreshTokenException()
   {
     InvalidRefreshTokenException exception = await Assert.ThrowsAsync<InvalidRefreshTokenException>(
-      () => _handler.HandleAsync(new RenewSessionCommand(new RenewSessionPayload("not-a-token")), _cancellationToken));
+      () => _handler.HandleAsync(new RenewSessionCommand(new RenewSessionPayload(new string('x', RefreshToken.EncodedLength))), _cancellationToken));
 
     Assert.Equal("The specified value is not a valid refresh token.", exception.Message);
     Assert.NotNull(exception.InnerException);

@@ -31,6 +31,24 @@ public class ResolveRealmE2ETests : E2ETests
     Assert.Equal(problemDetails.Detail, problemDetails.Error.Message);
   }
 
+  [Fact(DisplayName = "Overly long X-Realm header should return 400 Bad Request.")]
+  public async Task Given_OverlyLongRealmHeader_When_ReadConfiguration_Then_BadRequest()
+  {
+    using HttpResponseMessage response = await SendAsync(new string('a', 256));
+    Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+    ProblemDetails problemDetails = await ReadProblemDetailsAsync(response);
+    Assert.Equal("https://tools.ietf.org/html/rfc9110#section-15.5.1", problemDetails.Type);
+    Assert.Equal("Validation", problemDetails.Title);
+    Assert.Equal((int)HttpStatusCode.BadRequest, problemDetails.Status);
+    Assert.EndsWith("/api/configuration", problemDetails.Instance);
+    Assert.Contains("The realm header value is not valid.", problemDetails.Detail);
+
+    Assert.NotNull(problemDetails.Error);
+    Assert.Equal("Validation", problemDetails.Error.Code);
+    Assert.Equal(problemDetails.Detail, problemDetails.Error.Message);
+  }
+
   [Fact(DisplayName = "Multiple X-Realm headers should return 400 Bad Request.")]
   public async Task Given_MultipleRealmHeaders_When_ReadConfiguration_Then_BadRequest()
   {
@@ -90,6 +108,18 @@ public class ResolveRealmE2ETests : E2ETests
     {
       _ = await users.DeleteAsync(created.User.Id, RequestOptions);
     }
+  }
+
+  [Fact(DisplayName = "X-Realm header at the slug maximum length should return 404 Not Found when the realm is unknown.")]
+  public async Task Given_RealmHeaderAtMaximumLength_When_ReadConfiguration_Then_NotFound()
+  {
+    string realm = new('a', 255);
+    using HttpResponseMessage response = await SendAsync(realm);
+    Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+
+    ProblemDetails problemDetails = await ReadProblemDetailsAsync(response);
+    Assert.Equal("EntityNotFound", problemDetails.Error?.Code);
+    Assert.Equal(realm, GetDataString(problemDetails.Error!, "AttemptedValue"));
   }
 
   [Fact(DisplayName = "Unknown X-Realm header should return 404 Not Found.")]

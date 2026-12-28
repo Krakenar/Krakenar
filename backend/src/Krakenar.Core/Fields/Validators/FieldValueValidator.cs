@@ -7,7 +7,7 @@ public sealed class FieldValueValidator : AbstractValidator<KeyValuePair<string,
 {
   public FieldValueValidator()
   {
-    RuleFor(x => x.Key).NotEmpty();
+    RuleFor(x => x.Key).NotEmpty().MaximumLength(Identifier.MaximumLength);
     RuleFor(x => x.Value).FieldValue();
   }
 }

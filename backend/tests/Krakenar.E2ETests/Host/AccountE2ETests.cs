@@ -35,6 +35,15 @@ public class AccountE2ETests : E2ETests
     Assert.Contains("Password", problemDetails.Detail);
   }
 
+  [Fact(DisplayName = "Sign-in should fail when the username or password is too long.")]
+  public async Task Given_OversizedCredentials_When_SignIn_Then_BadRequest()
+  {
+    ProblemDetails problemDetails = await PostAsync("/api/sign/in", new SignInAccountPayload(new string('a', 256), new string('b', 129)), HttpStatusCode.BadRequest);
+    AssertValidation(problemDetails, "/api/sign/in");
+    Assert.Contains("Username", problemDetails.Detail);
+    Assert.Contains("Password", problemDetails.Detail);
+  }
+
   [Fact(DisplayName = "GetToken should fail when the password is incorrect.")]
   public async Task Given_WrongPassword_When_GetToken_Then_Unauthorized()
   {
@@ -46,9 +55,27 @@ public class AccountE2ETests : E2ETests
   [Fact(DisplayName = "GetToken should fail when the refresh token is invalid.")]
   public async Task Given_InvalidRefreshToken_When_GetToken_Then_Unauthorized()
   {
-    GetTokenPayload payload = new("not-a-valid-refresh-token");
+    GetTokenPayload payload = new(new string('x', 69));
     ProblemDetails problemDetails = await PostAsync("/api/auth/token", payload, HttpStatusCode.Unauthorized);
     AssertUnauthorized(problemDetails, "/api/auth/token", "InvalidRefreshToken", "Invalid Refresh Token", "The specified value is not a valid refresh token.");
+  }
+
+  [Fact(DisplayName = "GetToken should fail when the username or password is too long.")]
+  public async Task Given_OversizedCredentials_When_GetToken_Then_BadRequest()
+  {
+    GetTokenPayload payload = new(new SignInAccountPayload(new string('a', 256), new string('b', 129)));
+    ProblemDetails problemDetails = await PostAsync("/api/auth/token", payload, HttpStatusCode.BadRequest);
+    AssertValidation(problemDetails, "/api/auth/token");
+    Assert.Contains("Username", problemDetails.Detail);
+    Assert.Contains("Password", problemDetails.Detail);
+  }
+
+  [Fact(DisplayName = "GetToken should fail when the refresh token length is invalid.")]
+  public async Task Given_RefreshTokenWrongLength_When_GetToken_Then_BadRequest()
+  {
+    ProblemDetails problemDetails = await PostAsync("/api/auth/token", new GetTokenPayload(new string('x', 70)), HttpStatusCode.BadRequest);
+    AssertValidation(problemDetails, "/api/auth/token");
+    Assert.Contains("RefreshToken", problemDetails.Detail);
   }
 
   [Fact(DisplayName = "GetToken should fail when neither credentials nor refresh token are specified.")]
@@ -90,7 +117,7 @@ public class AccountE2ETests : E2ETests
   [Fact(DisplayName = "GetToken should return InvalidCredentials for an invalid refresh token when ExposeErrorDetail is false.")]
   public async Task Given_InvalidRefreshToken_When_GetTokenWithoutErrorDetail_Then_InvalidCredentials()
   {
-    ProblemDetails problemDetails = await PostAlternateAsync("/api/auth/token", new GetTokenPayload("not-a-valid-refresh-token"));
+    ProblemDetails problemDetails = await PostAlternateAsync("/api/auth/token", new GetTokenPayload(new string('x', 69)));
     AssertInvalidCredentials(problemDetails, "/api/auth/token");
   }
 

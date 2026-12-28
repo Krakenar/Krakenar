@@ -26,6 +26,22 @@ public class SenderSettingsTests
     Assert.Contains(exception.Errors, e => e.PropertyName == nameof(MailgunSettings.DomainName) && e.ErrorCode == "NotEmptyValidator");
   }
 
+  [Fact(DisplayName = "MailgunSettings: it should accept encrypted ApiKey at twice the maximum length and reject longer values.")]
+  public void Given_MailgunMaximumLength_When_Constructed_Then_BoundaryChecked()
+  {
+    int encryptedMaximumLength = byte.MaxValue * 2;
+    MailgunSettings settings = new(new string('a', encryptedMaximumLength), new string('b', byte.MaxValue));
+
+    Assert.Equal(encryptedMaximumLength, settings.ApiKey.Length);
+    Assert.Equal(byte.MaxValue, settings.DomainName.Length);
+
+    ValidationException apiKeyException = Assert.Throws<ValidationException>(() => new MailgunSettings(new string('a', encryptedMaximumLength + 1), "mg.example.com"));
+    Assert.Contains(apiKeyException.Errors, e => e.PropertyName == nameof(MailgunSettings.ApiKey) && e.ErrorCode == "MaximumLengthValidator");
+
+    ValidationException domainNameException = Assert.Throws<ValidationException>(() => new MailgunSettings("api-key", new string('b', byte.MaxValue + 1)));
+    Assert.Contains(domainNameException.Errors, e => e.PropertyName == nameof(MailgunSettings.DomainName) && e.ErrorCode == "MaximumLengthValidator");
+  }
+
   [Fact(DisplayName = "SendGridSettings: it should trim ApiKey and set Provider to SendGrid.")]
   public void Given_ValidSendGrid_When_Constructed_Then_Trimmed()
   {
@@ -41,6 +57,18 @@ public class SenderSettingsTests
     ValidationException exception = Assert.Throws<ValidationException>(() => new SendGridSettings("   "));
 
     Assert.Contains(exception.Errors, e => e.PropertyName == nameof(SendGridSettings.ApiKey) && e.ErrorCode == "NotEmptyValidator");
+  }
+
+  [Fact(DisplayName = "SendGridSettings: it should accept an encrypted ApiKey at twice the maximum length and reject a longer value.")]
+  public void Given_SendGridMaximumLength_When_Constructed_Then_BoundaryChecked()
+  {
+    int encryptedMaximumLength = byte.MaxValue * 2;
+    SendGridSettings settings = new(new string('a', encryptedMaximumLength));
+
+    Assert.Equal(encryptedMaximumLength, settings.ApiKey.Length);
+
+    ValidationException exception = Assert.Throws<ValidationException>(() => new SendGridSettings(new string('a', encryptedMaximumLength + 1)));
+    Assert.Contains(exception.Errors, e => e.PropertyName == nameof(SendGridSettings.ApiKey) && e.ErrorCode == "MaximumLengthValidator");
   }
 
   [Theory(DisplayName = "SmtpProviderSettings: it should accept boundary ports and trim string fields.")]
@@ -83,6 +111,25 @@ public class SenderSettingsTests
     Assert.Contains(exception.Errors, e => e.PropertyName == nameof(SmtpProviderSettings.Password) && e.ErrorCode == "NotEmptyValidator");
   }
 
+  [Fact(DisplayName = "SmtpProviderSettings: it should accept encrypted Password at twice the maximum length and reject longer values.")]
+  public void Given_SmtpMaximumLengths_When_Constructed_Then_BoundaryChecked()
+  {
+    int encryptedPasswordMaximumLength = 2048;
+    SmtpProviderSettings settings = new(new string('h', byte.MaxValue), 587, SmtpSecurityMode.StartTls, new string('u', byte.MaxValue), new string('p', encryptedPasswordMaximumLength));
+
+    Assert.Equal(byte.MaxValue, settings.Host.Length);
+    Assert.Equal(byte.MaxValue, settings.Username.Length);
+    Assert.Equal(encryptedPasswordMaximumLength, settings.Password.Length);
+
+    ValidationException passwordException = Assert.Throws<ValidationException>(
+      () => new SmtpProviderSettings("smtp.example.com", 587, SmtpSecurityMode.StartTls, "user", new string('p', encryptedPasswordMaximumLength + 1)));
+    Assert.Contains(passwordException.Errors, e => e.PropertyName == nameof(SmtpProviderSettings.Password) && e.ErrorCode == "MaximumLengthValidator");
+
+    ValidationException hostException = Assert.Throws<ValidationException>(
+      () => new SmtpProviderSettings(new string('h', byte.MaxValue + 1), 587, SmtpSecurityMode.StartTls, "user", "pass"));
+    Assert.Contains(hostException.Errors, e => e.PropertyName == nameof(SmtpProviderSettings.Host) && e.ErrorCode == "MaximumLengthValidator");
+  }
+
   [Fact(DisplayName = "TwilioSettings: it should trim values and set Provider to Twilio.")]
   public void Given_ValidTwilio_When_Constructed_Then_Trimmed()
   {
@@ -100,5 +147,21 @@ public class SenderSettingsTests
 
     Assert.Contains(exception.Errors, e => e.PropertyName == nameof(TwilioSettings.AccountSid) && e.ErrorCode == "NotEmptyValidator");
     Assert.Contains(exception.Errors, e => e.PropertyName == nameof(TwilioSettings.AuthenticationToken) && e.ErrorCode == "NotEmptyValidator");
+  }
+
+  [Fact(DisplayName = "TwilioSettings: it should accept encrypted AuthenticationToken at twice the maximum length and reject longer values.")]
+  public void Given_TwilioMaximumLength_When_Constructed_Then_BoundaryChecked()
+  {
+    int encryptedMaximumLength = byte.MaxValue * 2;
+    TwilioSettings settings = new(new string('a', byte.MaxValue), new string('b', encryptedMaximumLength));
+
+    Assert.Equal(byte.MaxValue, settings.AccountSid.Length);
+    Assert.Equal(encryptedMaximumLength, settings.AuthenticationToken.Length);
+
+    ValidationException tokenException = Assert.Throws<ValidationException>(() => new TwilioSettings("AC123", new string('b', encryptedMaximumLength + 1)));
+    Assert.Contains(tokenException.Errors, e => e.PropertyName == nameof(TwilioSettings.AuthenticationToken) && e.ErrorCode == "MaximumLengthValidator");
+
+    ValidationException accountSidException = Assert.Throws<ValidationException>(() => new TwilioSettings(new string('a', byte.MaxValue + 1), "secret"));
+    Assert.Contains(accountSidException.Errors, e => e.PropertyName == nameof(TwilioSettings.AccountSid) && e.ErrorCode == "MaximumLengthValidator");
   }
 }

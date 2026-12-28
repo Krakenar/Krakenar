@@ -1,4 +1,4 @@
-using Krakenar.Contracts;
+﻿using Krakenar.Contracts;
 using Krakenar.Contracts.Localization;
 using Krakenar.Contracts.Search;
 using Krakenar.Web.Models.Language;
@@ -45,6 +45,7 @@ public sealed class LanguageController : ControllerBase
   [HttpGet("locale:{locale}")]
   public async Task<ActionResult<LanguageDto>> ReadAsync(string locale, CancellationToken cancellationToken)
   {
+    QueryParameterValidator.ValidateLocale(locale);
     LanguageDto? language = await _languageService.ReadAsync(id: null, locale, isDefault: false, new RequestOptions(cancellationToken));
     return language is null ? NotFound() : Ok(language);
   }

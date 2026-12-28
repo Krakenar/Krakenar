@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Contracts.Tokens;
 using Krakenar.Core.Validation;
 
@@ -9,6 +9,7 @@ public sealed class ClaimValidator : AbstractValidator<ClaimDto>
   public ClaimValidator()
   {
     RuleFor(x => x.Name).Identifier();
-    RuleFor(x => x.Value).NotEmpty();
+    RuleFor(x => x.Value).NotEmpty().MaximumLength(1024);
+    RuleFor(x => x.Type).MaximumLength(Url.MaximumLength);
   }
 }

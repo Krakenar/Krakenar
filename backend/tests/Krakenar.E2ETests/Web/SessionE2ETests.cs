@@ -140,7 +140,7 @@ public class SessionE2ETests : E2ETests
   {
     Uri requestUri = new("/api/configuration", UriKind.Relative);
     using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
-    request.Headers.Add("Cookie", "refresh_token=not-a-valid-refresh-token");
+    request.Headers.Add("Cookie", $"refresh_token={new string('x', 69)}");
 
     using HttpResponseMessage response = await HttpClient.SendAsync(request);
     Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);

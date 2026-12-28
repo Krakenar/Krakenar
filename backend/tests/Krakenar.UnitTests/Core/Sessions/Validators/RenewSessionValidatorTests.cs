@@ -13,7 +13,7 @@ public class RenewSessionValidatorTests
   [Fact(DisplayName = "It should accept a payload with a refresh token.")]
   public void Given_ValidPayload_When_Validate_Then_Valid()
   {
-    RenewSessionPayload payload = new(_faker.Random.AlphaNumeric(32), new Dictionary<string, string> { [Key()] = _faker.Lorem.Word() });
+    RenewSessionPayload payload = new(_faker.Random.AlphaNumeric(RefreshToken.EncodedLength), new Dictionary<string, string> { [Key()] = _faker.Lorem.Word() });
 
     Assert.True(_validator.Validate(payload).IsValid);
   }
@@ -37,7 +37,7 @@ public class RenewSessionValidatorTests
   [Fact(DisplayName = "It should reject an invalid custom attribute key.")]
   public void Given_InvalidCustomAttribute_When_Validate_Then_Invalid()
   {
-    RenewSessionPayload payload = new(_faker.Random.AlphaNumeric(24))
+    RenewSessionPayload payload = new(_faker.Random.AlphaNumeric(RefreshToken.EncodedLength))
     {
       CustomAttributes = { ["bad key"] = "value" }
     };
