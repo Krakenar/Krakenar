@@ -50,7 +50,7 @@ internal static class QueryingExtensions
     return predicate is null ? query : query.Where(predicate);
   }
 
-  private static string ToLikePattern(string term)
+  internal static string ToLikePattern(string term)
   {
     bool startsWith = term.StartsWith('^');
     bool endsWith = term.EndsWith('$');

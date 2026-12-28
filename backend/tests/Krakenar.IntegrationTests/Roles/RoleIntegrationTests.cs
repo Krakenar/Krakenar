@@ -244,6 +244,58 @@ public class RoleIntegrationTests : IntegrationTests
     Assert.Empty(results.Items);
   }
 
+  [Theory(DisplayName = "It should treat SQL injection payloads as literal search terms.")]
+  [InlineData("' OR 1=1 --")]
+  [InlineData("admin'; DROP TABLE")]
+  public async Task Given_InjectionPayload_When_Search_Then_EmptyResults(string term)
+  {
+    SearchResults<RoleDto> results = await _roleService.SearchAsync(new SearchRolesPayload
+    {
+      Search = new TextSearch([term], SearchMode.All),
+      Limit = 10
+    });
+    Assert.Equal(0, results.Total);
+    Assert.Empty(results.Items);
+  }
+
+  [Fact(DisplayName = "It should treat LIKE metacharacters as literal search characters.")]
+  public async Task Given_LikeMetacharacters_When_Search_Then_LiteralMatchOnly()
+  {
+    Role percent = CreateRole("percentrole", "100% Complete");
+    Role percentDecoy = CreateRole("percentdecoy", "100X Complete");
+    Role underscore = CreateRole("underscorerole", "like_under_score");
+    Role underscoreDecoy = CreateRole("underscoredecoy", "likeXunderXscore");
+    await _roleRepository.SaveAsync([percent, percentDecoy, underscore, underscoreDecoy]);
+
+    SearchResults<RoleDto> percentResults = await _roleService.SearchAsync(new SearchRolesPayload
+    {
+      Ids = [percent.EntityId, percentDecoy.EntityId],
+      Search = new TextSearch(["100%"], SearchMode.All),
+      Limit = 10
+    });
+    Assert.Equal(percent.EntityId, Assert.Single(percentResults.Items).Id);
+
+    SearchResults<RoleDto> underscoreResults = await _roleService.SearchAsync(new SearchRolesPayload
+    {
+      Ids = [underscore.EntityId, underscoreDecoy.EntityId],
+      Search = new TextSearch(["like_under"], SearchMode.All),
+      Limit = 10
+    });
+    Assert.Equal(underscore.EntityId, Assert.Single(underscoreResults.Items).Id);
+  }
+
+  [Fact(DisplayName = "It should still honour documented search wildcards.")]
+  public async Task Given_SearchWildcards_When_Search_Then_WildcardMatchReturned()
+  {
+    SearchResults<RoleDto> results = await _roleService.SearchAsync(new SearchRolesPayload
+    {
+      Ids = [_role.EntityId],
+      Search = new TextSearch(["Adm*"], SearchMode.All),
+      Limit = 10
+    });
+    Assert.Equal(_role.EntityId, Assert.Single(results.Items).Id);
+  }
+
   [Fact(DisplayName = "It should throw UniqueNameAlreadyUsedException when a unique name conflict occurs.")]
   public async Task Given_UniqueNameConflict_When_CreateOrReplace_Then_UniqueNameAlreadyUsedException()
   {

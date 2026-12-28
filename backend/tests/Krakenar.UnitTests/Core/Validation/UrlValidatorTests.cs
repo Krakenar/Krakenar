@@ -27,6 +27,8 @@ public class UrlValidatorTests
   [InlineData("")]
   [InlineData("/relative")]
   [InlineData("ftp://example.com/file")]
+  [InlineData("file:///etc/passwd")]
+  [InlineData("javascript:alert(1)")]
   [InlineData("not a url")]
   public void Given_Invalid_When_IsValid_Then_FalseReturned(string value)
   {
