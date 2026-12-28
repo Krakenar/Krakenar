@@ -8,7 +8,7 @@ public sealed class RenewSessionValidator : AbstractValidator<RenewSessionPayloa
 {
   public RenewSessionValidator()
   {
-    RuleFor(x => x.RefreshToken).NotEmpty();
+    RuleFor(x => x.RefreshToken).NotEmpty().Length(RefreshToken.EncodedLength);
 
     RuleForEach(x => x.CustomAttributes).SetValidator(new CustomAttributeValidator());
   }
