@@ -79,6 +79,32 @@ public class ApiKeyE2ETests : E2ETests
     }
   }
 
+  [Fact(DisplayName = "Realm API key should return 401 Unauthorized.")]
+  public async Task Given_RealmApiKey_When_AuthorizeEndpoint_Then_Unauthorized()
+  {
+    await InitializeRealmAsync();
+
+    KrakenarSettings realmSettings = KrakenarSettings with { Realm = Realm.UniqueSlug };
+    using HttpClient apiKeyHttpClient = new();
+    ApiKeyClient apiKeys = new(apiKeyHttpClient, realmSettings);
+
+    CreateOrReplaceApiKeyResult created = await apiKeys.CreateOrReplaceAsync(
+      new CreateOrReplaceApiKeyPayload("Realm API Key Authentication"), id: null, RequestOptions);
+    Assert.True(created.Created);
+    Assert.NotNull(created.ApiKey.XApiKey);
+    Assert.Equal(Realm.Id, created.ApiKey.Realm?.Id);
+
+    try
+    {
+      await AssertUnauthorizedAsync(created.ApiKey.XApiKey, realm: null);
+      await AssertUnauthorizedAsync(created.ApiKey.XApiKey, Realm.UniqueSlug);
+    }
+    finally
+    {
+      _ = await apiKeys.DeleteAsync(created.ApiKey.Id, RequestOptions);
+    }
+  }
+
   [Fact(DisplayName = "API Key authentication should impersonate the subject.")]
   public async Task Given_ApiKeyAndSubject_When_UpdateUser_Then_SubjectResolved()
   {
@@ -124,5 +150,29 @@ public class ApiKeyE2ETests : E2ETests
       _ = await users.DeleteAsync(createdUser.User.Id, RequestOptions);
       _ = await apiKeys.DeleteAsync(createdKey.ApiKey.Id, RequestOptions);
     }
+  }
+
+  private async Task AssertUnauthorizedAsync(string xApiKey, string? realm)
+  {
+    Uri requestUri = new("/api/configuration", UriKind.Relative);
+    using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
+    request.Headers.Authorization = new AuthenticationHeaderValue(Schemes.Bearer, xApiKey);
+    if (!string.IsNullOrWhiteSpace(realm))
+    {
+      Assert.True(request.Headers.TryAddWithoutValidation(Headers.Realm, realm));
+    }
+
+    using HttpResponseMessage response = await HttpClient.SendAsync(request);
+    Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+
+    string content = await response.Content.ReadAsStringAsync();
+    ProblemDetails? problemDetails = JsonSerializer.Deserialize<ProblemDetails>(content, SerializerOptions);
+    Assert.NotNull(problemDetails);
+    Assert.Equal("https://tools.ietf.org/html/rfc9110#section-15.5.2", problemDetails.Type);
+    Assert.Equal((int)HttpStatusCode.Unauthorized, problemDetails.Status);
+    Assert.EndsWith("/api/configuration", problemDetails.Instance);
+    Assert.NotNull(problemDetails.Error);
+    Assert.Equal("ApiKeyNotFound", problemDetails.Error.Code);
+    Assert.Equal("The specified API key was not found.", problemDetails.Detail);
   }
 }

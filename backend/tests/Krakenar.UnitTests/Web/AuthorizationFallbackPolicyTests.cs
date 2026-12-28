@@ -9,8 +9,8 @@ namespace Krakenar.Web;
 [Trait(Traits.Category, Categories.Unit)]
 public class AuthorizationFallbackPolicyTests
 {
-  [Fact(DisplayName = "AddKrakenarWeb: it should require an authenticated user when no authorization metadata is present.")]
-  public void Given_Configuration_When_AddKrakenarWeb_Then_FallbackPolicyRequiresAuthenticatedUser()
+  [Fact(DisplayName = "AddKrakenarWeb: it should require an authenticated global principal when no authorization metadata is present.")]
+  public void Given_Configuration_When_AddKrakenarWeb_Then_FallbackPolicyRequiresAuthenticatedGlobalPrincipal()
   {
     IConfiguration configuration = new ConfigurationBuilder()
       .AddInMemoryCollection(new Dictionary<string, string?>
@@ -28,7 +28,9 @@ public class AuthorizationFallbackPolicyTests
     AuthorizationOptions options = provider.GetRequiredService<IOptions<AuthorizationOptions>>().Value;
     Assert.NotNull(options.FallbackPolicy);
     Assert.Contains(options.FallbackPolicy.Requirements, requirement => requirement is DenyAnonymousAuthorizationRequirement);
+    Assert.Contains(options.FallbackPolicy.Requirements, requirement => requirement is AssertionRequirement);
     Assert.NotNull(options.DefaultPolicy);
     Assert.Contains(options.DefaultPolicy.Requirements, requirement => requirement is DenyAnonymousAuthorizationRequirement);
+    Assert.Contains(options.DefaultPolicy.Requirements, requirement => requirement is AssertionRequirement);
   }
 }

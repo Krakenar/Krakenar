@@ -38,6 +38,10 @@ internal sealed class SessionAuthenticationHandler : AuthenticationHandler<Sessi
         {
           return Fail($"The User is disabled for session 'Id={session.Id}'.");
         }
+        else if (session.User.Realm is not null)
+        {
+          return Fail($"The user 'Id={session.User.Id}' belongs to a realm and cannot authenticate to the administration API.");
+        }
 
         Context.SetSession(session);
         Context.SetUser(session.User);

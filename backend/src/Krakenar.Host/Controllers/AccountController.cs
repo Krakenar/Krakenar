@@ -1,5 +1,7 @@
 ﻿using FluentValidation;
+using FluentValidation.Results;
 using Krakenar.Contracts;
+using Krakenar.Contracts.Realms;
 using Krakenar.Contracts.Sessions;
 using Krakenar.Core;
 using Krakenar.Host.Models.Account;
@@ -18,17 +20,20 @@ namespace Krakenar.Host.Controllers;
 public class AccountController : ControllerBase
 {
   private readonly AdminSettings _adminSettings;
+  private readonly IApplicationContext _applicationContext;
   private readonly ILogger<AccountController> _logger;
   private readonly IOpenAuthenticationService _openAuthenticationService;
   private readonly ISessionService _sessionService;
 
   public AccountController(
     AdminSettings adminSettings,
+    IApplicationContext applicationContext,
     ILogger<AccountController> logger,
     IOpenAuthenticationService openAuthenticationService,
     ISessionService sessionService)
   {
     _adminSettings = adminSettings;
+    _applicationContext = applicationContext;
     _logger = logger;
     _openAuthenticationService = openAuthenticationService;
     _sessionService = sessionService;
@@ -38,6 +43,7 @@ public class AccountController : ControllerBase
   public async Task<ActionResult<TokenResponse>> GetTokenAsync([FromBody] GetTokenPayload input, CancellationToken cancellationToken)
   {
     new GetTokenPayload.Validator().ValidateAndThrow(input);
+    EnsureGlobalScope();
 
     try
     {
@@ -70,6 +76,7 @@ public class AccountController : ControllerBase
   public async Task<ActionResult<CurrentUser>> SignInAsync([FromBody] SignInAccountPayload input, CancellationToken cancellationToken)
   {
     new SignInAccountPayload.Validator().ValidateAndThrow(input);
+    EnsureGlobalScope();
 
     try
     {
@@ -83,6 +90,22 @@ public class AccountController : ControllerBase
     catch (UnauthorizedException exception) when (!_adminSettings.ExposeErrorDetail)
     {
       return InvalidCredentials(exception);
+    }
+  }
+
+  private void EnsureGlobalScope()
+  {
+    RealmDto? realm = _applicationContext.Realm;
+    if (realm is not null)
+    {
+      ValidationFailure failure = new()
+      {
+        AttemptedValue = $"{realm.DisplayName ?? realm.UniqueSlug} (Id={realm.Id})",
+        ErrorCode = "InvalidRealmHeader",
+        ErrorMessage = "Sign-in and token issuance require the global scope.",
+        PropertyName = Headers.Realm
+      };
+      throw new ValidationException([failure]);
     }
   }
 

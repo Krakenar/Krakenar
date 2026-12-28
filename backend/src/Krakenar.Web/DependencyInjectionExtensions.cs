@@ -1,6 +1,7 @@
 ﻿using Krakenar.Contracts;
 using Krakenar.Core;
 using Krakenar.Web.Authentication;
+using Krakenar.Web.Authorization;
 using Krakenar.Web.Settings;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -70,7 +71,10 @@ public static class DependencyInjectionExtensions
     {
       authenticationSchemes.Add(Schemes.Basic);
     }
-    AuthorizationPolicy policy = new AuthorizationPolicyBuilder(authenticationSchemes.ToArray()).RequireAuthenticatedUser().Build();
+    AuthorizationPolicy policy = new AuthorizationPolicyBuilder(authenticationSchemes.ToArray())
+      .RequireAuthenticatedUser()
+      .RequireAssertion(GlobalPrincipalRequirement.IsSatisfied)
+      .Build();
     services.AddAuthorizationBuilder()
       .SetDefaultPolicy(policy)
       .SetFallbackPolicy(policy);

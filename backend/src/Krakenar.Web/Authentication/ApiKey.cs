@@ -43,6 +43,10 @@ internal sealed class ApiKeyAuthenticationHandler : AuthenticationHandler<ApiKey
         {
           AuthenticateApiKeyPayload payload = new(value.Parameter);
           ApiKeyDto apiKey = await _apiKeyService.AuthenticateAsync(payload);
+          if (apiKey.Realm is not null)
+          {
+            return AuthenticateResult.Fail($"The API key 'Id={apiKey.Id}' belongs to a realm and cannot authenticate to the administration API.");
+          }
 
           Context.SetApiKey(apiKey);
 

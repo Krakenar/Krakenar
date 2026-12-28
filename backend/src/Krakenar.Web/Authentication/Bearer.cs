@@ -43,6 +43,15 @@ internal sealed class BearerAuthenticationHandler : AuthenticationHandler<Bearer
         else if (!XApiKey.HasPrefix(value.Parameter))
         {
           UserDto user = await _openAuthenticationService.GetUserAsync(value.Parameter);
+          if (user.IsDisabled)
+          {
+            return AuthenticateResult.Fail($"The user 'Id={user.Id}' is disabled.");
+          }
+          else if (user.Realm is not null)
+          {
+            return AuthenticateResult.Fail($"The user 'Id={user.Id}' belongs to a realm and cannot authenticate to the administration API.");
+          }
+
           SessionDto? session = user.Sessions.Count == 1 ? user.Sessions.Single() : null;
 
           Context.SetUser(user);
