@@ -37,6 +37,26 @@ public class AccessRequirementsE2ETests : E2ETests
     Assert.True(string.IsNullOrWhiteSpace(content));
   }
 
+  [Fact(DisplayName = "Unknown API routes should return 404 Not Found without credentials.")]
+  public async Task Given_NoCredentials_When_UnknownApiRoute_Then_NotFound()
+  {
+    Uri requestUri = new("/api/this-route-does-not-exist", UriKind.Relative);
+    using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
+
+    using HttpResponseMessage response = await HttpClient.SendAsync(request);
+    Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+  }
+
+  [Fact(DisplayName = "Unknown non-GET routes should return 404 Not Found without credentials.")]
+  public async Task Given_NoCredentials_When_UnknownNonGetRoute_Then_NotFound()
+  {
+    Uri requestUri = new("/404", UriKind.Relative);
+    using HttpRequestMessage request = new(HttpMethod.Post, requestUri);
+
+    using HttpResponseMessage response = await HttpClient.SendAsync(request);
+    Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+  }
+
   [Fact(DisplayName = "Sign-in should remain reachable without credentials.")]
   public async Task Given_NoCredentials_When_SignIn_Then_NotChallengedByFallbackPolicy()
   {
