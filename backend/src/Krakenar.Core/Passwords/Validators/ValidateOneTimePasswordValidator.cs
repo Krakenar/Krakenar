@@ -8,7 +8,7 @@ public sealed class ValidateOneTimePasswordValidator : AbstractValidator<Validat
 {
   public ValidateOneTimePasswordValidator()
   {
-    RuleFor(x => x.Password).NotEmpty();
+    RuleFor(x => x.Password).NotEmpty().MaximumLength(Password.MaximumLength);
 
     RuleForEach(x => x.CustomAttributes).SetValidator(new CustomAttributeValidator());
   }
