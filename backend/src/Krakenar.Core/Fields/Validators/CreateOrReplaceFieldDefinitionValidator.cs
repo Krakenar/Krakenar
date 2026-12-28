@@ -8,7 +8,7 @@ public sealed class CreateOrReplaceFieldDefinitionValidator : AbstractValidator<
 {
   public CreateOrReplaceFieldDefinitionValidator()
   {
-    RuleFor(x => x.FieldType).NotEmpty();
+    RuleFor(x => x.FieldType).NotEmpty().MaximumLength(UniqueName.MaximumLength);
 
     RuleFor(x => x.UniqueName).Identifier();
     When(x => !string.IsNullOrWhiteSpace(x.DisplayName), () => RuleFor(x => x.DisplayName!).DisplayName());
