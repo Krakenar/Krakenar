@@ -1,5 +1,4 @@
-﻿using FluentValidation;
-using FluentValidation.Results;
+﻿using FluentValidation.Results;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Users;
 using Krakenar.Core;
@@ -32,19 +31,14 @@ public sealed class ResolveSubject
       {
         ValidationFailure failure = CreateFailure(values);
         failure.ErrorMessage = "At most one subject header value is expected, but multiple were specified.";
-        throw new ValidationException([failure]);
+        throw new FluentValidation.ValidationException([failure]);
       }
 
       string? value = values.SingleOrDefault();
-      if (string.IsNullOrWhiteSpace(value))
-      {
-        ValidationFailure failure = CreateFailure(value);
-        failure.ErrorMessage = "The subject header value is not valid.";
-        throw new ValidationException([failure]);
-      }
+      Validate(value);
 
       bool parsed = Guid.TryParse(value, out Guid id);
-      int index = value.IndexOf(':');
+      int index = value!.IndexOf(':');
       CustomIdentifierDto? customIdentifier = index < 0 ? null : new(value[..index], value[(index + 1)..]);
       UserDto user = await userService.ReadAsync(parsed ? id : null, value, customIdentifier)
         ?? throw new EntityNotFoundException(applicationContext.RealmId, User.EntityType, value, Headers.Subject);
@@ -61,4 +55,31 @@ public sealed class ResolveSubject
     ErrorCode = "InvalidSubjectHeader",
     PropertyName = Headers.Subject
   };
+
+  private static void Validate(string? value)
+  {
+    bool isValid = false;
+
+    if (!string.IsNullOrWhiteSpace(value))
+    {
+      int index = value.IndexOf(':');
+      if (index < 0)
+      {
+        isValid = value.Length <= UniqueName.MaximumLength;
+      }
+      else
+      {
+        string identifierKey = value[..index];
+        string identifierValue = value[(index + 1)..];
+        isValid = identifierKey.Length <= Identifier.MaximumLength && identifierValue.Length <= CustomIdentifierValue.MaximumLength;
+      }
+    }
+
+    if (!isValid)
+    {
+      ValidationFailure failure = CreateFailure(value);
+      failure.ErrorMessage = "The subject header value is not valid.";
+      throw new FluentValidation.ValidationException([failure]);
+    }
+  }
 }

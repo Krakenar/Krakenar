@@ -1,5 +1,4 @@
-﻿using FluentValidation;
-using FluentValidation.Results;
+﻿using FluentValidation.Results;
 using Krakenar.Contracts;
 using Krakenar.Core;
 using Krakenar.Core.Realms;
@@ -25,15 +24,15 @@ public sealed class ResolveRealm
       {
         ValidationFailure failure = CreateFailure(values);
         failure.ErrorMessage = "At most one realm header value is expected, but multiple were specified.";
-        throw new ValidationException([failure]);
+        throw new FluentValidation.ValidationException([failure]);
       }
 
       string? value = values.SingleOrDefault();
-      if (string.IsNullOrWhiteSpace(value))
+      if (string.IsNullOrWhiteSpace(value) || value.Length > Slug.MaximumLength)
       {
         ValidationFailure failure = CreateFailure(value);
         failure.ErrorMessage = "The realm header value is not valid.";
-        throw new ValidationException([failure]);
+        throw new FluentValidation.ValidationException([failure]);
       }
 
       ResolvedRealm realm = await realmQuerier.ResolveAsync(value)

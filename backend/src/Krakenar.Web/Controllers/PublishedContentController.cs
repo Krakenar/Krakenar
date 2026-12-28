@@ -2,7 +2,6 @@
 using Krakenar.Contracts.Contents;
 using Krakenar.Contracts.Search;
 using Krakenar.Core;
-using Krakenar.Core.Localization;
 using Krakenar.Web.Models.PublishedContent;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -32,7 +31,7 @@ public class PublishedContentController : ControllerBase
   public async Task<ActionResult<PublishedContentDto>> ReadAsync(
     [MaxLength(Identifier.MaximumLength)] string contentType,
     [MaxLength(UniqueName.MaximumLength)] string uniqueName,
-    [MaxLength(Locale.MaximumLength)] string? language,
+    [MaxLength(36)] string? language,
     CancellationToken cancellationToken)
   {
     PublishedContentKey key = new(contentType, uniqueName, language);

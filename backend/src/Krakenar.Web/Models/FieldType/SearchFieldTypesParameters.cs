@@ -1,6 +1,7 @@
-using Krakenar.Contracts.Fields;
+﻿using Krakenar.Contracts.Fields;
 using Krakenar.Web.Models.Search;
 using Microsoft.AspNetCore.Mvc;
+using DataType = Krakenar.Contracts.Fields.DataType;
 
 namespace Krakenar.Web.Models.FieldType;
 

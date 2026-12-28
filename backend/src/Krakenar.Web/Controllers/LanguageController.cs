@@ -1,7 +1,6 @@
 ﻿using Krakenar.Contracts;
 using Krakenar.Contracts.Localization;
 using Krakenar.Contracts.Search;
-using Krakenar.Core.Localization;
 using Krakenar.Web.Models.Language;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -44,7 +43,7 @@ public sealed class LanguageController : ControllerBase
   }
 
   [HttpGet("locale:{locale}")]
-  public async Task<ActionResult<LanguageDto>> ReadAsync([MaxLength(Locale.MaximumLength)] string locale, CancellationToken cancellationToken)
+  public async Task<ActionResult<LanguageDto>> ReadAsync([MaxLength(36)] string locale, CancellationToken cancellationToken)
   {
     LanguageDto? language = await _languageService.ReadAsync(id: null, locale, isDefault: false, new RequestOptions(cancellationToken));
     return language is null ? NotFound() : Ok(language);
