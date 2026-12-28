@@ -5,9 +5,11 @@ namespace Krakenar.Core.Senders.Validators;
 
 public sealed class TwilioSettingsValidator : AbstractValidator<ITwilioSettings>
 {
+  private const int MaximumLength = byte.MaxValue;
+
   public TwilioSettingsValidator()
   {
-    RuleFor(x => x.AccountSid).NotEmpty();
-    RuleFor(x => x.AuthenticationToken).NotEmpty();
+    RuleFor(x => x.AccountSid).NotEmpty().MaximumLength(MaximumLength);
+    RuleFor(x => x.AuthenticationToken).NotEmpty().MaximumLength(MaximumLength);
   }
 }

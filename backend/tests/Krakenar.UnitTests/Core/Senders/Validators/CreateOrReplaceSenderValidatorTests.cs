@@ -177,6 +177,24 @@ public class CreateOrReplaceSenderValidatorTests
     Assert.Contains(result.Errors, e => e.PropertyName == "Mailgun.DomainName");
   }
 
+  [Fact(DisplayName = "Validate: it should fail when nested provider secrets exceed their maximum lengths.")]
+  public void Given_ProviderSecretsTooLong_When_Validate_Then_MaximumLengthValidator()
+  {
+    CreateOrReplaceSenderPayload sendGrid = new()
+    {
+      Email = new EmailPayload("no-reply@example.com"),
+      SendGrid = new SendGridSettingsDto(new string('a', byte.MaxValue + 1))
+    };
+    CreateOrReplaceSenderPayload smtp = new()
+    {
+      Email = new EmailPayload("no-reply@example.com"),
+      SmtpProvider = new SmtpProviderSettingsDto("smtp.example.com", 587, SmtpSecurityMode.StartTls, "user", new string('p', 1025))
+    };
+
+    Assert.Contains(_validator.Validate(sendGrid).Errors, e => e.PropertyName == "SendGrid.ApiKey" && e.ErrorCode == "MaximumLengthValidator");
+    Assert.Contains(_validator.Validate(smtp).Errors, e => e.PropertyName == "SmtpProvider.Password" && e.ErrorCode == "MaximumLengthValidator");
+  }
+
   [Fact(DisplayName = "Validate(Sender): it should require matching kind and provider when replacing an existing sender.")]
   public void Given_ExistingSender_When_ValidateWithMismatchedKindOrProvider_Then_Invalid()
   {
