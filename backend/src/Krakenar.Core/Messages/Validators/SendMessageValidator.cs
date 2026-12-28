@@ -9,7 +9,7 @@ public sealed class SendMessageValidator : AbstractValidator<SendMessagePayload>
 {
   public SendMessageValidator()
   {
-    RuleFor(x => x.Sender).NotEmpty().MaximumLength(UniqueName.MaximumLength).Must(BeAValidSender)
+    RuleFor(x => x.Sender).NotEmpty().MaximumLength(byte.MaxValue).Must(BeAValidSender)
       .WithErrorCode("SenderValidator")
       .WithMessage("The sender must be a valid identifier or sender kind.");
     RuleFor(x => x.Recipients).Must(recipients => recipients.Any(recipient => recipient.Type == RecipientType.To))
