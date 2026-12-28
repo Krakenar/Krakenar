@@ -52,7 +52,7 @@ public static class ValidationExtensions
 
   public static IRuleBuilderOptions<T, string> Password<T>(this IRuleBuilder<T, string> ruleBuilder, IPasswordSettings settings)
   {
-    IRuleBuilderOptions<T, string> options = ruleBuilder.NotEmpty();
+    IRuleBuilderOptions<T, string> options = ruleBuilder.NotEmpty().MaximumLength(Passwords.Password.MaximumLength);
     if (settings.RequiredLength > 0)
     {
       options = options.MinimumLength(settings.RequiredLength)
