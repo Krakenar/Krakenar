@@ -1,6 +1,7 @@
 using Bogus;
 using FluentValidation;
 using Krakenar.Contracts.Sessions;
+using Krakenar.Core.Passwords;
 
 namespace Krakenar.Core.Sessions.Validators;
 
@@ -43,5 +44,29 @@ public class SignInSessionValidatorTests
 
     Assert.Contains(result.Errors, error => error.PropertyName == "Username" && error.ErrorCode == "NotEmptyValidator");
     Assert.Contains(result.Errors, error => error.PropertyName == "Password" && error.ErrorCode == "NotEmptyValidator");
+  }
+
+  [Fact(DisplayName = "It should accept a username and a password at the maximum lengths.")]
+  public void Given_MaximumLengths_When_Validate_Then_Valid()
+  {
+    SignInSessionPayload payload = new(new string('a', UniqueName.MaximumLength), new string('b', Password.MaximumLength));
+
+    Assert.True(_validator.Validate(payload).IsValid);
+  }
+
+  [Fact(DisplayName = "It should reject a username longer than UniqueName.MaximumLength.")]
+  public void Given_UsernameTooLong_When_Validate_Then_MaximumLengthValidator()
+  {
+    SignInSessionPayload payload = new(new string('a', UniqueName.MaximumLength + 1), _faker.Internet.Password());
+
+    Assert.Contains(_validator.Validate(payload).Errors, error => error.PropertyName == "Username" && error.ErrorCode == "MaximumLengthValidator");
+  }
+
+  [Fact(DisplayName = "It should reject a password longer than Password.MaximumLength.")]
+  public void Given_PasswordTooLong_When_Validate_Then_MaximumLengthValidator()
+  {
+    SignInSessionPayload payload = new(_faker.Internet.UserName(), new string('b', Password.MaximumLength + 1));
+
+    Assert.Contains(_validator.Validate(payload).Errors, error => error.PropertyName == "Password" && error.ErrorCode == "MaximumLengthValidator");
   }
 }
