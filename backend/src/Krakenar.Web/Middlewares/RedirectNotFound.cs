@@ -16,6 +16,15 @@ public sealed class RedirectNotFound
   {
     await _next(context);
 
+    // FallbackPolicy challenges unmatched requests; restore 404 so unknown URLs stay not found.
+    if (!context.Response.HasStarted
+      && context.GetEndpoint() is null
+      && context.Response.StatusCode == StatusCodes.Status401Unauthorized)
+    {
+      context.Response.Clear();
+      context.Response.StatusCode = StatusCodes.Status404NotFound;
+    }
+
     string basePath = $"/{adminSettings.BasePath.Trim('/')}";
 
     if (!context.Response.HasStarted
