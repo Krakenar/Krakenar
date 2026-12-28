@@ -9,7 +9,7 @@ public sealed class SendMessageValidator : AbstractValidator<SendMessagePayload>
 {
   public SendMessageValidator()
   {
-    RuleFor(x => x.Sender).NotEmpty().Must(BeAValidSender)
+    RuleFor(x => x.Sender).NotEmpty().MaximumLength(UniqueName.MaximumLength).Must(BeAValidSender)
       .WithErrorCode("SenderValidator")
       .WithMessage("The sender must be a valid identifier or sender kind.");
     RuleFor(x => x.Recipients).Must(recipients => recipients.Any(recipient => recipient.Type == RecipientType.To))
@@ -17,7 +17,7 @@ public sealed class SendMessageValidator : AbstractValidator<SendMessagePayload>
       .WithMessage($"'{{PropertyName}}' must contain at least one {nameof(RecipientType.To)} recipient.");
     RuleForEach(x => x.Recipients).SetValidator(new RecipientValidator());
 
-    RuleFor(x => x.Template).NotEmpty();
+    RuleFor(x => x.Template).NotEmpty().MaximumLength(UniqueName.MaximumLength);
 
     When(x => !string.IsNullOrWhiteSpace(x.Locale), () => RuleFor(x => x.Locale!).Locale());
 
