@@ -1,5 +1,6 @@
 ﻿using FluentValidation;
 using Krakenar.Contracts.Settings;
+using Krakenar.Core.Passwords;
 
 namespace Krakenar.Core.Settings.Validators;
 
@@ -7,30 +8,30 @@ public sealed class PasswordSettingsValidator : AbstractValidator<IPasswordSetti
 {
   public PasswordSettingsValidator()
   {
-    RuleFor(x => x.RequiredLength).GreaterThanOrEqualTo(x => GetRequiredLength(x));
+    RuleFor(x => x.RequiredLength).GreaterThanOrEqualTo(x => GetMinimumLength(x)).LessThanOrEqualTo(Password.MaximumLength);
     RuleFor(x => x.RequiredUniqueChars).LessThanOrEqualTo(x => x.RequiredLength);
     RuleFor(x => x.HashingStrategy).NotEmpty().MaximumLength(byte.MaxValue);
   }
 
-  private static int GetRequiredLength(IPasswordSettings settings)
+  private static int GetMinimumLength(IPasswordSettings settings)
   {
-    int requiredLength = 0;
+    int minimumLength = 0;
     if (settings.RequireNonAlphanumeric)
     {
-      requiredLength++;
+      minimumLength++;
     }
     if (settings.RequireLowercase)
     {
-      requiredLength++;
+      minimumLength++;
     }
     if (settings.RequireUppercase)
     {
-      requiredLength++;
+      minimumLength++;
     }
     if (settings.RequireDigit)
     {
-      requiredLength++;
+      minimumLength++;
     }
-    return requiredLength < 1 ? 1 : requiredLength;
+    return minimumLength < 1 ? 1 : minimumLength;
   }
 }
