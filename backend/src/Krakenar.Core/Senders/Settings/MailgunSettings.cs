@@ -17,6 +17,6 @@ public sealed record MailgunSettings : SenderSettings, IMailgunSettings
   {
     ApiKey = apiKey.Trim();
     DomainName = domainName.Trim();
-    new MailgunSettingsValidator().ValidateAndThrow(this);
+    new MailgunSettingsValidator(encrypted: true).ValidateAndThrow(this);
   }
 }

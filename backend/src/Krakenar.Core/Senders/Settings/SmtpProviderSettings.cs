@@ -23,6 +23,6 @@ public sealed record SmtpProviderSettings : SenderSettings, ISmtpProviderSetting
     Security = security;
     Username = username.Trim();
     Password = password.Trim();
-    new SmtpProviderSettingsValidator().ValidateAndThrow(this);
+    new SmtpProviderSettingsValidator(encrypted: true).ValidateAndThrow(this);
   }
 }

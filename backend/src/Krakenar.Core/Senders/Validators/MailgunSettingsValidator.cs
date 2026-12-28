@@ -7,9 +7,9 @@ public sealed class MailgunSettingsValidator : AbstractValidator<IMailgunSetting
 {
   private const int MaximumLength = byte.MaxValue;
 
-  public MailgunSettingsValidator()
+  public MailgunSettingsValidator(bool encrypted = false)
   {
-    RuleFor(x => x.ApiKey).NotEmpty().MaximumLength(MaximumLength);
+    RuleFor(x => x.ApiKey).NotEmpty().MaximumLength(encrypted ? MaximumLength * 2 : MaximumLength);
     RuleFor(x => x.DomainName).NotEmpty().MaximumLength(MaximumLength);
   }
 }

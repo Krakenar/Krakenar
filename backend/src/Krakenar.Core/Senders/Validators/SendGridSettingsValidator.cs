@@ -7,8 +7,8 @@ public sealed class SendGridSettingsValidator : AbstractValidator<ISendGridSetti
 {
   private const int MaximumLength = byte.MaxValue;
 
-  public SendGridSettingsValidator()
+  public SendGridSettingsValidator(bool encrypted = false)
   {
-    RuleFor(x => x.ApiKey).NotEmpty().MaximumLength(MaximumLength);
+    RuleFor(x => x.ApiKey).NotEmpty().MaximumLength(encrypted ? MaximumLength * 2 : MaximumLength);
   }
 }

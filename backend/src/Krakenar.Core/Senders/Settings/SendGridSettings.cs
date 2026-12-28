@@ -15,6 +15,6 @@ public sealed record SendGridSettings : SenderSettings, ISendGridSettings
   public SendGridSettings(string apiKey)
   {
     ApiKey = apiKey.Trim();
-    new SendGridSettingsValidator().ValidateAndThrow(this);
+    new SendGridSettingsValidator(encrypted: true).ValidateAndThrow(this);
   }
 }
