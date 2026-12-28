@@ -29,6 +29,7 @@ public sealed record GetTokenPayload
     public Validator()
     {
       When(x => x.Credentials is not null, () => RuleFor(x => x.Credentials!).SetValidator(new SignInAccountPayload.Validator()));
+      When(x => !string.IsNullOrWhiteSpace(x.RefreshToken), () => RuleFor(x => x.RefreshToken!).Length(Core.Sessions.RefreshToken.EncodedLength));
       RuleFor(x => x).Must(BeAValidPayload)
         .WithErrorCode("GetTokenValidator")
         .WithMessage("Exactly one of refresh token or credentials must be specified.");
