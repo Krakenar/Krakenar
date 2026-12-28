@@ -91,6 +91,7 @@ public sealed class UserController : ControllerBase
   {
     QueryParameterValidator.ValidateIdentifier(key);
     QueryParameterValidator.ValidateCustomIdentifierValue(value);
+
     UserDto? user = await _userService.ReadAsync(id: null, uniqueName: null, new CustomIdentifierDto(key, value), new RequestOptions(cancellationToken));
     return user is null ? NotFound() : Ok(user);
   }

@@ -31,7 +31,11 @@ public class PublishedContentController : ControllerBase
   {
     QueryParameterValidator.ValidateIdentifier(contentType);
     QueryParameterValidator.ValidateUniqueName(uniqueName);
-    QueryParameterValidator.ValidateIdOrLocale(language);
+    if (!string.IsNullOrEmpty(language))
+    {
+      QueryParameterValidator.ValidateIdOrLocale(language);
+    }
+
     PublishedContentKey key = new(contentType, uniqueName, language);
     PublishedContentDto? content = await _publishedContentService.ReadAsync(id: null, key, new RequestOptions(cancellationToken));
     return content is null ? NotFound() : Ok(content);

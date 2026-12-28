@@ -144,7 +144,7 @@ public static class ValidationExtensions
 
   public static IRuleBuilderOptions<T, string> TokenAlgorithm<T>(this IRuleBuilder<T, string> ruleBuilder)
   {
-    return ruleBuilder.NotEmpty().MaximumLength(0).SetValidator(new TokenAlgorithmValidator<T>());
+    return ruleBuilder.NotEmpty().MaximumLength(5).SetValidator(new TokenAlgorithmValidator<T>());
   }
 
   public static IRuleBuilderOptions<T, string> TokenAudience<T>(this IRuleBuilder<T, string> ruleBuilder)

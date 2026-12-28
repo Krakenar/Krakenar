@@ -14,16 +14,6 @@ public static class QueryParameterValidator
     Validate(attemptedValue, propertyName, r => r.CustomIdentifierValue());
   }
 
-  public static void ValidateId(string? attemptedValue, [CallerArgumentExpression(nameof(attemptedValue))] string? propertyName = null)
-  {
-    Validate(
-      attemptedValue,
-      propertyName,
-      r => r.NotEmpty()
-        .MaximumLength(byte.MaxValue)
-        .Must(x => Guid.TryParse(x, out _)).WithErrorCode("IdValidator").WithMessage("The specified value is not a valid identifier."));
-  }
-
   public static void ValidateIdOrLocale(string? attemptedValue, [CallerArgumentExpression(nameof(attemptedValue))] string? propertyName = null)
   {
     if (!IsValidId(attemptedValue))

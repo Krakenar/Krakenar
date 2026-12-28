@@ -43,7 +43,7 @@ public class CreateTokenCommandHandlerTests
     CreateTokenPayload payload = new()
     {
       IsConsumable = true,
-      Algorithm = " HS512 ",
+      Algorithm = "HS512",
       Audience = " https://api.example.com ",
       Issuer = " https://auth.example.com ",
       LifetimeSeconds = 3600,

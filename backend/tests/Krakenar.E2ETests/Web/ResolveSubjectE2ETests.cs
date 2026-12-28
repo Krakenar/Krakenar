@@ -31,6 +31,28 @@ public class ResolveSubjectE2ETests : E2ETests
     Assert.Equal(problemDetails.Detail, problemDetails.Error.Message);
   }
 
+  [Theory(DisplayName = "Overly long X-Subject header should return 400 Bad Request.")]
+  [InlineData(256, 0)]
+  [InlineData(256, 5)]
+  [InlineData(3, 256)]
+  public async Task Given_OverlyLongSubjectHeader_When_ReadConfiguration_Then_BadRequest(int keyLength, int valueLength)
+  {
+    string subject = valueLength == 0 ? new string('a', keyLength) : $"{new string('a', keyLength)}:{new string('b', valueLength)}";
+    using HttpResponseMessage response = await SendAsync(subject);
+    Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+    ProblemDetails problemDetails = await ReadProblemDetailsAsync(response);
+    Assert.Equal("https://tools.ietf.org/html/rfc9110#section-15.5.1", problemDetails.Type);
+    Assert.Equal("Validation", problemDetails.Title);
+    Assert.Equal((int)HttpStatusCode.BadRequest, problemDetails.Status);
+    Assert.EndsWith("/api/configuration", problemDetails.Instance);
+    Assert.Contains("The subject header value is not valid.", problemDetails.Detail);
+
+    Assert.NotNull(problemDetails.Error);
+    Assert.Equal("Validation", problemDetails.Error.Code);
+    Assert.Equal(problemDetails.Detail, problemDetails.Error.Message);
+  }
+
   [Fact(DisplayName = "Multiple X-Subject headers should return 400 Bad Request.")]
   public async Task Given_MultipleSubjectHeaders_When_ReadConfiguration_Then_BadRequest()
   {
@@ -173,6 +195,22 @@ public class ResolveSubjectE2ETests : E2ETests
   public async Task Given_UnknownSubjectHeader_When_ReadConfiguration_Then_NotFound()
   {
     string subject = Guid.NewGuid().ToString();
+    using HttpResponseMessage response = await SendAsync(subject);
+    await AssertSubjectNotFoundAsync(response, subject);
+  }
+
+  [Fact(DisplayName = "X-Subject unique name at the maximum length should return 404 Not Found when the user is unknown.")]
+  public async Task Given_UniqueNameSubjectAtMaximumLength_When_ReadConfiguration_Then_NotFound()
+  {
+    string subject = new('a', 255);
+    using HttpResponseMessage response = await SendAsync(subject);
+    await AssertSubjectNotFoundAsync(response, subject);
+  }
+
+  [Fact(DisplayName = "X-Subject custom identifier at the maximum key and value lengths should return 404 Not Found when the user is unknown.")]
+  public async Task Given_CustomIdentifierSubjectAtMaximumLength_When_ReadConfiguration_Then_NotFound()
+  {
+    string subject = $"{new string('a', 255)}:{new string('b', 255)}";
     using HttpResponseMessage response = await SendAsync(subject);
     await AssertSubjectNotFoundAsync(response, subject);
   }

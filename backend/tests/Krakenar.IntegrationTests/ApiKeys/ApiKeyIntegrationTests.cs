@@ -171,7 +171,7 @@ public class ApiKeyIntegrationTests : IntegrationTests
   public async Task Given_MissingPrefix_When_Authenticate_Then_InvalidXApiKeyException()
   {
     await Assert.ThrowsAsync<InvalidXApiKeyException>(
-      () => _apiKeyService.AuthenticateAsync(new AuthenticateApiKeyPayload("not-an-api-key")));
+      () => _apiKeyService.AuthenticateAsync(new AuthenticateApiKeyPayload(new string('x', XApiKey.EncodedLength))));
   }
 
   [Fact(DisplayName = "It should throw ApiKeyNotFoundException when authenticating an API key from another realm.")]

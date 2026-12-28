@@ -82,7 +82,7 @@ public class CreateOneTimePasswordCommandHandlerTests
     CreateOneTimePasswordPayload payload = new()
     {
       Characters = "   ",
-      Length = 0,
+      Length = -1,
       ExpiresOn = DateTime.UtcNow.AddMinutes(-1),
       MaximumAttempts = 0,
       CustomAttributes = { ["123_invalid"] = string.Empty }

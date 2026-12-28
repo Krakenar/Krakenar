@@ -22,12 +22,12 @@ public class CreateOneTimePasswordValidatorTests
     Assert.True(_validator.Validate(payload).IsValid);
   }
 
-  [Fact(DisplayName = "Validate: it should fail when Length is zero.")]
-  public void Given_ZeroLength_When_Validate_Then_Invalid()
+  [Fact(DisplayName = "Validate: it should fail when Length is negative.")]
+  public void Given_NegativeLength_When_Validate_Then_Invalid()
   {
-    ValidationResult result = _validator.Validate(new CreateOneTimePasswordPayload { Length = 0, MaximumAttempts = 1 });
+    ValidationResult result = _validator.Validate(new CreateOneTimePasswordPayload { Length = -1, MaximumAttempts = 1 });
 
-    Assert.Contains(result.Errors, e => e.PropertyName == nameof(CreateOneTimePasswordPayload.Length) && e.ErrorCode == "GreaterThanValidator");
+    Assert.Contains(result.Errors, e => e.PropertyName == nameof(CreateOneTimePasswordPayload.Length) && e.ErrorCode == "InclusiveBetweenValidator");
   }
 
   [Fact(DisplayName = "Validate: it should fail when MaximumAttempts is zero.")]

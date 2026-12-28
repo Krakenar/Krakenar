@@ -66,7 +66,7 @@ public class AuthenticateApiKeyCommandHandlerTests
   public async Task Given_MalformedXApiKey_When_HandleAsync_Then_InvalidXApiKeyException()
   {
     await Assert.ThrowsAsync<InvalidXApiKeyException>(
-      () => _handler.HandleAsync(new AuthenticateApiKeyCommand(new AuthenticateApiKeyPayload("not-an-api-key")), _cancellationToken));
+      () => _handler.HandleAsync(new AuthenticateApiKeyCommand(new AuthenticateApiKeyPayload(new string('x', XApiKey.EncodedLength))), _cancellationToken));
   }
 
   [Fact(DisplayName = "It should throw ApiKeyNotFoundException when the API key does not exist.")]

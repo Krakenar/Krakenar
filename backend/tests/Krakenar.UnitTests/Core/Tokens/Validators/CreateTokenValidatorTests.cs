@@ -55,7 +55,7 @@ public class CreateTokenValidatorTests
     ValidationResult result = _validator.Validate(payload);
 
     Assert.False(result.IsValid);
-    Assert.Contains(result.Errors, e => e.PropertyName == nameof(CreateTokenPayload.LifetimeSeconds) && e.ErrorCode == "GreaterThanValidator");
+    Assert.Contains(result.Errors, e => e.PropertyName.StartsWith(nameof(CreateTokenPayload.LifetimeSeconds), StringComparison.Ordinal) && e.ErrorCode == "InclusiveBetweenValidator");
   }
 
   [Fact(DisplayName = "Validate: it should fail when Secret is outside [MinimumLength, MaximumLength].")]

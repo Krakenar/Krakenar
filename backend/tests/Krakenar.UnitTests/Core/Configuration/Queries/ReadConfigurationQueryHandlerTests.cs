@@ -1,5 +1,6 @@
 using Bogus;
 using Krakenar.Contracts.Configuration;
+using Krakenar.Core.Passwords;
 using Krakenar.Core.Settings;
 
 namespace Krakenar.Core.Configuration.Queries;
@@ -101,14 +102,14 @@ public class ReadConfigurationQueryHandlerTests
   {
     string allowedCharacters = new('a', byte.MaxValue);
     UniqueNameSettings uniqueNameSettings = new(allowedCharacters);
-    PasswordSettings passwordSettings = new(byte.MaxValue, byte.MaxValue, true, true, true, true, new string('P', byte.MaxValue));
+    PasswordSettings passwordSettings = new(Password.MaximumLength, Password.MaximumLength, true, true, true, true, new string('P', byte.MaxValue));
     ReadConfigurationQueryHandler handler = new(passwordSettings, uniqueNameSettings);
 
     ConfigurationDto configuration = await handler.HandleAsync(new ReadConfigurationQuery(), _cancellationToken);
 
     Assert.Equal(allowedCharacters, configuration.UniqueNameSettings.AllowedCharacters);
-    Assert.Equal(byte.MaxValue, configuration.PasswordSettings.RequiredLength);
-    Assert.Equal(byte.MaxValue, configuration.PasswordSettings.RequiredUniqueChars);
+    Assert.Equal(Password.MaximumLength, configuration.PasswordSettings.RequiredLength);
+    Assert.Equal(Password.MaximumLength, configuration.PasswordSettings.RequiredUniqueChars);
     Assert.Equal(byte.MaxValue, configuration.PasswordSettings.HashingStrategy.Length);
   }
 

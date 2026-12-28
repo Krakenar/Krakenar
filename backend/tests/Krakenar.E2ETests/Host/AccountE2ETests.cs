@@ -46,7 +46,7 @@ public class AccountE2ETests : E2ETests
   [Fact(DisplayName = "GetToken should fail when the refresh token is invalid.")]
   public async Task Given_InvalidRefreshToken_When_GetToken_Then_Unauthorized()
   {
-    GetTokenPayload payload = new("not-a-valid-refresh-token");
+    GetTokenPayload payload = new(new string('x', 69));
     ProblemDetails problemDetails = await PostAsync("/api/auth/token", payload, HttpStatusCode.Unauthorized);
     AssertUnauthorized(problemDetails, "/api/auth/token", "InvalidRefreshToken", "Invalid Refresh Token", "The specified value is not a valid refresh token.");
   }
@@ -90,7 +90,7 @@ public class AccountE2ETests : E2ETests
   [Fact(DisplayName = "GetToken should return InvalidCredentials for an invalid refresh token when ExposeErrorDetail is false.")]
   public async Task Given_InvalidRefreshToken_When_GetTokenWithoutErrorDetail_Then_InvalidCredentials()
   {
-    ProblemDetails problemDetails = await PostAlternateAsync("/api/auth/token", new GetTokenPayload("not-a-valid-refresh-token"));
+    ProblemDetails problemDetails = await PostAlternateAsync("/api/auth/token", new GetTokenPayload(new string('x', 69)));
     AssertInvalidCredentials(problemDetails, "/api/auth/token");
   }
 
