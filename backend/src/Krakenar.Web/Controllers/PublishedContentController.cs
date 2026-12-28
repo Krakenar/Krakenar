@@ -2,10 +2,12 @@
 using Krakenar.Contracts.Contents;
 using Krakenar.Contracts.Search;
 using Krakenar.Web.Models.PublishedContent;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Krakenar.Web.Controllers;
 
+[AllowAnonymous]
 [ApiController]
 [Route("api/contents")]
 public class PublishedContentController : ControllerBase

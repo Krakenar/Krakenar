@@ -70,7 +70,10 @@ public static class DependencyInjectionExtensions
     {
       authenticationSchemes.Add(Schemes.Basic);
     }
-    services.AddAuthorizationBuilder().SetDefaultPolicy(new AuthorizationPolicyBuilder(authenticationSchemes.ToArray()).RequireAuthenticatedUser().Build());
+    AuthorizationPolicy policy = new AuthorizationPolicyBuilder(authenticationSchemes.ToArray()).RequireAuthenticatedUser().Build();
+    services.AddAuthorizationBuilder()
+      .SetDefaultPolicy(policy)
+      .SetFallbackPolicy(policy);
 
     return services;
   }
