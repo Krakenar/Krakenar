@@ -1,4 +1,6 @@
-﻿namespace Krakenar;
+﻿using System.Text.Json.Nodes;
+
+namespace Krakenar;
 
 internal sealed class AlternateHostOptions
 {
@@ -23,15 +25,17 @@ internal sealed class AlternateHost : IAsyncDisposable
 
   private readonly Process _process;
   private readonly StringBuilder _output;
+  private readonly string _contentRoot;
 
   public Uri HttpBaseAddress { get; }
   public Uri HttpsBaseAddress { get; }
   public AlternateHostOptions Options { get; }
 
-  private AlternateHost(Process process, StringBuilder output, Uri httpBaseAddress, Uri httpsBaseAddress, AlternateHostOptions options)
+  private AlternateHost(Process process, StringBuilder output, Uri httpBaseAddress, Uri httpsBaseAddress, AlternateHostOptions options, string contentRoot)
   {
     _process = process;
     _output = output;
+    _contentRoot = contentRoot;
     HttpBaseAddress = httpBaseAddress;
     HttpsBaseAddress = httpsBaseAddress;
     Options = options;
@@ -53,6 +57,7 @@ internal sealed class AlternateHost : IAsyncDisposable
     int httpsPort = GetFreePort();
     Uri httpBaseAddress = new($"http://127.0.0.1:{httpPort}");
     Uri httpsBaseAddress = new($"https://127.0.0.1:{httpsPort}");
+    string contentRoot = CreateIsolatedContentRoot(directory);
 
     ProcessStartInfo startInfo = new()
     {
@@ -64,6 +69,12 @@ internal sealed class AlternateHost : IAsyncDisposable
       CreateNoWindow = true
     };
     startInfo.ArgumentList.Add(assemblyPath);
+    startInfo.ArgumentList.Add($"--contentRoot={contentRoot}");
+    string webRoot = Path.Combine(directory, "wwwroot");
+    if (Directory.Exists(webRoot))
+    {
+      startInfo.ArgumentList.Add($"--webroot={webRoot}");
+    }
     startInfo.ArgumentList.Add($"--Admin:Title={options.Title}");
     startInfo.ArgumentList.Add($"--Admin:Version={options.Version}");
     startInfo.ArgumentList.Add($"--Admin:BasePath={options.BasePath}");
@@ -96,14 +107,23 @@ internal sealed class AlternateHost : IAsyncDisposable
     startInfo.Environment["ASPNETCORE_URLS"] = $"{httpBaseAddress};{httpsBaseAddress}";
     startInfo.Environment["ASPNETCORE_HTTPS_PORTS"] = httpsPort.ToString();
 
-    Process process = Process.Start(startInfo) ?? throw new InvalidOperationException("The alternate host process could not be started.");
+    Process process;
+    try
+    {
+      process = Process.Start(startInfo) ?? throw new InvalidOperationException("The alternate host process could not be started.");
+    }
+    catch
+    {
+      DeleteDirectory(contentRoot);
+      throw;
+    }
     StringBuilder output = new();
     process.OutputDataReceived += (_, e) => Append(output, e.Data);
     process.ErrorDataReceived += (_, e) => Append(output, e.Data);
     process.BeginOutputReadLine();
     process.BeginErrorReadLine();
 
-    AlternateHost host = new(process, output, httpBaseAddress, httpsBaseAddress, options);
+    AlternateHost host = new(process, output, httpBaseAddress, httpsBaseAddress, options, contentRoot);
     try
     {
       await host.WaitUntilReadyAsync(cancellationToken);
@@ -145,6 +165,46 @@ internal sealed class AlternateHost : IAsyncDisposable
     finally
     {
       _process.Dispose();
+      DeleteDirectory(_contentRoot);
+    }
+  }
+
+  private static string CreateIsolatedContentRoot(string directory)
+  {
+    string contentRoot = Path.Combine(Path.GetTempPath(), $"krakenar-e2e-{Guid.NewGuid():N}");
+    Directory.CreateDirectory(contentRoot);
+
+    string appsettings = Path.Combine(directory, "appsettings.json");
+    if (File.Exists(appsettings))
+    {
+      File.Copy(appsettings, Path.Combine(contentRoot, "appsettings.json"));
+    }
+
+    string development = Path.Combine(directory, "appsettings.Development.json");
+    if (File.Exists(development))
+    {
+      JsonNode developmentSettings = JsonNode.Parse(File.ReadAllText(development)) ?? new JsonObject();
+      developmentSettings.AsObject().Remove("Cors");
+      File.WriteAllText(Path.Combine(contentRoot, "appsettings.Development.json"), developmentSettings.ToJsonString());
+    }
+
+    return contentRoot;
+  }
+
+  private static void DeleteDirectory(string path)
+  {
+    try
+    {
+      if (Directory.Exists(path))
+      {
+        Directory.Delete(path, recursive: true);
+      }
+    }
+    catch (IOException)
+    {
+    }
+    catch (UnauthorizedAccessException)
+    {
     }
   }
 
