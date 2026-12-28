@@ -72,6 +72,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Krakenar.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Krakenar.Infrastructure\Krakenar.Infrastructure.csproj" />
   </ItemGroup>
 

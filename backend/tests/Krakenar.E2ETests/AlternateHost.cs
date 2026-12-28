@@ -15,6 +15,10 @@ internal sealed class AlternateHostOptions
   public bool CorsAllowAnyHeader { get; init; } = true;
   public string[] CorsAllowedHeaders { get; init; } = [];
   public bool CorsAllowCredentials { get; init; }
+  public bool HstsEnabled { get; init; } = true;
+  public bool RefreshTokenHttpOnly { get; init; } = true;
+  public bool RefreshTokenSecure { get; init; } = true;
+  public string[] ForwardedKnownProxies { get; init; } = [];
 }
 
 internal sealed class AlternateHost : IAsyncDisposable
@@ -100,6 +104,13 @@ internal sealed class AlternateHost : IAsyncDisposable
       {
         startInfo.ArgumentList.Add($"--Cors:AllowedHeaders:{i}={options.CorsAllowedHeaders[i]}");
       }
+    }
+    startInfo.ArgumentList.Add($"--Hsts:Enabled={options.HstsEnabled}");
+    startInfo.ArgumentList.Add($"--Cookies:RefreshToken:HttpOnly={options.RefreshTokenHttpOnly}");
+    startInfo.ArgumentList.Add($"--Cookies:RefreshToken:Secure={options.RefreshTokenSecure}");
+    for (int i = 0; i < options.ForwardedKnownProxies.Length; i++)
+    {
+      startInfo.ArgumentList.Add($"--ForwardedHeaders:KnownProxies:{i}={options.ForwardedKnownProxies[i]}");
     }
     startInfo.Environment["ASPNETCORE_ENVIRONMENT"] = "Development";
     startInfo.Environment["ASPNETCORE_URLS"] = $"{httpBaseAddress};{httpsBaseAddress}";
