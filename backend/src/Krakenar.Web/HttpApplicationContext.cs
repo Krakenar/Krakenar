@@ -74,7 +74,17 @@ internal sealed class HttpApplicationContext : IApplicationContext
   }
   public DateTime Timestamp => _httpContextAccessor.HttpContext?.GetTimestamp() ?? DateTime.Now;
 
-  public RealmId? RealmId => GetRealmId(GetRealm());
+  public string BaseUrl
+  {
+    get
+    {
+      HttpContext context = _httpContextAccessor.HttpContext ?? throw new InvalidOperationException($"The {nameof(IHttpContextAccessor.HttpContext)} is required.");
+      return new Uri($"{context.Request.Scheme}://{context.Request.Host}", UriKind.Absolute).ToString().TrimEnd('/');
+    }
+  }
+
+  public RealmDto? Realm => _httpContextAccessor.HttpContext?.GetRealm();
+  public RealmId? RealmId => GetRealmId(Realm);
   public int? RealmRowId => _httpContextAccessor.HttpContext?.GetRealmRowId();
   public SigningKey SigningKey
   {
@@ -92,11 +102,10 @@ internal sealed class HttpApplicationContext : IApplicationContext
       return new SigningKey(secret);
     }
   }
-  public IUniqueNameSettings UniqueNameSettings => (IUniqueNameSettings?)GetRealm()?.UniqueNameSettings ?? _uniqueNameSettings;
-  public IPasswordSettings PasswordSettings => (IPasswordSettings?)GetRealm()?.PasswordSettings ?? _passwordSettings;
-  public bool RequireUniqueEmail => GetRealm()?.RequireUniqueEmail ?? false;
-  public bool RequireConfirmedAccount => GetRealm()?.RequireConfirmedAccount ?? false;
+  public IUniqueNameSettings UniqueNameSettings => (IUniqueNameSettings?)Realm?.UniqueNameSettings ?? _uniqueNameSettings;
+  public IPasswordSettings PasswordSettings => (IPasswordSettings?)Realm?.PasswordSettings ?? _passwordSettings;
+  public bool RequireUniqueEmail => Realm?.RequireUniqueEmail ?? false;
+  public bool RequireConfirmedAccount => Realm?.RequireConfirmedAccount ?? false;
 
   private static RealmId? GetRealmId(RealmDto? realm) => realm is null ? null : new(realm.Id);
-  private RealmDto? GetRealm() => _httpContextAccessor.HttpContext?.GetRealm();
 }

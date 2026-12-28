@@ -1,5 +1,7 @@
 ﻿using Krakenar.Contracts.Contacts;
+using Krakenar.Contracts.Realms;
 using Krakenar.Contracts.Tokens;
+using Krakenar.Core;
 using Krakenar.Core.Encryption;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Settings;
@@ -184,11 +186,14 @@ public class TokenIntegrationTests : IntegrationTests
   public async Task Given_NotYetValidToken_When_Validate_Then_InvalidTokenException()
   {
     string secret = Context.SigningKey.Value;
+    RealmDto? realm = ((IApplicationContext)Context).Realm;
     string token = await _tokenManager.CreateAsync(
       new ClaimsIdentity([new Claim("sub", "user-42")]),
       secret,
       new CreateTokenOptions
       {
+        Audience = TokenHelper.ResolveAudience(audience: null, realm, Context.BaseUrl),
+        Issuer = TokenHelper.ResolveIssuer(issuer: null, realm, Context.BaseUrl),
         NotBefore = DateTime.UtcNow.AddMinutes(10),
         Expires = DateTime.UtcNow.AddMinutes(20)
       });
@@ -273,6 +278,7 @@ public class TokenIntegrationTests : IntegrationTests
   public async Task Given_OtherRealm_When_ValidateWithSecret_Then_Validated()
   {
     string secret = Context.SigningKey.Value;
+    RealmDto? realm = ((IApplicationContext)Context).Realm;
     CreatedToken created = await _tokenService.CreateAsync(new CreateTokenPayload
     {
       Subject = "user-42",
@@ -288,6 +294,8 @@ public class TokenIntegrationTests : IntegrationTests
 
     ValidatedToken validated = await _tokenService.ValidateAsync(new ValidateTokenPayload(created.Token)
     {
+      Audience = TokenHelper.ResolveAudience(audience: null, realm, Context.BaseUrl),
+      Issuer = TokenHelper.ResolveIssuer(issuer: null, realm, Context.BaseUrl),
       Secret = secret
     });
     Assert.Equal("user-42", validated.Subject);
@@ -296,11 +304,14 @@ public class TokenIntegrationTests : IntegrationTests
   private async Task<string> CreateExpiredTokenAsync()
   {
     string secret = Context.SigningKey.Value;
+    RealmDto? realm = ((IApplicationContext)Context).Realm;
     return await _tokenManager.CreateAsync(
       new ClaimsIdentity([new Claim("sub", "user-42")]),
       secret,
       new CreateTokenOptions
       {
+        Audience = TokenHelper.ResolveAudience(audience: null, realm, Context.BaseUrl),
+        Issuer = TokenHelper.ResolveIssuer(issuer: null, realm, Context.BaseUrl),
         IssuedAt = DateTime.UtcNow.AddMinutes(-20),
         NotBefore = DateTime.UtcNow.AddMinutes(-20),
         Expires = DateTime.UtcNow.AddMinutes(-10)

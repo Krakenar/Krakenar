@@ -1,4 +1,5 @@
-﻿using Krakenar.Contracts.Settings;
+﻿using Krakenar.Contracts.Realms;
+using Krakenar.Contracts.Settings;
 using Krakenar.Core;
 using Krakenar.Core.Actors;
 using Krakenar.Core.Encryption;
@@ -13,9 +14,17 @@ public sealed class TestContext : IApplicationContext
   public ActingParty Party { get; set; } = new ActingParty(ActorId.System, Subject: null);
   public DateTime Timestamp { get; } = DateTime.Now;
 
+  public string BaseUrl { get; set; } = "https://localhost";
+
   public IEncryptionManager? EncryptionManager { get; set; }
 
   public Realm? Realm { get; set; }
+  RealmDto? IApplicationContext.Realm => Realm is null ? null : new RealmDto
+  {
+    Id = Realm.Id.ToGuid(),
+    UniqueSlug = Realm.UniqueSlug.Value,
+    Url = Realm.Url?.Value
+  };
   public RealmId? RealmId => Realm?.Id;
   public int? RealmRowId { get; set; }
   public SigningKey SigningKey

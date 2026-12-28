@@ -40,27 +40,20 @@ internal sealed class ValidateTokenCommandHandler : ICommandHandler<ValidateToke
     return CreateResult(principal);
   }
 
-  private static ValidateTokenOptions CreateOptions(ValidateTokenPayload payload)
+  private ValidateTokenOptions CreateOptions(ValidateTokenPayload payload)
   {
     ValidateTokenOptions options = new()
     {
       Consume = payload.Consume
     };
 
-    if (!string.IsNullOrWhiteSpace(payload.Audience))
-    {
-      options.ValidAudiences.Add(payload.Audience.Trim());
-    }
-
-    if (!string.IsNullOrWhiteSpace(payload.Issuer))
-    {
-      options.ValidIssuers.Add(payload.Issuer.Trim());
-    }
-
     if (!string.IsNullOrWhiteSpace(payload.Type))
     {
       options.ValidTypes.Add(payload.Type.Trim());
     }
+
+    options.ValidAudiences.Add(TokenHelper.ResolveAudience(payload.Audience, _applicationContext.Realm, _applicationContext.BaseUrl));
+    options.ValidIssuers.Add(TokenHelper.ResolveIssuer(payload.Issuer, _applicationContext.Realm, _applicationContext.BaseUrl));
 
     return options;
   }

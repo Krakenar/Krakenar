@@ -1,4 +1,5 @@
-﻿using Krakenar.Contracts.Settings;
+﻿using Krakenar.Contracts.Realms;
+using Krakenar.Contracts.Settings;
 using Krakenar.Core.Actors;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Tokens;
@@ -10,6 +11,9 @@ public interface IApplicationContext
   ActingParty Party { get; }
   DateTime Timestamp { get; }
 
+  string BaseUrl { get; }
+
+  RealmDto? Realm { get; }
   RealmId? RealmId { get; }
   int? RealmRowId { get; }
   SigningKey SigningKey { get; }

@@ -15,6 +15,7 @@ public class CreateTokenCommandHandlerTests
   private readonly DateTime _now = new(2026, 12, 10, 12, 0, 0, DateTimeKind.Utc);
   private readonly ActingParty _party = new(ActorId.System, Subject: null);
   private readonly SigningKey _signingKey = new(new string('e', SigningKey.MinimumLength));
+  private readonly string _baseUrl = "https://localhost";
 
   private readonly Mock<IApplicationContext> _applicationContext = new();
   private readonly Mock<IPermissionService> _permissionService = new();
@@ -31,6 +32,7 @@ public class CreateTokenCommandHandlerTests
 
     _applicationContext.SetupGet(x => x.Timestamp).Returns(_now);
     _applicationContext.SetupGet(x => x.SigningKey).Returns(_signingKey);
+    _applicationContext.SetupGet(x => x.BaseUrl).Returns(_baseUrl);
     _permissionService.Setup(x => x.CheckAsync(Actions.CreateToken, _cancellationToken)).Returns(Task.CompletedTask);
   }
 
@@ -92,7 +94,8 @@ public class CreateTokenCommandHandlerTests
     CreatedToken result = await _handler.HandleAsync(new CreateTokenCommand(new CreateTokenPayload()), _cancellationToken);
 
     Assert.Equal("created-jwt", result.Token);
-    _tokenManager.Verify(x => x.CreateAsync(It.IsAny<ClaimsIdentity>(), _signingKey.Value, It.IsAny<CreateTokenOptions>(), _cancellationToken), Times.Once);
+    _tokenManager.Verify(x => x.CreateAsync(It.IsAny<ClaimsIdentity>(), _signingKey.Value, It.Is<CreateTokenOptions>(options =>
+      options.Audience == _baseUrl && options.Issuer == _baseUrl), _cancellationToken), Times.Once);
   }
 
   [Fact(DisplayName = "HandleAsync: it should throw ValidationException when the payload is invalid.")]
