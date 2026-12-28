@@ -1,0 +1,34 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization.Infrastructure;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+
+namespace Krakenar.Web;
+
+[Trait(Traits.Category, Categories.Unit)]
+public class AuthorizationFallbackPolicyTests
+{
+  [Fact(DisplayName = "AddKrakenarWeb: it should require an authenticated user when no authorization metadata is present.")]
+  public void Given_Configuration_When_AddKrakenarWeb_Then_FallbackPolicyRequiresAuthenticatedUser()
+  {
+    IConfiguration configuration = new ConfigurationBuilder()
+      .AddInMemoryCollection(new Dictionary<string, string?>
+      {
+        ["Tokens:SigningKey"] = "0123456789abcdef0123456789abcdef"
+      })
+      .Build();
+    ServiceCollection services = new();
+    services.AddSingleton(configuration);
+    services.AddLogging();
+
+    services.AddKrakenarWeb(configuration);
+
+    using ServiceProvider provider = services.BuildServiceProvider();
+    AuthorizationOptions options = provider.GetRequiredService<IOptions<AuthorizationOptions>>().Value;
+    Assert.NotNull(options.FallbackPolicy);
+    Assert.Contains(options.FallbackPolicy.Requirements, requirement => requirement is DenyAnonymousAuthorizationRequirement);
+    Assert.NotNull(options.DefaultPolicy);
+    Assert.Contains(options.DefaultPolicy.Requirements, requirement => requirement is DenyAnonymousAuthorizationRequirement);
+  }
+}

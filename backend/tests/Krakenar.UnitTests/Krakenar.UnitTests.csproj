@@ -31,7 +31,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Krakenar.Client\Krakenar.Client.csproj" />
+    <ProjectReference Include="..\..\src\Krakenar.Host\Krakenar.Host.csproj" />
     <ProjectReference Include="..\..\src\Krakenar.OpenTelemetry\Krakenar.OpenTelemetry.csproj" />
+    <ProjectReference Include="..\..\src\Krakenar.Web\Krakenar.Web.csproj" />
     <ProjectReference Include="..\Krakenar.Tests\Krakenar.Tests.csproj" />
   </ItemGroup>
 
