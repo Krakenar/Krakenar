@@ -1,5 +1,4 @@
-using System.Text;
-using Krakenar.Client;
+﻿using Krakenar.Client;
 using Krakenar.Client.Contents;
 using Krakenar.Client.Localization;
 using Krakenar.Client.Messages;
@@ -9,7 +8,6 @@ using Krakenar.Client.Templates;
 using Krakenar.Client.Users;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Contacts;
-using Krakenar.Contracts.Localization;
 using Krakenar.Contracts.Messages;
 using Krakenar.Contracts.Realms;
 using Krakenar.Contracts.Senders;

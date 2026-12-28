@@ -1,8 +1,4 @@
-using System.Diagnostics;
-using System.Net.Sockets;
-using System.Text;
-
-namespace Krakenar;
+﻿namespace Krakenar;
 
 internal sealed class AlternateHostOptions
 {

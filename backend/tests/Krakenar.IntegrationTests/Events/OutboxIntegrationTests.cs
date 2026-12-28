@@ -1,4 +1,4 @@
-using Krakenar.Contracts;
+﻿using Krakenar.Contracts;
 using Krakenar.Contracts.Roles;
 using Krakenar.Core;
 using Krakenar.Core.Roles;
@@ -12,7 +12,6 @@ using Logitar;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using System.Diagnostics;
 
 namespace Krakenar.Events;
 
