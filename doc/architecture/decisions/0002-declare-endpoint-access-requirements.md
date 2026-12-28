@@ -26,4 +26,4 @@ Token issuance, sign-in, and API version discovery are also anonymous. Static fi
 
 A new controller or mapped endpoint that forgets to declare access requirements is rejected for anonymous callers. Public routes stay public only when they opt in with `[AllowAnonymous]` or an equivalent endpoint convention.
 
-The fallback policy also challenges requests that match no endpoint. Those unmatched requests are restored to `404 Not Found` so unknown URLs keep the existing not-found and admin redirect behaviour.
+The fallback policy also challenges requests that match no endpoint. `RestoreUnmatchedNotFound` restores those unmatched requests to `404 Not Found` so unknown URLs keep the existing not-found and admin redirect behaviour.

@@ -78,6 +78,7 @@ internal sealed class Startup : StartupBase
     application.UseSession();
     application.UseMiddleware<RenewSession>();
     application.UseMiddleware<RedirectNotFound>();
+    application.UseMiddleware<RestoreUnmatchedNotFound>();
     application.UseAuthentication();
     application.UseAuthorization();
     application.UseMiddleware<ResolveRealm>();
