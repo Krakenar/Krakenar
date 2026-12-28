@@ -131,11 +131,54 @@ public class ResolveSubjectE2ETests : E2ETests
     }
   }
 
+  [Fact(DisplayName = "Realm user X-Subject should return 404 Not Found in the global scope.")]
+  public async Task Given_RealmUserSubject_When_ReadConfigurationWithoutRealm_Then_NotFound()
+  {
+    await InitializeRealmAsync();
+
+    KrakenarSettings settings = KrakenarSettings with { Realm = Realm.UniqueSlug };
+    using HttpClient httpClient = new();
+    UserClient users = new(httpClient, settings);
+
+    string uniqueName = $"subject_{Guid.NewGuid():N}";
+    CreateOrReplaceUserResult created = await users.CreateOrReplaceAsync(new CreateOrReplaceUserPayload(uniqueName)
+    {
+      Email = new EmailPayload($"{uniqueName}@example.com", isVerified: true)
+    }, id: null, RequestOptions);
+    Assert.True(created.Created);
+
+    try
+    {
+      using HttpResponseMessage response = await SendAsync(uniqueName);
+      await AssertSubjectNotFoundAsync(response, uniqueName);
+    }
+    finally
+    {
+      _ = await users.DeleteAsync(created.User.Id, RequestOptions);
+    }
+  }
+
+  [Fact(DisplayName = "Global user X-Subject should return 404 Not Found when X-Realm is specified.")]
+  public async Task Given_GlobalUserSubjectAndRealmHeader_When_ReadConfiguration_Then_NotFound()
+  {
+    await InitializeRealmAsync();
+
+    Assert.NotNull(KrakenarSettings.Basic);
+    string subject = KrakenarSettings.Basic.Username.Trim();
+    using HttpResponseMessage response = await SendAsync(subject, Realm.UniqueSlug);
+    await AssertSubjectNotFoundAsync(response, subject);
+  }
+
   [Fact(DisplayName = "Unknown X-Subject header should return 404 Not Found.")]
   public async Task Given_UnknownSubjectHeader_When_ReadConfiguration_Then_NotFound()
   {
     string subject = Guid.NewGuid().ToString();
     using HttpResponseMessage response = await SendAsync(subject);
+    await AssertSubjectNotFoundAsync(response, subject);
+  }
+
+  private async Task AssertSubjectNotFoundAsync(HttpResponseMessage response, string subject)
+  {
     Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
 
     ProblemDetails problemDetails = await ReadProblemDetailsAsync(response);
@@ -153,7 +196,7 @@ public class ResolveSubjectE2ETests : E2ETests
     Assert.Equal(Headers.Subject, GetDataString(problemDetails.Error, "PropertyName"));
   }
 
-  private async Task<HttpResponseMessage> SendAsync(string subject)
+  private async Task<HttpResponseMessage> SendAsync(string subject, string? realm = null)
   {
     Assert.NotNull(KrakenarSettings.Basic);
 
@@ -161,6 +204,10 @@ public class ResolveSubjectE2ETests : E2ETests
     using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
     request.Headers.Authorization = new AuthenticationHeaderValue(Schemes.Basic, KrakenarSettings.Basic.Encode());
     Assert.True(request.Headers.TryAddWithoutValidation(Headers.Subject, subject));
+    if (!string.IsNullOrWhiteSpace(realm))
+    {
+      Assert.True(request.Headers.TryAddWithoutValidation(Headers.Realm, realm));
+    }
     return await HttpClient.SendAsync(request);
   }
 

@@ -14,6 +14,8 @@ public abstract class E2ETests : IDisposable
   protected virtual RequestOptions RequestOptions { get; } = new();
   protected virtual JsonSerializerOptions SerializerOptions { get; } = new();
 
+  private static readonly SemaphoreSlim RealmInitialization = new(1, 1);
+
   private RealmDto? _realm = null;
   protected virtual RealmDto Realm => _realm ?? throw new InvalidOperationException("The realm has not been initialized.");
 
@@ -42,18 +44,26 @@ public abstract class E2ETests : IDisposable
 
   protected virtual async Task InitializeRealmAsync(IRequestOptions? options = null)
   {
-    using HttpClient httpClient = new();
-    RealmClient realmClient = new(httpClient, KrakenarSettings);
-
-    Guid id = Guid.Parse("86f6c624-d99a-4d43-9298-386cbaee3e91");
-    CreateOrReplaceRealmPayload payload = new("e2e-tests")
+    await RealmInitialization.WaitAsync();
+    try
     {
-      DisplayName = "End-to-End Tests",
-      RequireUniqueEmail = true,
-      RequireConfirmedAccount = true
-    };
-    CreateOrReplaceRealmResult result = await realmClient.CreateOrReplaceAsync(payload, id, options);
-    Assert.NotNull(result.Realm);
-    _realm = result.Realm;
+      using HttpClient httpClient = new();
+      RealmClient realmClient = new(httpClient, KrakenarSettings);
+
+      Guid id = Guid.Parse("86f6c624-d99a-4d43-9298-386cbaee3e91");
+      CreateOrReplaceRealmPayload payload = new("e2e-tests")
+      {
+        DisplayName = "End-to-End Tests",
+        RequireUniqueEmail = true,
+        RequireConfirmedAccount = true
+      };
+      CreateOrReplaceRealmResult result = await realmClient.CreateOrReplaceAsync(payload, id, options);
+      Assert.NotNull(result.Realm);
+      _realm = result.Realm;
+    }
+    finally
+    {
+      RealmInitialization.Release();
+    }
   }
 }
