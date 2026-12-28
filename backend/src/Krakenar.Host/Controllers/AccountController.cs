@@ -7,11 +7,13 @@ using Krakenar.Web.Authentication;
 using Krakenar.Web.Extensions;
 using Krakenar.Web.Models.Authentication;
 using Krakenar.Web.Settings;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Extensions;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Krakenar.Host.Controllers;
 
+[AllowAnonymous]
 [ApiController]
 public class AccountController : ControllerBase
 {
