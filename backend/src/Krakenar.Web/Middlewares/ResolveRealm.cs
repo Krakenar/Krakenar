@@ -29,7 +29,7 @@ public sealed class ResolveRealm
       }
 
       string? value = values.SingleOrDefault();
-      if (string.IsNullOrWhiteSpace(value) || value.Length > Slug.MaximumLength)
+      if (string.IsNullOrWhiteSpace(value) || value.Length > Slug.MaximumLength) // TODO(fpion): refactor
       {
         ValidationFailure failure = CreateFailure(value);
         failure.ErrorMessage = "The realm header value is not valid.";
