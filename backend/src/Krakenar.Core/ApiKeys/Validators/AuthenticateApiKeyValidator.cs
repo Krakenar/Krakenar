@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Contracts.ApiKeys;
 
 namespace Krakenar.Core.ApiKeys.Validators;
@@ -7,6 +7,6 @@ public sealed class AuthenticateApiKeyValidator : AbstractValidator<Authenticate
 {
   public AuthenticateApiKeyValidator()
   {
-    RuleFor(x => x.XApiKey).NotEmpty();
+    RuleFor(x => x.XApiKey).NotEmpty().Length(XApiKey.EncodedLength);
   }
 }

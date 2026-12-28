@@ -2,6 +2,7 @@
 
 public sealed class XApiKey
 {
+  public const int EncodedLength = 69;
   public const int SecretLength = 256 / 8;
   private const string Prefix = "KK";
   private const char Separator = '.';
