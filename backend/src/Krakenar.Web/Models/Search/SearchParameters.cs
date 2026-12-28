@@ -1,4 +1,5 @@
-﻿using FluentValidation.Results;
+﻿using FluentValidation;
+using FluentValidation.Results;
 using Krakenar.Contracts.Search;
 using Microsoft.AspNetCore.Mvc;
 
@@ -66,7 +67,7 @@ public abstract record SearchParameters
     }
     if (failures.Count > 0)
     {
-      throw new FluentValidation.ValidationException(failures);
+      throw new ValidationException(failures);
     }
 
     payload.Offset = Offset;

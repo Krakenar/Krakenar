@@ -1,4 +1,5 @@
-﻿using FluentValidation.Results;
+﻿using FluentValidation;
+using FluentValidation.Results;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Users;
 using Krakenar.Core;
@@ -31,11 +32,16 @@ public sealed class ResolveSubject
       {
         ValidationFailure failure = CreateFailure(values);
         failure.ErrorMessage = "At most one subject header value is expected, but multiple were specified.";
-        throw new FluentValidation.ValidationException([failure]);
+        throw new ValidationException([failure]);
       }
 
       string? value = values.SingleOrDefault();
-      Validate(value);
+      if (!IsValid(value))
+      {
+        ValidationFailure failure = CreateFailure(value);
+        failure.ErrorMessage = "The subject header value is not valid.";
+        throw new ValidationException([failure]);
+      }
 
       bool parsed = Guid.TryParse(value, out Guid id);
       int index = value!.IndexOf(':');
@@ -56,30 +62,21 @@ public sealed class ResolveSubject
     PropertyName = Headers.Subject
   };
 
-  private static void Validate(string? value)
+  private static bool IsValid(string? value) // TODO(fpion): refactor
   {
-    bool isValid = false;
-
-    if (!string.IsNullOrWhiteSpace(value))
+    if (string.IsNullOrWhiteSpace(value))
     {
-      int index = value.IndexOf(':');
-      if (index < 0)
-      {
-        isValid = value.Length <= UniqueName.MaximumLength;
-      }
-      else
-      {
-        string identifierKey = value[..index];
-        string identifierValue = value[(index + 1)..];
-        isValid = identifierKey.Length <= Identifier.MaximumLength && identifierValue.Length <= CustomIdentifierValue.MaximumLength;
-      }
+      return false;
     }
 
-    if (!isValid)
+    int index = value.IndexOf(':');
+    if (index < 0)
     {
-      ValidationFailure failure = CreateFailure(value);
-      failure.ErrorMessage = "The subject header value is not valid.";
-      throw new FluentValidation.ValidationException([failure]);
+      return value.Length <= UniqueName.MaximumLength;
     }
+
+    string identifierKey = value[..index];
+    string identifierValue = value[(index + 1)..];
+    return identifierKey.Length <= Identifier.MaximumLength && identifierValue.Length <= CustomIdentifierValue.MaximumLength;
   }
 }
