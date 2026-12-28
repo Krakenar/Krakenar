@@ -6,12 +6,13 @@ namespace Krakenar.Core.Tokens.Validators;
 
 public sealed class ValidateTokenValidator : AbstractValidator<ValidateTokenPayload>
 {
-  public const int MaximumTokenLength = 8192;
-
   public ValidateTokenValidator()
   {
-    RuleFor(x => x.Token).NotEmpty().MaximumLength(MaximumTokenLength);
+    RuleFor(x => x.Token).Token();
 
     When(x => !string.IsNullOrWhiteSpace(x.Secret), () => RuleFor(x => x.Secret!).SigningKey());
+    When(x => !string.IsNullOrWhiteSpace(x.Audience), () => RuleFor(x => x.Audience!).TokenAudience());
+    When(x => !string.IsNullOrWhiteSpace(x.Issuer), () => RuleFor(x => x.Issuer!).TokenIssuer());
+    When(x => !string.IsNullOrWhiteSpace(x.Type), () => RuleFor(x => x.Type!).TokenType());
   }
 }

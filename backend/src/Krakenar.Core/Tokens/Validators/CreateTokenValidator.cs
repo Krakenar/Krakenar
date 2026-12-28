@@ -9,9 +9,14 @@ public sealed class CreateTokenValidator : AbstractValidator<CreateTokenPayload>
 {
   public CreateTokenValidator()
   {
-    RuleFor(x => x.LifetimeSeconds).GreaterThan(0);
+    When(x => !string.IsNullOrWhiteSpace(x.Algorithm), () => RuleFor(x => x.Algorithm!).TokenAlgorithm());
+    When(x => !string.IsNullOrWhiteSpace(x.Audience), () => RuleFor(x => x.Audience!).TokenAudience());
+    When(x => !string.IsNullOrWhiteSpace(x.Issuer), () => RuleFor(x => x.Issuer!).TokenIssuer());
+    When(x => x.LifetimeSeconds.HasValue, () => RuleFor(x => x.LifetimeSeconds!.Value).TokenLifetime());
     When(x => !string.IsNullOrWhiteSpace(x.Secret), () => RuleFor(x => x.Secret!).SigningKey());
+    When(x => !string.IsNullOrWhiteSpace(x.Type), () => RuleFor(x => x.Type!).TokenType());
 
+    When(x => !string.IsNullOrWhiteSpace(x.Subject), () => RuleFor(x => x.Subject!).TokenSubject());
     When(x => x.Email is not null, () => RuleFor(x => x.Email!).SetValidator(new EmailValidator()));
     RuleFor(x => x.Claims).Must(HaveUniqueNames)
       .WithErrorCode("ClaimsValidator")
