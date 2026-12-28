@@ -1,6 +1,4 @@
-﻿using System.Text.Json.Nodes;
-
-namespace Krakenar;
+﻿namespace Krakenar;
 
 internal sealed class AlternateHostOptions
 {
