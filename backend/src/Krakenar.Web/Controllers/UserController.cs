@@ -1,6 +1,7 @@
 ﻿using Krakenar.Contracts;
 using Krakenar.Contracts.Search;
 using Krakenar.Contracts.Users;
+using Krakenar.Core;
 using Krakenar.Web.Models.User;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -22,7 +23,7 @@ public sealed class UserController : ControllerBase
   }
 
   [HttpPut("{id}/roles/{role}")]
-  public async Task<ActionResult<UserDto>> AssignRoleAsync(Guid id, string role, CancellationToken cancellationToken)
+  public async Task<ActionResult<UserDto>> AssignRoleAsync(Guid id, [MaxLength(UniqueName.MaximumLength)] string role, CancellationToken cancellationToken)
   {
     UserDto user = await _userService.AssignRoleAsync(id, role, new RequestOptions(cancellationToken));
     return Ok(user);
@@ -78,14 +79,17 @@ public sealed class UserController : ControllerBase
   }
 
   [HttpGet("name:{uniqueName}")]
-  public async Task<ActionResult<UserDto>> ReadAsync(string uniqueName, CancellationToken cancellationToken)
+  public async Task<ActionResult<UserDto>> ReadAsync([MaxLength(UniqueName.MaximumLength)] string uniqueName, CancellationToken cancellationToken)
   {
     UserDto? user = await _userService.ReadAsync(id: null, uniqueName, customIdentifier: null, new RequestOptions(cancellationToken));
     return user is null ? NotFound() : Ok(user);
   }
 
   [HttpGet("identifier/key:{key}/value:{value}")]
-  public async Task<ActionResult<UserDto>> ReadAsync(string key, string value, CancellationToken cancellationToken)
+  public async Task<ActionResult<UserDto>> ReadAsync(
+    [MaxLength(Identifier.MaximumLength)] string key,
+    [MaxLength(CustomIdentifierValue.MaximumLength)] string value,
+    CancellationToken cancellationToken)
   {
     UserDto? user = await _userService.ReadAsync(id: null, uniqueName: null, new CustomIdentifierDto(key, value), new RequestOptions(cancellationToken));
     return user is null ? NotFound() : Ok(user);
@@ -107,7 +111,7 @@ public sealed class UserController : ControllerBase
   }
 
   [HttpDelete("{id}/identifiers/key:{key}")]
-  public async Task<ActionResult<UserDto>> RemoveIdentifierAsync(Guid id, string key, CancellationToken cancellationToken)
+  public async Task<ActionResult<UserDto>> RemoveIdentifierAsync(Guid id, [MaxLength(Identifier.MaximumLength)] string key, CancellationToken cancellationToken)
   {
     UserDto user = await _userService.RemoveIdentifierAsync(id, key, new RequestOptions(cancellationToken));
     return Ok(user);
@@ -121,7 +125,11 @@ public sealed class UserController : ControllerBase
   }
 
   [HttpPut("{id}/identifiers/key:{key}")]
-  public async Task<ActionResult<UserDto>> SaveIdentifierAsync(Guid id, string key, [FromBody] SaveUserIdentifierPayload payload, CancellationToken cancellationToken)
+  public async Task<ActionResult<UserDto>> SaveIdentifierAsync(
+    Guid id,
+    [MaxLength(Identifier.MaximumLength)] string key,
+    [FromBody] SaveUserIdentifierPayload payload,
+    CancellationToken cancellationToken)
   {
     UserDto user = await _userService.SaveIdentifierAsync(id, key, payload, new RequestOptions(cancellationToken));
     return Ok(user);
@@ -135,7 +143,7 @@ public sealed class UserController : ControllerBase
   }
 
   [HttpDelete("{id}/roles/{role}")]
-  public async Task<ActionResult<UserDto>> UnassignAsync(Guid id, string role, CancellationToken cancellationToken)
+  public async Task<ActionResult<UserDto>> UnassignAsync(Guid id, [MaxLength(UniqueName.MaximumLength)] string role, CancellationToken cancellationToken)
   {
     UserDto user = await _userService.UnassignAsync(id, role, new RequestOptions(cancellationToken));
     return Ok(user);

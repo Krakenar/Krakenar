@@ -1,6 +1,7 @@
-using Krakenar.Contracts;
+﻿using Krakenar.Contracts;
 using Krakenar.Contracts.Contents;
 using Krakenar.Contracts.Search;
+using Krakenar.Core;
 using Krakenar.Web.Models.ContentType;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -43,7 +44,7 @@ public sealed class ContentTypeController : ControllerBase
   }
 
   [HttpGet("name:{uniqueName}")]
-  public async Task<ActionResult<ContentTypeDto>> ReadAsync(string uniqueName, CancellationToken cancellationToken)
+  public async Task<ActionResult<ContentTypeDto>> ReadAsync([MaxLength(Identifier.MaximumLength)] string uniqueName, CancellationToken cancellationToken)
   {
     ContentTypeDto? contentType = await _contentTypeService.ReadAsync(id: null, uniqueName, new RequestOptions(cancellationToken));
     return contentType is null ? NotFound() : Ok(contentType);

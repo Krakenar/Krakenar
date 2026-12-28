@@ -1,6 +1,7 @@
-using Krakenar.Contracts;
+﻿using Krakenar.Contracts;
 using Krakenar.Contracts.Fields;
 using Krakenar.Contracts.Search;
+using Krakenar.Core;
 using Krakenar.Web.Models.FieldType;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -43,7 +44,7 @@ public sealed class FieldTypeController : ControllerBase
   }
 
   [HttpGet("name:{uniqueName}")]
-  public async Task<ActionResult<FieldTypeDto>> ReadAsync(string uniqueName, CancellationToken cancellationToken)
+  public async Task<ActionResult<FieldTypeDto>> ReadAsync([MaxLength(UniqueName.MaximumLength)] string uniqueName, CancellationToken cancellationToken)
   {
     FieldTypeDto? fieldType = await _fieldTypeService.ReadAsync(id: null, uniqueName, new RequestOptions(cancellationToken));
     return fieldType is null ? NotFound() : Ok(fieldType);

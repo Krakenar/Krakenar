@@ -1,6 +1,7 @@
 ﻿using Krakenar.Contracts;
 using Krakenar.Contracts.Contents;
 using Krakenar.Contracts.Search;
+using Krakenar.Core.Localization;
 using Krakenar.Web.Models.Content;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -29,14 +30,14 @@ public sealed class ContentController : ControllerBase
   }
 
   [HttpDelete("{id}")]
-  public async Task<ActionResult<ContentDto>> DeleteAsync(Guid id, string? language, CancellationToken cancellationToken)
+  public async Task<ActionResult<ContentDto>> DeleteAsync(Guid id, [MaxLength(Locale.MaximumLength)] string? language, CancellationToken cancellationToken)
   {
     ContentDto content = await _contentService.DeleteAsync(id, language, new RequestOptions(cancellationToken));
     return Ok(content);
   }
 
   [HttpPost("{id}/publish")]
-  public async Task<ActionResult<ContentDto>> PublishAsync(Guid id, string? language, CancellationToken cancellationToken)
+  public async Task<ActionResult<ContentDto>> PublishAsync(Guid id, [MaxLength(Locale.MaximumLength)] string? language, CancellationToken cancellationToken)
   {
     ContentDto content = await _contentService.PublishAsync(id, language, new RequestOptions(cancellationToken));
     return Ok(content);
@@ -50,14 +51,18 @@ public sealed class ContentController : ControllerBase
   }
 
   [HttpPut("{id}")]
-  public async Task<ActionResult<ContentDto>> ReplaceAsync(Guid id, [FromBody] CreateOrReplaceContentPayload payload, string? language, CancellationToken cancellationToken)
+  public async Task<ActionResult<ContentDto>> ReplaceAsync(Guid id, [FromBody] CreateOrReplaceContentPayload payload, CancellationToken cancellationToken)
   {
     CreateOrReplaceContentResult result = await _contentService.CreateOrReplaceAsync(payload, id, new RequestOptions(cancellationToken));
     return ToActionResult(result);
   }
 
   [HttpPut("{id}/locales/{language}")]
-  public async Task<ActionResult<ContentDto>> SaveLocaleAsync(Guid id, string language, [FromBody] SaveContentLocalePayload payload, CancellationToken cancellationToken)
+  public async Task<ActionResult<ContentDto>> SaveLocaleAsync(
+    Guid id,
+    [MaxLength(Locale.MaximumLength)] string language,
+    [FromBody] SaveContentLocalePayload payload,
+    CancellationToken cancellationToken)
   {
     ContentDto content = await _contentService.SaveLocaleAsync(id, language, payload, new RequestOptions(cancellationToken));
     return Ok(content);
@@ -72,7 +77,7 @@ public sealed class ContentController : ControllerBase
   }
 
   [HttpPost("{id}/unpublish")]
-  public async Task<ActionResult<ContentDto>> UnpublishAsync(Guid id, string? language, CancellationToken cancellationToken)
+  public async Task<ActionResult<ContentDto>> UnpublishAsync(Guid id, [MaxLength(Locale.MaximumLength)] string? language, CancellationToken cancellationToken)
   {
     ContentDto content = await _contentService.UnpublishAsync(id, language, new RequestOptions(cancellationToken));
     return Ok(content);
