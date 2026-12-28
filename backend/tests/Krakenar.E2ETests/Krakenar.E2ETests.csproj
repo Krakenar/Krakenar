@@ -54,6 +54,7 @@
     <Using Include="System.Net.Sockets" />
     <Using Include="System.Text" />
     <Using Include="System.Text.Json" />
+    <Using Include="System.Text.Json.Nodes" />
     <Using Include="System.Text.Json.Serialization" />
     <Using Include="Xunit" />
   </ItemGroup>
