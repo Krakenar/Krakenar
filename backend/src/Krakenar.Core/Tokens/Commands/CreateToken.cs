@@ -74,25 +74,17 @@ internal sealed class CreateTokenCommandHandler : ICommandHandler<CreateTokenCom
   {
     CreateTokenOptions options = new();
 
+    if (!string.IsNullOrWhiteSpace(payload.Type))
+    {
+      options.Type = payload.Type.Trim();
+    }
     if (!string.IsNullOrWhiteSpace(payload.Algorithm))
     {
       options.SigningAlgorithm = payload.Algorithm.Trim();
     }
 
-    if (!string.IsNullOrWhiteSpace(payload.Audience))
-    {
-      options.Audience = payload.Audience.Trim();
-    }
-
-    if (!string.IsNullOrWhiteSpace(payload.Issuer))
-    {
-      options.Issuer = payload.Issuer.Trim();
-    }
-
-    if (!string.IsNullOrWhiteSpace(payload.Type))
-    {
-      options.Type = payload.Type.Trim();
-    }
+    options.Audience = TokenHelper.ResolveAudience(payload.Audience, _applicationContext.Realm, _applicationContext.BaseUrl);
+    options.Issuer = TokenHelper.ResolveIssuer(payload.Issuer, _applicationContext.Realm, _applicationContext.BaseUrl);
 
     if (payload.LifetimeSeconds.HasValue)
     {

@@ -13,6 +13,7 @@ public class ValidateTokenCommandHandlerTests
   private readonly CancellationToken _cancellationToken = default;
   private readonly ActingParty _party = new(ActorId.System, Subject: null);
   private readonly SigningKey _signingKey = new(new string('e', SigningKey.MinimumLength));
+  private readonly string _baseUrl = "https://localhost";
 
   private readonly Mock<IApplicationContext> _applicationContext = new();
   private readonly Mock<IPermissionService> _permissionService = new();
@@ -28,6 +29,7 @@ public class ValidateTokenCommandHandlerTests
       _tokenManager.Object);
 
     _applicationContext.SetupGet(x => x.SigningKey).Returns(_signingKey);
+    _applicationContext.SetupGet(x => x.BaseUrl).Returns(_baseUrl);
     _permissionService.Setup(x => x.CheckAsync(Actions.ValidateToken, _cancellationToken)).Returns(Task.CompletedTask);
   }
 
@@ -92,7 +94,9 @@ public class ValidateTokenCommandHandlerTests
 
     ValidatedToken result = await _handler.HandleAsync(new ValidateTokenCommand(payload), _cancellationToken);
 
-    _tokenManager.Verify(x => x.ValidateAsync("jwt-token", _signingKey.Value, It.IsAny<ValidateTokenOptions>(), _cancellationToken), Times.Once);
+    _tokenManager.Verify(x => x.ValidateAsync("jwt-token", _signingKey.Value, It.Is<ValidateTokenOptions>(options =>
+      options.ValidAudiences.SequenceEqual(new[] { _baseUrl })
+      && options.ValidIssuers.SequenceEqual(new[] { _baseUrl })), _cancellationToken), Times.Once);
     Assert.Null(result.Email);
     ClaimDto claim = Assert.Single(result.Claims);
     Assert.Equal(Rfc7519ClaimNames.IsEmailVerified, claim.Name);

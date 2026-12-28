@@ -61,11 +61,13 @@ public class TokenManager : ITokenManager
     TokenValidationParameters validationParameters = new()
     {
       IssuerSigningKey = GetSecurityKey(secret),
-      ValidAudiences = options.ValidAudiences,
-      ValidIssuers = options.ValidIssuers,
+      RequireExpirationTime = true,
       ValidateAudience = options.ValidAudiences.Count > 0,
       ValidateIssuer = options.ValidIssuers.Count > 0,
-      ValidateIssuerSigningKey = true
+      ValidateIssuerSigningKey = true,
+      ValidateLifetime = true,
+      ValidAudiences = options.ValidAudiences,
+      ValidIssuers = options.ValidIssuers
     };
     if (options.ValidTypes.Count > 0)
     {
