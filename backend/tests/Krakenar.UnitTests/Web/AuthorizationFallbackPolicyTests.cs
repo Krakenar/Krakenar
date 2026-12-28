@@ -30,6 +30,7 @@ public class AuthorizationFallbackPolicyTests
     Assert.Contains(options.FallbackPolicy.Requirements, requirement => requirement is DenyAnonymousAuthorizationRequirement);
     Assert.Contains(options.FallbackPolicy.Requirements, requirement => requirement is AssertionRequirement);
     Assert.NotNull(options.DefaultPolicy);
+    Assert.Same(options.DefaultPolicy, options.FallbackPolicy);
     Assert.Contains(options.DefaultPolicy.Requirements, requirement => requirement is DenyAnonymousAuthorizationRequirement);
     Assert.Contains(options.DefaultPolicy.Requirements, requirement => requirement is AssertionRequirement);
   }
