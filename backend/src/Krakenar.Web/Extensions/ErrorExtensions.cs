@@ -1,4 +1,5 @@
-﻿using Krakenar.Contracts;
+﻿using FluentValidation;
+using Krakenar.Contracts;
 using Krakenar.Core;
 using Krakenar.Core.Permissions;
 using Logitar;
@@ -9,7 +10,7 @@ internal static class ErrorExtensions
 {
   public static int? GetStatusCode(this Exception exception)
   {
-    if (exception is FluentValidation.ValidationException)
+    if (exception is ValidationException)
     {
       return StatusCodes.Status400BadRequest;
     }
