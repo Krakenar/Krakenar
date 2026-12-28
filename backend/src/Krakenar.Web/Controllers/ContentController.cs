@@ -31,7 +31,7 @@ public sealed class ContentController : ControllerBase
   [HttpDelete("{id}")]
   public async Task<ActionResult<ContentDto>> DeleteAsync(Guid id, string? language, CancellationToken cancellationToken)
   {
-    QueryParameterValidator.ValidateLanguage(language);
+    QueryParameterValidator.ValidateIdOrLocale(language);
     ContentDto content = await _contentService.DeleteAsync(id, language, new RequestOptions(cancellationToken));
     return Ok(content);
   }
@@ -39,7 +39,7 @@ public sealed class ContentController : ControllerBase
   [HttpPost("{id}/publish")]
   public async Task<ActionResult<ContentDto>> PublishAsync(Guid id, string? language, CancellationToken cancellationToken)
   {
-    QueryParameterValidator.ValidateLanguage(language);
+    QueryParameterValidator.ValidateIdOrLocale(language);
     ContentDto content = await _contentService.PublishAsync(id, language, new RequestOptions(cancellationToken));
     return Ok(content);
   }
@@ -61,7 +61,7 @@ public sealed class ContentController : ControllerBase
   [HttpPut("{id}/locales/{language}")]
   public async Task<ActionResult<ContentDto>> SaveLocaleAsync(Guid id, string language, [FromBody] SaveContentLocalePayload payload, CancellationToken cancellationToken)
   {
-    QueryParameterValidator.ValidateLanguage(language);
+    QueryParameterValidator.ValidateIdOrLocale(language);
     ContentDto content = await _contentService.SaveLocaleAsync(id, language, payload, new RequestOptions(cancellationToken));
     return Ok(content);
   }
@@ -77,7 +77,7 @@ public sealed class ContentController : ControllerBase
   [HttpPost("{id}/unpublish")]
   public async Task<ActionResult<ContentDto>> UnpublishAsync(Guid id, string? language, CancellationToken cancellationToken)
   {
-    QueryParameterValidator.ValidateLanguage(language);
+    QueryParameterValidator.ValidateIdOrLocale(language);
     ContentDto content = await _contentService.UnpublishAsync(id, language, new RequestOptions(cancellationToken));
     return Ok(content);
   }
