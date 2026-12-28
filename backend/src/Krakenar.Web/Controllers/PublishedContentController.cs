@@ -1,7 +1,6 @@
 ﻿using Krakenar.Contracts;
 using Krakenar.Contracts.Contents;
 using Krakenar.Contracts.Search;
-using Krakenar.Core;
 using Krakenar.Web.Models.PublishedContent;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -28,12 +27,11 @@ public class PublishedContentController : ControllerBase
   }
 
   [HttpGet("types/{contentType}/published/name:{uniqueName}")]
-  public async Task<ActionResult<PublishedContentDto>> ReadAsync(
-    [MaxLength(Identifier.MaximumLength)] string contentType,
-    [MaxLength(UniqueName.MaximumLength)] string uniqueName,
-    [MaxLength(36)] string? language,
-    CancellationToken cancellationToken)
+  public async Task<ActionResult<PublishedContentDto>> ReadAsync(string contentType, string uniqueName, string? language, CancellationToken cancellationToken)
   {
+    QueryParameterValidator.ValidateIdentifier(contentType);
+    QueryParameterValidator.ValidateUniqueName(uniqueName);
+    QueryParameterValidator.ValidateLanguage(language);
     PublishedContentKey key = new(contentType, uniqueName, language);
     PublishedContentDto? content = await _publishedContentService.ReadAsync(id: null, key, new RequestOptions(cancellationToken));
     return content is null ? NotFound() : Ok(content);

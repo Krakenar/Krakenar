@@ -1,7 +1,6 @@
 ﻿using Krakenar.Contracts;
 using Krakenar.Contracts.Roles;
 using Krakenar.Contracts.Search;
-using Krakenar.Core;
 using Krakenar.Web.Models.Role;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -44,8 +43,9 @@ public sealed class RoleController : ControllerBase
   }
 
   [HttpGet("name:{uniqueName}")]
-  public async Task<ActionResult<RoleDto>> ReadAsync([MaxLength(UniqueName.MaximumLength)] string uniqueName, CancellationToken cancellationToken)
+  public async Task<ActionResult<RoleDto>> ReadAsync(string uniqueName, CancellationToken cancellationToken)
   {
+    QueryParameterValidator.ValidateUniqueName(uniqueName);
     RoleDto? role = await _roleService.ReadAsync(id: null, uniqueName, new RequestOptions(cancellationToken));
     return role is null ? NotFound() : Ok(role);
   }

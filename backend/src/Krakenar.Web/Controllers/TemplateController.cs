@@ -1,7 +1,6 @@
 ﻿using Krakenar.Contracts;
 using Krakenar.Contracts.Search;
 using Krakenar.Contracts.Templates;
-using Krakenar.Core;
 using Krakenar.Web.Models.Template;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -44,8 +43,9 @@ public sealed class TemplateController : ControllerBase
   }
 
   [HttpGet("name:{uniqueName}")]
-  public async Task<ActionResult<TemplateDto>> ReadAsync([MaxLength(UniqueName.MaximumLength)] string uniqueName, CancellationToken cancellationToken)
+  public async Task<ActionResult<TemplateDto>> ReadAsync(string uniqueName, CancellationToken cancellationToken)
   {
+    QueryParameterValidator.ValidateUniqueName(uniqueName);
     TemplateDto? template = await _templateService.ReadAsync(id: null, uniqueName, new RequestOptions(cancellationToken));
     return template is null ? NotFound() : Ok(template);
   }

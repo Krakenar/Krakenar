@@ -1,7 +1,6 @@
 ﻿using Krakenar.Contracts;
 using Krakenar.Contracts.ApiKeys;
 using Krakenar.Contracts.Search;
-using Krakenar.Core;
 using Krakenar.Web.Models.ApiKey;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -23,8 +22,9 @@ public sealed class ApiKeyController : ControllerBase
   }
 
   [HttpPut("{id}/roles/{role}")]
-  public async Task<ActionResult<ApiKeyDto>> AssignRoleAsync(Guid id, [MaxLength(UniqueName.MaximumLength)] string role, CancellationToken cancellationToken)
+  public async Task<ActionResult<ApiKeyDto>> AssignRoleAsync(Guid id, string role, CancellationToken cancellationToken)
   {
+    QueryParameterValidator.ValidateIdOrUniqueName(role);
     ApiKeyDto apiKey = await _apiKeyService.AssignRoleAsync(id, role, new RequestOptions(cancellationToken));
     return Ok(apiKey);
   }
@@ -73,8 +73,9 @@ public sealed class ApiKeyController : ControllerBase
   }
 
   [HttpDelete("{id}/roles/{role}")]
-  public async Task<ActionResult<ApiKeyDto>> UnassignRoleAsync(Guid id, [MaxLength(UniqueName.MaximumLength)] string role, CancellationToken cancellationToken)
+  public async Task<ActionResult<ApiKeyDto>> UnassignRoleAsync(Guid id, string role, CancellationToken cancellationToken)
   {
+    QueryParameterValidator.ValidateIdOrUniqueName(role);
     ApiKeyDto apiKey = await _apiKeyService.UnassignRoleAsync(id, role, new RequestOptions(cancellationToken));
     return Ok(apiKey);
   }

@@ -1,7 +1,6 @@
 ﻿using Krakenar.Contracts;
 using Krakenar.Contracts.Realms;
 using Krakenar.Contracts.Search;
-using Krakenar.Core.Realms;
 using Krakenar.Web.Models.Realm;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -44,8 +43,9 @@ public sealed class RealmController : ControllerBase
   }
 
   [HttpGet("slug:{uniqueSlug}")]
-  public async Task<ActionResult<RealmDto>> ReadAsync([MaxLength(Slug.MaximumLength)] string uniqueSlug, CancellationToken cancellationToken)
+  public async Task<ActionResult<RealmDto>> ReadAsync(string uniqueSlug, CancellationToken cancellationToken)
   {
+    QueryParameterValidator.ValidateSlug(uniqueSlug);
     RealmDto? realm = await _realmService.ReadAsync(id: null, uniqueSlug, new RequestOptions(cancellationToken));
     return realm is null ? NotFound() : Ok(realm);
   }
