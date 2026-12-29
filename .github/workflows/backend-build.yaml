@@ -7,17 +7,25 @@ on:
       - v3
     paths:
       - 'backend/**'
+      - '.github/workflows/backend-build.yaml'
+      - 'global.json'
   pull_request:
     branches:
       - main
       - v3
     paths:
       - 'backend/**'
+      - '.github/workflows/backend-build.yaml'
+      - 'global.json'
   workflow_dispatch:
 
 defaults:
   run:
     working-directory: ./backend
+
+env:
+  CI: true
+  ContinuousIntegrationBuild: true
 
 jobs:
   build:
@@ -33,10 +41,10 @@ jobs:
           global-json-file: global.json
 
       - name: Restore dependencies
-        run: dotnet restore
+        run: dotnet restore --locked-mode
 
       - name: Build Solution
-        run: dotnet build --no-restore
+        run: dotnet build -c Release --no-restore
 
       - name: Test Solution
-        run: dotnet test --no-build --verbosity normal --filter Category=Unit
+        run: dotnet test -c Release --no-build --verbosity normal --filter Category=Unit

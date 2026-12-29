@@ -9,6 +9,10 @@ defaults:
   run:
     working-directory: ./backend
 
+env:
+  CI: true
+  ContinuousIntegrationBuild: true
+
 jobs:
   publish:
     name: Publish NuGet Packages
@@ -37,7 +41,7 @@ jobs:
           global-json-file: global.json
 
       - name: Restore dependencies
-        run: dotnet restore
+        run: dotnet restore --locked-mode
 
       - name: Build Solution
         run: dotnet build --configuration Release --no-restore

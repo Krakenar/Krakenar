@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0": {
+      "Logitar": {
+        "type": "Direct",
+        "requested": "[10.2.0, )",
+        "resolved": "10.2.0",
+        "contentHash": "R7FjqVFDjqiXYEaHwvRDFt90uwUWLAqXW3dw8VdryxLAeUXTVh1lSIh00NL984iZBV3Ro1SnWCLfL9P78LzdYw=="
+      }
+    }
+  }
+}
