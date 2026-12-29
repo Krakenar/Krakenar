@@ -7,10 +7,20 @@ namespace Krakenar.Web;
 [Trait(Traits.Category, Categories.Unit)]
 public class HstsSettingsTests
 {
-  [Fact(DisplayName = "Initialize: it should enable HSTS with a 30-day max age by default.")]
-  public void Given_NoConfiguration_When_Initialize_Then_SecureDefaults()
+  [Fact(DisplayName = "Initialize: it should bind the host HSTS defaults.")]
+  public void Given_HostConfiguration_When_Initialize_Then_SecureDefaults()
   {
-    HstsSettings settings = HstsSettings.Initialize();
+    IConfiguration configuration = new ConfigurationBuilder()
+      .AddInMemoryCollection(new Dictionary<string, string?>
+      {
+        ["Hsts:IsEnabled"] = "true",
+        ["Hsts:MaxAge"] = "30.00:00:00",
+        ["Hsts:IncludeSubDomains"] = "false",
+        ["Hsts:Preload"] = "false"
+      })
+      .Build();
+
+    HstsSettings settings = HstsSettings.Initialize(configuration);
 
     Assert.True(settings.IsEnabled);
     Assert.Equal(TimeSpan.FromDays(30), settings.MaxAge);
@@ -25,7 +35,7 @@ public class HstsSettingsTests
     IConfiguration configuration = new ConfigurationBuilder()
       .AddInMemoryCollection(new Dictionary<string, string?>
       {
-        ["Hsts:Enabled"] = "false",
+        ["Hsts:IsEnabled"] = "false",
         ["Hsts:MaxAge"] = "1.00:00:00",
         ["Hsts:IncludeSubDomains"] = "true",
         ["Hsts:Preload"] = "true",
@@ -48,6 +58,7 @@ public class HstsSettingsTests
     IConfiguration configuration = new ConfigurationBuilder()
       .AddInMemoryCollection(new Dictionary<string, string?>
       {
+        ["Hsts:IsEnabled"] = "true",
         ["Hsts:MaxAge"] = "00:00:00"
       })
       .Build();
@@ -61,6 +72,8 @@ public class HstsSettingsTests
     IConfiguration configuration = new ConfigurationBuilder()
       .AddInMemoryCollection(new Dictionary<string, string?>
       {
+        ["Hsts:IsEnabled"] = "true",
+        ["Hsts:MaxAge"] = "30.00:00:00",
         ["Hsts:ExcludedHosts:0"] = ""
       })
       .Build();

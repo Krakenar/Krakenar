@@ -105,7 +105,9 @@ internal sealed class AlternateHost : IAsyncDisposable
         startInfo.ArgumentList.Add($"--Cors:AllowedHeaders:{i}={options.CorsAllowedHeaders[i]}");
       }
     }
-    startInfo.ArgumentList.Add($"--Hsts:Enabled={options.HstsEnabled}");
+    startInfo.ArgumentList.Add("--ForwardedHeaders:ForwardLimit=1");
+    startInfo.ArgumentList.Add($"--Hsts:IsEnabled={options.HstsEnabled}");
+    startInfo.ArgumentList.Add("--Hsts:MaxAge=30.00:00:00");
     startInfo.ArgumentList.Add($"--Cookies:RefreshToken:HttpOnly={options.RefreshTokenHttpOnly}");
     startInfo.ArgumentList.Add($"--Cookies:RefreshToken:Secure={options.RefreshTokenSecure}");
     for (int i = 0; i < options.ForwardedKnownProxies.Length; i++)

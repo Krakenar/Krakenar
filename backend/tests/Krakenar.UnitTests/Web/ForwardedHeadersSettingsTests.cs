@@ -9,10 +9,17 @@ namespace Krakenar.Web;
 [Trait(Traits.Category, Categories.Unit)]
 public class ForwardedHeadersSettingsTests
 {
-  [Fact(DisplayName = "Initialize: it should keep the default forward limit and empty trusted lists.")]
-  public void Given_NoConfiguration_When_Initialize_Then_Defaults()
+  [Fact(DisplayName = "Initialize: it should bind the host forward limit and empty trusted lists.")]
+  public void Given_HostConfiguration_When_Initialize_Then_Defaults()
   {
-    ForwardedHeadersSettings settings = ForwardedHeadersSettings.Initialize();
+    IConfiguration configuration = new ConfigurationBuilder()
+      .AddInMemoryCollection(new Dictionary<string, string?>
+      {
+        ["ForwardedHeaders:ForwardLimit"] = "1"
+      })
+      .Build();
+
+    ForwardedHeadersSettings settings = ForwardedHeadersSettings.Initialize(configuration);
 
     Assert.Equal(1, settings.ForwardLimit);
     Assert.Empty(settings.KnownProxies);
@@ -81,6 +88,7 @@ public class ForwardedHeadersSettingsTests
     IConfiguration configuration = new ConfigurationBuilder()
       .AddInMemoryCollection(new Dictionary<string, string?>
       {
+        ["ForwardedHeaders:ForwardLimit"] = "1",
         ["ForwardedHeaders:KnownProxies:0"] = "not-an-ip"
       })
       .Build();
@@ -95,6 +103,7 @@ public class ForwardedHeadersSettingsTests
     IConfiguration configuration = new ConfigurationBuilder()
       .AddInMemoryCollection(new Dictionary<string, string?>
       {
+        ["ForwardedHeaders:ForwardLimit"] = "1",
         ["ForwardedHeaders:KnownNetworks:0"] = "10.0.0.1"
       })
       .Build();
