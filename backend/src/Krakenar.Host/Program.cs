@@ -39,10 +39,8 @@ internal class Program
   private static async Task MigrateDatabaseAsync(IServiceScope scope, CommandBus commandBus, CancellationToken cancellationToken = default)
   {
     DatabaseSettings database = scope.ServiceProvider.GetRequiredService<DatabaseSettings>();
-    if (database.Migrate)
-    {
-      await commandBus.ExecuteAsync(new MigrateDatabaseCommand(), cancellationToken);
-    }
+    MigrateDatabaseCommand command = new(database.Migrate);
+    await commandBus.ExecuteAsync(command, cancellationToken);
   }
 
   private static async Task InitializePlatformAsync(IServiceScope scope, CommandBus commandBus, CancellationToken cancellationToken = default)

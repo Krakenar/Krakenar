@@ -68,8 +68,9 @@ public abstract class IntegrationTests : IAsyncLifetime
   }
   protected virtual async Task MigrateDatabaseAsync()
   {
-    ICommandBus commandBus = new CommandBus(ServiceProvider);
-    await commandBus.ExecuteAsync(new MigrateDatabaseCommand());
+    CommandBus commandBus = new(ServiceProvider);
+    MigrateDatabaseCommand command = new(Migrate: true);
+    await commandBus.ExecuteAsync(command, cancellationToken: default);
   }
   protected virtual async Task ResetDatabaseAsync()
   {
@@ -93,9 +94,9 @@ public abstract class IntegrationTests : IAsyncLifetime
   }
   protected virtual async Task InitializePlatformAsync()
   {
+    CommandBus commandBus = new(ServiceProvider);
     InitializePlatformCommand command = new("en", Username, "P@s$W0rD");
-    ICommandBus commandBus = new CommandBus(ServiceProvider);
-    await commandBus.ExecuteAsync(command);
+    await commandBus.ExecuteAsync(command, cancellationToken: default);
   }
   protected virtual async Task SetUpContextAsync()
   {
