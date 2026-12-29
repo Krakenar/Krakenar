@@ -1,6 +1,6 @@
 ﻿namespace Krakenar.Contracts;
 
-public sealed record ErrorDto
+public record ErrorDto
 {
   public string Code { get; set; } = string.Empty;
   public string Message { get; set; } = string.Empty;

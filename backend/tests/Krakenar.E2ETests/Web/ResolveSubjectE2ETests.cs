@@ -24,11 +24,12 @@ public class ResolveSubjectE2ETests : E2ETests
     Assert.Equal("Validation", problemDetails.Title);
     Assert.Equal((int)HttpStatusCode.BadRequest, problemDetails.Status);
     Assert.EndsWith("/api/configuration", problemDetails.Instance);
-    Assert.Contains("The subject header value is not valid.", problemDetails.Detail);
+    Assert.Equal("Validation failed.", problemDetails.Detail);
 
     Assert.NotNull(problemDetails.Error);
     Assert.Equal("Validation", problemDetails.Error.Code);
     Assert.Equal(problemDetails.Detail, problemDetails.Error.Message);
+    AssertValidationFailures(problemDetails.Error, "The subject header value is not valid.");
   }
 
   [Theory(DisplayName = "Overly long X-Subject header should return 400 Bad Request.")]
@@ -46,11 +47,12 @@ public class ResolveSubjectE2ETests : E2ETests
     Assert.Equal("Validation", problemDetails.Title);
     Assert.Equal((int)HttpStatusCode.BadRequest, problemDetails.Status);
     Assert.EndsWith("/api/configuration", problemDetails.Instance);
-    Assert.Contains("The subject header value is not valid.", problemDetails.Detail);
+    Assert.Equal("Validation failed.", problemDetails.Detail);
 
     Assert.NotNull(problemDetails.Error);
     Assert.Equal("Validation", problemDetails.Error.Code);
     Assert.Equal(problemDetails.Detail, problemDetails.Error.Message);
+    AssertValidationFailures(problemDetails.Error, "The subject header value is not valid.");
   }
 
   [Fact(DisplayName = "Multiple X-Subject headers should return 400 Bad Request.")]
@@ -73,11 +75,12 @@ public class ResolveSubjectE2ETests : E2ETests
     Assert.Equal("Validation", problemDetails.Title);
     Assert.Equal((int)HttpStatusCode.BadRequest, problemDetails.Status);
     Assert.EndsWith("/api/configuration", problemDetails.Instance);
-    Assert.Contains("At most one subject header value is expected, but multiple were specified.", problemDetails.Detail);
+    Assert.Equal("Validation failed.", problemDetails.Detail);
 
     Assert.NotNull(problemDetails.Error);
     Assert.Equal("Validation", problemDetails.Error.Code);
     Assert.Equal(problemDetails.Detail, problemDetails.Error.Message);
+    AssertValidationFailures(problemDetails.Error, "At most one subject header value is expected, but multiple were specified.");
   }
 
   [Fact(DisplayName = "X-Subject custom identifier should resolve the subject.")]

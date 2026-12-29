@@ -24,11 +24,12 @@ public class ResolveRealmE2ETests : E2ETests
     Assert.Equal("Validation", problemDetails.Title);
     Assert.Equal((int)HttpStatusCode.BadRequest, problemDetails.Status);
     Assert.EndsWith("/api/configuration", problemDetails.Instance);
-    Assert.Contains("The realm header value is not valid.", problemDetails.Detail);
+    Assert.Equal("Validation failed.", problemDetails.Detail);
 
     Assert.NotNull(problemDetails.Error);
     Assert.Equal("Validation", problemDetails.Error.Code);
     Assert.Equal(problemDetails.Detail, problemDetails.Error.Message);
+    AssertValidationFailures(problemDetails.Error, "The realm header value is not valid.");
   }
 
   [Fact(DisplayName = "Overly long X-Realm header should return 400 Bad Request.")]
@@ -42,11 +43,12 @@ public class ResolveRealmE2ETests : E2ETests
     Assert.Equal("Validation", problemDetails.Title);
     Assert.Equal((int)HttpStatusCode.BadRequest, problemDetails.Status);
     Assert.EndsWith("/api/configuration", problemDetails.Instance);
-    Assert.Contains("The realm header value is not valid.", problemDetails.Detail);
+    Assert.Equal("Validation failed.", problemDetails.Detail);
 
     Assert.NotNull(problemDetails.Error);
     Assert.Equal("Validation", problemDetails.Error.Code);
     Assert.Equal(problemDetails.Detail, problemDetails.Error.Message);
+    AssertValidationFailures(problemDetails.Error, "The realm header value is not valid.");
   }
 
   [Fact(DisplayName = "Multiple X-Realm headers should return 400 Bad Request.")]
@@ -69,11 +71,12 @@ public class ResolveRealmE2ETests : E2ETests
     Assert.Equal("Validation", problemDetails.Title);
     Assert.Equal((int)HttpStatusCode.BadRequest, problemDetails.Status);
     Assert.EndsWith("/api/configuration", problemDetails.Instance);
-    Assert.Contains("At most one realm header value is expected, but multiple were specified.", problemDetails.Detail);
+    Assert.Equal("Validation failed.", problemDetails.Detail);
 
     Assert.NotNull(problemDetails.Error);
     Assert.Equal("Validation", problemDetails.Error.Code);
     Assert.Equal(problemDetails.Detail, problemDetails.Error.Message);
+    AssertValidationFailures(problemDetails.Error, "At most one realm header value is expected, but multiple were specified.");
   }
 
   [Fact(DisplayName = "X-Realm GUID should resolve the realm.")]

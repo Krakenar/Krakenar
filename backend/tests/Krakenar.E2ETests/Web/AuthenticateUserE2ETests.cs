@@ -30,9 +30,9 @@ public class AuthenticateUserE2ETests : E2ETests
     Assert.Equal("Validation", problemDetails.Title);
     Assert.Equal((int)HttpStatusCode.BadRequest, problemDetails.Status);
     Assert.EndsWith("/api/users/authenticate", problemDetails.Instance);
-    Assert.Contains("Username", problemDetails.Detail);
-    Assert.Contains("Password", problemDetails.Detail);
+    Assert.Equal("Validation failed.", problemDetails.Detail);
     Assert.NotNull(problemDetails.Error);
     Assert.Equal("Validation", problemDetails.Error.Code);
+    AssertValidationFailures(problemDetails.Error, "Username", "Password");
   }
 }
