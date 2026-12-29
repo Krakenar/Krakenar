@@ -41,6 +41,7 @@ jobs:
         with:
           file: backend/src/Krakenar.Host/Dockerfile
           context: ./backend
+          pull: true
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
