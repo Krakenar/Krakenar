@@ -1,7 +1,5 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Microsoft.AspNetCore.HttpOverrides;
-using System.Net;
-using System.Net.Sockets;
 
 namespace Krakenar.Web.Settings;
 
@@ -9,7 +7,7 @@ internal sealed record ForwardedHeadersSettings
 {
   private const string SectionKey = "ForwardedHeaders";
 
-  public int ForwardLimit { get; set; } = 1;
+  public int ForwardLimit { get; set; }
   public string[] KnownProxies { get; set; } = [];
   public string[] KnownNetworks { get; set; } = [];
 
@@ -47,7 +45,6 @@ internal sealed record ForwardedHeadersSettings
       }
     }
   }
-
   private static void AddProxy(ForwardedHeadersOptions options, IPAddress address)
   {
     if (!options.KnownProxies.Contains(address))

@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Microsoft.AspNetCore.HttpsPolicy;
 
 namespace Krakenar.Web.Settings;
@@ -7,8 +7,8 @@ internal sealed record HstsSettings
 {
   private const string SectionKey = "Hsts";
 
-  public bool Enabled { get; set; } = true;
-  public TimeSpan MaxAge { get; set; } = TimeSpan.FromDays(30);
+  public bool IsEnabled { get; set; }
+  public TimeSpan MaxAge { get; set; }
   public bool IncludeSubDomains { get; set; }
   public bool Preload { get; set; }
   public string[] ExcludedHosts { get; set; } = [];

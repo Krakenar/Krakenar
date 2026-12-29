@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Web.Settings;
 using Microsoft.Extensions.Configuration;
 
@@ -12,7 +12,7 @@ public class HstsSettingsTests
   {
     HstsSettings settings = HstsSettings.Initialize();
 
-    Assert.True(settings.Enabled);
+    Assert.True(settings.IsEnabled);
     Assert.Equal(TimeSpan.FromDays(30), settings.MaxAge);
     Assert.False(settings.IncludeSubDomains);
     Assert.False(settings.Preload);
@@ -35,7 +35,7 @@ public class HstsSettingsTests
 
     HstsSettings settings = HstsSettings.Initialize(configuration);
 
-    Assert.False(settings.Enabled);
+    Assert.False(settings.IsEnabled);
     Assert.Equal(TimeSpan.FromDays(1), settings.MaxAge);
     Assert.True(settings.IncludeSubDomains);
     Assert.True(settings.Preload);
