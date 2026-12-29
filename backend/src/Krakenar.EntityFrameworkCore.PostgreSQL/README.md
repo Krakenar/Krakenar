@@ -22,6 +22,14 @@ To remove the latest unapplied migration, execute the following command.
 dotnet ef migrations remove --context KrakenarContext --project src/Krakenar.EntityFrameworkCore.PostgreSQL --startup-project src/Krakenar.Host
 ```
 
+### Apply migrations
+
+To apply pending migrations to the configured database, execute the following command.
+
+```sh
+dotnet ef database update --context KrakenarContext --project src/Krakenar.EntityFrameworkCore.PostgreSQL --startup-project src/Krakenar.Host
+```
+
 ### Generate a script
 
 To generate a script, execute the following command. Do not forget to provide a source migration name!
