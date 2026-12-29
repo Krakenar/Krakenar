@@ -1,8 +1,9 @@
-﻿using Krakenar.EntityFrameworkCore.Entities;
+﻿using Krakenar.Core;
+using Krakenar.EntityFrameworkCore.Entities;
 
 namespace Krakenar.EntityFrameworkCore.Projectors;
 
-internal sealed class InvalidStreamVersionException : Exception
+internal sealed class InvalidStreamVersionException : ConflictException
 {
   public InvalidStreamVersionException(AggregateEntity aggregate, long expectedVersion)
     : this(aggregate.StreamId, expectedVersion, aggregate.Version)
