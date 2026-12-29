@@ -82,3 +82,30 @@ public sealed class CorsRestrictedHostFixture : IAsyncLifetime
 
 [CollectionDefinition(nameof(CorsRestrictedHostCollection))]
 public sealed class CorsRestrictedHostCollection : ICollectionFixture<CorsRestrictedHostFixture>;
+
+public sealed class TransportSecurityHostFixture : IAsyncLifetime
+{
+  internal AlternateHost Host { get; private set; } = null!;
+
+  public async Task InitializeAsync()
+  {
+    Host = await AlternateHost.StartAsync(new AlternateHostOptions
+    {
+      HstsEnabled = false,
+      RefreshTokenHttpOnly = false,
+      RefreshTokenSecure = false,
+      ForwardedKnownProxies = ["203.0.113.50"]
+    });
+  }
+
+  public async Task DisposeAsync()
+  {
+    if (Host is not null)
+    {
+      await Host.DisposeAsync();
+    }
+  }
+}
+
+[CollectionDefinition(nameof(TransportSecurityHostCollection))]
+public sealed class TransportSecurityHostCollection : ICollectionFixture<TransportSecurityHostFixture>;

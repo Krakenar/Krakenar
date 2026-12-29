@@ -5,7 +5,6 @@ using Krakenar.Web.Authorization;
 using Krakenar.Web.Settings;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.HttpOverrides;
 
 namespace Krakenar.Web;
 
@@ -22,44 +21,41 @@ public static class DependencyInjectionExtensions
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
         options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
       });
-    services.AddCors();
 
-    services.Configure<ForwardedHeadersOptions>(options => options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto);
+    services.AddKrakenarCors(configuration);
+    services.AddKrakenarForwardedHeaders(configuration);
+    services.AddKrakenarHsts(configuration);
 
-    services.AddKrakenarSettings();
-    services.AddKrakenarAuthentication(adminSettings);
-    services.AddKrakenarAuthorization(adminSettings);
+    services.AddKrakenarAuthentication(configuration, adminSettings.EnableBasicAuthentication);
+    services.AddKrakenarAuthorization(adminSettings.EnableBasicAuthentication);
     services.AddKrakenarSession(configuration);
 
-    return services
-      .AddExceptionHandler<ExceptionHandler>()
-      .AddHttpContextAccessor()
-      .AddProblemDetails()
-      .AddSingleton<IApplicationContext, HttpApplicationContext>();
+    services.AddExceptionHandler<ExceptionHandler>();
+    services.AddProblemDetails();
+
+    services.AddHttpContextAccessor();
+    services.AddSingleton<IApplicationContext, HttpApplicationContext>();
+
+    return services;
   }
 
-  private static IServiceCollection AddKrakenarSettings(this IServiceCollection services)
-  {
-    return services
-      .AddSingleton(serviceProvider => CorsSettings.Initialize(serviceProvider.GetService<IConfiguration>()))
-      .AddSingleton(serviceProvider => TokenSettings.Initialize(serviceProvider.GetService<IConfiguration>()));
-  }
-
-  private static IServiceCollection AddKrakenarAuthentication(this IServiceCollection services, AdminSettings adminSettings)
+  private static IServiceCollection AddKrakenarAuthentication(this IServiceCollection services, IConfiguration configuration, bool enableBasicAuthentication)
   {
     AuthenticationBuilder authenticationBuilder = services.AddAuthentication()
       .AddScheme<ApiKeyAuthenticationOptions, ApiKeyAuthenticationHandler>(Schemes.ApiKey, options => { })
       .AddScheme<BearerAuthenticationOptions, BearerAuthenticationHandler>(Schemes.Bearer, options => { })
       .AddScheme<SessionAuthenticationOptions, SessionAuthenticationHandler>(Schemes.Session, options => { });
-    if (adminSettings.EnableBasicAuthentication)
+    if (enableBasicAuthentication)
     {
       authenticationBuilder.AddScheme<BasicAuthenticationOptions, BasicAuthenticationHandler>(Schemes.Basic, options => { });
     }
 
-    return services.AddTransient<IOpenAuthenticationService, OpenAuthenticationService>();
+    return services
+      .AddSingleton(TokenSettings.Initialize(configuration))
+      .AddTransient<IOpenAuthenticationService, OpenAuthenticationService>();
   }
 
-  private static IServiceCollection AddKrakenarAuthorization(this IServiceCollection services, AdminSettings adminSettings)
+  private static IServiceCollection AddKrakenarAuthorization(this IServiceCollection services, bool enableBasicAuthentication)
   {
     List<string> authenticationSchemes = new(capacity: 4)
     {
@@ -67,7 +63,7 @@ public static class DependencyInjectionExtensions
       Schemes.Bearer,
       Schemes.Session
     };
-    if (adminSettings.EnableBasicAuthentication)
+    if (enableBasicAuthentication)
     {
       authenticationSchemes.Add(Schemes.Basic);
     }
@@ -82,12 +78,36 @@ public static class DependencyInjectionExtensions
     return services;
   }
 
+  private static IServiceCollection AddKrakenarCors(this IServiceCollection services, IConfiguration configuration)
+  {
+    services.AddSingleton(CorsSettings.Initialize(configuration));
+    services.AddCors();
+    return services;
+  }
+
+  private static IServiceCollection AddKrakenarForwardedHeaders(this IServiceCollection services, IConfiguration configuration)
+  {
+    ForwardedHeadersSettings forwardedHeadersSettings = ForwardedHeadersSettings.Initialize(configuration);
+    services.AddSingleton(forwardedHeadersSettings);
+    services.Configure<ForwardedHeadersOptions>(forwardedHeadersSettings.Apply);
+    return services;
+  }
+
+  private static IServiceCollection AddKrakenarHsts(this IServiceCollection services, IConfiguration configuration)
+  {
+    HstsSettings hstsSettings = HstsSettings.Initialize(configuration);
+    services.AddSingleton(hstsSettings);
+    services.AddHsts(hstsSettings.Apply);
+    return services;
+  }
+
   private static IServiceCollection AddKrakenarSession(this IServiceCollection services, IConfiguration configuration)
   {
     CookiesSettings cookiesSettings = CookiesSettings.Initialize(configuration);
     services.AddSingleton(cookiesSettings);
     services.AddSession(options =>
     {
+      options.Cookie.HttpOnly = true;
       options.Cookie.SameSite = cookiesSettings.Session.SameSite;
       options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
     });

@@ -58,7 +58,9 @@
 
   <ItemGroup>
     <Using Include="System.Collections" />
+    <Using Include="System.Net" />
     <Using Include="System.Net.Http.Headers" />
+    <Using Include="System.Net.Sockets" />
     <Using Include="System.Runtime.CompilerServices" />
     <Using Include="System.Security.Claims" />
     <Using Include="System.Text" />
@@ -69,6 +71,10 @@
 
   <ItemGroup>
     <Folder Include="wwwroot\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Krakenar.UnitTests" />
   </ItemGroup>
 
   <ItemGroup>

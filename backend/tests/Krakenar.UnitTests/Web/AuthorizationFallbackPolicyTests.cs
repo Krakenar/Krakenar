@@ -15,7 +15,10 @@ public class AuthorizationFallbackPolicyTests
     IConfiguration configuration = new ConfigurationBuilder()
       .AddInMemoryCollection(new Dictionary<string, string?>
       {
-        ["Tokens:SigningKey"] = "0123456789abcdef0123456789abcdef"
+        ["Tokens:SigningKey"] = "0123456789abcdef0123456789abcdef",
+        ["ForwardedHeaders:ForwardLimit"] = "1",
+        ["Hsts:IsEnabled"] = "true",
+        ["Hsts:MaxAge"] = "30.00:00:00"
       })
       .Build();
     ServiceCollection services = new();

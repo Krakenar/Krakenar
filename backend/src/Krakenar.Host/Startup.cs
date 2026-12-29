@@ -64,6 +64,7 @@ internal sealed class Startup : StartupBase
   public void Configure(WebApplication application)
   {
     application.UseForwardedHeaders();
+    application.UseKrakenarHsts();
     application.UseExceptionHandler();
 
     AdminSettings adminSettings = application.Services.GetRequiredService<AdminSettings>();
