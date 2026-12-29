@@ -2,6 +2,7 @@
 using Krakenar.Contracts;
 using Krakenar.Core;
 using Krakenar.Core.Permissions;
+using Krakenar.Web.Models.Errors;
 using Logitar;
 
 namespace Krakenar.Web.Extensions;
@@ -39,6 +40,11 @@ internal static class ErrorExtensions
 
   public static ErrorDto ToError(this Exception exception)
   {
+    if (exception is ValidationException validation)
+    {
+      return new ValidationError(validation.Errors);
+    }
+
     ErrorDto error = new(exception.GetErrorCode(), exception.Message);
     foreach (DictionaryEntry data in exception.Data)
     {

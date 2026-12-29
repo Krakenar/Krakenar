@@ -40,13 +40,12 @@ public class ExceptionHandlerE2ETests : E2ETests
       () => users.CreateOrReplaceAsync(payload, id: null, RequestOptions));
 
     ProblemDetails problemDetails = AssertHandled(exception, HttpStatusCode.BadRequest, "Bad Request",
-      "https://tools.ietf.org/html/rfc9110#section-15.5.1", "Validation", "/api/users");
-    Assert.StartsWith("Validation failed", problemDetails.Detail);
-    Assert.Contains("UniqueName", problemDetails.Detail);
+      "https://tools.ietf.org/html/rfc9110#section-15.5.1", "Validation", "/api/users",
+      "Validation failed.");
 
     ErrorDto error = problemDetails.Error!;
     Assert.Equal("Validation", error.Code);
-    Assert.Empty(error.Data);
+    AssertValidationFailures(error, "UniqueName");
   }
 
   [Fact(DisplayName = "It should handle 401 Unauthorized errors correctly.")]
@@ -229,8 +228,13 @@ public class ExceptionHandlerE2ETests : E2ETests
       }
       else
       {
-        Assert.Equal("Internal Server Error", result.ReasonPhrase);
-        Assert.True(result.ProblemDetails?.Error is null || result.ProblemDetails.Error.Code != "InvalidOperation");
+        ProblemDetails problemDetails = AssertHandled(exception, HttpStatusCode.InternalServerError, "Internal Server Error",
+          "https://tools.ietf.org/html/rfc9110#section-15.6.1", "Internal Server Error", "/api/languages/default",
+          "An unexpected error occurred.");
+        Assert.Equal("InternalServerError", problemDetails.Error!.Code);
+        Assert.Empty(problemDetails.Error.Data);
+        Assert.DoesNotContain("default language", result.Content);
+        Assert.DoesNotContain("InvalidOperation", result.Content);
       }
     }
     finally
@@ -269,10 +273,14 @@ public class ExceptionHandlerE2ETests : E2ETests
       ProblemDetails? problemDetails = JsonSerializer.Deserialize<ProblemDetails>(content, SerializerOptions);
       Assert.NotNull(problemDetails);
       Assert.Equal("https://tools.ietf.org/html/rfc9110#section-15.6.1", problemDetails.Type);
-      Assert.Equal("An error occurred while processing your request.", problemDetails.Title);
+      Assert.Equal("Internal Server Error", problemDetails.Title);
       Assert.Equal((int)HttpStatusCode.InternalServerError, problemDetails.Status);
-      Assert.True(string.IsNullOrWhiteSpace(problemDetails.Detail));
-      Assert.Null(problemDetails.Error);
+      Assert.Equal("An unexpected error occurred.", problemDetails.Detail);
+      Assert.EndsWith("/api/languages/default", problemDetails.Instance);
+      Assert.NotNull(problemDetails.Error);
+      Assert.Equal("InternalServerError", problemDetails.Error.Code);
+      Assert.Equal(problemDetails.Detail, problemDetails.Error.Message);
+      Assert.Empty(problemDetails.Error.Data);
     }
     finally
     {

@@ -1,3 +1,7 @@
+using FluentValidation;
+using FluentValidation.Results;
+using Krakenar.Client;
+using Krakenar.Contracts;
 using Krakenar.Core;
 using Krakenar.Web.Settings;
 using Microsoft.AspNetCore.Http;
@@ -27,20 +31,39 @@ public class ExceptionHandlerTests
     Assert.Same(exception, entry.Exception);
     Assert.Contains("GET", entry.Message);
     Assert.Contains("/api/languages/default", entry.Message);
+
+    ProblemDetails problemDetails = await ReadProblemDetailsAsync(context);
+    Assert.Equal("Invalid Operation", problemDetails.Title);
+    Assert.Equal(exception.Message, problemDetails.Detail);
+    Assert.NotNull(problemDetails.Error);
+    Assert.Equal("InvalidOperation", problemDetails.Error.Code);
+    Assert.Equal(exception.Message, problemDetails.Error.Message);
   }
 
-  [Fact(DisplayName = "TryHandleAsync: it should leave an unexpected exception unhandled when ExposeErrorDetail is false.")]
-  public async Task Given_UnexpectedExceptionWithoutErrorDetail_When_TryHandleAsync_Then_NotHandledAndNotLogged()
+  [Fact(DisplayName = "TryHandleAsync: it should return a generic 500 when ExposeErrorDetail is false.")]
+  public async Task Given_UnexpectedExceptionWithoutErrorDetail_When_TryHandleAsync_Then_GenericInternalServerError()
   {
     InvalidOperationException exception = new("The realm has no default language.");
+    exception.Data["RealmId"] = Guid.NewGuid();
     CollectingLogger logger = new();
     ExceptionHandler handler = CreateHandler(exposeErrorDetail: false, logger);
     DefaultHttpContext context = CreateContext();
 
     bool handled = await handler.TryHandleAsync(context, exception, CancellationToken.None);
 
-    Assert.False(handled);
-    Assert.Empty(logger.Entries);
+    Assert.True(handled);
+    Assert.Equal(StatusCodes.Status500InternalServerError, context.Response.StatusCode);
+    LogEntry entry = Assert.Single(logger.Entries);
+    Assert.Equal(LogLevel.Error, entry.Level);
+    Assert.Same(exception, entry.Exception);
+
+    ProblemDetails problemDetails = await ReadProblemDetailsAsync(context);
+    Assert.Equal("Internal Server Error", problemDetails.Title);
+    Assert.Equal("An unexpected error occurred.", problemDetails.Detail);
+    Assert.NotNull(problemDetails.Error);
+    Assert.Equal("InternalServerError", problemDetails.Error.Code);
+    Assert.Equal(problemDetails.Detail, problemDetails.Error.Message);
+    Assert.Empty(problemDetails.Error.Data);
   }
 
   [Fact(DisplayName = "TryHandleAsync: it should log a mapped exception.")]
@@ -60,6 +83,38 @@ public class ExceptionHandlerTests
     Assert.Same(exception, entry.Exception);
     Assert.Contains("GET", entry.Message);
     Assert.Contains("/api/languages/default", entry.Message);
+
+    ProblemDetails problemDetails = await ReadProblemDetailsAsync(context);
+    Assert.Equal("Entity Not Found", problemDetails.Title);
+    Assert.Equal(exception.Message, problemDetails.Detail);
+    Assert.NotNull(problemDetails.Error);
+    Assert.Equal("EntityNotFound", problemDetails.Error.Code);
+    Assert.Equal("Realm", GetDataString(problemDetails.Error, "EntityType"));
+  }
+
+  [Fact(DisplayName = "TryHandleAsync: it should return validation failures in error data.")]
+  public async Task Given_ValidationException_When_TryHandleAsync_Then_ValidationError()
+  {
+    ValidationException exception = new([new ValidationFailure("UniqueName", "The unique name is not valid.")]);
+    CollectingLogger logger = new();
+    ExceptionHandler handler = CreateHandler(exposeErrorDetail: false, logger);
+    DefaultHttpContext context = CreateContext();
+
+    bool handled = await handler.TryHandleAsync(context, exception, CancellationToken.None);
+
+    Assert.True(handled);
+    Assert.Equal(StatusCodes.Status400BadRequest, context.Response.StatusCode);
+    LogEntry entry = Assert.Single(logger.Entries);
+    Assert.Equal(LogLevel.Warning, entry.Level);
+    Assert.Same(exception, entry.Exception);
+
+    ProblemDetails problemDetails = await ReadProblemDetailsAsync(context);
+    Assert.Equal("Validation", problemDetails.Title);
+    Assert.Equal("Validation failed.", problemDetails.Detail);
+    Assert.NotNull(problemDetails.Error);
+    Assert.Equal("Validation", problemDetails.Error.Code);
+    Assert.Equal(problemDetails.Detail, problemDetails.Error.Message);
+    Assert.True(problemDetails.Error.Data.ContainsKey("Failures"));
   }
 
   private static ExceptionHandler CreateHandler(bool exposeErrorDetail, ILogger<ExceptionHandler> logger)
@@ -84,6 +139,30 @@ public class ExceptionHandlerTests
     context.Request.Path = "/api/languages/default";
     context.Response.Body = new MemoryStream();
     return context;
+  }
+
+  private static string? GetDataString(ErrorDto error, string key)
+  {
+    if (!error.Data.TryGetValue(key, out object? value) || value is null)
+    {
+      return null;
+    }
+    if (value is JsonElement element)
+    {
+      return element.ValueKind == JsonValueKind.String ? element.GetString() : element.ToString();
+    }
+    return value.ToString();
+  }
+
+  private static async Task<ProblemDetails> ReadProblemDetailsAsync(HttpContext context)
+  {
+    context.Response.Body.Position = 0;
+    ProblemDetails? problemDetails = await JsonSerializer.DeserializeAsync<ProblemDetails>(context.Response.Body, new JsonSerializerOptions
+    {
+      PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    });
+    Assert.NotNull(problemDetails);
+    return problemDetails;
   }
 
   private sealed record LogEntry(LogLevel Level, Exception? Exception, string Message);

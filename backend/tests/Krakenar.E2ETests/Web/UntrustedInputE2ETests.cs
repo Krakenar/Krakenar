@@ -114,7 +114,8 @@ public class UntrustedInputE2ETests : E2ETests
     Assert.Equal(HttpStatusCode.BadRequest, exception.Result.StatusCode);
     Assert.NotNull(exception.Result.ProblemDetails);
     Assert.Equal("Validation", exception.Result.ProblemDetails.Error?.Code);
-    Assert.Contains("Picture", exception.Result.ProblemDetails.Detail);
+    Assert.Equal("Validation failed.", exception.Result.ProblemDetails.Detail);
+    AssertValidationFailures(exception.Result.ProblemDetails.Error!, "Picture");
   }
 
   private async Task TryDeleteAsync(RoleClient roles, RoleDto? role)

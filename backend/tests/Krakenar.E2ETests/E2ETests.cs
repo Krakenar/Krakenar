@@ -42,6 +42,17 @@ public abstract class E2ETests : IDisposable
     GC.SuppressFinalize(this);
   }
 
+  protected static void AssertValidationFailures(ErrorDto error, params string[] expected)
+  {
+    Assert.True(error.Data.TryGetValue("Failures", out object? failures) && failures is not null);
+
+    string serialized = failures is JsonElement element ? element.GetRawText() : JsonSerializer.Serialize(failures);
+    foreach (string text in expected)
+    {
+      Assert.Contains(text, serialized);
+    }
+  }
+
   protected virtual async Task InitializeRealmAsync(IRequestOptions? options = null)
   {
     await RealmInitialization.WaitAsync();

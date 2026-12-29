@@ -28,21 +28,21 @@ public class TokenE2ETests : E2ETests
     };
 
     ProblemDetails problemDetails = await PostAsync("/api/tokens", payload);
-    Assert.Contains(field switch
+    AssertValidationFailures(problemDetails.Error!, field switch
     {
       "lifetime" => "LifetimeSeconds",
       "algorithm" => "Algorithm",
       "audience" => "Audience",
       "issuer" => "Issuer",
       _ => field
-    }, problemDetails.Detail);
+    });
   }
 
   [Fact(DisplayName = "ValidateToken should return 400 Bad Request when the token is too long.")]
   public async Task Given_TokenTooLong_When_Validate_Then_BadRequest()
   {
     ProblemDetails problemDetails = await PostAsync("/api/tokens/validate", new ValidateTokenPayload(new string('a', 8 * 1024 + 1)));
-    Assert.Contains("Token", problemDetails.Detail);
+    AssertValidationFailures(problemDetails.Error!, "Token");
   }
 
   private async Task<ProblemDetails> PostAsync(string path, object payload)
@@ -65,6 +65,8 @@ public class TokenE2ETests : E2ETests
     Assert.EndsWith(path, problemDetails.Instance);
     Assert.NotNull(problemDetails.Error);
     Assert.Equal("Validation", problemDetails.Error.Code);
+    Assert.Equal("Validation failed.", problemDetails.Detail);
+    Assert.Equal(problemDetails.Detail, problemDetails.Error.Message);
     return problemDetails;
   }
 }

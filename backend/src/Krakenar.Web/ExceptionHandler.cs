@@ -1,5 +1,6 @@
 ﻿using Krakenar.Contracts;
 using Krakenar.Web.Extensions;
+using Krakenar.Web.Models.Errors;
 using Krakenar.Web.Settings;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
@@ -29,21 +30,12 @@ internal sealed class ExceptionHandler : IExceptionHandler
   public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
   {
     int? statusCode = exception.GetStatusCode();
-    if (!statusCode.HasValue)
-    {
-      if (_adminSettings.ExposeErrorDetail)
-      {
-        statusCode = StatusCodes.Status500InternalServerError;
-      }
-      else
-      {
-        return false;
-      }
-    }
+    Log(httpContext, exception, statusCode.HasValue);
 
-    Log(httpContext, exception, statusCode.Value);
+    ErrorDto error = statusCode.HasValue || _adminSettings.ExposeErrorDetail ? exception.ToError() : new InternalServerError();
 
-    ErrorDto error = exception.ToError();
+    statusCode ??= StatusCodes.Status500InternalServerError;
+
     ProblemDetails problemDetails = _problemDetailsFactory.CreateProblemDetails(httpContext, statusCode.Value, error);
 
     httpContext.Response.StatusCode = statusCode.Value;
@@ -56,21 +48,21 @@ internal sealed class ExceptionHandler : IExceptionHandler
     return await _problemDetailsService.TryWriteAsync(context);
   }
 
-  private void Log(HttpContext httpContext, Exception exception, int statusCode)
+  private void Log(HttpContext httpContext, Exception exception, bool expected)
   {
-    if (statusCode >= StatusCodes.Status500InternalServerError)
+    if (expected)
     {
-      _logger.LogError(
+      _logger.LogWarning(
         exception,
-        "An unexpected exception occurred while processing {Method} {Path}.",
+        "A handled exception occurred while processing {Method} {Path}.",
         httpContext.Request.Method,
         httpContext.Request.Path.Value);
     }
     else
     {
-      _logger.LogWarning(
+      _logger.LogError(
         exception,
-        "A handled exception occurred while processing {Method} {Path}.",
+        "An unexpected exception occurred while processing {Method} {Path}.",
         httpContext.Request.Method,
         httpContext.Request.Path.Value);
     }

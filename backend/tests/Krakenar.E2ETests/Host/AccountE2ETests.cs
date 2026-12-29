@@ -31,8 +31,7 @@ public class AccountE2ETests : E2ETests
   {
     ProblemDetails problemDetails = await PostAsync("/api/sign/in", new SignInAccountPayload(string.Empty, string.Empty), HttpStatusCode.BadRequest);
     AssertValidation(problemDetails, "/api/sign/in");
-    Assert.Contains("Username", problemDetails.Detail);
-    Assert.Contains("Password", problemDetails.Detail);
+    AssertValidationFailures(problemDetails.Error!, "Username", "Password");
   }
 
   [Fact(DisplayName = "Sign-in should fail when the username or password is too long.")]
@@ -40,8 +39,7 @@ public class AccountE2ETests : E2ETests
   {
     ProblemDetails problemDetails = await PostAsync("/api/sign/in", new SignInAccountPayload(new string('a', 256), new string('b', 129)), HttpStatusCode.BadRequest);
     AssertValidation(problemDetails, "/api/sign/in");
-    Assert.Contains("Username", problemDetails.Detail);
-    Assert.Contains("Password", problemDetails.Detail);
+    AssertValidationFailures(problemDetails.Error!, "Username", "Password");
   }
 
   [Fact(DisplayName = "GetToken should fail when the password is incorrect.")]
@@ -66,8 +64,7 @@ public class AccountE2ETests : E2ETests
     GetTokenPayload payload = new(new SignInAccountPayload(new string('a', 256), new string('b', 129)));
     ProblemDetails problemDetails = await PostAsync("/api/auth/token", payload, HttpStatusCode.BadRequest);
     AssertValidation(problemDetails, "/api/auth/token");
-    Assert.Contains("Username", problemDetails.Detail);
-    Assert.Contains("Password", problemDetails.Detail);
+    AssertValidationFailures(problemDetails.Error!, "Username", "Password");
   }
 
   [Fact(DisplayName = "GetToken should fail when the refresh token length is invalid.")]
@@ -75,7 +72,7 @@ public class AccountE2ETests : E2ETests
   {
     ProblemDetails problemDetails = await PostAsync("/api/auth/token", new GetTokenPayload(new string('x', 70)), HttpStatusCode.BadRequest);
     AssertValidation(problemDetails, "/api/auth/token");
-    Assert.Contains("RefreshToken", problemDetails.Detail);
+    AssertValidationFailures(problemDetails.Error!, "RefreshToken");
   }
 
   [Fact(DisplayName = "GetToken should fail when neither credentials nor refresh token are specified.")]
@@ -83,7 +80,7 @@ public class AccountE2ETests : E2ETests
   {
     ProblemDetails problemDetails = await PostAsync("/api/auth/token", new GetTokenPayload(), HttpStatusCode.BadRequest);
     AssertValidation(problemDetails, "/api/auth/token");
-    Assert.Contains("Exactly one of refresh token or credentials must be specified.", problemDetails.Detail);
+    AssertValidationFailures(problemDetails.Error!, "Exactly one of refresh token or credentials must be specified.");
   }
 
   [Fact(DisplayName = "GetToken should fail when both credentials and refresh token are specified.")]
@@ -96,7 +93,7 @@ public class AccountE2ETests : E2ETests
     };
     ProblemDetails problemDetails = await PostAsync("/api/auth/token", payload, HttpStatusCode.BadRequest);
     AssertValidation(problemDetails, "/api/auth/token");
-    Assert.Contains("Exactly one of refresh token or credentials must be specified.", problemDetails.Detail);
+    AssertValidationFailures(problemDetails.Error!, "Exactly one of refresh token or credentials must be specified.");
   }
 
   [Fact(DisplayName = "Sign-in should return InvalidCredentials when ExposeErrorDetail is false.")]
@@ -293,7 +290,7 @@ public class AccountE2ETests : E2ETests
     Assert.EndsWith(path, problemDetails.Instance);
     Assert.NotNull(problemDetails.Error);
     Assert.Equal("Validation", problemDetails.Error.Code);
-    Assert.Contains("Sign-in and token issuance require the global scope.", problemDetails.Detail);
+    AssertValidationFailures(problemDetails.Error!, "Sign-in and token issuance require the global scope.");
   }
 
   private async Task<ProblemDetails> PostAlternateAsync(string path, object payload)
@@ -350,6 +347,8 @@ public class AccountE2ETests : E2ETests
     Assert.EndsWith(path, problemDetails.Instance);
     Assert.NotNull(problemDetails.Error);
     Assert.Equal("Validation", problemDetails.Error.Code);
-    Assert.StartsWith("Validation failed", problemDetails.Detail);
+    Assert.Equal("Validation failed.", problemDetails.Detail);
+    Assert.Equal(problemDetails.Detail, problemDetails.Error.Message);
+    Assert.True(problemDetails.Error.Data.ContainsKey("Failures"));
   }
 }
