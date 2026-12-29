@@ -14,7 +14,8 @@ services:
   host:
     build:
       context: ./backend
-      dockerfile: /src/Krakenar.Host/Dockerfile
+      dockerfile: src/Krakenar.Host/Dockerfile
+      pull: true
     image: host
     container_name: krakenar_host
     depends_on:
