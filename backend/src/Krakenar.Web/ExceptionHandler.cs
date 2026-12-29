@@ -10,12 +10,18 @@ namespace Krakenar.Web;
 internal sealed class ExceptionHandler : IExceptionHandler
 {
   private readonly AdminSettings _adminSettings;
+  private readonly ILogger<ExceptionHandler> _logger;
   private readonly ProblemDetailsFactory _problemDetailsFactory;
   private readonly IProblemDetailsService _problemDetailsService;
 
-  public ExceptionHandler(AdminSettings adminSettings, ProblemDetailsFactory problemDetailsFactory, IProblemDetailsService problemDetailsService)
+  public ExceptionHandler(
+    AdminSettings adminSettings,
+    ILogger<ExceptionHandler> logger,
+    ProblemDetailsFactory problemDetailsFactory,
+    IProblemDetailsService problemDetailsService)
   {
     _adminSettings = adminSettings;
+    _logger = logger;
     _problemDetailsFactory = problemDetailsFactory;
     _problemDetailsService = problemDetailsService;
   }
@@ -35,6 +41,8 @@ internal sealed class ExceptionHandler : IExceptionHandler
       }
     }
 
+    Log(httpContext, exception, statusCode.Value);
+
     ErrorDto error = exception.ToError();
     ProblemDetails problemDetails = _problemDetailsFactory.CreateProblemDetails(httpContext, statusCode.Value, error);
 
@@ -46,5 +54,25 @@ internal sealed class ExceptionHandler : IExceptionHandler
       Exception = exception
     };
     return await _problemDetailsService.TryWriteAsync(context);
+  }
+
+  private void Log(HttpContext httpContext, Exception exception, int statusCode)
+  {
+    if (statusCode >= StatusCodes.Status500InternalServerError)
+    {
+      _logger.LogError(
+        exception,
+        "An unexpected exception occurred while processing {Method} {Path}.",
+        httpContext.Request.Method,
+        httpContext.Request.Path.Value);
+    }
+    else
+    {
+      _logger.LogWarning(
+        exception,
+        "A handled exception occurred while processing {Method} {Path}.",
+        httpContext.Request.Method,
+        httpContext.Request.Path.Value);
+    }
   }
 }
