@@ -1,0 +1,5 @@
+<Project>
+  <PropertyGroup Condition="'$(ContinuousIntegrationBuild)' != 'true' and ('$(CI)' == 'true' or '$(GITHUB_ACTIONS)' == 'true')">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+</Project>
