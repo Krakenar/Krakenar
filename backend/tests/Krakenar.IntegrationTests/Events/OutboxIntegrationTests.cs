@@ -45,7 +45,7 @@ public class OutboxIntegrationTests : IntegrationTests
     services.AddKrakenarCore();
     services.AddKrakenarInfrastructure();
     services.AddKrakenarEntityFrameworkCore();
-    services.AddKrakenarEntityFrameworkCorePostgreSQL(connectionString.Replace("{Database}", GetType().Name));
+    services.AddKrakenarEntityFrameworkCorePostgreSQL(connectionString.Replace("{Database}", GetType().Name), DatabaseSettings.Initialize(Configuration));
     services.AddSingleton<IApplicationContext>(Context);
     services.AddSingleton<OutboxHandlerControl>();
     services.AddScoped<IEventHandler<RoleCreated>, ControllableRoleCreatedHandler>();

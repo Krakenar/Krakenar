@@ -35,13 +35,16 @@ public class MessageProcessorTests : IDisposable
     IConfiguration configuration = new ConfigurationBuilder()
       .AddInMemoryCollection(new Dictionary<string, string?>
       {
-        ["Encryption:Key"] = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        ["Encryption:Key"] = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+        ["Http:TimeoutSeconds"] = "15",
+        ["Smtp:TimeoutSeconds"] = "30"
       })
       .Build();
 
     ServiceCollection services = new();
     services.AddSingleton(configuration);
     services.AddLogging();
+    services.AddHttpClient();
     services.AddSingleton(_messageRepository.Object);
     services.AddSingleton(_senderRepository.Object);
     services.AddKrakenarInfrastructure();
@@ -259,6 +262,23 @@ public class MessageProcessorTests : IDisposable
     _messageRepository.Setup(x => x.LoadAsync(message.Id, _cancellationToken)).ReturnsAsync(message);
     _senderRepository.Setup(x => x.LoadAsync(sender.Id, _cancellationToken)).ReturnsAsync(sender);
     _client.Setup(x => x.SendAsync(message, sender, _cancellationToken)).ThrowsAsync(new MessageSendingException());
+    _messageRepository.Setup(x => x.SaveAsync(message, _cancellationToken)).Returns(Task.CompletedTask);
+
+    await _processor.ProcessAsync(message.Id, _cancellationToken);
+
+    Assert.Equal(MessageStatus.Failed, message.Status);
+    Assert.Empty(message.ResultData);
+  }
+
+  [Fact(DisplayName = "ProcessAsync: it should fail the message when the provider times out.")]
+  public async Task Given_TimeoutException_When_ProcessAsync_Then_Failed()
+  {
+    Sender sender = CreateEmailSender();
+    Message message = CreateMessage(sender);
+
+    _messageRepository.Setup(x => x.LoadAsync(message.Id, _cancellationToken)).ReturnsAsync(message);
+    _senderRepository.Setup(x => x.LoadAsync(sender.Id, _cancellationToken)).ReturnsAsync(sender);
+    _client.Setup(x => x.SendAsync(message, sender, _cancellationToken)).ThrowsAsync(new TimeoutException("The HTTP request timed out after 00:00:01."));
     _messageRepository.Setup(x => x.SaveAsync(message, _cancellationToken)).Returns(Task.CompletedTask);
 
     await _processor.ProcessAsync(message.Id, _cancellationToken);

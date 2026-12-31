@@ -2,7 +2,6 @@
 using Krakenar.EntityFrameworkCore;
 using Krakenar.EntityFrameworkCore.PostgreSQL;
 using Krakenar.Host.OpenApi;
-using Krakenar.Host.Settings;
 using Krakenar.Infrastructure;
 using Krakenar.OpenTelemetry;
 using Krakenar.Web;
@@ -41,7 +40,6 @@ internal sealed class Startup : StartupBase
 
     IHealthChecksBuilder healthChecks = services.AddHealthChecks();
     DatabaseSettings databaseSettings = DatabaseSettings.Initialize(_configuration);
-    services.AddSingleton(databaseSettings);
     services.AddKrakenarEntityFrameworkCore();
     switch (databaseSettings.Provider)
     {

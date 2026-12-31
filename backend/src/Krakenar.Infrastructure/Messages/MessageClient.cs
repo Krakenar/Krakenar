@@ -2,16 +2,18 @@
 
 internal abstract class MessageClient
 {
-  protected virtual HttpClient HttpClient { get; }
+  protected virtual IHttpClientFactory HttpClientFactory { get; }
 
-  protected MessageClient(HttpClient httpClient)
+  protected MessageClient(IHttpClientFactory httpClientFactory)
   {
-    HttpClient = httpClient;
+    HttpClientFactory = httpClientFactory;
   }
 
   protected virtual async Task<IReadOnlyDictionary<string, string>> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
   {
-    using HttpResponseMessage response = await HttpClient.SendAsync(request, cancellationToken);
+    using HttpClient httpClient = HttpClientFactory.CreateClient();
+
+    using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken);
     IReadOnlyDictionary<string, string> data = await response.GetDataAsync(cancellationToken);
 
     if (!response.IsSuccessStatusCode)

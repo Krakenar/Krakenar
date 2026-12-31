@@ -21,13 +21,14 @@ public class DatabaseMigrateSettingsTests
     Assert.True(document.RootElement.GetProperty("Database").GetProperty("Migrate").GetBoolean());
   }
 
-  [Fact(DisplayName = "Program: it should pass DatabaseSettings.Migrate to MigrateDatabaseCommand.")]
-  public void Given_HostProgram_When_Inspected_Then_MigrateFlagIsForwarded()
+  [Fact(DisplayName = "Program: it should execute MigrateDatabaseCommand, which reads DatabaseSettings.Migrate.")]
+  public void Given_HostProgram_When_Inspected_Then_MigrateCommandIsExecuted()
   {
-    string source = File.ReadAllText(Path.Combine(GetHostSourceDirectory(), "Program.cs"));
+    string program = File.ReadAllText(Path.Combine(GetHostSourceDirectory(), "Program.cs"));
+    string handler = File.ReadAllText(Path.Combine(GetEntityFrameworkCoreSourceDirectory(), "MigrateDatabase.cs"));
 
-    Assert.Contains("new(database.Migrate)", source, StringComparison.Ordinal);
-    Assert.Contains("MigrateDatabaseCommand", source, StringComparison.Ordinal);
+    Assert.Contains("MigrateDatabaseCommand", program, StringComparison.Ordinal);
+    Assert.Contains("Settings.Migrate", handler, StringComparison.Ordinal);
   }
 
   private static JsonDocument ReadHostSettings(string fileName)
@@ -37,12 +38,16 @@ public class DatabaseMigrateSettingsTests
     return JsonDocument.Parse(File.ReadAllText(path));
   }
 
-  private static string GetHostSourceDirectory()
+  private static string GetHostSourceDirectory() => GetSourceDirectory("Krakenar.Host");
+
+  private static string GetEntityFrameworkCoreSourceDirectory() => GetSourceDirectory("Krakenar.EntityFrameworkCore");
+
+  private static string GetSourceDirectory(string projectName)
   {
     DirectoryInfo? directory = new(AppContext.BaseDirectory);
     while (directory is not null)
     {
-      string candidate = Path.Combine(directory.FullName, "backend", "src", "Krakenar.Host");
+      string candidate = Path.Combine(directory.FullName, "backend", "src", projectName);
       if (Directory.Exists(candidate))
       {
         return candidate;
@@ -51,6 +56,6 @@ public class DatabaseMigrateSettingsTests
       directory = directory.Parent;
     }
 
-    throw new InvalidOperationException("The Krakenar.Host source directory was not found.");
+    throw new InvalidOperationException($"The {projectName} source directory was not found.");
   }
 }

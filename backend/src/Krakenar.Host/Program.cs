@@ -30,16 +30,15 @@ internal class Program
 
     using IServiceScope scope = application.Services.CreateScope();
     CommandBus commandBus = new(scope.ServiceProvider);
-    await MigrateDatabaseAsync(scope, commandBus);
+    await MigrateDatabaseAsync(commandBus);
     await InitializePlatformAsync(scope, commandBus);
 
     application.Run();
   }
 
-  private static async Task MigrateDatabaseAsync(IServiceScope scope, CommandBus commandBus, CancellationToken cancellationToken = default)
+  private static async Task MigrateDatabaseAsync(CommandBus commandBus, CancellationToken cancellationToken = default)
   {
-    DatabaseSettings database = scope.ServiceProvider.GetRequiredService<DatabaseSettings>();
-    MigrateDatabaseCommand command = new(database.Migrate);
+    MigrateDatabaseCommand command = new();
     await commandBus.ExecuteAsync(command, cancellationToken);
   }
 
