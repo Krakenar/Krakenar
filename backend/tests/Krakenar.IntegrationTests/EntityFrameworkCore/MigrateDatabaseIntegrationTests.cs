@@ -8,7 +8,7 @@ namespace Krakenar.EntityFrameworkCore;
 [Trait(Traits.Category, Categories.Integration)]
 public class MigrateDatabaseIntegrationTests : IntegrationTests
 {
-  private const string LatestMigration = "20261225020631_AddTelemetry";
+  private const string LatestMigration = "20261231040341_Krakenar_3_0_0";
 
   private readonly ICommandBus _commandBus;
   private readonly KrakenarContext _krakenar;
