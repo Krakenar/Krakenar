@@ -1,7 +1,9 @@
 using Krakenar.Client;
+using Krakenar.Client.Realms;
 using Krakenar.Client.Users;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Contacts;
+using Krakenar.Contracts.Realms;
 using Krakenar.Contracts.Users;
 
 namespace Krakenar.Web;
@@ -110,6 +112,69 @@ public class ResolveRealmE2ETests : E2ETests
     finally
     {
       _ = await users.DeleteAsync(created.User.Id, RequestOptions);
+    }
+  }
+
+  [Fact(DisplayName = "A user that belongs to one realm should not be visible from another realm.")]
+  public async Task Given_UserInOneRealm_When_ReadFromAnotherRealm_Then_NotFound()
+  {
+    using HttpClient realmHttpClient = new();
+    RealmClient realms = new(realmHttpClient, KrakenarSettings);
+
+    string realmASlug = $"realm-a-{Guid.NewGuid():N}";
+    string realmBSlug = $"realm-b-{Guid.NewGuid():N}";
+    CreateOrReplaceRealmResult? realmA = null;
+    CreateOrReplaceRealmResult? realmB = null;
+    CreateOrReplaceUserResult? created = null;
+    using HttpClient userHttpClient = new();
+    UserClient? users = null;
+    try
+    {
+      realmA = await realms.CreateOrReplaceAsync(new CreateOrReplaceRealmPayload(realmASlug), id: null, RequestOptions);
+      realmB = await realms.CreateOrReplaceAsync(new CreateOrReplaceRealmPayload(realmBSlug), id: null, RequestOptions);
+      Assert.True(realmA.Created);
+      Assert.True(realmB.Created);
+
+      KrakenarSettings settings = KrakenarSettings with { Realm = realmA.Realm.UniqueSlug };
+      users = new UserClient(userHttpClient, settings);
+
+      string uniqueName = $"cross_realm_{Guid.NewGuid():N}";
+      created = await users.CreateOrReplaceAsync(new CreateOrReplaceUserPayload(uniqueName)
+      {
+        Email = new EmailPayload($"{uniqueName}@example.com", isVerified: true)
+      }, id: null, RequestOptions);
+      Assert.True(created.Created);
+
+      using HttpResponseMessage fromRealmA = await SendUserAsync(created.User.Id, realmA.Realm.UniqueSlug);
+      fromRealmA.EnsureSuccessStatusCode();
+      UserDto? user = await fromRealmA.Content.ReadFromJsonAsync<UserDto>(SerializerOptions);
+      Assert.NotNull(user);
+      Assert.Equal(created.User.Id, user.Id);
+      Assert.Equal(realmA.Realm.Id, user.Realm?.Id);
+
+      using HttpResponseMessage fromRealmB = await SendUserAsync(created.User.Id, realmB.Realm.UniqueSlug);
+      Assert.Equal(HttpStatusCode.NotFound, fromRealmB.StatusCode);
+
+      string content = await fromRealmB.Content.ReadAsStringAsync();
+      ProblemDetails? problemDetails = JsonSerializer.Deserialize<ProblemDetails>(content, SerializerOptions);
+      Assert.NotNull(problemDetails);
+      Assert.Equal((int)HttpStatusCode.NotFound, problemDetails.Status);
+      Assert.Null(problemDetails.Error);
+    }
+    finally
+    {
+      if (created is not null && users is not null)
+      {
+        _ = await users.DeleteAsync(created.User.Id, RequestOptions);
+      }
+      if (realmA is not null)
+      {
+        _ = await realms.DeleteAsync(realmA.Realm.Id, RequestOptions);
+      }
+      if (realmB is not null)
+      {
+        _ = await realms.DeleteAsync(realmB.Realm.Id, RequestOptions);
+      }
     }
   }
 
