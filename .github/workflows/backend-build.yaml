@@ -4,8 +4,6 @@ on:
   push:
     branches:
       - main
-      - prod
-      - v3
     paths:
       - 'backend/**'
       - '.github/workflows/backend-build.yaml'
@@ -13,8 +11,6 @@ on:
   pull_request:
     branches:
       - main
-      - prod
-      - v3
     paths:
       - 'backend/**'
       - '.github/workflows/backend-build.yaml'
