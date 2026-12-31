@@ -28,6 +28,14 @@ public static class DependencyInjectionExtensions
     return services
       .AddHttpClient()
       .AddJobs()
+      .AddSingleton(serviceProvider => TimeoutSettings.Initialize(serviceProvider.GetService<IConfiguration>()))
+      .AddSingleton(serviceProvider =>
+      {
+        TimeoutSettings timeouts = serviceProvider.GetRequiredService<TimeoutSettings>();
+        HttpClient client = serviceProvider.GetRequiredService<IHttpClientFactory>().CreateClient();
+        client.Timeout = timeouts.Http;
+        return client;
+      })
       .AddSingleton(serviceProvider => Argon2idSettings.Initialize(serviceProvider.GetService<IConfiguration>()))
       .AddSingleton(serviceProvider => EncryptionSettings.Initialize(serviceProvider.GetService<IConfiguration>()))
       .AddSingleton(serviceProvider => Pbkdf2Settings.Initialize(serviceProvider.GetService<IConfiguration>()))

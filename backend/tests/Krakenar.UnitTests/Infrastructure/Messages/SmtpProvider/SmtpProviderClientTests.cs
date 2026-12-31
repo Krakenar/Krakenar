@@ -1,3 +1,4 @@
+using Krakenar;
 using Krakenar.Contracts.Messages;
 using Krakenar.Contracts.Senders;
 using Krakenar.Contracts.Senders.Settings;
@@ -262,6 +263,41 @@ public class SmtpProviderClientTests : IDisposable
     Message message = CreateMessage(sender);
 
     await Assert.ThrowsAnyAsync<SmtpCommandException>(() => _client.SendAsync(message, sender, _cancellationToken));
+  }
+
+  [Fact(DisplayName = "SendAsync: it should time out when the SMTP server does not answer.")]
+  public async Task Given_SilentSmtpServer_When_SendAsync_Then_TimeoutException()
+  {
+    await using SilentTcpServer server = SilentTcpServer.Start();
+
+    IConfiguration configuration = new ConfigurationBuilder()
+      .AddInMemoryCollection(new Dictionary<string, string?>
+      {
+        ["Encryption:Key"] = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+        ["Timeouts:SmtpSeconds"] = "1"
+      })
+      .Build();
+
+    ServiceCollection services = new();
+    services.AddSingleton(configuration);
+    services.AddLogging();
+    services.AddKrakenarInfrastructure();
+    services.AddSingleton(_encryptionManager.Object);
+    using ServiceProvider serviceProvider = services.BuildServiceProvider();
+    IMessageClient client = serviceProvider.GetRequiredKeyedService<IMessageClient>(SenderProvider.SmtpProvider);
+
+    Sender sender = new(
+      SenderId.NewId(realmId: null),
+      new Email("no-reply@example.com"),
+      new SmtpProviderSettings("127.0.0.1", server.Port, SmtpSecurityMode.None, "mailer", "enc:smtp-pass"));
+    Message message = CreateMessage(sender);
+
+    long started = Stopwatch.GetTimestamp();
+    Exception exception = await Assert.ThrowsAnyAsync<Exception>(() => client.SendAsync(message, sender, _cancellationToken));
+    TimeSpan elapsed = Stopwatch.GetElapsedTime(started);
+
+    Assert.True(exception is TimeoutException or OperationCanceledException or IOException, exception.GetType().FullName);
+    Assert.True(elapsed < TimeSpan.FromSeconds(10), $"The silent SMTP server timed out after {elapsed}.");
   }
 
   [Fact(DisplayName = "SendAsync: it should throw when the SMTP host is unreachable.")]

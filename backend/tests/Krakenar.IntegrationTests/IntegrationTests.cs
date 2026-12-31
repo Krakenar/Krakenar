@@ -53,7 +53,7 @@ public abstract class IntegrationTests : IAsyncLifetime
     services.AddKrakenarCore();
     services.AddKrakenarInfrastructure();
     services.AddKrakenarEntityFrameworkCore();
-    services.AddKrakenarEntityFrameworkCorePostgreSQL(connectionString.Replace("{Database}", GetType().Name));
+    services.AddKrakenarEntityFrameworkCorePostgreSQL(connectionString.Replace("{Database}", GetType().Name), TimeoutSettings.Initialize(Configuration));
     services.AddSingleton<IApplicationContext>(Context);
 
     return services.BuildServiceProvider();

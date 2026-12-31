@@ -12,7 +12,7 @@ internal sealed class TwilioClient : MessageClient, IMessageClient
 
   private readonly IEncryptionManager _encryptionManager;
 
-  public TwilioClient(IEncryptionManager encryptionManager, HttpClient httpClient) : base(httpClient)
+  public TwilioClient(IEncryptionManager encryptionManager, HttpClient httpClient, TimeoutSettings timeouts) : base(httpClient, timeouts)
   {
     _encryptionManager = encryptionManager;
   }
