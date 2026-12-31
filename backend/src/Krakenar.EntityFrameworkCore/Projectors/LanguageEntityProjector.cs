@@ -1,4 +1,4 @@
-using Krakenar.Core;
+﻿using Krakenar.Core;
 using Krakenar.Core.Localization;
 using Krakenar.Core.Localization.Events;
 using Krakenar.EntityFrameworkCore.Entities;
@@ -8,12 +8,10 @@ namespace Krakenar.EntityFrameworkCore.Projectors;
 
 internal sealed class LanguageEntityProjector : IProjector<LanguageId>
 {
-  private readonly IApplicationContext _applicationContext;
   private readonly KrakenarContext _database;
 
-  public LanguageEntityProjector(IApplicationContext applicationContext, KrakenarContext database)
+  public LanguageEntityProjector(KrakenarContext database)
   {
-    _applicationContext = applicationContext;
     _database = database;
   }
 
@@ -31,7 +29,9 @@ internal sealed class LanguageEntityProjector : IProjector<LanguageId>
           throw new InvalidStreamVersionException(language, expectedVersion);
         }
 
-        language = new LanguageEntity(languageId, _applicationContext.RealmRowId, created);
+        int? realmRowId = await FindRealmRowIdAsync(languageId, cancellationToken);
+
+        language = new LanguageEntity(languageId, realmRowId, created);
         _database.Languages.Add(language);
       }
       else if (language is null)
@@ -63,5 +63,19 @@ internal sealed class LanguageEntityProjector : IProjector<LanguageId>
         }
       }
     }
+  }
+
+  private async Task<int?> FindRealmRowIdAsync(LanguageId languageId, CancellationToken cancellationToken)
+  {
+    if (languageId.RealmId is null)
+    {
+      return null;
+    }
+
+    return await _database.Realms
+      .Where(x => x.StreamId == languageId.RealmId.Value)
+      .Select(x => (int?)x.RealmId)
+      .SingleOrDefaultAsync(cancellationToken)
+      ?? throw new InvalidOperationException($"The realm entity 'StreamId={languageId.RealmId}' was not found.");
   }
 }

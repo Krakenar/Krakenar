@@ -179,7 +179,7 @@ public static class ValidationExtensions
 
   public static IRuleBuilderOptions<T, string> Url<T>(this IRuleBuilder<T, string> ruleBuilder)
   {
-    return ruleBuilder.NotEmpty().MaximumLength(Core.Identifier.MaximumLength).SetValidator(new UrlValidator<T>());
+    return ruleBuilder.NotEmpty().MaximumLength(Core.Url.MaximumLength).SetValidator(new UrlValidator<T>());
   }
 
   public static IRuleBuilderOptions<T, string> VariableValue<T>(this IRuleBuilder<T, string> ruleBuilder)

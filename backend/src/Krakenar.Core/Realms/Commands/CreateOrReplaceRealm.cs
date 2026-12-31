@@ -17,8 +17,8 @@ internal sealed class CreateOrReplaceRealmCommandHandler : ICommandHandler<Creat
 {
   private readonly IApplicationContext _applicationContext;
   private readonly IEncryptionManager _encryptionManager;
-  private readonly ILanguageManager _languageManager;
   private readonly ILanguageQuerier _languageQuerier;
+  private readonly ILanguageRepository _languageRepository;
   private readonly IPermissionService _permissionService;
   private readonly IRealmManager _realmManager;
   private readonly IRealmQuerier _realmQuerier;
@@ -28,8 +28,8 @@ internal sealed class CreateOrReplaceRealmCommandHandler : ICommandHandler<Creat
   public CreateOrReplaceRealmCommandHandler(
     IApplicationContext applicationContext,
     IEncryptionManager encryptionManager,
-    ILanguageManager languageManager,
     ILanguageQuerier languageQuerier,
+    ILanguageRepository languageRepository,
     IPermissionService permissionService,
     IRealmManager realmManager,
     IRealmQuerier realmQuerier,
@@ -38,8 +38,8 @@ internal sealed class CreateOrReplaceRealmCommandHandler : ICommandHandler<Creat
   {
     _applicationContext = applicationContext;
     _encryptionManager = encryptionManager;
-    _languageManager = languageManager;
     _languageQuerier = languageQuerier;
+    _languageRepository = languageRepository;
     _permissionService = permissionService;
     _realmManager = realmManager;
     _realmQuerier = realmQuerier;
@@ -111,7 +111,7 @@ internal sealed class CreateOrReplaceRealmCommandHandler : ICommandHandler<Creat
 
     if (language is not null)
     {
-      await _languageManager.SaveAsync(language, cancellationToken);
+      await _languageRepository.SaveAsync(language, cancellationToken);
     }
 
     RealmDto dto = await _realmQuerier.ReadAsync(realm, cancellationToken);
