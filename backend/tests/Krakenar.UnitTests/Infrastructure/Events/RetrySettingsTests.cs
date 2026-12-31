@@ -11,7 +11,7 @@ public class RetrySettingsTests
     Assert.Equal(RetryAlgorithm.None, settings.Algorithm);
     Assert.Equal(0, settings.Delay);
     Assert.Equal(0, settings.ExponentialBase);
-    Assert.Equal(0, settings.RandomVariation);
+    Assert.Equal(0, settings.Jitter);
     Assert.Null(settings.MaximumAttempts);
     Assert.Null(settings.MaximumDelay);
   }
@@ -24,7 +24,7 @@ public class RetrySettingsTests
       Algorithm = RetryAlgorithm.Exponential,
       Delay = 250,
       ExponentialBase = 2,
-      RandomVariation = 25,
+      Jitter = 0.25,
       MaximumAttempts = 3,
       MaximumDelay = 1500
     };
@@ -32,7 +32,7 @@ public class RetrySettingsTests
     Assert.Equal(RetryAlgorithm.Exponential, settings.Algorithm);
     Assert.Equal(250, settings.Delay);
     Assert.Equal(2, settings.ExponentialBase);
-    Assert.Equal(25, settings.RandomVariation);
+    Assert.Equal(0.25, settings.Jitter);
     Assert.Equal(3, settings.MaximumAttempts);
     Assert.Equal(1500, settings.MaximumDelay);
   }
@@ -62,5 +62,75 @@ public class RetrySettingsTests
     RetrySettings right = new() { Algorithm = RetryAlgorithm.Fixed, Delay = 100, MaximumAttempts = 3, MaximumDelay = 200 };
 
     Assert.NotEqual(left, right);
+  }
+
+  [Fact(DisplayName = "CalculateDelay: it should throw ArgumentOutOfRangeException when the attempt is not positive.")]
+  public void Given_ZeroAttempt_When_CalculateDelay_Then_ArgumentOutOfRangeException()
+  {
+    RetrySettings settings = new() { Algorithm = RetryAlgorithm.Fixed, Delay = 100 };
+
+    Assert.Throws<ArgumentOutOfRangeException>(() => settings.CalculateDelay(0));
+  }
+
+  [Fact(DisplayName = "CalculateDelay: it should not retry when the algorithm is None.")]
+  public void Given_NoneAlgorithm_When_CalculateDelay_Then_Null()
+  {
+    Assert.Null(new RetrySettings().CalculateDelay(1));
+  }
+
+  [Theory(DisplayName = "CalculateDelay: it should stop retrying once the maximum attempt count is reached.")]
+  [InlineData(3, false)]
+  [InlineData(4, true)]
+  [InlineData(5, true)]
+  public void Given_MaximumAttempts_When_CalculateDelay_Then_NullAtLimit(int attempt, bool expectNull)
+  {
+    RetrySettings settings = new() { Algorithm = RetryAlgorithm.Fixed, Delay = 100, MaximumAttempts = 4 };
+
+    TimeSpan? delay = settings.CalculateDelay(attempt);
+
+    Assert.Equal(expectNull, delay is null);
+  }
+
+  [Theory(DisplayName = "CalculateDelay: it should compute exponential delays capped by the maximum delay when there is no jitter.")]
+  [InlineData(1, 100)]
+  [InlineData(2, 200)]
+  [InlineData(3, 400)]
+  [InlineData(4, 500)]
+  public void Given_ExponentialWithoutJitter_When_CalculateDelay_Then_DeterministicDelay(int attempt, int expectedMilliseconds)
+  {
+    RetrySettings settings = new() { Algorithm = RetryAlgorithm.Exponential, Delay = 100, ExponentialBase = 2, MaximumDelay = 500 };
+
+    Assert.Equal(TimeSpan.FromMilliseconds(expectedMilliseconds), settings.CalculateDelay(attempt));
+  }
+
+  [Theory(DisplayName = "CalculateDelay: it should keep jittered delays within (1 - Jitter) and 1 times the capped delay.")]
+  [InlineData(1, 100)]
+  [InlineData(3, 400)]
+  [InlineData(10, 500)]
+  public void Given_Jitter_When_CalculateDelay_Then_DelayWithinBounds(int attempt, int cappedMilliseconds)
+  {
+    RetrySettings settings = new() { Algorithm = RetryAlgorithm.Exponential, Delay = 100, ExponentialBase = 2, MaximumDelay = 500, Jitter = 0.2 };
+    Random random = new(42);
+
+    for (int i = 0; i < 1000; i++)
+    {
+      TimeSpan delay = Assert.NotNull(settings.CalculateDelay(attempt, random));
+      Assert.InRange(delay.TotalMilliseconds, cappedMilliseconds * 0.8, cappedMilliseconds);
+    }
+  }
+
+  [Fact(DisplayName = "CalculateDelay: it should spread delays capped by the maximum delay so that workers do not retry together.")]
+  public void Given_JitterAtMaximumDelay_When_CalculateDelay_Then_DelaysDiffer()
+  {
+    RetrySettings settings = new() { Algorithm = RetryAlgorithm.Exponential, Delay = 30000, ExponentialBase = 2, MaximumDelay = 1800000, Jitter = 0.2 };
+    Random random = new(42);
+
+    HashSet<TimeSpan> delays = [];
+    for (int i = 0; i < 100; i++)
+    {
+      delays.Add(Assert.NotNull(settings.CalculateDelay(9, random)));
+    }
+
+    Assert.True(delays.Count > 90);
   }
 }

@@ -73,7 +73,7 @@ internal sealed class OutboxProcessor : IOutboxProcessor
     else
     {
       int attempt = outbox.Attempts + 1;
-      TimeSpan? delay = CalculateRetryDelay(attempt);
+      TimeSpan? delay = _settings.Retry.CalculateDelay(attempt);
       DateTime? nextAttemptOn = delay.HasValue ? timestamp.Add(delay.Value) : null;
       if (nextAttemptOn?.AsUniversalTime() >= outbox.ExpiresOn?.AsUniversalTime())
       {
@@ -84,34 +84,6 @@ internal sealed class OutboxProcessor : IOutboxProcessor
     }
 
     await _database.SaveChangesAsync(cancellationToken);
-  }
-
-  private TimeSpan? CalculateRetryDelay(int attempt)
-  {
-    ArgumentOutOfRangeException.ThrowIfNegativeOrZero(attempt);
-
-    RetrySettings retry = _settings.Retry;
-    if (attempt >= retry.MaximumAttempts)
-    {
-      return null;
-    }
-
-    double? delay = retry.Algorithm switch
-    {
-      RetryAlgorithm.Exponential => Math.Pow(retry.ExponentialBase, attempt - 1) * retry.Delay,
-      RetryAlgorithm.Fixed => retry.Delay,
-      RetryAlgorithm.Linear => (double)attempt * retry.Delay,
-      RetryAlgorithm.None => null,
-      RetryAlgorithm.Random => Random.Shared.NextInt64((long)retry.Delay - retry.RandomVariation, (long)retry.Delay + retry.RandomVariation + 1),
-      _ => throw new NotSupportedException($"The retry algorithm '{retry.Algorithm}' is not supported."),
-    };
-    if (delay.HasValue && retry.MaximumDelay.HasValue)
-    {
-      delay = Math.Min(delay.Value, retry.MaximumDelay.Value);
-    }
-    return (delay.HasValue && double.IsFinite(delay.Value) && delay.Value < TimeSpan.MaxValue.TotalMilliseconds)
-      ? TimeSpan.FromMilliseconds(delay.Value)
-      : null;
   }
 
   private static ActivityContext? TryGetLinkedContext(OutboxEntity @event)
