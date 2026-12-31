@@ -4,18 +4,30 @@ on:
   push:
     branches:
       - main
+      - prod
+      - v3
     paths:
       - 'backend/**'
+      - '.github/workflows/backend-build.yaml'
+      - 'global.json'
   pull_request:
     branches:
       - main
+      - prod
+      - v3
     paths:
       - 'backend/**'
+      - '.github/workflows/backend-build.yaml'
+      - 'global.json'
   workflow_dispatch:
 
 defaults:
   run:
     working-directory: ./backend
+
+env:
+  CI: true
+  ContinuousIntegrationBuild: true
 
 jobs:
   build:
@@ -34,7 +46,10 @@ jobs:
         run: dotnet restore
 
       - name: Build Solution
-        run: dotnet build --no-restore
+        run: dotnet build Krakenar.slnx -c Release --no-restore -p:ContinuousIntegrationBuild=true
 
       - name: Test Solution
-        run: dotnet test --no-build --verbosity normal --filter Category=Unit
+        run: dotnet test Krakenar.slnx -c Release --no-build --verbosity normal --filter Category=Unit
+
+      - name: Verify CI compilation properties
+        run: dotnet msbuild src/Krakenar.Host/Krakenar.Host.csproj -nologo -getProperty:Configuration -getProperty:ContinuousIntegrationBuild -getProperty:Deterministic -p:Configuration=Release -p:ContinuousIntegrationBuild=true

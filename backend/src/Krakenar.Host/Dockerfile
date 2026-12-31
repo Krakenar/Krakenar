@@ -11,17 +11,22 @@ EXPOSE 8081
 # This stage is used to build the service project
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG BUILD_CONFIGURATION=Release
+ARG CONTINUOUS_INTEGRATION_BUILD=true
+ENV CI=true
+ENV ContinuousIntegrationBuild=$CONTINUOUS_INTEGRATION_BUILD
 WORKDIR /src
+COPY ["Directory.Build.props", "./"]
 COPY ["src/Krakenar.Host/Krakenar.Host.csproj","src/Krakenar.Host/"]
 RUN dotnet restore "./src/Krakenar.Host/Krakenar.Host.csproj"
 COPY . .
 WORKDIR "/src/src/Krakenar.Host"
-RUN dotnet build "./Krakenar.Host.csproj" -c $BUILD_CONFIGURATION -o /app/build
+RUN dotnet build "./Krakenar.Host.csproj" -c $BUILD_CONFIGURATION -o /app/build -p:ContinuousIntegrationBuild=$CONTINUOUS_INTEGRATION_BUILD
 
 # This stage is used to publish the service project to be copied to the final stage
 FROM build AS publish
 ARG BUILD_CONFIGURATION=Release
-RUN dotnet publish "./Krakenar.Host.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
+ARG CONTINUOUS_INTEGRATION_BUILD=true
+RUN dotnet publish "./Krakenar.Host.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false -p:ContinuousIntegrationBuild=$CONTINUOUS_INTEGRATION_BUILD
 
 # This stage is used in production or when running from VS in regular mode (Default when not using the Debug configuration)
 FROM base AS final

@@ -9,6 +9,10 @@ defaults:
   run:
     working-directory: ./backend
 
+env:
+  CI: true
+  ContinuousIntegrationBuild: true
+
 jobs:
   publish:
     name: Publish NuGet Packages
@@ -40,10 +44,10 @@ jobs:
         run: dotnet restore
 
       - name: Build Solution
-        run: dotnet build --configuration Release --no-restore
+        run: dotnet build Krakenar.slnx --configuration Release --no-restore -p:ContinuousIntegrationBuild=true
 
       - name: Test
-        run: dotnet test --configuration Release --no-build --verbosity normal --filter Category=Unit
+        run: dotnet test Krakenar.slnx --configuration Release --no-build --verbosity normal --filter Category=Unit
 
       - name: Login to Nuget
         uses: NuGet/login@v1
