@@ -7,7 +7,6 @@ namespace Krakenar.Infrastructure;
 public sealed class DatabaseSettings
 {
   private const string SectionKey = "Database";
-  private const int MaximumTimeoutSeconds = 120;
 
   public DatabaseProvider Provider { get; set; }
   public bool Migrate { get; set; }
@@ -36,8 +35,8 @@ public sealed class DatabaseSettings
     {
       RuleFor(x => x.Provider).IsInEnum();
 
-      RuleFor(x => x.CommandTimeoutSeconds).InclusiveBetween(1, MaximumTimeoutSeconds);
-      RuleFor(x => x.ConnectionTimeoutSeconds).InclusiveBetween(1, MaximumTimeoutSeconds);
+      RuleFor(x => x.CommandTimeoutSeconds).InclusiveBetween(1, 120);
+      RuleFor(x => x.ConnectionTimeoutSeconds).InclusiveBetween(1, 120);
     }
   }
 }
