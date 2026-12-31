@@ -12,12 +12,12 @@ namespace Krakenar.Infrastructure.Messages.SmtpProvider;
 internal sealed class SmtpProviderClient : IMessageClient
 {
   private readonly IEncryptionManager _encryptionManager;
-  private readonly TimeoutSettings _timeouts;
+  private readonly SmtpSettings _settings;
 
-  public SmtpProviderClient(IEncryptionManager encryptionManager, TimeoutSettings timeouts)
+  public SmtpProviderClient(IEncryptionManager encryptionManager, SmtpSettings settings)
   {
     _encryptionManager = encryptionManager;
-    _timeouts = timeouts;
+    _settings = settings;
   }
 
   public async Task<IReadOnlyDictionary<string, string>> SendAsync(Message message, Sender sender, CancellationToken cancellationToken)
@@ -30,22 +30,29 @@ internal sealed class SmtpProviderClient : IMessageClient
     activity?.SetTag("server.address", settings.Host);
     activity?.SetTag("server.port", (int)settings.Port);
 
-    using CancellationTokenSource timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-    timeoutCts.CancelAfter(_timeouts.Smtp);
+    TimeSpan timeoutDelay = TimeSpan.FromSeconds(_settings.TimeoutSeconds);
+    using CancellationTokenSource timeoutCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+    timeoutCancellation.CancelAfter(timeoutDelay);
 
     try
     {
       using SmtpClient client = new()
       {
-        Timeout = (int)_timeouts.Smtp.TotalMilliseconds
+        Timeout = (int)timeoutDelay.TotalMilliseconds
       };
-      await ExecuteAsync("connect", () => client.ConnectAsync(settings.Host, settings.Port, SmtpProviderHelper.GetSecureSocketOptions(settings.Security), timeoutCts.Token));
-      await ExecuteAsync("authenticate", () => client.AuthenticateAsync(settings.Username, _encryptionManager.Decrypt(settings.Password), timeoutCts.Token));
+      await ExecuteAsync("connect", () => client.ConnectAsync(settings.Host, settings.Port, SmtpProviderHelper.GetSecureSocketOptions(settings.Security), timeoutCancellation.Token));
+      await ExecuteAsync("authenticate", () => client.AuthenticateAsync(settings.Username, _encryptionManager.Decrypt(settings.Password), timeoutCancellation.Token));
 
       MimeMessage mimeMessage = SmtpProviderHelper.ToMimeMessage(message, sender, _encryptionManager.Decrypt(message.Body.Text));
-      SendResult result = await ExecuteAsync("send", () => client.SendAsync(mimeMessage, timeoutCts.Token));
+      SendResult result = await ExecuteAsync("send", () => client.SendAsync(mimeMessage, timeoutCancellation.Token));
 
-      await ExecuteAsync("disconnect", () => client.DisconnectAsync(quit: true, timeoutCts.Token));
+      try
+      {
+        await ExecuteAsync("disconnect", () => client.DisconnectAsync(quit: true, timeoutCancellation.Token));
+      }
+      catch (Exception)
+      {
+      }
 
       return new Dictionary<string, string>
       {
@@ -54,9 +61,9 @@ internal sealed class SmtpProviderClient : IMessageClient
         ["RejectedRecipients"] = result.RejectedRecipients.Count.ToString()
       }.AsReadOnly();
     }
-    catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+    catch (OperationCanceledException exception) when (timeoutCancellation.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
     {
-      TimeoutException timeout = new($"The SMTP operation timed out after {_timeouts.Smtp}.");
+      TimeoutException timeout = new($"The SMTP operation timed out after {timeoutDelay}.", exception);
       KrakenarActivity.Fail(activity, timeout);
       throw timeout;
     }

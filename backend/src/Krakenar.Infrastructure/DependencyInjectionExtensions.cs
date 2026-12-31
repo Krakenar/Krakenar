@@ -26,19 +26,13 @@ public static class DependencyInjectionExtensions
   public static IServiceCollection AddKrakenarInfrastructure(this IServiceCollection services)
   {
     return services
-      .AddHttpClient()
       .AddJobs()
       .AddSingleton(serviceProvider => Argon2idSettings.Initialize(serviceProvider.GetService<IConfiguration>()))
       .AddSingleton(serviceProvider => DatabaseSettings.Initialize(serviceProvider.GetService<IConfiguration>()))
       .AddSingleton(serviceProvider => EncryptionSettings.Initialize(serviceProvider.GetService<IConfiguration>()))
+      .AddSingleton(serviceProvider => HttpSettings.Initialize(serviceProvider.GetService<IConfiguration>()))
       .AddSingleton(serviceProvider => Pbkdf2Settings.Initialize(serviceProvider.GetService<IConfiguration>()))
-      .AddSingleton(serviceProvider =>
-      {
-        TimeoutSettings timeouts = serviceProvider.GetRequiredService<TimeoutSettings>();
-        HttpClient client = serviceProvider.GetRequiredService<IHttpClientFactory>().CreateClient();
-        client.Timeout = timeouts.Http;
-        return client;
-      })
+      .AddSingleton(serviceProvider => SmtpSettings.Initialize(serviceProvider.GetService<IConfiguration>()))
       .AddSingleton<IEncryptionManager, EncryptionManager>()
       .AddSingleton<IEventSerializer, EventSerializer>()
       .AddSingleton<IMessageManager, MessageManager>()
@@ -52,7 +46,12 @@ public static class DependencyInjectionExtensions
       .AddScoped<IEventBus, EventBus>()
       .AddScoped<IMessageProcessor, MessageProcessor>()
       .AddScoped<IMessageWorker, MessageWorker>()
-      .AddScoped<ITokenManager, TokenManager>();
+      .AddScoped<ITokenManager, TokenManager>()
+      .ConfigureHttpClientDefaults(builder => builder.ConfigureHttpClient((serviceProvider, client) =>
+      {
+        HttpSettings settings = serviceProvider.GetRequiredService<HttpSettings>();
+        client.Timeout = TimeSpan.FromSeconds(settings.TimeoutSeconds);
+      }));
   }
 
   private static IServiceCollection AddJobs(this IServiceCollection services)

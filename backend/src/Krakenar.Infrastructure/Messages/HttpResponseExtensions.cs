@@ -25,12 +25,16 @@ internal static class HttpResponseExtensions
         data["Content"] = content.Trim();
       }
     }
-    catch (Exception)
+    catch (Exception exception) when (exception is not OperationCanceledException)
     {
     }
 
-    Dictionary<string, IEnumerable<string>> headers = [];
+    Dictionary<string, IEnumerable<string>> headers = new(StringComparer.OrdinalIgnoreCase);
     foreach (KeyValuePair<string, IEnumerable<string>> header in response.Headers)
+    {
+      headers[header.Key] = header.Value;
+    }
+    foreach (KeyValuePair<string, IEnumerable<string>> header in response.Content.Headers)
     {
       headers[header.Key] = header.Value;
     }
@@ -39,7 +43,7 @@ internal static class HttpResponseExtensions
       data["Headers"] = JsonSerializer.Serialize(headers);
     }
 
-    Dictionary<string, IEnumerable<string>> trailingHeaders = [];
+    Dictionary<string, IEnumerable<string>> trailingHeaders = new(StringComparer.OrdinalIgnoreCase);
     foreach (KeyValuePair<string, IEnumerable<string>> trailingHeader in response.TrailingHeaders)
     {
       trailingHeaders[trailingHeader.Key] = trailingHeader.Value;

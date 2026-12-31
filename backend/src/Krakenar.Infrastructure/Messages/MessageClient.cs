@@ -2,36 +2,25 @@
 
 internal abstract class MessageClient
 {
-  private readonly TimeoutSettings _timeouts;
+  protected virtual IHttpClientFactory HttpClientFactory { get; }
 
-  protected virtual HttpClient HttpClient { get; }
-
-  protected MessageClient(HttpClient httpClient, TimeoutSettings timeouts)
+  protected MessageClient(IHttpClientFactory httpClientFactory)
   {
-    HttpClient = httpClient;
-    _timeouts = timeouts;
+    HttpClientFactory = httpClientFactory;
   }
 
   protected virtual async Task<IReadOnlyDictionary<string, string>> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
   {
-    using CancellationTokenSource timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-    timeoutCts.CancelAfter(_timeouts.Http);
+    using HttpClient httpClient = HttpClientFactory.CreateClient();
 
-    try
+    using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken);
+    IReadOnlyDictionary<string, string> data = await response.GetDataAsync(cancellationToken);
+
+    if (!response.IsSuccessStatusCode)
     {
-      using HttpResponseMessage response = await HttpClient.SendAsync(request, timeoutCts.Token);
-      IReadOnlyDictionary<string, string> data = await response.GetDataAsync(timeoutCts.Token);
-
-      if (!response.IsSuccessStatusCode)
-      {
-        throw new MessageSendingException(data);
-      }
-
-      return data;
+      throw new MessageSendingException(data);
     }
-    catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-    {
-      throw new TimeoutException($"The HTTP request timed out after {_timeouts.Http}.");
-    }
+
+    return data;
   }
 }
