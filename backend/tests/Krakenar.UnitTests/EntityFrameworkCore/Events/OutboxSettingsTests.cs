@@ -16,7 +16,7 @@ public class OutboxSettingsTests
     Assert.Equal(RetryAlgorithm.None, settings.Retry.Algorithm);
     Assert.Equal(0, settings.Retry.Delay);
     Assert.Equal(0, settings.Retry.ExponentialBase);
-    Assert.Equal(0, settings.Retry.RandomVariation);
+    Assert.Equal(0, settings.Retry.Jitter);
     Assert.Null(settings.Retry.MaximumAttempts);
     Assert.Null(settings.Retry.MaximumDelay);
   }
@@ -57,7 +57,7 @@ public class OutboxSettingsTests
     Assert.Equal(RetryAlgorithm.Fixed, settings.Retry.Algorithm);
     Assert.Equal(250, settings.Retry.Delay);
     Assert.Equal(0, settings.Retry.ExponentialBase);
-    Assert.Equal(0, settings.Retry.RandomVariation);
+    Assert.Equal(0, settings.Retry.Jitter);
     Assert.Equal(3, settings.Retry.MaximumAttempts);
     Assert.Equal(500, settings.Retry.MaximumDelay);
   }
@@ -81,23 +81,46 @@ public class OutboxSettingsTests
     Assert.Equal(800, settings.Retry.MaximumDelay);
   }
 
-  [Fact(DisplayName = "Initialize: it should bind random retry settings from the Outbox section.")]
-  public void Given_RandomRetry_When_Initialize_Then_RetryBound()
+  [Fact(DisplayName = "Initialize: it should bind the retry jitter from the Outbox section.")]
+  public void Given_RetryJitter_When_Initialize_Then_JitterBound()
+  {
+    IConfiguration configuration = CreateConfiguration(
+      ("Outbox:Retry:Algorithm", "Exponential"),
+      ("Outbox:Retry:Delay", "100"),
+      ("Outbox:Retry:ExponentialBase", "2"),
+      ("Outbox:Retry:Jitter", "0.2"),
+      ("Outbox:Retry:MaximumAttempts", "5"),
+      ("Outbox:Retry:MaximumDelay", "800"));
+
+    OutboxSettings settings = OutboxSettings.Initialize(configuration);
+
+    Assert.Equal(0.2, settings.Retry.Jitter);
+  }
+
+  [Fact(DisplayName = "Initialize: it should throw ValidationException when the retry jitter is one.")]
+  public void Given_RetryJitterOfOne_When_Initialize_Then_ValidationException()
+  {
+    IConfiguration configuration = CreateConfiguration(
+      ("Outbox:Retry:Algorithm", "Fixed"),
+      ("Outbox:Retry:Delay", "100"),
+      ("Outbox:Retry:Jitter", "1"),
+      ("Outbox:Retry:MaximumDelay", "100"));
+
+    ValidationException exception = Assert.Throws<ValidationException>(() => OutboxSettings.Initialize(configuration));
+
+    Assert.Contains(exception.Errors, e => e.PropertyName == "Retry.Jitter" && e.ErrorCode == "LessThanValidator");
+  }
+
+  [Fact(DisplayName = "Initialize: it should throw InvalidOperationException when the retry algorithm is Random.")]
+  public void Given_RandomRetryAlgorithm_When_Initialize_Then_InvalidOperationException()
   {
     IConfiguration configuration = CreateConfiguration(
       ("Outbox:Retry:Algorithm", "Random"),
       ("Outbox:Retry:Delay", "100"),
-      ("Outbox:Retry:RandomVariation", "20"),
       ("Outbox:Retry:MaximumAttempts", "2"),
       ("Outbox:Retry:MaximumDelay", "100"));
 
-    OutboxSettings settings = OutboxSettings.Initialize(configuration);
-
-    Assert.Equal(RetryAlgorithm.Random, settings.Retry.Algorithm);
-    Assert.Equal(100, settings.Retry.Delay);
-    Assert.Equal(20, settings.Retry.RandomVariation);
-    Assert.Equal(2, settings.Retry.MaximumAttempts);
-    Assert.Equal(100, settings.Retry.MaximumDelay);
+    Assert.Throws<InvalidOperationException>(() => OutboxSettings.Initialize(configuration));
   }
 
   [Fact(DisplayName = "Initialize: it should ignore retry settings outside the Outbox section.")]

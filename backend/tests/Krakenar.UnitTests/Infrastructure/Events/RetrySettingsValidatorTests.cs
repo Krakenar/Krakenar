@@ -16,19 +16,17 @@ public class RetrySettingsValidatorTests
   }
 
   [Theory(DisplayName = "Validate: it should succeed for each supported retry algorithm.")]
-  [InlineData(RetryAlgorithm.None, 0, 0, 0)]
-  [InlineData(RetryAlgorithm.Fixed, 100, 0, 0)]
-  [InlineData(RetryAlgorithm.Linear, 100, 0, 0)]
-  [InlineData(RetryAlgorithm.Exponential, 100, 2, 0)]
-  [InlineData(RetryAlgorithm.Random, 100, 0, 20)]
-  public void Given_ValidAlgorithm_When_Validate_Then_Success(RetryAlgorithm algorithm, int delay, int exponentialBase, int randomVariation)
+  [InlineData(RetryAlgorithm.None, 0, 0)]
+  [InlineData(RetryAlgorithm.Fixed, 100, 0)]
+  [InlineData(RetryAlgorithm.Linear, 100, 0)]
+  [InlineData(RetryAlgorithm.Exponential, 100, 2)]
+  public void Given_ValidAlgorithm_When_Validate_Then_Success(RetryAlgorithm algorithm, int delay, int exponentialBase)
   {
     RetrySettings settings = new()
     {
       Algorithm = algorithm,
       Delay = delay,
       ExponentialBase = exponentialBase,
-      RandomVariation = randomVariation,
       MaximumAttempts = algorithm == RetryAlgorithm.None ? null : 3,
       MaximumDelay = algorithm == RetryAlgorithm.None ? null : delay
     };
@@ -190,15 +188,13 @@ public class RetrySettingsValidatorTests
   [InlineData(RetryAlgorithm.Fixed)]
   [InlineData(RetryAlgorithm.Linear)]
   [InlineData(RetryAlgorithm.Exponential)]
-  [InlineData(RetryAlgorithm.Random)]
   public void Given_ZeroDelay_When_Validate_Then_GreaterThanValidator(RetryAlgorithm algorithm)
   {
     RetrySettings settings = new()
     {
       Algorithm = algorithm,
       Delay = 0,
-      ExponentialBase = algorithm == RetryAlgorithm.Exponential ? 2 : 0,
-      RandomVariation = algorithm == RetryAlgorithm.Random ? 1 : 0
+      ExponentialBase = algorithm == RetryAlgorithm.Exponential ? 2 : 0
     };
 
     ValidationResult result = _validator.Validate(settings);
@@ -251,72 +247,52 @@ public class RetrySettingsValidatorTests
     Assert.Contains(result.Errors, e => e.PropertyName == nameof(RetrySettings.ExponentialBase) && e.ErrorCode == "EqualValidator");
   }
 
-  [Fact(DisplayName = "Validate: it should succeed when RandomVariation is one millisecond below Delay.")]
-  public void Given_RandomVariationBelowDelay_When_Validate_Then_Success()
+  [Theory(DisplayName = "Validate: it should succeed when Jitter is within [0, 1).")]
+  [InlineData(0.0)]
+  [InlineData(0.2)]
+  [InlineData(0.999)]
+  public void Given_JitterInRange_When_Validate_Then_Success(double jitter)
   {
-    RetrySettings settings = new()
-    {
-      Algorithm = RetryAlgorithm.Random,
-      Delay = 100,
-      RandomVariation = 99,
-      MaximumAttempts = 2,
-      MaximumDelay = 100
-    };
+    RetrySettings settings = CreateFixedSettings();
+    settings.Jitter = jitter;
 
     ValidationResult result = _validator.Validate(settings);
 
     Assert.True(result.IsValid);
   }
 
-  [Fact(DisplayName = "Validate: it should fail when RandomVariation equals Delay.")]
-  public void Given_RandomVariationEqualToDelay_When_Validate_Then_LessThanValidator()
+  [Fact(DisplayName = "Validate: it should fail when Jitter is negative.")]
+  public void Given_NegativeJitter_When_Validate_Then_GreaterThanOrEqualValidator()
   {
-    RetrySettings settings = new()
-    {
-      Algorithm = RetryAlgorithm.Random,
-      Delay = 100,
-      RandomVariation = 100,
-      MaximumAttempts = 2,
-      MaximumDelay = 100
-    };
+    RetrySettings settings = CreateFixedSettings();
+    settings.Jitter = -0.1;
 
     ValidationResult result = _validator.Validate(settings);
 
-    Assert.Contains(result.Errors, e => e.PropertyName == nameof(RetrySettings.RandomVariation) && e.ErrorCode == "LessThanValidator");
+    Assert.Contains(result.Errors, e => e.PropertyName == nameof(RetrySettings.Jitter) && e.ErrorCode == "GreaterThanOrEqualValidator");
   }
 
-  [Fact(DisplayName = "Validate: it should fail when RandomVariation is zero.")]
-  public void Given_RandomVariationOfZero_When_Validate_Then_GreaterThanValidator()
+  [Theory(DisplayName = "Validate: it should fail when Jitter is one or more.")]
+  [InlineData(1.0)]
+  [InlineData(1.5)]
+  public void Given_JitterOfOneOrMore_When_Validate_Then_LessThanValidator(double jitter)
   {
-    RetrySettings settings = new()
-    {
-      Algorithm = RetryAlgorithm.Random,
-      Delay = 100,
-      RandomVariation = 0,
-      MaximumAttempts = 2,
-      MaximumDelay = 100
-    };
+    RetrySettings settings = CreateFixedSettings();
+    settings.Jitter = jitter;
 
     ValidationResult result = _validator.Validate(settings);
 
-    Assert.Contains(result.Errors, e => e.PropertyName == nameof(RetrySettings.RandomVariation) && e.ErrorCode == "GreaterThanValidator");
+    Assert.Contains(result.Errors, e => e.PropertyName == nameof(RetrySettings.Jitter) && e.ErrorCode == "LessThanValidator");
   }
 
-  [Fact(DisplayName = "Validate: it should fail when a non-random algorithm has a non-zero RandomVariation.")]
-  public void Given_LinearWithRandomVariation_When_Validate_Then_EqualValidator()
+  [Fact(DisplayName = "Validate: it should fail when None has a non-zero Jitter.")]
+  public void Given_NoneWithJitter_When_Validate_Then_EqualValidator()
   {
-    RetrySettings settings = new()
-    {
-      Algorithm = RetryAlgorithm.Linear,
-      Delay = 100,
-      RandomVariation = 10,
-      MaximumAttempts = 2,
-      MaximumDelay = 200
-    };
+    RetrySettings settings = new() { Jitter = 0.2 };
 
     ValidationResult result = _validator.Validate(settings);
 
-    Assert.Contains(result.Errors, e => e.PropertyName == nameof(RetrySettings.RandomVariation) && e.ErrorCode == "EqualValidator");
+    Assert.Contains(result.Errors, e => e.PropertyName == nameof(RetrySettings.Jitter) && e.ErrorCode == "EqualValidator");
   }
 
   private static RetrySettings CreateFixedSettings() => new()
