@@ -7,8 +7,6 @@ public sealed record TimeoutSettings
 {
   public const int DefaultHttpSeconds = 15;
   public const int DefaultSmtpSeconds = 30;
-  public const int DefaultDatabaseCommandSeconds = 30;
-  public const int DefaultDatabaseConnectionSeconds = 15;
   public const int MaximumSeconds = 120;
 
   private const string SectionKey = "Timeouts";
