@@ -28,7 +28,6 @@ public class TwilioClientTests : IDisposable
 
   private readonly Mock<IEncryptionManager> _encryptionManager = new();
   private readonly StubHttpMessageHandler _handler = new();
-  private readonly HttpClient _httpClient;
   private readonly ServiceProvider _serviceProvider;
   private readonly IMessageClient _client;
 
@@ -36,7 +35,6 @@ public class TwilioClientTests : IDisposable
   {
     _encryptionManager.Setup(x => x.Decrypt(It.IsAny<string>())).Returns((string value) => value.StartsWith("enc:") ? value["enc:".Length..] : value);
 
-    _httpClient = new HttpClient(_handler);
     _handler.Handler = (_, _) => new HttpResponseMessage(HttpStatusCode.Created)
     {
       ReasonPhrase = "Created",
@@ -46,16 +44,19 @@ public class TwilioClientTests : IDisposable
     IConfiguration configuration = new ConfigurationBuilder()
       .AddInMemoryCollection(new Dictionary<string, string?>
       {
-        ["Encryption:Key"] = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        ["Encryption:Key"] = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+        ["Http:TimeoutSeconds"] = "15",
+        ["Smtp:TimeoutSeconds"] = "30"
       })
       .Build();
 
     ServiceCollection services = new();
     services.AddSingleton(configuration);
     services.AddLogging();
+    services.AddHttpClient();
     services.AddKrakenarInfrastructure();
     services.AddSingleton(_encryptionManager.Object);
-    services.AddSingleton(_httpClient);
+    services.ConfigureHttpClientDefaults(builder => builder.ConfigurePrimaryHttpMessageHandler(() => _handler));
     _serviceProvider = services.BuildServiceProvider();
     _client = _serviceProvider.GetRequiredKeyedService<IMessageClient>(SenderProvider.Twilio);
   }
@@ -63,7 +64,7 @@ public class TwilioClientTests : IDisposable
   public void Dispose()
   {
     _serviceProvider.Dispose();
-    _httpClient.Dispose();
+    _handler.Dispose();
   }
 
   [Fact(DisplayName = "SendAsync: it should post a decrypted Twilio form and return response data on success.")]

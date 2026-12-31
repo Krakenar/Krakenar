@@ -54,7 +54,7 @@ public class OutboxRetryExpiryIntegrationTests : IntegrationTests
     services.AddKrakenarCore();
     services.AddKrakenarInfrastructure();
     services.AddKrakenarEntityFrameworkCore();
-    services.AddKrakenarEntityFrameworkCorePostgreSQL(connectionString.Replace("{Database}", GetType().Name), TimeoutSettings.Initialize(Configuration));
+    services.AddKrakenarEntityFrameworkCorePostgreSQL(connectionString.Replace("{Database}", GetType().Name), DatabaseSettings.Initialize(Configuration));
     services.AddSingleton<IApplicationContext>(Context);
     services.AddSingleton<OutboxHandlerControl>();
     services.AddScoped<IEventHandler<RoleCreated>, ControllableRoleCreatedHandler>();

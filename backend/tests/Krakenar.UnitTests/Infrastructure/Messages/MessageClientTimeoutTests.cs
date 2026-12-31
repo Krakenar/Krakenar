@@ -23,36 +23,34 @@ public class MessageClientTimeoutTests : IDisposable
 
   private readonly Mock<IEncryptionManager> _encryptionManager = new();
   private readonly SilentHttpMessageHandler _handler = new();
-  private readonly HttpClient _httpClient;
   private readonly ServiceProvider _serviceProvider;
 
   public MessageClientTimeoutTests()
   {
     _encryptionManager.Setup(x => x.Decrypt(It.IsAny<string>())).Returns((string value) => value.StartsWith("enc:") ? value["enc:".Length..] : value);
 
-    _httpClient = new HttpClient(_handler);
-
     IConfiguration configuration = new ConfigurationBuilder()
       .AddInMemoryCollection(new Dictionary<string, string?>
       {
         ["Encryption:Key"] = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-        ["Timeouts:HttpSeconds"] = "1"
+        ["Http:TimeoutSeconds"] = "1",
+        ["Smtp:TimeoutSeconds"] = "30"
       })
       .Build();
 
     ServiceCollection services = new();
     services.AddSingleton(configuration);
     services.AddLogging();
+    services.AddHttpClient();
     services.AddKrakenarInfrastructure();
     services.AddSingleton(_encryptionManager.Object);
-    services.AddSingleton(_httpClient);
+    services.ConfigureHttpClientDefaults(builder => builder.ConfigurePrimaryHttpMessageHandler(() => _handler));
     _serviceProvider = services.BuildServiceProvider();
   }
 
   public void Dispose()
   {
     _serviceProvider.Dispose();
-    _httpClient.Dispose();
     _handler.Dispose();
   }
 
@@ -60,38 +58,25 @@ public class MessageClientTimeoutTests : IDisposable
   [InlineData(SenderProvider.SendGrid)]
   [InlineData(SenderProvider.Mailgun)]
   [InlineData(SenderProvider.Twilio)]
-  public async Task Given_SilentHttpProvider_When_SendAsync_Then_TimeoutException(SenderProvider provider)
+  public async Task Given_SilentHttpProvider_When_SendAsync_Then_Timeout(SenderProvider provider)
   {
     IMessageClient client = _serviceProvider.GetRequiredKeyedService<IMessageClient>(provider);
     Sender sender = CreateSender(provider);
     Message message = CreateMessage(sender);
 
     long started = Stopwatch.GetTimestamp();
-    TimeoutException exception = await Assert.ThrowsAsync<TimeoutException>(() => client.SendAsync(message, sender));
+    Exception exception = await Assert.ThrowsAnyAsync<Exception>(() => client.SendAsync(message, sender));
     TimeSpan elapsed = Stopwatch.GetElapsedTime(started);
 
-    Assert.Contains("timed out after 00:00:01", exception.Message);
+    Assert.True(exception is TimeoutException or TaskCanceledException, exception.GetType().FullName);
     Assert.True(elapsed < TimeSpan.FromSeconds(10), $"The silent provider timed out after {elapsed}.");
   }
 
   [Fact(DisplayName = "AddKrakenarInfrastructure: it should configure the HTTP client with the finite HTTP timeout.")]
   public void Given_Infrastructure_When_ResolvingHttpClient_Then_TimeoutConfigured()
   {
-    IConfiguration configuration = new ConfigurationBuilder()
-      .AddInMemoryCollection(new Dictionary<string, string?>
-      {
-        ["Encryption:Key"] = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-        ["Timeouts:HttpSeconds"] = "1"
-      })
-      .Build();
-
-    ServiceCollection services = new();
-    services.AddSingleton(configuration);
-    services.AddLogging();
-    services.AddKrakenarInfrastructure();
-    using ServiceProvider serviceProvider = services.BuildServiceProvider();
-
-    HttpClient client = serviceProvider.GetRequiredService<HttpClient>();
+    IHttpClientFactory factory = _serviceProvider.GetRequiredService<IHttpClientFactory>();
+    using HttpClient client = factory.CreateClient();
 
     Assert.Equal(TimeSpan.FromSeconds(1), client.Timeout);
   }

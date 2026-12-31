@@ -35,13 +35,16 @@ public class MessageProcessorTests : IDisposable
     IConfiguration configuration = new ConfigurationBuilder()
       .AddInMemoryCollection(new Dictionary<string, string?>
       {
-        ["Encryption:Key"] = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        ["Encryption:Key"] = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+        ["Http:TimeoutSeconds"] = "15",
+        ["Smtp:TimeoutSeconds"] = "30"
       })
       .Build();
 
     ServiceCollection services = new();
     services.AddSingleton(configuration);
     services.AddLogging();
+    services.AddHttpClient();
     services.AddSingleton(_messageRepository.Object);
     services.AddSingleton(_senderRepository.Object);
     services.AddKrakenarInfrastructure();

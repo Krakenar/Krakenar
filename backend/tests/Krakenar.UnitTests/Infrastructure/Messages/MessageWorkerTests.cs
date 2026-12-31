@@ -22,7 +22,9 @@ public class MessageWorkerTests : IDisposable
     IConfiguration configuration = new ConfigurationBuilder()
       .AddInMemoryCollection(new Dictionary<string, string?>
       {
-        ["Encryption:Key"] = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        ["Encryption:Key"] = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+        ["Http:TimeoutSeconds"] = "15",
+        ["Smtp:TimeoutSeconds"] = "30"
       })
       .Build();
 

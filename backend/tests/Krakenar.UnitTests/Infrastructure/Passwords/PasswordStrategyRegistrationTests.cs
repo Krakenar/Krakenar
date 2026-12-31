@@ -23,6 +23,8 @@ public class PasswordStrategyRegistrationTests : IDisposable
       .AddInMemoryCollection(new Dictionary<string, string?>
       {
         ["Encryption:Key"] = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+        ["Http:TimeoutSeconds"] = "15",
+        ["Smtp:TimeoutSeconds"] = "30",
         ["Passwords:Pbkdf2:Iterations"] = "10000",
         ["Passwords:Pbkdf2:SaltLength"] = "16",
         ["Passwords:Pbkdf2:HashLength"] = "32",

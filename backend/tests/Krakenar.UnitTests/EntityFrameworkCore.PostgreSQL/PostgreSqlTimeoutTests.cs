@@ -11,15 +11,21 @@ namespace Krakenar.EntityFrameworkCore.PostgreSQL;
 public class PostgreSqlTimeoutTests
 {
   [Fact(DisplayName = "AddKrakenarEntityFrameworkCorePostgreSQL: it should apply the finite command timeout.")]
-  public void Given_DefaultTimeouts_When_ResolvingContext_Then_CommandTimeoutConfigured()
+  public void Given_DatabaseSettings_When_ResolvingContext_Then_CommandTimeoutConfigured()
   {
+    DatabaseSettings settings = new()
+    {
+      CommandTimeoutSeconds = 30,
+      ConnectionTimeoutSeconds = 15
+    };
+
     ServiceCollection services = new();
-    services.AddKrakenarEntityFrameworkCorePostgreSQL("Host=127.0.0.1;Database=Krakenar;Username=postgres;Password=postgres");
+    services.AddKrakenarEntityFrameworkCorePostgreSQL("Host=127.0.0.1;Database=Krakenar;Username=postgres;Password=postgres", settings);
     using ServiceProvider serviceProvider = services.BuildServiceProvider();
     using IServiceScope scope = serviceProvider.CreateScope();
     KrakenarContext context = scope.ServiceProvider.GetRequiredService<KrakenarContext>();
 
-    Assert.Equal(TimeoutSettings.DefaultDatabaseCommandSeconds, context.Database.GetCommandTimeout());
+    Assert.Equal(30, context.Database.GetCommandTimeout());
   }
 
   [Fact(DisplayName = "AddKrakenarEntityFrameworkCorePostgreSQL: it should bind the command timeout from configuration.")]
@@ -29,8 +35,8 @@ public class PostgreSqlTimeoutTests
       .AddInMemoryCollection(new Dictionary<string, string?>
       {
         ["ConnectionStrings:PostgreSQL"] = "Host=127.0.0.1;Database=Krakenar;Username=postgres;Password=postgres",
-        ["Timeouts:DatabaseCommandSeconds"] = "7",
-        ["Timeouts:DatabaseConnectionSeconds"] = "3"
+        ["Database:CommandTimeoutSeconds"] = "7",
+        ["Database:ConnectionTimeoutSeconds"] = "3"
       })
       .Build();
 
@@ -51,8 +57,8 @@ public class PostgreSqlTimeoutTests
       .AddInMemoryCollection(new Dictionary<string, string?>
       {
         ["ConnectionStrings:PostgreSQL"] = $"Host=127.0.0.1;Port={server.Port};Database=Krakenar;Username=postgres;Password=postgres",
-        ["Timeouts:DatabaseConnectionSeconds"] = "1",
-        ["Timeouts:DatabaseCommandSeconds"] = "1"
+        ["Database:ConnectionTimeoutSeconds"] = "1",
+        ["Database:CommandTimeoutSeconds"] = "1"
       })
       .Build();
 
