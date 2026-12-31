@@ -19,6 +19,14 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v7
 
+      - name: Require a semantic version tag
+        run: |
+          if [[ ! "$GITHUB_REF" =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Publish requires a semantic version tag vMAJOR.MINOR.PATCH. Got: $GITHUB_REF"
+            exit 1
+          fi
+          echo "Release tag: $GITHUB_REF_NAME"
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -37,11 +45,24 @@ jobs:
           username: ${{ secrets.DOCKER_HUB_USERNAME }}
           password: ${{ secrets.DOCKER_HUB_PASSWORD }}
 
+      - name: Refuse to overwrite an existing release tag
+        run: |
+          image="logitar/krakenar:${GITHUB_REF_NAME}"
+          if docker manifest inspect "$image" >/dev/null 2>&1; then
+            echo "$image already exists and must not be overwritten."
+            exit 1
+          fi
+          echo "$image is available for this release."
+
       - name: Extract Metadata (Tags, Labels) for Docker
         id: meta
         uses: docker/metadata-action@v5
         with:
           images: logitar/krakenar
+          flavor: |
+            latest=false
+          tags: |
+            type=semver,pattern={{raw}}
 
       - name: Remove Development Configuration Files
         run: |
