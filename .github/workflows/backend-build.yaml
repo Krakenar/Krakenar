@@ -4,13 +4,11 @@ on:
   push:
     branches:
       - main
-      - v3
     paths:
       - 'backend/**'
   pull_request:
     branches:
       - main
-      - v3
     paths:
       - 'backend/**'
   workflow_dispatch:
