@@ -5,8 +5,15 @@ on:
   workflow_dispatch:
 
 jobs:
+  vulnerabilities:
+    name: Scan NuGet Vulnerabilities
+    permissions:
+      contents: read
+    uses: ./.github/workflows/backend-vulnerabilities.yaml
+
   publish:
     name: Publish Docker Image to Docker Hub
+    needs: vulnerabilities
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
