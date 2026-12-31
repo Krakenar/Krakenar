@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Microsoft.Extensions.Configuration;
 
 namespace Krakenar.Infrastructure;
@@ -15,8 +15,6 @@ public sealed record TimeoutSettings
 
   public int HttpSeconds { get; set; } = DefaultHttpSeconds;
   public int SmtpSeconds { get; set; } = DefaultSmtpSeconds;
-  public int DatabaseCommandSeconds { get; set; } = DefaultDatabaseCommandSeconds;
-  public int DatabaseConnectionSeconds { get; set; } = DefaultDatabaseConnectionSeconds;
 
   public TimeSpan Http => TimeSpan.FromSeconds(HttpSeconds);
   public TimeSpan Smtp => TimeSpan.FromSeconds(SmtpSeconds);
@@ -37,8 +35,6 @@ public sealed record TimeoutSettings
     {
       RuleFor(x => x.HttpSeconds).InclusiveBetween(1, MaximumSeconds);
       RuleFor(x => x.SmtpSeconds).InclusiveBetween(1, MaximumSeconds);
-      RuleFor(x => x.DatabaseCommandSeconds).InclusiveBetween(1, MaximumSeconds);
-      RuleFor(x => x.DatabaseConnectionSeconds).InclusiveBetween(1, MaximumSeconds);
     }
   }
 }

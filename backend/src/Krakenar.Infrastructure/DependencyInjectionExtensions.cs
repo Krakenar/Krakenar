@@ -28,7 +28,10 @@ public static class DependencyInjectionExtensions
     return services
       .AddHttpClient()
       .AddJobs()
-      .AddSingleton(serviceProvider => TimeoutSettings.Initialize(serviceProvider.GetService<IConfiguration>()))
+      .AddSingleton(serviceProvider => Argon2idSettings.Initialize(serviceProvider.GetService<IConfiguration>()))
+      .AddSingleton(serviceProvider => DatabaseSettings.Initialize(serviceProvider.GetService<IConfiguration>()))
+      .AddSingleton(serviceProvider => EncryptionSettings.Initialize(serviceProvider.GetService<IConfiguration>()))
+      .AddSingleton(serviceProvider => Pbkdf2Settings.Initialize(serviceProvider.GetService<IConfiguration>()))
       .AddSingleton(serviceProvider =>
       {
         TimeoutSettings timeouts = serviceProvider.GetRequiredService<TimeoutSettings>();
@@ -36,9 +39,6 @@ public static class DependencyInjectionExtensions
         client.Timeout = timeouts.Http;
         return client;
       })
-      .AddSingleton(serviceProvider => Argon2idSettings.Initialize(serviceProvider.GetService<IConfiguration>()))
-      .AddSingleton(serviceProvider => EncryptionSettings.Initialize(serviceProvider.GetService<IConfiguration>()))
-      .AddSingleton(serviceProvider => Pbkdf2Settings.Initialize(serviceProvider.GetService<IConfiguration>()))
       .AddSingleton<IEncryptionManager, EncryptionManager>()
       .AddSingleton<IEventSerializer, EventSerializer>()
       .AddSingleton<IMessageManager, MessageManager>()

@@ -8,7 +8,7 @@ using RazorEngine.Templating;
 
 namespace Krakenar.Infrastructure.Messages;
 
-public class MessageManager : IMessageManager
+public class MessageManager : IMessageManager // TODO(fpion): MessageCompiler
 {
   public virtual Task<TemplateContent> CompileAsync(
     Template template,
