@@ -1,0 +1,7 @@
+# Historical test fixtures that are no longer present as hardcoded values.
+# Fingerprints only; secret values are omitted.
+c60288db29516407e5f6296ba649a9a7c9ca990a:backend/tests/Krakenar.IntegrationTests/Tokens/TokenIntegrationTests.cs:generic-api-key:43
+c60288db29516407e5f6296ba649a9a7c9ca990a:backend/tests/Krakenar.UnitTests/Infrastructure/Tokens/SecretManagerTests.cs:generic-api-key:16
+c60288db29516407e5f6296ba649a9a7c9ca990a:backend/tests/Krakenar.UnitTests/Infrastructure/Tokens/SecretManagerTests.cs:generic-api-key:89
+c60288db29516407e5f6296ba649a9a7c9ca990a:backend/tests/Krakenar.UnitTests/Infrastructure/Tokens/SecretManagerTests.cs:generic-api-key:106
+742f858625d698b9004cd9d91d4f6f15d5169a84:backend/tests/Krakenar.UnitTests/Core/Actors/ActorExtensionsTests.cs:generic-api-key:11

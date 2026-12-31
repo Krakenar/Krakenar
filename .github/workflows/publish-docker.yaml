@@ -36,6 +36,11 @@ jobs:
         with:
           images: logitar/krakenar
 
+      - name: Remove Development Configuration Files
+        run: |
+          rm -f ./backend/src/Krakenar.Host/appsettings.Development.json
+          rm -f ./frontend/.env.development
+
       - name: Build and Push Docker Image
         uses: docker/build-push-action@v6
         with:

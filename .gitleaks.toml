@@ -1,0 +1,17 @@
+title = "Krakenar"
+
+[extend]
+useDefault = true
+
+# Public Development defaults stay in Git so local work starts without User Secrets
+# or a .env file. Production secrets are injected at runtime. These values are not
+# rotated. Decision: https://github.com/Krakenar/Krakenar/issues/294
+[[allowlists]]
+description = "Public Development defaults in local configuration files"
+paths = [
+  '''(^|/)appsettings\.Development\.json$''',
+  '''(^|/)backend/tests/Krakenar\.IntegrationTests/appsettings\.json$''',
+  '''(^|/)backend/tests/Krakenar\.E2ETests/appsettings\.json$''',
+  '''(^|/)compose\.yaml$''',
+  '''(^|/)docker-compose\.yaml$''',
+]
