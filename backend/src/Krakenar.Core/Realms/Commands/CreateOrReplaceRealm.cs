@@ -3,6 +3,7 @@ using Krakenar.Contracts;
 using Krakenar.Contracts.Realms;
 using Krakenar.Core.Cqrs;
 using Krakenar.Core.Encryption;
+using Krakenar.Core.Localization;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Realms.Validators;
 using Krakenar.Core.Settings;
@@ -16,6 +17,8 @@ internal sealed class CreateOrReplaceRealmCommandHandler : ICommandHandler<Creat
 {
   private readonly IApplicationContext _applicationContext;
   private readonly IEncryptionManager _encryptionManager;
+  private readonly ILanguageManager _languageManager;
+  private readonly ILanguageQuerier _languageQuerier;
   private readonly IPermissionService _permissionService;
   private readonly IRealmManager _realmManager;
   private readonly IRealmQuerier _realmQuerier;
@@ -25,6 +28,8 @@ internal sealed class CreateOrReplaceRealmCommandHandler : ICommandHandler<Creat
   public CreateOrReplaceRealmCommandHandler(
     IApplicationContext applicationContext,
     IEncryptionManager encryptionManager,
+    ILanguageManager languageManager,
+    ILanguageQuerier languageQuerier,
     IPermissionService permissionService,
     IRealmManager realmManager,
     IRealmQuerier realmQuerier,
@@ -33,6 +38,8 @@ internal sealed class CreateOrReplaceRealmCommandHandler : ICommandHandler<Creat
   {
     _applicationContext = applicationContext;
     _encryptionManager = encryptionManager;
+    _languageManager = languageManager;
+    _languageQuerier = languageQuerier;
     _permissionService = permissionService;
     _realmManager = realmManager;
     _realmQuerier = realmQuerier;
@@ -58,6 +65,7 @@ internal sealed class CreateOrReplaceRealmCommandHandler : ICommandHandler<Creat
     PasswordSettings passwordSettings = PasswordSettings.Create(payload.PasswordSettings);
 
     bool created = false;
+    Language? language = null;
     if (realm is null)
     {
       await _permissionService.CheckAsync(Actions.CreateRealm, cancellationToken);
@@ -75,6 +83,10 @@ internal sealed class CreateOrReplaceRealmCommandHandler : ICommandHandler<Creat
         _applicationContext.Timestamp,
         _applicationContext.Party);
       created = true;
+
+      LanguageId languageId = LanguageId.NewId(realm.Id);
+      Locale locale = await _languageQuerier.FindDefaultLocaleAsync(realmId: null, cancellationToken);
+      language = new Language(languageId, locale, isDefault: true, _applicationContext.Timestamp, _applicationContext.Party);
     }
     else
     {
@@ -96,6 +108,11 @@ internal sealed class CreateOrReplaceRealmCommandHandler : ICommandHandler<Creat
       _applicationContext.Party);
 
     await _realmManager.SaveAsync(realm, cancellationToken);
+
+    if (language is not null)
+    {
+      await _languageManager.SaveAsync(language, cancellationToken);
+    }
 
     RealmDto dto = await _realmQuerier.ReadAsync(realm, cancellationToken);
     return new CreateOrReplaceRealmResult(dto, created);
