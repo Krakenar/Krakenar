@@ -8,6 +8,8 @@ using Krakenar.Web;
 using Krakenar.Web.Extensions;
 using Krakenar.Web.Middlewares;
 using Krakenar.Web.Settings;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Krakenar.Host;
 
@@ -45,7 +47,7 @@ internal sealed class Startup : StartupBase
     {
       case DatabaseProvider.EntityFrameworkCorePostgreSQL:
         services.AddKrakenarEntityFrameworkCorePostgreSQL(_configuration);
-        healthChecks.AddDbContextCheck<KrakenarContext>();
+        healthChecks.AddCheck<PostgresReadyHealthCheck>(name: "postgresql", tags: ["ready"]);
         break;
       default:
         throw new DatabaseProviderNotSupportedException(databaseSettings.Provider);
@@ -85,6 +87,25 @@ internal sealed class Startup : StartupBase
 
     application.MapControllers();
     application.MapControllerRoute(name: "Admin", pattern: $"{adminSettings.BasePath}/{{**anything}}", defaults: new { Controller = "Admin", Action = "Index" });
-    application.MapHealthChecks("/health").AllowAnonymous().DisableHttpMetrics();
+    MapHealth(application);
   }
+
+  private static void MapHealth(WebApplication application)
+  {
+    application.MapHealthChecks("/health/live", new HealthCheckOptions
+    {
+      Predicate = static _ => false
+    }).AllowAnonymous().DisableHttpMetrics();
+
+    application.MapHealthChecks("/health/ready", new HealthCheckOptions
+    {
+      Predicate = IsReadyCheck
+    }).AllowAnonymous().DisableHttpMetrics();
+
+    application.MapHealthChecks("/health", new HealthCheckOptions
+    {
+      Predicate = IsReadyCheck
+    }).AllowAnonymous().DisableHttpMetrics();
+  }
+  private static bool IsReadyCheck(HealthCheckRegistration check) => check.Tags.Contains("ready");
 }
