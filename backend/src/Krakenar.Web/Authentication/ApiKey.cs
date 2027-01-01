@@ -42,7 +42,7 @@ internal sealed class ApiKeyAuthenticationHandler : AuthenticationHandler<ApiKey
         else if (XApiKey.HasPrefix(value.Parameter))
         {
           AuthenticateApiKeyPayload payload = new(value.Parameter);
-          ApiKeyDto apiKey = await _apiKeyService.AuthenticateAsync(payload);
+          ApiKeyDto apiKey = await _apiKeyService.AuthenticateAsync(payload, new RequestOptions(Context.RequestAborted));
           if (apiKey.Realm is not null)
           {
             return AuthenticateResult.Fail($"The API key 'Id={apiKey.Id}' belongs to a realm and cannot authenticate to the administration API.");

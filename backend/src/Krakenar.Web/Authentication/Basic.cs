@@ -62,7 +62,7 @@ internal sealed class BasicAuthenticationHandler : AuthenticationHandler<BasicAu
         }
 
         AuthenticateUserPayload payload = new(username, password);
-        UserDto user = await _userService.AuthenticateAsync(payload);
+        UserDto user = await _userService.AuthenticateAsync(payload, new RequestOptions(Context.RequestAborted));
         if (user.Realm is not null)
         {
           return AuthenticateResult.Fail($"The user 'Id={user.Id}' belongs to a realm and cannot authenticate to the administration API.");

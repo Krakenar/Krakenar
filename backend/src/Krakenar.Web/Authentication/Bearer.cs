@@ -42,7 +42,7 @@ internal sealed class BearerAuthenticationHandler : AuthenticationHandler<Bearer
         }
         else if (!XApiKey.HasPrefix(value.Parameter))
         {
-          UserDto user = await _openAuthenticationService.GetUserAsync(value.Parameter);
+          UserDto user = await _openAuthenticationService.GetUserAsync(value.Parameter, Context.RequestAborted);
           if (user.IsDisabled)
           {
             return AuthenticateResult.Fail($"The user 'Id={user.Id}' is disabled.");

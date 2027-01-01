@@ -18,29 +18,29 @@ internal sealed class SendMessageCommandHandler : ICommandHandler<SendMessageCom
   private readonly IApplicationContext _applicationContext;
   private readonly IEncryptionManager _encryptionManager;
   private readonly ILanguageRepository _languageRepository;
-  private readonly IMessageManager _messageManager;
   private readonly IMessageRepository _messageRepository;
   private readonly ISenderManager _senderManager;
   private readonly ITemplateManager _templateManager;
+  private readonly ITemplateRenderer _templateRenderer;
   private readonly IUserRepository _userRepository;
 
   public SendMessageCommandHandler(
     IApplicationContext applicationContext,
     IEncryptionManager encryptionManager,
     ILanguageRepository languageRepository,
-    IMessageManager messageManager,
     IMessageRepository messageRepository,
     ISenderManager senderManager,
     ITemplateManager templateManager,
+    ITemplateRenderer templateRenderer,
     IUserRepository userRepository)
   {
     _applicationContext = applicationContext;
     _encryptionManager = encryptionManager;
     _languageRepository = languageRepository;
-    _messageManager = messageManager;
     _messageRepository = messageRepository;
     _senderManager = senderManager;
     _templateManager = templateManager;
+    _templateRenderer = templateRenderer;
     _userRepository = userRepository;
   }
 
@@ -80,7 +80,7 @@ internal sealed class SendMessageCommandHandler : ICommandHandler<SendMessageCom
       Locale resolvedLocale = targetLocale ?? defaultLanguage.Locale;
       Translator translator = new(languages, defaultLanguage.Locale, targetLocale);
 
-      TemplateContent decryptedBody = await _messageManager.CompileAsync(template, resolvedLocale, recipient.User, translator, decryptedVariables, cancellationToken);
+      TemplateContent decryptedBody = await _templateRenderer.RenderAsync(template, resolvedLocale, recipient.User, translator, decryptedVariables, cancellationToken);
       TemplateContent encryptedBody = decryptedBody.Create(_encryptionManager.Encrypt(decryptedBody.Text));
       TemplateSubject? subject = template.Subject is null ? null : new(translator.Translate(template.Subject.Value));
 

@@ -4,9 +4,9 @@ using Krakenar.Core.Users;
 
 namespace Krakenar.Core.Messages;
 
-public interface IMessageManager
+public interface ITemplateRenderer
 {
-  Task<TemplateContent> CompileAsync(
+  Task<TemplateContent> RenderAsync(
     Template template,
     Locale locale,
     User? user = null,

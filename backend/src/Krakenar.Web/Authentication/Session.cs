@@ -1,4 +1,5 @@
-﻿using Krakenar.Contracts.Sessions;
+﻿using Krakenar.Contracts;
+using Krakenar.Contracts.Sessions;
 using Krakenar.Web.Extensions;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
@@ -25,7 +26,7 @@ internal sealed class SessionAuthenticationHandler : AuthenticationHandler<Sessi
       Guid? sessionId = Context.GetSessionId();
       if (sessionId.HasValue)
       {
-        SessionDto? session = await _sessionService.ReadAsync(sessionId.Value);
+        SessionDto? session = await _sessionService.ReadAsync(sessionId.Value, new RequestOptions(Context.RequestAborted));
         if (session is null)
         {
           return Fail($"The session 'Id={sessionId}' was not found.");
