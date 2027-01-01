@@ -35,6 +35,10 @@ internal static class ErrorExtensions
     {
       return StatusCodes.Status422UnprocessableEntity;
     }
+    if (exception is BadHttpRequestException badHttpRequest)
+    {
+      return badHttpRequest.StatusCode;
+    }
     return null;
   }
 

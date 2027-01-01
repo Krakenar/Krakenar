@@ -19,7 +19,7 @@ internal sealed record RequestTimeoutSettings
     RequestTimeoutSettings settings = new();
     configuration?.GetSection(SectionKey).Bind(settings);
 
-    settings.DefaultSeconds = EnvironmentHelper.GetInt32("REQUEST_TIMEOUT_DEFAULT_SECONDS", settings.DefaultSeconds);
+    settings.DefaultSeconds = EnvironmentHelper.GetInt32("REQUEST_TIMEOUTS_DEFAULT_SECONDS", settings.DefaultSeconds);
 
     new Validator().ValidateAndThrow(settings);
 

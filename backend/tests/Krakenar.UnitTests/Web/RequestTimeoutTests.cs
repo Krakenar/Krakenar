@@ -1,4 +1,4 @@
-using Krakenar.Client;
+﻿using Krakenar.Client;
 using Krakenar.Web.Settings;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -74,6 +74,7 @@ public class RequestTimeoutTests
         ["ForwardedHeaders:ForwardLimit"] = "1",
         ["Hsts:IsEnabled"] = "true",
         ["Hsts:MaxAge"] = "30.00:00:00",
+        ["RequestLimits:BodySize"] = "2097152",
         ["RequestTimeouts:DefaultSeconds"] = timeoutSeconds.ToString("D", CultureInfo.InvariantCulture)
       })
       .Build();
