@@ -75,7 +75,7 @@ public static class HttpContextExtensions
     DateTime? timestamp = context.GetItem<DateTime?>(_timestampKey);
     if (!timestamp.HasValue)
     {
-      timestamp = DateTime.Now;
+      timestamp = DateTime.UtcNow;
       context.SetItem(_timestampKey, timestamp);
     }
     return timestamp.Value;

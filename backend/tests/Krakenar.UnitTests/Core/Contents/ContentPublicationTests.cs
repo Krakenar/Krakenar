@@ -1,6 +1,7 @@
 using Krakenar.Builders;
 using Krakenar.Core.Contents.Events;
 using Krakenar.Core.Localization;
+using Logitar;
 
 namespace Krakenar.Core.Contents;
 
@@ -57,19 +58,19 @@ public class ContentPublicationTests
     Assert.Null(@event.LanguageId);
   }
 
-  [Theory(DisplayName = "PublishInvariant: it should keep the provided publishedOn, including its DateTimeKind.")]
+  [Theory(DisplayName = "PublishInvariant: it should convert the provided publishedOn to UTC.")]
   [InlineData(DateTimeKind.Utc)]
   [InlineData(DateTimeKind.Local)]
   [InlineData(DateTimeKind.Unspecified)]
-  public void Given_PublishedOnKind_When_PublishInvariant_Then_PublishedOnPreserved(DateTimeKind kind)
+  public void Given_PublishedOnKind_When_PublishInvariant_Then_PublishedOnUtc(DateTimeKind kind)
   {
     Content content = new ContentBuilder().WithUniqueName("Home").Build();
     DateTime publishedOn = DateTime.SpecifyKind(new DateTime(2026, 12, 22, 10, 0, 0), kind);
 
     content.PublishInvariant(publishedOn);
 
-    Assert.Equal(publishedOn, content.UpdatedOn);
-    Assert.Equal(kind, content.UpdatedOn.Kind);
+    Assert.Equal(publishedOn.AsUniversalTime(), content.UpdatedOn);
+    Assert.Equal(DateTimeKind.Utc, content.UpdatedOn.Kind);
   }
 
   [Fact(DisplayName = "PublishInvariant: it should be a no-op when the invariant is already Latest.")]

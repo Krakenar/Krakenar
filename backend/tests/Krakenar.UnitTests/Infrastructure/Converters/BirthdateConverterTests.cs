@@ -50,5 +50,16 @@ public class BirthdateConverterTests
 
     Assert.StartsWith("\"", json);
     Assert.Contains("2001-01-02", json);
+    Assert.Contains("Z", json, StringComparison.Ordinal);
+  }
+
+  [Fact(DisplayName = "Read: it should treat a birthdate without offset as UTC.")]
+  public void Given_BirthdateWithoutOffset_When_Deserialize_Then_Utc()
+  {
+    Birthdate? destination = JsonSerializer.Deserialize<Birthdate>("\"1990-05-17T00:00:00\"", _options);
+
+    Assert.NotNull(destination);
+    Assert.Equal(new DateTime(1990, 5, 17, 0, 0, 0, DateTimeKind.Utc), destination.Value);
+    Assert.Equal(DateTimeKind.Utc, destination.Value.Kind);
   }
 }

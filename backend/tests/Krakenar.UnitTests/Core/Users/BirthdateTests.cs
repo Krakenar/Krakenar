@@ -20,6 +20,20 @@ public class BirthdateTests
     Assert.False(birthdate.Equals(value));
   }
 
+  [Theory(DisplayName = "It should convert the birthdate to UTC.")]
+  [InlineData(DateTimeKind.Utc)]
+  [InlineData(DateTimeKind.Local)]
+  [InlineData(DateTimeKind.Unspecified)]
+  public void Given_BirthdateKind_When_ctor_Then_Utc(DateTimeKind kind)
+  {
+    DateTime value = DateTime.SpecifyKind(new DateTime(1990, 4, 5, 0, 0, 0), kind);
+
+    Birthdate birthdate = new(value);
+
+    Assert.Equal(value.AsUniversalTime(), birthdate.Value);
+    Assert.Equal(DateTimeKind.Utc, birthdate.Value.Kind);
+  }
+
   [Fact(DisplayName = "TryCreate: it should return null when the value is missing.")]
   public void Given_Null_When_TryCreate_Then_Null()
   {

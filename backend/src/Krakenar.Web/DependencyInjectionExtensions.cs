@@ -1,5 +1,6 @@
 ﻿using Krakenar.Contracts;
 using Krakenar.Core;
+using Krakenar.Infrastructure.Converters;
 using Krakenar.Web.Authentication;
 using Krakenar.Web.Authorization;
 using Krakenar.Web.Settings;
@@ -19,6 +20,7 @@ public static class DependencyInjectionExtensions
       .AddJsonOptions(options =>
       {
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        options.JsonSerializerOptions.Converters.Add(new DateTimeConverter());
         options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
       });
 

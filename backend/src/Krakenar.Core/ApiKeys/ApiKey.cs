@@ -75,7 +75,7 @@ public sealed class ApiKey : AggregateRoot, IEntityProvider
   public bool HasRole(Role role) => HasRole(role.Id);
   public bool HasRole(RoleId roleId) => _roleIds.Contains(roleId);
 
-  public bool IsExpired(DateTime? moment = null) => ExpiresOn.HasValue && ExpiresOn.Value.AsUniversalTime() <= (moment ?? DateTime.Now).AsUniversalTime();
+  public bool IsExpired(DateTime? moment = null) => ExpiresOn.HasValue && ExpiresOn.Value.AsUniversalTime() <= (moment?.AsUniversalTime() ?? DateTime.UtcNow);
 
   public void Unassign(Role role, DateTime? unassignedOn = null, ActingParty? party = null)
   {
@@ -99,6 +99,11 @@ public sealed class ApiKey : AggregateRoot, IEntityProvider
     DateTime? updatedOn = null,
     ActingParty? party = null)
   {
+    if (expiresOn is not null)
+    {
+      expiresOn = new Optional<DateTime?>(expiresOn.Value?.AsUniversalTime());
+    }
+
     ApiKeyUpdated @event = new(
       displayName is null || Equals(DisplayName, displayName) ? null : displayName,
       description is null || Equals(Description, description.Value) ? null : description,
@@ -123,7 +128,7 @@ public sealed class ApiKey : AggregateRoot, IEntityProvider
 
     if (@event.ExpiresOn is not null)
     {
-      ExpiresOn = @event.ExpiresOn.Value;
+      ExpiresOn = @event.ExpiresOn.Value?.AsUniversalTime();
     }
 
     if (@event.CustomAttributes is not null)

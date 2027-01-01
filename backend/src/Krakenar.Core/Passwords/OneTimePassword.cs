@@ -48,7 +48,8 @@ public sealed class OneTimePassword : AggregateRoot, IEntityProvider
     {
       RealmMismatchException.ThrowIfMismatch(this, user);
     }
-    if (expiresOn.HasValue && expiresOn.Value.AsUniversalTime() <= DateTime.UtcNow)
+    expiresOn = expiresOn?.AsUniversalTime();
+    if (expiresOn.HasValue && expiresOn.Value <= DateTime.UtcNow)
     {
       throw new ArgumentOutOfRangeException(nameof(expiresOn), "The expiration date and time must be set in the future.");
     }
@@ -65,7 +66,7 @@ public sealed class OneTimePassword : AggregateRoot, IEntityProvider
 
     UserId = @event.UserId;
 
-    ExpiresOn = @event.ExpiresOn;
+    ExpiresOn = @event.ExpiresOn?.AsUniversalTime();
     MaximumAttempts = @event.MaximumAttempts;
 
     if (@event.CustomAttributes is not null)
@@ -87,7 +88,7 @@ public sealed class OneTimePassword : AggregateRoot, IEntityProvider
 
   public EntityKey GetEntityKey() => new(EntityType, EntityId, RealmId);
 
-  public bool IsExpired(DateTime? moment = null) => ExpiresOn.HasValue && ExpiresOn.Value.AsUniversalTime() <= (moment ?? DateTime.Now).AsUniversalTime();
+  public bool IsExpired(DateTime? moment = null) => ExpiresOn.HasValue && ExpiresOn.Value.AsUniversalTime() <= (moment?.AsUniversalTime() ?? DateTime.UtcNow);
 
   public void Fail(DateTime? failedOn = null, ActingParty? party = null)
   {

@@ -48,7 +48,7 @@ internal sealed class OutboxEntity
 
   public void Succeed(DateTime? timestamp = null)
   {
-    PublishedOn = (timestamp ?? DateTime.Now).AsUniversalTime();
+    PublishedOn = timestamp?.AsUniversalTime() ?? DateTime.UtcNow;
 
     Attempts++;
     NextAttemptOn = null;

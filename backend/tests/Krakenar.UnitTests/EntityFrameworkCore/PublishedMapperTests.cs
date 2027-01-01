@@ -314,6 +314,8 @@ public class PublishedMapperTests
     Assert.Equal(DataType.DateTime, dto.DataType);
     Assert.Equal(minimum, dto.DateTime?.MinimumValue);
     Assert.Equal(maximum, dto.DateTime?.MaximumValue);
+    Assert.Equal(DateTimeKind.Utc, dto.DateTime?.MinimumValue?.Kind);
+    Assert.Equal(DateTimeKind.Utc, dto.DateTime?.MaximumValue?.Kind);
   }
 
   [Fact(DisplayName = "ToFieldType: it should deserialize Number settings.")]

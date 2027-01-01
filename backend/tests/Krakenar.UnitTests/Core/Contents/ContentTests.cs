@@ -3,6 +3,7 @@ using Krakenar.Builders;
 using Krakenar.Core.Contents.Events;
 using Krakenar.Core.Localization;
 using Krakenar.Core.Realms;
+using Logitar;
 
 namespace Krakenar.Core.Contents;
 
@@ -72,18 +73,18 @@ public class ContentTests
     Assert.Throws<RealmMismatchException>(() => new Content(contentId, contentType, locale));
   }
 
-  [Theory(DisplayName = "Constructor: it should keep the provided createdOn, including its DateTimeKind.")]
+  [Theory(DisplayName = "Constructor: it should convert the provided createdOn to UTC.")]
   [InlineData(DateTimeKind.Utc)]
   [InlineData(DateTimeKind.Local)]
   [InlineData(DateTimeKind.Unspecified)]
-  public void Given_CreatedOnKind_When_Constructed_Then_CreatedOnPreserved(DateTimeKind kind)
+  public void Given_CreatedOnKind_When_Constructed_Then_CreatedOnUtc(DateTimeKind kind)
   {
     DateTime createdOn = DateTime.SpecifyKind(new DateTime(2026, 12, 20, 10, 0, 0), kind);
     Content content = new ContentBuilder().WithUniqueName("Home").WithCreatedOn(createdOn).Build();
 
-    Assert.Equal(createdOn, content.CreatedOn);
-    Assert.Equal(kind, content.CreatedOn.Kind);
-    Assert.Equal(createdOn, content.UpdatedOn);
+    Assert.Equal(createdOn.AsUniversalTime(), content.CreatedOn);
+    Assert.Equal(DateTimeKind.Utc, content.CreatedOn.Kind);
+    Assert.Equal(content.CreatedOn, content.UpdatedOn);
   }
 
   [Fact(DisplayName = "Invariant: it should throw InvalidOperationException when not initialized.")]
