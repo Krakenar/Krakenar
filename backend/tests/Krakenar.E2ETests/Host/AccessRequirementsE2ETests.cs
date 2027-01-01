@@ -13,6 +13,8 @@ public class AccessRequirementsE2ETests : E2ETests
   [Theory(DisplayName = "Public GET routes should succeed without credentials.")]
   [InlineData("/api")]
   [InlineData("/health")]
+  [InlineData("/health/live")]
+  [InlineData("/health/ready")]
   [InlineData("/admin")]
   [InlineData("/api/contents/published")]
   public async Task Given_NoCredentials_When_PublicGet_Then_Success(string path)
