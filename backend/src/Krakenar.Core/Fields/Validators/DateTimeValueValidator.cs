@@ -10,7 +10,7 @@ public sealed class DateTimeValueValidator : IFieldValueValidator
 
   public DateTimeValueValidator(FieldDefinition fieldDefinition, IDateTimeSettings settings)
   {
-    _customState = FieldSettingsState<IDateTimeSettings>.Create(fieldDefinition, settings);
+    _customState = FieldSettingsState.Create<IDateTimeSettings>(fieldDefinition, settings);
     _settings = settings;
   }
 

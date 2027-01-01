@@ -10,7 +10,7 @@ public sealed class RichTextValueValidator : IFieldValueValidator
 
   public RichTextValueValidator(FieldDefinition fieldDefinition, IRichTextSettings settings)
   {
-    _customState = FieldSettingsState<IRichTextSettings>.Create(fieldDefinition, settings);
+    _customState = FieldSettingsState.Create<IRichTextSettings>(fieldDefinition, settings);
     _settings = settings;
   }
 

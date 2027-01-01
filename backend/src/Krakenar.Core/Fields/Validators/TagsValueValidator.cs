@@ -9,7 +9,7 @@ public sealed class TagsValueValidator : IFieldValueValidator
 
   public TagsValueValidator(FieldDefinition fieldDefinition, ITagsSettings settings)
   {
-    _customState = FieldSettingsState<ITagsSettings>.Create(fieldDefinition, settings);
+    _customState = FieldSettingsState.Create<ITagsSettings>(fieldDefinition, settings);
   }
 
   public Task<ValidationResult> ValidateAsync(FieldValue fieldValue, CancellationToken cancellationToken)

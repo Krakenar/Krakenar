@@ -10,7 +10,7 @@ public sealed class NumberValueValidator : IFieldValueValidator
 
   public NumberValueValidator(FieldDefinition fieldDefinition, INumberSettings settings)
   {
-    _customState = FieldSettingsState<INumberSettings>.Create(fieldDefinition, settings);
+    _customState = FieldSettingsState.Create<INumberSettings>(fieldDefinition, settings);
     _settings = settings;
   }
 

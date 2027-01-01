@@ -9,7 +9,7 @@ public sealed class BooleanValueValidator : IFieldValueValidator
 
   public BooleanValueValidator(FieldDefinition fieldDefinition, IBooleanSettings settings)
   {
-    _customState = FieldSettingsState<IBooleanSettings>.Create(fieldDefinition, settings);
+    _customState = FieldSettingsState.Create<IBooleanSettings>(fieldDefinition, settings);
   }
 
   public Task<ValidationResult> ValidateAsync(FieldValue fieldValue, CancellationToken cancellationToken)

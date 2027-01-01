@@ -13,7 +13,7 @@ public sealed class RelatedContentValueValidator : IFieldValueValidator
   public RelatedContentValueValidator(IContentQuerier contentQuerier, FieldDefinition fieldDefinition, IRelatedContentSettings settings)
   {
     _contentQuerier = contentQuerier;
-    _customState = FieldSettingsState<IRelatedContentSettings>.Create(fieldDefinition, settings);
+    _customState = FieldSettingsState.Create<IRelatedContentSettings>(fieldDefinition, settings);
     _settings = settings;
   }
 

@@ -10,7 +10,7 @@ public sealed class StringValueValidator : IFieldValueValidator
 
   public StringValueValidator(FieldDefinition fieldDefinition, IStringSettings settings)
   {
-    _customState = FieldSettingsState<IStringSettings>.Create(fieldDefinition, settings);
+    _customState = FieldSettingsState.Create<IStringSettings>(fieldDefinition, settings);
     _settings = settings;
   }
 
