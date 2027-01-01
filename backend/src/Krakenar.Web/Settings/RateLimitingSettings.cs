@@ -15,6 +15,7 @@ internal sealed record RateLimitingSettings
   private const string SectionKey = "RateLimiting";
   private const string UnknownPartitionKey = "unknown";
 
+  public bool IsEnabled { get; set; } = true;
   public int PermitLimit { get; set; }
   public int WindowSeconds { get; set; }
 
@@ -23,6 +24,7 @@ internal sealed record RateLimitingSettings
     RateLimitingSettings settings = new();
     configuration?.GetSection(SectionKey).Bind(settings);
 
+    settings.IsEnabled = EnvironmentHelper.GetBoolean("RATE_LIMITING_ENABLED", settings.IsEnabled);
     settings.PermitLimit = EnvironmentHelper.GetInt32("RATE_LIMIT_PERMIT_LIMIT", settings.PermitLimit);
     settings.WindowSeconds = EnvironmentHelper.GetInt32("RATE_LIMIT_WINDOW_SECONDS", settings.WindowSeconds);
 
@@ -33,6 +35,11 @@ internal sealed record RateLimitingSettings
 
   public void Apply(RateLimiterOptions options)
   {
+    if (!IsEnabled)
+    {
+      return;
+    }
+
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.OnRejected = OnRejectedAsync;
     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(GetPartition);
@@ -86,8 +93,11 @@ internal sealed record RateLimitingSettings
   {
     public Validator()
     {
-      RuleFor(x => x.PermitLimit).GreaterThan(0);
-      RuleFor(x => x.WindowSeconds).GreaterThan(0);
+      When(x => x.IsEnabled, () =>
+      {
+        RuleFor(x => x.PermitLimit).GreaterThan(0);
+        RuleFor(x => x.WindowSeconds).GreaterThan(0);
+      });
     }
   }
 }

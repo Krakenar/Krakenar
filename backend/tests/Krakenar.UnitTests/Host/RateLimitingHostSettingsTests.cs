@@ -14,8 +14,9 @@ public class RateLimitingHostSettingsTests
     int permitLimit = rateLimiting.GetProperty("PermitLimit").GetInt32();
     int windowSeconds = rateLimiting.GetProperty("WindowSeconds").GetInt32();
 
-    Assert.InRange(permitLimit, 1, 10_000);
-    Assert.InRange(windowSeconds, 1, 3600);
+    Assert.True(rateLimiting.GetProperty("IsEnabled").GetBoolean());
+    Assert.True(permitLimit > 0);
+    Assert.True(windowSeconds > 0);
     Assert.Equal(300, permitLimit);
     Assert.Equal(60, windowSeconds);
   }
@@ -25,7 +26,7 @@ public class RateLimitingHostSettingsTests
   {
     string startup = File.ReadAllText(Path.Combine(GetHostSourceDirectory(), "Startup.cs"));
 
-    Assert.Contains("UseRateLimiter()", startup, StringComparison.Ordinal);
+    Assert.Contains("UseKrakenarRateLimiting()", startup, StringComparison.Ordinal);
     Assert.Contains("DisableRateLimiting()", startup, StringComparison.Ordinal);
   }
 

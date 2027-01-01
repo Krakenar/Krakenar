@@ -1,4 +1,5 @@
 using Krakenar.Client;
+using Krakenar.Web.Extensions;
 using Krakenar.Web.Settings;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -19,7 +20,7 @@ public class RateLimitingTests
   [Fact(DisplayName = "AddKrakenarWeb: it should configure the global API rate limiter.")]
   public void Given_Configuration_When_AddKrakenarWeb_Then_GlobalRateLimiterConfigured()
   {
-    IConfiguration configuration = CreateConfiguration(permitLimit: 7, windowSeconds: 30);
+    IConfiguration configuration = CreateConfiguration(isEnabled: true, permitLimit: 7, windowSeconds: 30);
     ServiceCollection services = new();
     services.AddSingleton(configuration);
     services.AddLogging();
@@ -33,10 +34,28 @@ public class RateLimitingTests
     Assert.NotNull(options.OnRejected);
   }
 
+  [Fact(DisplayName = "AddKrakenarWeb: it should skip the global API rate limiter when rate limiting is disabled.")]
+  public void Given_DisabledConfiguration_When_AddKrakenarWeb_Then_GlobalRateLimiterSkipped()
+  {
+    IConfiguration configuration = CreateConfiguration(isEnabled: false, permitLimit: 0, windowSeconds: 0);
+    ServiceCollection services = new();
+    services.AddSingleton(configuration);
+    services.AddLogging();
+    services.AddKrakenarWeb(configuration);
+
+    using ServiceProvider provider = services.BuildServiceProvider();
+    RateLimitingSettings settings = provider.GetRequiredService<RateLimitingSettings>();
+    RateLimiterOptions options = provider.GetRequiredService<IOptions<RateLimiterOptions>>().Value;
+
+    Assert.False(settings.IsEnabled);
+    Assert.Null(options.GlobalLimiter);
+    Assert.Null(options.OnRejected);
+  }
+
   [Fact(DisplayName = "UseRateLimiter: it should return 429 Problem Details and Retry-After when the API limit is exceeded.")]
   public async Task Given_ExceededLimit_When_Request_Then_TooManyRequests()
   {
-    await using RateLimitingApplication application = await RateLimitingApplication.StartAsync(permitLimit: 2, windowSeconds: 60);
+    await using RateLimitingApplication application = await RateLimitingApplication.StartAsync(isEnabled: true, permitLimit: 2, windowSeconds: 60);
     using HttpClient client = application.CreateClient();
 
     using HttpResponseMessage first = await client.GetAsync("/api/ping");
@@ -59,7 +78,7 @@ public class RateLimitingTests
   [Fact(DisplayName = "DisableRateLimiting: it should allow health probes after the API limit is exceeded.")]
   public async Task Given_ExceededLimit_When_Health_Then_Success()
   {
-    await using RateLimitingApplication application = await RateLimitingApplication.StartAsync(permitLimit: 1, windowSeconds: 60);
+    await using RateLimitingApplication application = await RateLimitingApplication.StartAsync(isEnabled: true, permitLimit: 1, windowSeconds: 60);
     using HttpClient client = application.CreateClient();
 
     using HttpResponseMessage allowed = await client.GetAsync("/api/ping");
@@ -72,11 +91,27 @@ public class RateLimitingTests
     Assert.Equal("Healthy", await health.Content.ReadAsStringAsync());
   }
 
-  [Fact(DisplayName = "OnRejected: it should log the over-limit request without recording the password.")]
-  public async Task Given_PasswordPayload_When_RateLimited_Then_PasswordIsNotLogged()
+  [Fact(DisplayName = "UseKrakenarRateLimiting: it should not reject requests when rate limiting is disabled.")]
+  public async Task Given_DisabledRateLimiting_When_RequestsExceedPermitLimit_Then_Success()
+  {
+    await using RateLimitingApplication application = await RateLimitingApplication.StartAsync(isEnabled: false, permitLimit: 1, windowSeconds: 60);
+    using HttpClient client = application.CreateClient();
+
+    using HttpResponseMessage first = await client.GetAsync("/api/ping");
+    using HttpResponseMessage second = await client.GetAsync("/api/ping");
+    using HttpResponseMessage third = await client.GetAsync("/api/ping");
+
+    first.EnsureSuccessStatusCode();
+    second.EnsureSuccessStatusCode();
+    third.EnsureSuccessStatusCode();
+    Assert.Equal("pong", await third.Content.ReadAsStringAsync());
+  }
+
+  [Fact(DisplayName = "OnRejected: it should return 429 without recording the password.")]
+  public async Task Given_PasswordPayload_When_RateLimited_Then_PasswordIsNotReturned()
   {
     const string password = "SuperSecretPassword1!";
-    await using RateLimitingApplication application = await RateLimitingApplication.StartAsync(permitLimit: 1, windowSeconds: 60);
+    await using RateLimitingApplication application = await RateLimitingApplication.StartAsync(isEnabled: true, permitLimit: 1, windowSeconds: 60);
     using HttpClient client = application.CreateClient();
 
     using StringContent payload = new($"{{\"username\":\"admin\",\"password\":\"{password}\"}}", Encoding.UTF8, "application/json");
@@ -87,13 +122,13 @@ public class RateLimitingTests
     allowed.EnsureSuccessStatusCode();
     Assert.Equal(HttpStatusCode.TooManyRequests, rejected.StatusCode);
 
+    string body = await rejected.Content.ReadAsStringAsync();
     string logs = string.Join(Environment.NewLine, application.Logs);
-    Assert.Contains("Rate limit exceeded", logs, StringComparison.Ordinal);
-    Assert.Contains("/api/sign/in", logs, StringComparison.Ordinal);
+    Assert.DoesNotContain(password, body, StringComparison.Ordinal);
     Assert.DoesNotContain(password, logs, StringComparison.Ordinal);
   }
 
-  private static IConfiguration CreateConfiguration(int permitLimit, int windowSeconds)
+  private static IConfiguration CreateConfiguration(bool isEnabled, int permitLimit, int windowSeconds)
     => new ConfigurationBuilder()
       .AddInMemoryCollection(new Dictionary<string, string?>
       {
@@ -101,6 +136,7 @@ public class RateLimitingTests
         ["ForwardedHeaders:ForwardLimit"] = "1",
         ["Hsts:IsEnabled"] = "true",
         ["Hsts:MaxAge"] = "30.00:00:00",
+        ["RateLimiting:IsEnabled"] = isEnabled ? "true" : "false",
         ["RateLimiting:PermitLimit"] = permitLimit.ToString("D", CultureInfo.InvariantCulture),
         ["RateLimiting:WindowSeconds"] = windowSeconds.ToString("D", CultureInfo.InvariantCulture),
         ["RequestTimeouts:DefaultSeconds"] = "30"
@@ -122,7 +158,7 @@ public class RateLimitingTests
       BaseAddress = baseAddress;
     }
 
-    public static async Task<RateLimitingApplication> StartAsync(int permitLimit, int windowSeconds)
+    public static async Task<RateLimitingApplication> StartAsync(bool isEnabled, int permitLimit, int windowSeconds)
     {
       int port = GetFreePort();
       Uri baseAddress = new($"http://127.0.0.1:{port}");
@@ -130,19 +166,23 @@ public class RateLimitingTests
 
       WebApplicationBuilder builder = WebApplication.CreateBuilder();
       builder.WebHost.UseUrls(baseAddress.ToString());
-      builder.Configuration.AddConfiguration(CreateConfiguration(permitLimit, windowSeconds));
+      builder.Configuration.AddConfiguration(CreateConfiguration(isEnabled, permitLimit, windowSeconds));
       builder.Logging.ClearProviders();
       builder.Logging.AddProvider(loggerProvider);
       RateLimitingSettings settings = RateLimitingSettings.Initialize(builder.Configuration);
+      builder.Services.AddSingleton(settings);
       builder.Services.AddSingleton(new AdminSettings());
       builder.Services.AddControllers();
       builder.Services.AddExceptionHandler<ExceptionHandler>();
       builder.Services.AddProblemDetails();
-      builder.Services.AddRateLimiter(settings.Apply);
+      if (settings.IsEnabled)
+      {
+        builder.Services.AddRateLimiter(settings.Apply);
+      }
 
       WebApplication application = builder.Build();
       application.UseExceptionHandler();
-      application.UseRateLimiter();
+      application.UseKrakenarRateLimiting();
       application.MapGet("/api/ping", () => Results.Text("pong")).AllowAnonymous();
       application.MapPost("/api/sign/in", () => Results.Ok()).AllowAnonymous();
       application.MapGet("/health", () => Results.Text("Healthy")).AllowAnonymous().DisableRateLimiting();

@@ -77,7 +77,7 @@ internal sealed class Startup : StartupBase
     application.UseHttpsRedirection();
     application.UseKrakenarCors();
     application.UseStaticFiles();
-    application.UseRateLimiter();
+    application.UseKrakenarRateLimiting();
     application.UseSession();
     application.UseMiddleware<RenewSession>();
     application.UseMiddleware<RedirectNotFound>();
