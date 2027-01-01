@@ -77,6 +77,7 @@ internal sealed class Startup : StartupBase
     application.UseHttpsRedirection();
     application.UseKrakenarCors();
     application.UseStaticFiles();
+    application.UseRateLimiter();
     application.UseSession();
     application.UseMiddleware<RenewSession>();
     application.UseMiddleware<RedirectNotFound>();
@@ -96,17 +97,17 @@ internal sealed class Startup : StartupBase
     application.MapHealthChecks("/health/live", new HealthCheckOptions
     {
       Predicate = static _ => false
-    }).AllowAnonymous().DisableHttpMetrics().DisableRequestTimeout();
+    }).AllowAnonymous().DisableHttpMetrics().DisableRequestTimeout().DisableRateLimiting();
 
     application.MapHealthChecks("/health/ready", new HealthCheckOptions
     {
       Predicate = IsReadyCheck
-    }).AllowAnonymous().DisableHttpMetrics().DisableRequestTimeout();
+    }).AllowAnonymous().DisableHttpMetrics().DisableRequestTimeout().DisableRateLimiting();
 
     application.MapHealthChecks("/health", new HealthCheckOptions
     {
       Predicate = IsReadyCheck
-    }).AllowAnonymous().DisableHttpMetrics().DisableRequestTimeout();
+    }).AllowAnonymous().DisableHttpMetrics().DisableRequestTimeout().DisableRateLimiting();
   }
   private static bool IsReadyCheck(HealthCheckRegistration check) => check.Tags.Contains("ready");
 }

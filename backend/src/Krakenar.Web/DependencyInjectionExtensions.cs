@@ -28,6 +28,7 @@ public static class DependencyInjectionExtensions
     services.AddKrakenarForwardedHeaders(configuration);
     services.AddKrakenarHsts(configuration);
     services.AddKrakenarRequestTimeouts(configuration);
+    services.AddKrakenarRateLimiting(configuration);
 
     services.AddKrakenarAuthentication(configuration, adminSettings.EnableBasicAuthentication);
     services.AddKrakenarAuthorization(adminSettings.EnableBasicAuthentication);
@@ -109,6 +110,14 @@ public static class DependencyInjectionExtensions
     RequestTimeoutSettings requestTimeoutSettings = RequestTimeoutSettings.Initialize(configuration);
     services.AddSingleton(requestTimeoutSettings);
     services.AddRequestTimeouts(requestTimeoutSettings.Apply);
+    return services;
+  }
+
+  private static IServiceCollection AddKrakenarRateLimiting(this IServiceCollection services, IConfiguration configuration)
+  {
+    RateLimitingSettings rateLimitingSettings = RateLimitingSettings.Initialize(configuration);
+    services.AddSingleton(rateLimitingSettings);
+    services.AddRateLimiter(rateLimitingSettings.Apply);
     return services;
   }
 
