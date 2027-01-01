@@ -1,5 +1,4 @@
 using Krakenar.Client;
-using Krakenar.Web.Extensions;
 using Krakenar.Web.Settings;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -34,7 +33,7 @@ public class RequestTimeoutTests
     Assert.NotNull(options.DefaultPolicy.WriteTimeoutResponse);
   }
 
-  [Fact(DisplayName = "UseKrakenarRequestTimeouts: it should return 504 Problem Details when a request exceeds the timeout.")]
+  [Fact(DisplayName = "UseRequestTimeouts: it should return 504 Problem Details when a request exceeds the timeout.")]
   public async Task Given_SlowRequest_When_TimeoutExpires_Then_GatewayTimeout()
   {
     await using RequestTimeoutApplication application = await RequestTimeoutApplication.StartAsync(timeoutSeconds: 1);
@@ -75,7 +74,7 @@ public class RequestTimeoutTests
         ["ForwardedHeaders:ForwardLimit"] = "1",
         ["Hsts:IsEnabled"] = "true",
         ["Hsts:MaxAge"] = "30.00:00:00",
-        ["RequestTimeouts:TimeoutSeconds"] = timeoutSeconds.ToString("D", CultureInfo.InvariantCulture)
+        ["RequestTimeouts:DefaultSeconds"] = timeoutSeconds.ToString("D", CultureInfo.InvariantCulture)
       })
       .Build();
 
@@ -108,7 +107,7 @@ public class RequestTimeoutTests
 
       WebApplication application = builder.Build();
       application.UseExceptionHandler();
-      application.UseKrakenarRequestTimeouts();
+      application.UseRequestTimeouts();
       application.MapGet("/slow", async (CancellationToken cancellationToken) =>
       {
         await Task.Delay(TimeSpan.FromSeconds(10), cancellationToken);

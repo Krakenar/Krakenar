@@ -10,11 +10,11 @@ public class RequestTimeoutSettingsTests
   [Fact(DisplayName = "Initialize: it should bind the timeout from the RequestTimeouts section.")]
   public void Given_RequestTimeoutsSection_When_Initialize_Then_TimeoutBound()
   {
-    IConfiguration configuration = CreateConfiguration(("RequestTimeouts:TimeoutSeconds", "8"));
+    IConfiguration configuration = CreateConfiguration(("RequestTimeouts:DefaultSeconds", "8"));
 
     RequestTimeoutSettings settings = RequestTimeoutSettings.Initialize(configuration);
 
-    Assert.Equal(8, settings.TimeoutSeconds);
+    Assert.Equal(8, settings.DefaultSeconds);
   }
 
   [Theory(DisplayName = "Initialize: it should throw ValidationException when the request timeout is not a short finite duration.")]
@@ -23,7 +23,7 @@ public class RequestTimeoutSettingsTests
   [InlineData("121")]
   public void Given_InvalidTimeout_When_Initialize_Then_ValidationException(string value)
   {
-    IConfiguration configuration = CreateConfiguration(("RequestTimeouts:TimeoutSeconds", value));
+    IConfiguration configuration = CreateConfiguration(("RequestTimeouts:DefaultSeconds", value));
 
     Assert.Throws<ValidationException>(() => RequestTimeoutSettings.Initialize(configuration));
   }

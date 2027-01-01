@@ -10,7 +10,7 @@ public class RequestTimeoutHostSettingsTests
   {
     using JsonDocument document = ReadHostSettings("appsettings.json");
 
-    int timeoutSeconds = document.RootElement.GetProperty("RequestTimeouts").GetProperty("TimeoutSeconds").GetInt32();
+    int timeoutSeconds = document.RootElement.GetProperty("RequestTimeouts").GetProperty("DefaultSeconds").GetInt32();
     Assert.InRange(timeoutSeconds, 1, 120);
     Assert.Equal(30, timeoutSeconds);
   }
@@ -20,7 +20,7 @@ public class RequestTimeoutHostSettingsTests
   {
     string startup = File.ReadAllText(Path.Combine(GetHostSourceDirectory(), "Startup.cs"));
 
-    Assert.Contains("UseKrakenarRequestTimeouts()", startup, StringComparison.Ordinal);
+    Assert.Contains("UseRequestTimeouts()", startup, StringComparison.Ordinal);
     Assert.Contains("DisableRequestTimeout()", startup, StringComparison.Ordinal);
   }
 

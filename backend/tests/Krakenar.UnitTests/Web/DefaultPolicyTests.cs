@@ -101,7 +101,7 @@ public class DefaultPolicyTests
         ["ForwardedHeaders:ForwardLimit"] = "1",
         ["Hsts:IsEnabled"] = "true",
         ["Hsts:MaxAge"] = "30.00:00:00",
-        ["RequestTimeouts:TimeoutSeconds"] = "30"
+        ["RequestTimeouts:DefaultSeconds"] = "30"
       })
       .Build();
     ServiceCollection services = new();
