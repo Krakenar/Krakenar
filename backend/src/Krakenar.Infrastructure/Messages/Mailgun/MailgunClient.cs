@@ -12,7 +12,7 @@ internal sealed class MailgunClient : MessageClient, IMessageClient
 
   private readonly IEncryptionManager _encryptionManager;
 
-  public MailgunClient(IEncryptionManager encryptionManager, IHttpClientFactory httpClientFactory) : base(httpClientFactory)
+  public MailgunClient(IEncryptionManager encryptionManager, HttpClient httpClient) : base(httpClient)
   {
     _encryptionManager = encryptionManager;
   }
