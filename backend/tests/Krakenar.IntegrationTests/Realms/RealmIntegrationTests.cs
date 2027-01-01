@@ -1,15 +1,20 @@
 using Krakenar.Builders;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Actors;
+using Krakenar.Contracts.Localization;
 using Krakenar.Contracts.Realms;
 using Krakenar.Contracts.Search;
 using Krakenar.Contracts.Settings;
 using Krakenar.Core;
 using Krakenar.Core.Encryption;
+using Krakenar.Core.Localization;
 using Krakenar.Core.Permissions;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Tokens;
 using Krakenar.Core.Users;
+using Krakenar.EntityFrameworkCore;
+using Krakenar.EntityFrameworkCore.Entities;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Krakenar.Realms;
@@ -17,7 +22,11 @@ namespace Krakenar.Realms;
 [Trait(Traits.Category, Categories.Integration)]
 public class RealmIntegrationTests : IntegrationTests
 {
+  private readonly KrakenarContext _database;
   private readonly IEncryptionManager _encryptionManager;
+  private readonly ILanguageRepository _languageRepository;
+  private readonly ILanguageService _languageService;
+  private readonly IRealmQuerier _realmQuerier;
   private readonly IRealmRepository _realmRepository;
   private readonly IRealmService _realmService;
   private readonly ITokenManager _tokenManager;
@@ -27,7 +36,11 @@ public class RealmIntegrationTests : IntegrationTests
 
   public RealmIntegrationTests()
   {
+    _database = ServiceProvider.GetRequiredService<KrakenarContext>();
     _encryptionManager = ServiceProvider.GetRequiredService<IEncryptionManager>();
+    _languageRepository = ServiceProvider.GetRequiredService<ILanguageRepository>();
+    _languageService = ServiceProvider.GetRequiredService<ILanguageService>();
+    _realmQuerier = ServiceProvider.GetRequiredService<IRealmQuerier>();
     _realmRepository = ServiceProvider.GetRequiredService<IRealmRepository>();
     _realmService = ServiceProvider.GetRequiredService<IRealmService>();
     _tokenManager = ServiceProvider.GetRequiredService<ITokenManager>();
@@ -69,6 +82,34 @@ public class RealmIntegrationTests : IntegrationTests
     Assert.Equal(id, persisted.Id.ToGuid());
     Assert.Equal("Atlas Realm", persisted.DisplayName?.Value);
     Assert.Equal("east", persisted.CustomAttributes[new Identifier("region")].Value);
+
+    await AssertDefaultLanguageAsync(persisted, "en");
+  }
+
+  [Fact(DisplayName = "It should keep a single default language when a realm is replaced.")]
+  public async Task Given_CreatedRealm_When_Replace_Then_DefaultLanguageUnchanged()
+  {
+    CreateOrReplaceRealmResult created = await _realmService.CreateOrReplaceAsync(new CreateOrReplaceRealmPayload("atlas"), Guid.NewGuid());
+    Assert.True(created.Created);
+
+    Realm persisted = Assert.IsType<Realm>(await _realmRepository.LoadAsync("atlas"));
+    LanguageDto original = await ReadDefaultLanguageAsync(persisted);
+    await UsePlatformAsync();
+
+    CreateOrReplaceRealmResult replaced = await _realmService.CreateOrReplaceAsync(new CreateOrReplaceRealmPayload("atlas-realm")
+    {
+      DisplayName = "Atlas"
+    }, created.Realm.Id);
+    Assert.False(replaced.Created);
+
+    persisted = Assert.IsType<Realm>(await _realmRepository.LoadAsync(new RealmId(created.Realm.Id)));
+    LanguageDto current = await ReadDefaultLanguageAsync(persisted);
+    Assert.Equal(original.Id, current.Id);
+    Assert.Equal("en", current.Locale.Code);
+    Assert.True(current.IsDefault);
+
+    int languageCount = await _database.Languages.AsNoTracking().CountAsync(x => x.Realm!.StreamId == persisted.Id.Value);
+    Assert.Equal(1, languageCount);
   }
 
   [Fact(DisplayName = "It should persist custom password and unique-name settings when a realm is created.")]
@@ -186,6 +227,29 @@ public class RealmIntegrationTests : IntegrationTests
 
     Assert.Null(await _realmService.ReadAsync(_realm.Id.ToGuid()));
     Assert.Null(await _realmRepository.LoadAsync(_realm.UniqueSlug.Value));
+  }
+
+  [Fact(DisplayName = "It should delete the default language when a created realm is deleted.")]
+  public async Task Given_CreatedRealm_When_Delete_Then_DefaultLanguageRemoved()
+  {
+    CreateOrReplaceRealmResult created = await _realmService.CreateOrReplaceAsync(new CreateOrReplaceRealmPayload("atlas"), Guid.NewGuid());
+    Assert.True(created.Created);
+
+    Realm persisted = Assert.IsType<Realm>(await _realmRepository.LoadAsync("atlas"));
+    LanguageDto language = await ReadDefaultLanguageAsync(persisted);
+    _database.ChangeTracker.Clear();
+    await UsePlatformAsync();
+
+    RealmDto deleted = await _realmService.DeleteAsync(created.Realm.Id);
+    Assert.Equal(created.Realm.Id, deleted.Id);
+
+    Assert.Empty(await _database.Languages.AsNoTracking().Where(x => x.Id == language.Id).ToArrayAsync());
+    Assert.Empty(await _database.Languages.AsNoTracking().Include(x => x.Realm).Where(x => x.Realm!.StreamId == persisted.Id.Value).ToArrayAsync());
+
+    LanguageDto? platform = await _languageService.ReadAsync(isDefault: true);
+    Assert.NotNull(platform);
+    Assert.Equal("en", platform.Locale.Code);
+    Assert.Null(platform.Realm);
   }
 
   [Fact(DisplayName = "It should rotate the realm signing key.")]
@@ -410,10 +474,48 @@ public class RealmIntegrationTests : IntegrationTests
   private async Task UseRealmAsync(Realm realm)
   {
     Context.Realm = realm;
-    IRealmQuerier realmQuerier = ServiceProvider.GetRequiredService<IRealmQuerier>();
-    ResolvedRealm? resolved = await realmQuerier.ResolveAsync(realm.UniqueSlug.Value);
+    ResolvedRealm? resolved = await _realmQuerier.ResolveAsync(realm.UniqueSlug.Value);
     Assert.NotNull(resolved);
     Context.RealmRowId = resolved.RowId;
+  }
+
+  private async Task AssertDefaultLanguageAsync(Realm realm, string locale)
+  {
+    LanguageDto language = await ReadDefaultLanguageAsync(realm);
+    Assert.True(language.IsDefault);
+    Assert.Equal(locale, language.Locale.Code);
+    Assert.Equal(realm.Id.ToGuid(), language.Realm?.Id);
+    Assert.Equal(1, language.Version);
+    AssertActor(language.CreatedBy);
+    Assert.Equal(Context.Timestamp.ToUniversalTime(), language.CreatedOn, TimeSpan.FromSeconds(10));
+    Assert.Equal(language.CreatedBy, language.UpdatedBy);
+    Assert.Equal(language.CreatedOn, language.UpdatedOn, TimeSpan.FromSeconds(10));
+
+    Language persisted = Assert.IsType<Language>(await _languageRepository.LoadAsync(locale));
+    Assert.True(persisted.IsDefault);
+    Assert.Equal(realm.Id, persisted.RealmId);
+    Assert.Equal(language.Id, persisted.EntityId);
+
+    LanguageEntity entity = await _database.Languages.AsNoTracking().Include(x => x.Realm).SingleAsync(x => x.StreamId == persisted.Id.Value);
+    Assert.Equal(realm.Id.Value, entity.Realm?.StreamId);
+    Assert.True(entity.IsDefault);
+    Assert.Equal(locale, entity.Code);
+    Assert.Equal(1, await _database.Languages.AsNoTracking().CountAsync(x => x.Realm!.StreamId == realm.Id.Value));
+
+    await UsePlatformAsync();
+
+    LanguageDto? platform = await _languageService.ReadAsync(isDefault: true);
+    Assert.NotNull(platform);
+    Assert.Equal("en", platform.Locale.Code);
+    Assert.Null(platform.Realm);
+    Assert.NotEqual(language.Id, platform.Id);
+  }
+
+  private async Task<LanguageDto> ReadDefaultLanguageAsync(Realm realm)
+  {
+    await UseRealmAsync(realm);
+    LanguageDto? language = await _languageService.ReadAsync(isDefault: true);
+    return Assert.IsType<LanguageDto>(language);
   }
 
   private Task UsePlatformAsync()

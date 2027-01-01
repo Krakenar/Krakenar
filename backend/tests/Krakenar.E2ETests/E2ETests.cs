@@ -1,8 +1,11 @@
 ﻿using Krakenar.Client;
+using Krakenar.Client.Localization;
 using Krakenar.Client.Realms;
 using Krakenar.Contracts;
+using Krakenar.Contracts.Localization;
 using Krakenar.Contracts.Realms;
 using Microsoft.Extensions.Configuration;
+using Npgsql;
 
 namespace Krakenar;
 
@@ -22,7 +25,7 @@ public abstract class E2ETests : IDisposable
   protected E2ETests()
   {
     Configuration = new ConfigurationBuilder()
-      .AddJsonFile("appsettings.json", optional: false, reloadOnChange: false)
+      .AddJsonFile("krakenar.e2e.json", optional: false, reloadOnChange: false)
       .AddUserSecrets("3818b49c-60be-4493-b0cd-f436cc8e1aad")
       .Build();
     KrakenarSettings = KrakenarSettings.Initialize(Configuration);
@@ -71,10 +74,93 @@ public abstract class E2ETests : IDisposable
       CreateOrReplaceRealmResult result = await realmClient.CreateOrReplaceAsync(payload, id, options);
       Assert.NotNull(result.Realm);
       _realm = result.Realm;
+      await EnsureRealmDefaultLanguageAsync(_realm, options);
     }
     finally
     {
       RealmInitialization.Release();
     }
+  }
+
+  private async Task EnsureRealmDefaultLanguageAsync(RealmDto realm, IRequestOptions? options)
+  {
+    using HttpClient httpClient = new();
+    LanguageClient languages = new(httpClient, KrakenarSettings with { Realm = realm.UniqueSlug });
+    try
+    {
+      LanguageDto? language = await languages.ReadAsync(id: null, locale: null, isDefault: true, options);
+      if (language is not null)
+      {
+        return;
+      }
+    }
+    catch (KrakenarClientException)
+    {
+    }
+
+    await MarkRealmEnglishDefaultAsync(realm.Id);
+
+    LanguageDto? restored = await languages.ReadAsync(id: null, locale: null, isDefault: true, options);
+    Assert.NotNull(restored);
+    Assert.True(restored.IsDefault);
+  }
+
+  private async Task MarkRealmEnglishDefaultAsync(Guid realmId)
+  {
+    await using NpgsqlConnection connection = new(GetHostConnectionString());
+    await connection.OpenAsync();
+    await using NpgsqlCommand command = connection.CreateCommand();
+    command.CommandText = """
+      UPDATE "Localization"."Languages"
+      SET "IsDefault" = FALSE
+      WHERE "RealmId" = (
+        SELECT "RealmId"
+        FROM "Krakenar"."Realms"
+        WHERE "Id" = @realmId
+      );
+
+      UPDATE "Localization"."Languages"
+      SET "IsDefault" = TRUE
+      WHERE "CodeNormalized" = 'EN'
+        AND "RealmId" = (
+          SELECT "RealmId"
+          FROM "Krakenar"."Realms"
+          WHERE "Id" = @realmId
+        );
+      """;
+    command.Parameters.AddWithValue("realmId", realmId);
+    _ = await command.ExecuteNonQueryAsync();
+  }
+
+  private string GetHostConnectionString()
+  {
+    IConfiguration hostConfiguration = new ConfigurationBuilder()
+      .SetBasePath(AppContext.BaseDirectory)
+      .AddJsonFile("appsettings.json", optional: true, reloadOnChange: false)
+      .AddJsonFile("appsettings.Development.json", optional: true, reloadOnChange: false)
+      .Build();
+    string? connectionString = Environment.GetEnvironmentVariable("POSTGRESQLCONNSTR_Krakenar")
+      ?? hostConfiguration.GetConnectionString("PostgreSQL");
+    Assert.False(string.IsNullOrWhiteSpace(connectionString));
+    return connectionString;
+  }
+
+  protected async Task RemoveRealmDefaultLanguageAsync(Guid realmId)
+  {
+    await using NpgsqlConnection connection = new(GetHostConnectionString());
+    await connection.OpenAsync();
+    await using NpgsqlCommand command = connection.CreateCommand();
+    command.CommandText = """
+      DELETE FROM "Localization"."Languages"
+      WHERE "IsDefault" = TRUE
+        AND "RealmId" = (
+          SELECT "RealmId"
+          FROM "Krakenar"."Realms"
+          WHERE "Id" = @realmId
+        );
+      """;
+    command.Parameters.AddWithValue("realmId", realmId);
+    int deleted = await command.ExecuteNonQueryAsync();
+    Assert.Equal(1, deleted);
   }
 }

@@ -204,6 +204,7 @@ public class ExceptionHandlerE2ETests : E2ETests
     string uniqueSlug = $"ex-handler-{Guid.NewGuid():N}";
     CreateOrReplaceRealmResult created = await realms.CreateOrReplaceAsync(new CreateOrReplaceRealmPayload(uniqueSlug), id: null, RequestOptions);
     Assert.True(created.Created);
+    await RemoveRealmDefaultLanguageAsync(created.Realm.Id);
 
     try
     {
@@ -254,6 +255,7 @@ public class ExceptionHandlerE2ETests : E2ETests
     string uniqueSlug = $"ex-handler-{Guid.NewGuid():N}";
     CreateOrReplaceRealmResult created = await realms.CreateOrReplaceAsync(new CreateOrReplaceRealmPayload(uniqueSlug), id: null, RequestOptions);
     Assert.True(created.Created);
+    await RemoveRealmDefaultLanguageAsync(created.Realm.Id);
 
     try
     {

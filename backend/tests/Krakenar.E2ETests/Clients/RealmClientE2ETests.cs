@@ -1,5 +1,7 @@
-﻿using Krakenar.Client.Realms;
+﻿using Krakenar.Client.Localization;
+using Krakenar.Client.Realms;
 using Krakenar.Contracts;
+using Krakenar.Contracts.Localization;
 using Krakenar.Contracts.Realms;
 using Krakenar.Contracts.Search;
 
@@ -44,29 +46,42 @@ public class RealmClientE2ETests : E2ETests
     Assert.NotNull(realm);
     Assert.Equal(Realm.Id, realm.Id);
 
-    CreateOrReplaceRealmPayload createRealm = new("e2e-created")
+    CreateOrReplaceRealmPayload createRealm = new($"e2e-created-{Guid.NewGuid():N}")
     {
       DisplayName = "E2E Created"
     };
     CreateOrReplaceRealmResult created = await realms.CreateOrReplaceAsync(createRealm, id: null, RequestOptions);
     Assert.True(created.Created);
     RealmDto createdRealm = created.Realm;
-    Assert.NotEqual(Realm.Id, createdRealm.Id);
-    Assert.Equal(createRealm.UniqueSlug, createdRealm.UniqueSlug);
-
-    SearchRealmsPayload searchRealms = new()
+    try
     {
-      Ids = [Realm.Id, createdRealm.Id],
-      Search = new TextSearch(["e2e"]),
-      Limit = 2
-    };
-    SearchResults<RealmDto> results = await realms.SearchAsync(searchRealms, RequestOptions);
-    Assert.Equal(2, results.Total);
-    Assert.Equal(2, results.Items.Count);
-    Assert.Contains(results.Items, item => item.Id == Realm.Id);
-    Assert.Contains(results.Items, item => item.Id == createdRealm.Id);
+      Assert.NotEqual(Realm.Id, createdRealm.Id);
+      Assert.Equal(createRealm.UniqueSlug, createdRealm.UniqueSlug);
 
-    RealmDto deleted = await realms.DeleteAsync(createdRealm.Id, RequestOptions);
-    Assert.Equal(createdRealm.Id, deleted.Id);
+      using HttpClient languageHttpClient = new();
+      LanguageClient languages = new(languageHttpClient, KrakenarSettings with { Realm = createdRealm.UniqueSlug });
+      LanguageDto? defaultLanguage = await languages.ReadAsync(id: null, locale: null, isDefault: true, RequestOptions);
+      Assert.NotNull(defaultLanguage);
+      Assert.True(defaultLanguage.IsDefault);
+      Assert.Equal("en", defaultLanguage.Locale.Code);
+      Assert.Equal(createdRealm.Id, defaultLanguage.Realm?.Id);
+
+      SearchRealmsPayload searchRealms = new()
+      {
+        Ids = [Realm.Id, createdRealm.Id],
+        Search = new TextSearch(["e2e"]),
+        Limit = 2
+      };
+      SearchResults<RealmDto> results = await realms.SearchAsync(searchRealms, RequestOptions);
+      Assert.Equal(2, results.Total);
+      Assert.Equal(2, results.Items.Count);
+      Assert.Contains(results.Items, item => item.Id == Realm.Id);
+      Assert.Contains(results.Items, item => item.Id == createdRealm.Id);
+    }
+    finally
+    {
+      RealmDto deleted = await realms.DeleteAsync(createdRealm.Id, RequestOptions);
+      Assert.Equal(createdRealm.Id, deleted.Id);
+    }
   }
 }
