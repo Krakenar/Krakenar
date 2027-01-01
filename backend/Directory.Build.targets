@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <!-- Established names, ILogger extensions, EF migration APIs, and test naming conventions. -->
+    <NoWarn>$(NoWarn);CA1707;CA1711;CA1716;CA1720;CA1848;CA1861</NoWarn>
+  </PropertyGroup>
+</Project>

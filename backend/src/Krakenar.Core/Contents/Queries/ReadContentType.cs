@@ -39,7 +39,7 @@ internal sealed class ReadContentTypeQueryHandler : IQueryHandler<ReadContentTyp
 
     if (contentTypes.Count > 1)
     {
-      throw TooManyResultsException<ContentTypeDto>.ExpectedSingle(contentTypes.Count);
+      throw TooManyResultsException.ExpectedSingle<ContentTypeDto>(contentTypes.Count);
     }
 
     return contentTypes.Values.SingleOrDefault();

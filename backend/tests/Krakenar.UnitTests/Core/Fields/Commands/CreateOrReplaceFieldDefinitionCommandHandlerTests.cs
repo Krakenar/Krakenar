@@ -14,7 +14,7 @@ namespace Krakenar.Core.Fields.Commands;
 [Trait(Traits.Category, Categories.Unit)]
 public class CreateOrReplaceFieldDefinitionCommandHandlerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly DateTime _now = new(2026, 12, 18, 15, 0, 0, DateTimeKind.Utc);
   private readonly ActingParty _party = new(ActorId.System, Subject: null);
   private readonly UniqueNameSettings _uniqueNameSettings = new();
@@ -29,6 +29,7 @@ public class CreateOrReplaceFieldDefinitionCommandHandlerTests
 
   public CreateOrReplaceFieldDefinitionCommandHandlerTests()
   {
+    _cancellationToken = default;
     _handler = new CreateOrReplaceFieldDefinitionCommandHandler(
       _applicationContext.Object,
       _contentTypeQuerier.Object,

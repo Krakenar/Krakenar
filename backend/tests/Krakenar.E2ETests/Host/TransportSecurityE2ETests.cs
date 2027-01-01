@@ -17,7 +17,7 @@ public class TransportSecurityE2ETests : E2ETests
   [Fact(DisplayName = "HSTS should be omitted when it is disabled.")]
   public async Task Given_HstsDisabled_When_HttpsApi_Then_HstsHeaderAbsent()
   {
-    using HttpClient httpClient = _transportSecurityHost.Host.CreateClient(_transportSecurityHost.Host.HttpsBaseAddress);
+    using HttpClient httpClient = AlternateHost.CreateClient(_transportSecurityHost.Host.HttpsBaseAddress);
     using HttpRequestMessage request = new(HttpMethod.Get, new Uri("/api", UriKind.Relative));
     request.Headers.Host = "krakenar.example";
 
@@ -31,7 +31,7 @@ public class TransportSecurityE2ETests : E2ETests
   {
     Assert.NotNull(KrakenarSettings.Basic);
 
-    using HttpClient httpClient = _transportSecurityHost.Host.CreateClient(_transportSecurityHost.Host.HttpsBaseAddress);
+    using HttpClient httpClient = AlternateHost.CreateClient(_transportSecurityHost.Host.HttpsBaseAddress);
     using HttpRequestMessage request = new(HttpMethod.Post, new Uri("/api/sign/in", UriKind.Relative));
     request.Content = JsonContent.Create(
       new SignInAccountPayload(KrakenarSettings.Basic.Username.Trim(), KrakenarSettings.Basic.Password.Trim()),
@@ -42,11 +42,11 @@ public class TransportSecurityE2ETests : E2ETests
     response.EnsureSuccessStatusCode();
     Assert.True(response.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? cookies));
 
-    string refreshToken = Assert.Single(cookies, value => value.StartsWith("refresh_token="));
+    string refreshToken = Assert.Single(cookies, value => value.StartsWith("refresh_token=", StringComparison.Ordinal));
     Assert.DoesNotContain("httponly", refreshToken, StringComparison.OrdinalIgnoreCase);
     Assert.DoesNotContain("secure", refreshToken, StringComparison.OrdinalIgnoreCase);
 
-    string session = Assert.Single(cookies, value => value.StartsWith(".AspNetCore.Session="));
+    string session = Assert.Single(cookies, value => value.StartsWith(".AspNetCore.Session=", StringComparison.Ordinal));
     Assert.Contains("httponly", session, StringComparison.OrdinalIgnoreCase);
     Assert.Contains("secure", session, StringComparison.OrdinalIgnoreCase);
   }
@@ -54,7 +54,7 @@ public class TransportSecurityE2ETests : E2ETests
   [Fact(DisplayName = "Configured known proxies should keep loopback forwarded headers trusted.")]
   public async Task Given_AdditionalKnownProxy_When_ForwardedProtoHttps_Then_Served()
   {
-    using HttpClient httpClient = _transportSecurityHost.Host.CreateClient(_transportSecurityHost.Host.HttpBaseAddress, allowAutoRedirect: false);
+    using HttpClient httpClient = AlternateHost.CreateClient(_transportSecurityHost.Host.HttpBaseAddress, allowAutoRedirect: false);
     using HttpRequestMessage request = new(HttpMethod.Get, new Uri("/api", UriKind.Relative));
     request.Headers.TryAddWithoutValidation("X-Forwarded-Proto", "https");
 

@@ -31,6 +31,7 @@ public class PasswordManagerTests : IDisposable
   public void Dispose()
   {
     _serviceProvider.Dispose();
+    GC.SuppressFinalize(this);
   }
 
   [Fact(DisplayName = "Hash: it should use the configured hashing strategy.")]

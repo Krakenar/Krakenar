@@ -59,7 +59,7 @@ internal sealed class LanguageClient : KrakenarClient, ILanguageService
 
     if (languages.Count > 1)
     {
-      throw TooManyResultsException<LanguageDto>.ExpectedSingle(languages.Count);
+      throw TooManyResultsException.ExpectedSingle<LanguageDto>(languages.Count);
     }
 
     return languages.Values.SingleOrDefault();

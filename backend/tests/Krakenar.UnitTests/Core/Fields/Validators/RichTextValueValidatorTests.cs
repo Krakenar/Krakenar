@@ -9,13 +9,14 @@ namespace Krakenar.Core.Fields.Validators;
 [Trait(Traits.Category, Categories.Unit)]
 public class RichTextValueValidatorTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly FieldDefinition _field = new FieldDefinitionBuilder().WithUniqueName("Body").Build();
   private readonly RichTextSettings _settings = new(MediaTypeNames.Text.Plain, minimumLength: 2, maximumLength: 4);
   private readonly RichTextValueValidator _validator;
 
   public RichTextValueValidatorTests()
   {
+    _cancellationToken = default;
     _validator = new(_field, _settings);
   }
 

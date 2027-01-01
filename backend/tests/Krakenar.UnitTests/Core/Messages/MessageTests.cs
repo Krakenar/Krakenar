@@ -626,10 +626,10 @@ public class MessageTests
   private static Recipient CreateEmailRecipient()
     => new(RecipientType.To, new Email("ada@example.com"));
 
-  private Sender CreateEmailSender(RealmId? realmId)
+  private static Sender CreateEmailSender(RealmId? realmId)
     => new(SenderId.NewId(realmId), new Email("no-reply@example.com"), new SendGridSettings("sg-key"));
 
-  private Sender CreatePhoneSender(RealmId? realmId)
+  private static Sender CreatePhoneSender(RealmId? realmId)
     => new(SenderId.NewId(realmId), new Phone("+15145550100", "CA"), new TwilioSettings("AC123", "token"));
 
   private Template CreateTemplate(RealmId? realmId)

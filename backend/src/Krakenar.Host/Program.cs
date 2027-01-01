@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging.Console;
 
 namespace Krakenar.Host;
 
-internal class Program
+internal sealed class Program
 {
   public static async Task Main(string[] args)
   {
@@ -26,7 +26,7 @@ internal class Program
 
     WebApplication application = builder.Build();
 
-    startup.Configure(application);
+    Startup.Configure(application);
 
     using IServiceScope scope = application.Services.CreateScope();
     CommandBus commandBus = new(scope.ServiceProvider);

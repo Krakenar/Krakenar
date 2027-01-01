@@ -9,7 +9,7 @@ namespace Krakenar.Core.Realms.Queries;
 [Trait(Traits.Category, Categories.Unit)]
 public class SearchRealmsQueryHandlerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly Faker _faker = new();
 
   private readonly Mock<IRealmQuerier> _realmQuerier = new();
@@ -17,6 +17,7 @@ public class SearchRealmsQueryHandlerTests
 
   public SearchRealmsQueryHandlerTests()
   {
+    _cancellationToken = default;
     _handler = new SearchRealmsQueryHandler(_realmQuerier.Object);
   }
 

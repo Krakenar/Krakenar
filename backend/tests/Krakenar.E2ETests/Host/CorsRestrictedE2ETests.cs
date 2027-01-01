@@ -46,7 +46,7 @@ public class CorsRestrictedE2ETests : E2ETests
 
   private async Task<HttpResponseMessage> SendPreflightAsync(string method, string header)
   {
-    using HttpClient httpClient = _corsRestrictedHost.Host.CreateClient(_corsRestrictedHost.Host.HttpsBaseAddress);
+    using HttpClient httpClient = AlternateHost.CreateClient(_corsRestrictedHost.Host.HttpsBaseAddress);
     Uri requestUri = new("/api", UriKind.Relative);
     using HttpRequestMessage request = new(HttpMethod.Options, requestUri);
     request.Headers.TryAddWithoutValidation("Origin", AlternateHost.AllowedOrigin);

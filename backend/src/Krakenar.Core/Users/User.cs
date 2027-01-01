@@ -19,7 +19,7 @@ public sealed class User : AggregateRoot, IEntityProvider
   public RealmId? RealmId => Id.RealmId;
   public Guid EntityId => Id.EntityId;
 
-  private UniqueName? _uniqueName = null;
+  private UniqueName? _uniqueName;
   public UniqueName UniqueName => _uniqueName ?? throw new InvalidOperationException("The user has not been initialized.");
 
   public string? PasswordHash { get; private set; }

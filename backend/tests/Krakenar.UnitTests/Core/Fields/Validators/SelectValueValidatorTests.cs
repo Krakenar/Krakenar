@@ -7,7 +7,7 @@ namespace Krakenar.Core.Fields.Validators;
 [Trait(Traits.Category, Categories.Unit)]
 public class SelectValueValidatorTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly FieldDefinition _field = new FieldDefinitionBuilder().WithUniqueName("Color").Build();
   private readonly SelectSettings _settings = new(
   [
@@ -18,6 +18,7 @@ public class SelectValueValidatorTests
 
   public SelectValueValidatorTests()
   {
+    _cancellationToken = default;
     _validator = new(_field, _settings);
   }
 

@@ -9,7 +9,7 @@ namespace Krakenar.Core.Templates.Commands;
 [Trait(Traits.Category, Categories.Unit)]
 public class DeleteTemplateCommandHandlerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly DateTime _now = new(2026, 12, 10, 23, 0, 0, DateTimeKind.Utc);
   private readonly ActingParty _party = new(ActorId.System, Subject: null);
   private readonly UniqueNameSettings _uniqueNameSettings = new();
@@ -23,6 +23,7 @@ public class DeleteTemplateCommandHandlerTests
 
   public DeleteTemplateCommandHandlerTests()
   {
+    _cancellationToken = default;
     _handler = new DeleteTemplateCommandHandler(
       _applicationContext.Object,
       _permissionService.Object,

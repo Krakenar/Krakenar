@@ -11,10 +11,11 @@ public class TokenManagerTests
   private readonly Mock<ITokenBlacklist> _blacklist = new();
   private readonly TokenManager _manager;
   private readonly string _secret = new('s', SigningKey.MinimumLength);
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
 
   public TokenManagerTests()
   {
+    _cancellationToken = default;
     _manager = new TokenManager(_blacklist.Object);
   }
 

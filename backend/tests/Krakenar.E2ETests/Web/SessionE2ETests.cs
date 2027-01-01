@@ -32,7 +32,7 @@ public class SessionE2ETests : E2ETests
 
     Assert.True(signInResponse.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? cookies));
     AssertCookieFlags(cookies);
-    string session = cookies.Single(v => v.StartsWith(".AspNetCore.Session=")).Split(';')[0];
+    string session = cookies.Single(v => v.StartsWith(".AspNetCore.Session=", StringComparison.Ordinal)).Split(';')[0];
 
     requestUri = new($"/api/users/{currentUser.Id}", UriKind.Relative);
     using HttpRequestMessage readUserRequest = new(HttpMethod.Get, requestUri);
@@ -67,7 +67,7 @@ public class SessionE2ETests : E2ETests
     Assert.NotNull(currentUser);
 
     Assert.True(signInResponse.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? cookies));
-    string refreshToken = cookies.Single(v => v.StartsWith("refresh_token=")).Split(';')[0];
+    string refreshToken = cookies.Single(v => v.StartsWith("refresh_token=", StringComparison.Ordinal)).Split(';')[0];
 
     requestUri = new($"/api/sessions/{currentUser.SessionId}", UriKind.Relative);
     using HttpRequestMessage readSessionRequest = new(HttpMethod.Get, requestUri);
@@ -85,8 +85,8 @@ public class SessionE2ETests : E2ETests
     Assert.NotEmpty(session.CustomAttributes);
 
     Assert.True(readSessionResponse.Headers.TryGetValues("Set-Cookie", out cookies));
-    Assert.Contains(cookies, value => value.StartsWith(".AspNetCore.Session="));
-    Assert.NotEqual(refreshToken, cookies.Single(value => value.StartsWith("refresh_token=")).Split(';')[0]);
+    Assert.Contains(cookies, value => value.StartsWith(".AspNetCore.Session=", StringComparison.Ordinal));
+    Assert.NotEqual(refreshToken, cookies.Single(value => value.StartsWith("refresh_token=", StringComparison.Ordinal)).Split(';')[0]);
   }
 
   [Fact(DisplayName = "Session authentication should be skipped when an Authorization header is present.")]
@@ -150,7 +150,7 @@ public class SessionE2ETests : E2ETests
     Assert.True(string.IsNullOrWhiteSpace(content));
 
     Assert.True(response.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? cookies));
-    string deleted = Assert.Single(cookies, value => value.StartsWith("refresh_token="));
+    string deleted = Assert.Single(cookies, value => value.StartsWith("refresh_token=", StringComparison.Ordinal));
     Assert.StartsWith("refresh_token=;", deleted);
     Assert.Contains("expires=Thu, 01 Jan 1970 00:00:00 GMT", deleted);
   }
@@ -240,7 +240,7 @@ public class SessionE2ETests : E2ETests
     Assert.NotNull(currentUser);
 
     Assert.True(response.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? cookies));
-    string sessionCookie = cookies.Single(value => value.StartsWith(".AspNetCore.Session=")).Split(';')[0];
+    string sessionCookie = cookies.Single(value => value.StartsWith(".AspNetCore.Session=", StringComparison.Ordinal)).Split(';')[0];
     return (currentUser, sessionCookie);
   }
 
@@ -264,20 +264,20 @@ public class SessionE2ETests : E2ETests
     using HttpResponseMessage response = await HttpClient.SendAsync(request);
     response.EnsureSuccessStatusCode();
     Assert.True(response.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? cookies));
-    string sessionCookie = cookies.Single(value => value.StartsWith(".AspNetCore.Session=")).Split(';')[0];
-    string refreshToken = cookies.Single(value => value.StartsWith("refresh_token=")).Split(';')[0];
+    string sessionCookie = cookies.Single(value => value.StartsWith(".AspNetCore.Session=", StringComparison.Ordinal)).Split(';')[0];
+    string refreshToken = cookies.Single(value => value.StartsWith("refresh_token=", StringComparison.Ordinal)).Split(';')[0];
     return (sessionCookie, refreshToken);
   }
 
   private static void AssertCookieFlags(IEnumerable<string> cookies)
   {
-    string refreshToken = Assert.Single(cookies, value => value.StartsWith("refresh_token="));
+    string refreshToken = Assert.Single(cookies, value => value.StartsWith("refresh_token=", StringComparison.Ordinal));
     Assert.Contains("httponly", refreshToken, StringComparison.OrdinalIgnoreCase);
     Assert.Contains("samesite=strict", refreshToken, StringComparison.OrdinalIgnoreCase);
     Assert.Contains("secure", refreshToken, StringComparison.OrdinalIgnoreCase);
     Assert.Contains("max-age=604800", refreshToken, StringComparison.OrdinalIgnoreCase);
 
-    string session = Assert.Single(cookies, value => value.StartsWith(".AspNetCore.Session="));
+    string session = Assert.Single(cookies, value => value.StartsWith(".AspNetCore.Session=", StringComparison.Ordinal));
     Assert.Contains("httponly", session, StringComparison.OrdinalIgnoreCase);
     Assert.Contains("samesite=strict", session, StringComparison.OrdinalIgnoreCase);
     Assert.Contains("secure", session, StringComparison.OrdinalIgnoreCase);
@@ -290,7 +290,7 @@ public class SessionE2ETests : E2ETests
       return;
     }
 
-    string? renewed = cookies.SingleOrDefault(value => value.StartsWith("refresh_token="));
+    string? renewed = cookies.SingleOrDefault(value => value.StartsWith("refresh_token=", StringComparison.Ordinal));
     if (renewed is not null)
     {
       Assert.Equal(refreshToken, renewed.Split(';')[0]);
@@ -310,7 +310,7 @@ public class SessionE2ETests : E2ETests
     Assert.True(string.IsNullOrWhiteSpace(content));
 
     Assert.True(response.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? cookies));
-    string deleted = Assert.Single(cookies, value => value.StartsWith("refresh_token="));
+    string deleted = Assert.Single(cookies, value => value.StartsWith("refresh_token=", StringComparison.Ordinal));
     Assert.StartsWith("refresh_token=;", deleted);
     Assert.Contains("expires=Thu, 01 Jan 1970 00:00:00 GMT", deleted);
   }

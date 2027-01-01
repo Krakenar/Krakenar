@@ -11,7 +11,7 @@ namespace Krakenar.Core.Passwords.Commands;
 [Trait(Traits.Category, Categories.Unit)]
 public class ValidateOneTimePasswordCommandHandlerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
 
   private readonly Mock<IApplicationContext> _applicationContext = new();
   private readonly Mock<IOneTimePasswordQuerier> _oneTimePasswordQuerier = new();
@@ -23,6 +23,7 @@ public class ValidateOneTimePasswordCommandHandlerTests
 
   public ValidateOneTimePasswordCommandHandlerTests()
   {
+    _cancellationToken = default;
     _validateHandler = new ValidateOneTimePasswordCommandHandler(
       _applicationContext.Object,
       _oneTimePasswordQuerier.Object,

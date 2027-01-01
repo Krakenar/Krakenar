@@ -80,10 +80,10 @@ internal sealed class FieldIndexEntity : IRealmScopedEntity
         Boolean = bool.Parse(value);
         break;
       case DataType.DateTime:
-        DateTime = System.DateTime.Parse(value).AsUniversalTime();
+        DateTime = System.DateTime.Parse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind).AsUniversalTime();
         break;
       case DataType.Number:
-        Number = double.Parse(value);
+        Number = double.Parse(value, NumberStyles.Float, CultureInfo.InvariantCulture);
         break;
       case DataType.RelatedContent:
         RelatedContent = value;

@@ -14,7 +14,7 @@ public class HstsE2ETests : E2ETests
   [Fact(DisplayName = "HTTPS responses for a public host should include the default HSTS header.")]
   public async Task Given_PublicHost_When_HttpsApi_Then_HstsHeader()
   {
-    using HttpClient httpClient = _alternateHost.Host.CreateClient(_alternateHost.Host.HttpsBaseAddress);
+    using HttpClient httpClient = AlternateHost.CreateClient(_alternateHost.Host.HttpsBaseAddress);
     using HttpRequestMessage request = new(HttpMethod.Get, new Uri("/api", UriKind.Relative));
     request.Headers.Host = "krakenar.example";
 
@@ -26,7 +26,7 @@ public class HstsE2ETests : E2ETests
   [Fact(DisplayName = "HTTPS responses for loopback should omit HSTS by default.")]
   public async Task Given_LoopbackHost_When_HttpsApi_Then_HstsHeaderAbsent()
   {
-    using HttpClient httpClient = _alternateHost.Host.CreateClient(_alternateHost.Host.HttpsBaseAddress);
+    using HttpClient httpClient = AlternateHost.CreateClient(_alternateHost.Host.HttpsBaseAddress);
     using HttpRequestMessage request = new(HttpMethod.Get, new Uri("/api", UriKind.Relative));
 
     using HttpResponseMessage response = await httpClient.SendAsync(request);
@@ -37,7 +37,7 @@ public class HstsE2ETests : E2ETests
   [Fact(DisplayName = "HTTP responses should omit HSTS.")]
   public async Task Given_PublicHost_When_HttpApi_Then_HstsHeaderAbsent()
   {
-    using HttpClient httpClient = _alternateHost.Host.CreateClient(_alternateHost.Host.HttpBaseAddress, allowAutoRedirect: false);
+    using HttpClient httpClient = AlternateHost.CreateClient(_alternateHost.Host.HttpBaseAddress, allowAutoRedirect: false);
     using HttpRequestMessage request = new(HttpMethod.Get, new Uri("/api", UriKind.Relative));
     request.Headers.Host = "krakenar.example";
 

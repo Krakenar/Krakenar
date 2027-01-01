@@ -11,13 +11,14 @@ namespace Krakenar.Core.Messages.Queries;
 [Trait(Traits.Category, Categories.Unit)]
 public class MessageQueryHandlerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly Mock<IEncryptionManager> _encryptionManager = new();
   private readonly Mock<IMessageQuerier> _messageQuerier = new();
 
   public MessageQueryHandlerTests()
   {
-    _encryptionManager.Setup(x => x.Decrypt(It.IsAny<string>())).Returns((string value) => value.StartsWith("enc:") ? value["enc:".Length..] : value);
+    _cancellationToken = default;
+    _encryptionManager.Setup(x => x.Decrypt(It.IsAny<string>())).Returns((string value) => value.StartsWith("enc:", StringComparison.Ordinal) ? value["enc:".Length..] : value);
   }
 
   [Fact(DisplayName = "ReadMessage: it should decrypt variables and body text when the message is found.")]

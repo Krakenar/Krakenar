@@ -9,7 +9,7 @@ namespace Krakenar.Core.Users.Queries;
 [Trait(Traits.Category, Categories.Unit)]
 public class SearchUsersQueryHandlerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly Faker _faker = new();
 
   private readonly Mock<IUserQuerier> _userQuerier = new();
@@ -17,6 +17,7 @@ public class SearchUsersQueryHandlerTests
 
   public SearchUsersQueryHandlerTests()
   {
+    _cancellationToken = default;
     _handler = new SearchUsersQueryHandler(_userQuerier.Object);
   }
 

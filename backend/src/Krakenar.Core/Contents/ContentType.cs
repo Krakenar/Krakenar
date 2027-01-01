@@ -18,7 +18,7 @@ public sealed class ContentType : AggregateRoot, IEntityProvider
 
   public bool IsInvariant { get; private set; }
 
-  private UniqueName? _uniqueName = null;
+  private UniqueName? _uniqueName;
   public UniqueName UniqueName => _uniqueName ?? throw new InvalidOperationException("The content type has not been initialized.");
   public DisplayName? DisplayName { get; private set; }
   public Description? Description { get; private set; }

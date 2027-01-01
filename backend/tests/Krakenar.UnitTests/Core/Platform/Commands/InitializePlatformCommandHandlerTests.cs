@@ -14,7 +14,7 @@ public class InitializePlatformCommandHandlerTests
 {
   private const string StrongPassword = "Abcd12!@";
 
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly DateTime _now = new(2026, 12, 13, 19, 0, 0, DateTimeKind.Utc);
   private readonly ActingParty _party;
 
@@ -29,6 +29,7 @@ public class InitializePlatformCommandHandlerTests
 
   public InitializePlatformCommandHandlerTests()
   {
+    _cancellationToken = default;
     _handler = new InitializePlatformCommandHandler(
       _applicationContext.Object,
       _languageManager.Object,

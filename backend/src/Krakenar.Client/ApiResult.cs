@@ -36,30 +36,10 @@ public abstract record ApiResult
     Headers = headers.ToDictionary(x => x.Key, x => (IReadOnlyCollection<string>)x.Value.ToList().AsReadOnly()).AsReadOnly();
     TrailingHeaders = trailingHeaders.ToDictionary(x => x.Key, x => (IReadOnlyCollection<string>)x.Value.ToList().AsReadOnly()).AsReadOnly();
   }
-}
 
-public sealed record ApiResult<T> : ApiResult
-{
-  public T? Value { get; }
-
-  public ApiResult(
-    HttpStatusCode statusCode,
-    bool isSuccessStatusCode,
-    string? reasonPhrase,
-    Version version,
-    string? content,
-    ProblemDetails? problemDetails,
-    T? value,
-    IReadOnlyDictionary<string, IReadOnlyCollection<string>> headers,
-    IReadOnlyDictionary<string, IReadOnlyCollection<string>> trailingHeaders)
-    : base(statusCode, isSuccessStatusCode, reasonPhrase, version, content, problemDetails, headers, trailingHeaders)
-  {
-    Value = value;
-  }
-
-  public static Task<ApiResult<T>> CreateAsync(HttpResponseMessage response, CancellationToken cancellationToken)
-    => CreateAsync(response, serializerOptions: null, cancellationToken);
-  public static async Task<ApiResult<T>> CreateAsync(HttpResponseMessage response, JsonSerializerOptions? serializerOptions, CancellationToken cancellationToken)
+  public static Task<ApiResult<T>> CreateAsync<T>(HttpResponseMessage response, CancellationToken cancellationToken)
+    => CreateAsync<T>(response, serializerOptions: null, cancellationToken);
+  public static async Task<ApiResult<T>> CreateAsync<T>(HttpResponseMessage response, JsonSerializerOptions? serializerOptions, CancellationToken cancellationToken)
   {
     string? content = null;
     try
@@ -111,6 +91,26 @@ public sealed record ApiResult<T> : ApiResult
     }
 
     return default;
+  }
+}
+
+public sealed record ApiResult<T> : ApiResult
+{
+  public T? Value { get; }
+
+  public ApiResult(
+    HttpStatusCode statusCode,
+    bool isSuccessStatusCode,
+    string? reasonPhrase,
+    Version version,
+    string? content,
+    ProblemDetails? problemDetails,
+    T? value,
+    IReadOnlyDictionary<string, IReadOnlyCollection<string>> headers,
+    IReadOnlyDictionary<string, IReadOnlyCollection<string>> trailingHeaders)
+    : base(statusCode, isSuccessStatusCode, reasonPhrase, version, content, problemDetails, headers, trailingHeaders)
+  {
+    Value = value;
   }
 
   public T GetValue() => Value ?? throw new InvalidOperationException("The API result does not contain a value.");

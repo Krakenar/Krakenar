@@ -9,7 +9,7 @@ namespace Krakenar.Core.Contents.Queries;
 [Trait(Traits.Category, Categories.Unit)]
 public class ReadContentTypeQueryHandlerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly Faker _faker = new();
 
   private readonly Mock<IContentTypeQuerier> _contentTypeQuerier = new();
@@ -20,6 +20,7 @@ public class ReadContentTypeQueryHandlerTests
 
   public ReadContentTypeQueryHandlerTests()
   {
+    _cancellationToken = default;
     _handler = new ReadContentTypeQueryHandler(_contentTypeQuerier.Object);
     _contentTypeQuerier.Setup(x => x.ReadAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync((ContentTypeDto?)null);
     _contentTypeQuerier.Setup(x => x.ReadAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync((ContentTypeDto?)null);

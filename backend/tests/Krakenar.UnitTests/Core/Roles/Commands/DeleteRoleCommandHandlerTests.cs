@@ -11,7 +11,7 @@ namespace Krakenar.Core.Roles.Commands;
 [Trait(Traits.Category, Categories.Unit)]
 public class DeleteRoleCommandHandlerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly Faker _faker = new();
 
   private readonly Mock<IApiKeyRepository> _apiKeyRepository = new();
@@ -25,6 +25,7 @@ public class DeleteRoleCommandHandlerTests
 
   public DeleteRoleCommandHandlerTests()
   {
+    _cancellationToken = default;
     _handler = new DeleteRoleCommandHandler(
       _apiKeyRepository.Object,
       _applicationContext.Object,

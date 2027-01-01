@@ -564,7 +564,7 @@ public class MessageIntegrationTests : IntegrationTests
     return entity;
   }
 
-  private SendMessagePayload CreateSendPayload() => new("Email", "welcome")
+  private static SendMessagePayload CreateSendPayload() => new("Email", "welcome")
   {
     Recipients = [new RecipientPayload(new EmailPayload("ada@example.com"), "Ada")],
     Variables = { ["first_name"] = "Ada" }

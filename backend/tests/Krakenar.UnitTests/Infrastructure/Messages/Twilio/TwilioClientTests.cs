@@ -20,7 +20,7 @@ namespace Krakenar.Infrastructure.Messages.Twilio;
 [Trait(Traits.Category, Categories.Unit)]
 public class TwilioClientTests : IDisposable
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly UniqueNameSettings _uniqueNameSettings = new();
   private readonly Locale _locale = new("en");
   private readonly Phone _senderPhone = new("+15145550100", "CA");
@@ -33,7 +33,8 @@ public class TwilioClientTests : IDisposable
 
   public TwilioClientTests()
   {
-    _encryptionManager.Setup(x => x.Decrypt(It.IsAny<string>())).Returns((string value) => value.StartsWith("enc:") ? value["enc:".Length..] : value);
+    _cancellationToken = default;
+    _encryptionManager.Setup(x => x.Decrypt(It.IsAny<string>())).Returns((string value) => value.StartsWith("enc:", StringComparison.Ordinal) ? value["enc:".Length..] : value);
 
     _handler.Handler = (_, _) => new HttpResponseMessage(HttpStatusCode.Created)
     {
@@ -65,6 +66,7 @@ public class TwilioClientTests : IDisposable
   {
     _serviceProvider.Dispose();
     _handler.Dispose();
+    GC.SuppressFinalize(this);
   }
 
   [Fact(DisplayName = "SendAsync: it should post a decrypted Twilio form and return response data on success.")]

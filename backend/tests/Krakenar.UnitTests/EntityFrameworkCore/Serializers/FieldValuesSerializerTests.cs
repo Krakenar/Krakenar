@@ -83,7 +83,7 @@ public class FieldValuesSerializerTests
     Dictionary<Guid, FieldValue> fieldValues = new()
     {
       [firstId] = new FieldValue(_faker.Lorem.Word()),
-      [secondId] = new FieldValue(_faker.Random.Int().ToString())
+      [secondId] = new FieldValue(_faker.Random.Int().ToString("D", CultureInfo.InvariantCulture))
     };
 
     Dictionary<Guid, string> deserialized = Deserialize(Serialize(fieldValues));

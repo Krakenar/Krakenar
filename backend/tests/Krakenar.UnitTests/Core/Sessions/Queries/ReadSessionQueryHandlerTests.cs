@@ -7,7 +7,7 @@ namespace Krakenar.Core.Sessions.Queries;
 [Trait(Traits.Category, Categories.Unit)]
 public class ReadSessionQueryHandlerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly Faker _faker = new();
 
   private readonly Mock<ISessionQuerier> _sessionQuerier = new();
@@ -15,6 +15,7 @@ public class ReadSessionQueryHandlerTests
 
   public ReadSessionQueryHandlerTests()
   {
+    _cancellationToken = default;
     _handler = new ReadSessionQueryHandler(_sessionQuerier.Object);
   }
 

@@ -49,7 +49,7 @@ public class Pbkdf2SettingsTests
   [InlineData(10000001)]
   public void Given_IterationsOutOfRange_When_Initialize_Then_Invalid(int iterations)
   {
-    IConfiguration configuration = CreateConfiguration(("Passwords:Pbkdf2:Iterations", iterations.ToString()));
+    IConfiguration configuration = CreateConfiguration(("Passwords:Pbkdf2:Iterations", iterations.ToString("D", CultureInfo.InvariantCulture)));
 
     ValidationException exception = Assert.Throws<ValidationException>(() => Pbkdf2Settings.Initialize(configuration));
 
@@ -61,7 +61,7 @@ public class Pbkdf2SettingsTests
   [InlineData(129)]
   public void Given_SaltLengthOutOfRange_When_Initialize_Then_Invalid(int saltLength)
   {
-    IConfiguration configuration = CreateConfiguration(("Passwords:Pbkdf2:SaltLength", saltLength.ToString()));
+    IConfiguration configuration = CreateConfiguration(("Passwords:Pbkdf2:SaltLength", saltLength.ToString("D", CultureInfo.InvariantCulture)));
 
     ValidationException exception = Assert.Throws<ValidationException>(() => Pbkdf2Settings.Initialize(configuration));
 
@@ -73,7 +73,7 @@ public class Pbkdf2SettingsTests
   [InlineData(129)]
   public void Given_HashLengthOutOfRange_When_Initialize_Then_Invalid(int hashLength)
   {
-    IConfiguration configuration = CreateConfiguration(("Passwords:Pbkdf2:HashLength", hashLength.ToString()));
+    IConfiguration configuration = CreateConfiguration(("Passwords:Pbkdf2:HashLength", hashLength.ToString("D", CultureInfo.InvariantCulture)));
 
     ValidationException exception = Assert.Throws<ValidationException>(() => Pbkdf2Settings.Initialize(configuration));
 

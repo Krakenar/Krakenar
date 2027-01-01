@@ -42,7 +42,7 @@ public class CorsE2ETests : E2ETests
   [Fact(DisplayName = "CORS should allow a configured origin on GET requests.")]
   public async Task Given_AllowedOrigin_When_Get_Then_CorsHeadersPresent()
   {
-    using HttpClient httpClient = _alternateHost.Host.CreateClient(_alternateHost.Host.HttpsBaseAddress);
+    using HttpClient httpClient = AlternateHost.CreateClient(_alternateHost.Host.HttpsBaseAddress);
     Uri requestUri = new("/api", UriKind.Relative);
     using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
     request.Headers.TryAddWithoutValidation("Origin", AlternateHost.AllowedOrigin);
@@ -56,7 +56,7 @@ public class CorsE2ETests : E2ETests
   [Fact(DisplayName = "CORS preflight should allow a configured origin.")]
   public async Task Given_AllowedOrigin_When_Preflight_Then_CorsHeadersPresent()
   {
-    using HttpClient httpClient = _alternateHost.Host.CreateClient(_alternateHost.Host.HttpsBaseAddress);
+    using HttpClient httpClient = AlternateHost.CreateClient(_alternateHost.Host.HttpsBaseAddress);
     Uri requestUri = new("/api", UriKind.Relative);
     using HttpRequestMessage request = new(HttpMethod.Options, requestUri);
     request.Headers.TryAddWithoutValidation("Origin", AlternateHost.AllowedOrigin);
@@ -74,7 +74,7 @@ public class CorsE2ETests : E2ETests
   [Fact(DisplayName = "CORS should not allow an origin missing from the alternate host configuration.")]
   public async Task Given_UnknownOrigin_When_GetAlternateHost_Then_CorsHeadersAbsent()
   {
-    using HttpClient httpClient = _alternateHost.Host.CreateClient(_alternateHost.Host.HttpsBaseAddress);
+    using HttpClient httpClient = AlternateHost.CreateClient(_alternateHost.Host.HttpsBaseAddress);
     Uri requestUri = new("/api", UriKind.Relative);
     using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
     request.Headers.TryAddWithoutValidation("Origin", "https://other.example");

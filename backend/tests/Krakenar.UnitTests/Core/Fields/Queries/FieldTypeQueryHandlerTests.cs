@@ -9,8 +9,13 @@ namespace Krakenar.Core.Fields.Queries;
 [Trait(Traits.Category, Categories.Unit)]
 public class FieldTypeQueryHandlerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly Mock<IFieldTypeQuerier> _fieldTypeQuerier = new();
+
+  public FieldTypeQueryHandlerTests()
+  {
+    _cancellationToken = default;
+  }
 
   [Fact(DisplayName = "ReadFieldType: it should return the field type found by Id or UniqueName.")]
   public async Task Given_FoundFieldType_When_Read_Then_Returned()

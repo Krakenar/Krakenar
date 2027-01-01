@@ -44,7 +44,7 @@ public class HttpsRedirectionE2ETests : E2ETests
   [Fact(DisplayName = "HTTP requests should redirect to HTTPS when the alternate host exposes an HTTPS port.")]
   public async Task Given_Http_When_AlternateHostApi_Then_RedirectedToHttps()
   {
-    using HttpClient httpClient = _alternateHost.Host.CreateClient(_alternateHost.Host.HttpBaseAddress, allowAutoRedirect: false);
+    using HttpClient httpClient = AlternateHost.CreateClient(_alternateHost.Host.HttpBaseAddress, allowAutoRedirect: false);
     Uri requestUri = new("/api", UriKind.Relative);
     using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
 
@@ -55,7 +55,7 @@ public class HttpsRedirectionE2ETests : E2ETests
     Assert.Equal(_alternateHost.Host.HttpsBaseAddress.Port, response.Headers.Location.Port);
     Assert.Equal("/api", response.Headers.Location.AbsolutePath);
 
-    using HttpClient httpsClient = _alternateHost.Host.CreateClient(_alternateHost.Host.HttpsBaseAddress);
+    using HttpClient httpsClient = AlternateHost.CreateClient(_alternateHost.Host.HttpsBaseAddress);
     using HttpResponseMessage httpsResponse = await httpsClient.GetAsync(response.Headers.Location);
     httpsResponse.EnsureSuccessStatusCode();
   }

@@ -14,6 +14,8 @@ namespace Krakenar.Web;
 [Trait(Traits.Category, Categories.Unit)]
 public class ExceptionHandlerTests
 {
+  private static readonly JsonSerializerOptions CamelCaseOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+
   [Fact(DisplayName = "TryHandleAsync: it should log an unexpected exception when ExposeErrorDetail is true.")]
   public async Task Given_UnexpectedExceptionAndErrorDetail_When_TryHandleAsync_Then_LoggedAsError()
   {
@@ -157,10 +159,7 @@ public class ExceptionHandlerTests
   private static async Task<ProblemDetails> ReadProblemDetailsAsync(HttpContext context)
   {
     context.Response.Body.Position = 0;
-    ProblemDetails? problemDetails = await JsonSerializer.DeserializeAsync<ProblemDetails>(context.Response.Body, new JsonSerializerOptions
-    {
-      PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-    });
+    ProblemDetails? problemDetails = await JsonSerializer.DeserializeAsync<ProblemDetails>(context.Response.Body, CamelCaseOptions);
     Assert.NotNull(problemDetails);
     return problemDetails;
   }

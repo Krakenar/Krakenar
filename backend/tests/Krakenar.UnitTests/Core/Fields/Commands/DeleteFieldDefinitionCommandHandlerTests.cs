@@ -10,7 +10,7 @@ namespace Krakenar.Core.Fields.Commands;
 [Trait(Traits.Category, Categories.Unit)]
 public class DeleteFieldDefinitionCommandHandlerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly DateTime _now = new(2026, 12, 18, 15, 0, 0, DateTimeKind.Utc);
   private readonly ActingParty _party = new(ActorId.System, Subject: null);
 
@@ -23,6 +23,7 @@ public class DeleteFieldDefinitionCommandHandlerTests
 
   public DeleteFieldDefinitionCommandHandlerTests()
   {
+    _cancellationToken = default;
     _handler = new DeleteFieldDefinitionCommandHandler(
       _applicationContext.Object,
       _contentTypeQuerier.Object,

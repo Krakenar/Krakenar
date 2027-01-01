@@ -10,7 +10,7 @@ namespace Krakenar.Core.Users.Queries;
 [Trait(Traits.Category, Categories.Unit)]
 public class ReadUserQueryHandlerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly Faker _faker = new();
 
   private readonly Mock<IApplicationContext> _applicationContext = new();
@@ -22,6 +22,7 @@ public class ReadUserQueryHandlerTests
 
   public ReadUserQueryHandlerTests()
   {
+    _cancellationToken = default;
     _handler = new ReadUserQueryHandler(_applicationContext.Object, _userQuerier.Object);
     _applicationContext.SetupGet(x => x.RequireUniqueEmail).Returns(false);
     _userQuerier.Setup(x => x.ReadAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync((UserDto?)null);

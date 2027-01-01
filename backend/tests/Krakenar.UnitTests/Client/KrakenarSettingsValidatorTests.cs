@@ -109,7 +109,7 @@ public class KrakenarSettingsValidatorTests : IDisposable
   [Fact(DisplayName = "Initialize: it should reject an invalid base URL from the environment.")]
   public void Given_InvalidEnvironmentBaseUrl_When_Initialize_Then_UrlValidator()
   {
-    _environment.Set("KRAKENAR_BASE_URL", "/api");
+    EnvironmentVariableScope.Set("KRAKENAR_BASE_URL", "/api");
 
     ValidationException exception = Assert.Throws<ValidationException>(() => KrakenarSettings.Initialize());
 
@@ -250,7 +250,11 @@ public class KrakenarSettingsValidatorTests : IDisposable
     Assert.Contains(exception.Errors, error => error.ErrorCode == "AuthenticationMethodValidator");
   }
 
-  public void Dispose() => _environment.Dispose();
+  public void Dispose()
+  {
+    _environment.Dispose();
+    GC.SuppressFinalize(this);
+  }
 
   private static IConfiguration BuildConfiguration(Dictionary<string, string?> values)
     => new ConfigurationBuilder().AddInMemoryCollection(values).Build();

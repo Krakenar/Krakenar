@@ -8,7 +8,12 @@ namespace Krakenar.Infrastructure.Events;
 [Trait(Traits.Category, Categories.Unit)]
 public class EventBusTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
+
+  public EventBusTests()
+  {
+    _cancellationToken = default;
+  }
 
   [Fact(DisplayName = "PublishAsync: it should complete when no handler is registered.")]
   public async Task Given_NoHandler_When_PublishAsync_Then_Completed()
@@ -191,7 +196,7 @@ public class EventBusTests
 
   private sealed class NonTaskRoleDeletedHandler
   {
-    public void HandleAsync(RoleDeleted @event, CancellationToken cancellationToken)
+    public static void HandleAsync(RoleDeleted @event, CancellationToken cancellationToken)
     {
     }
   }

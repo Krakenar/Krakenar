@@ -13,7 +13,7 @@ namespace Krakenar.Core.Sessions.Commands;
 [Trait(Traits.Category, Categories.Unit)]
 public class CreateSessionCommandHandlerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly Faker _faker = new();
 
   private readonly Mock<IApplicationContext> _applicationContext = new();
@@ -28,6 +28,7 @@ public class CreateSessionCommandHandlerTests
 
   public CreateSessionCommandHandlerTests()
   {
+    _cancellationToken = default;
     _handler = new CreateSessionCommandHandler(
       _applicationContext.Object,
       _passwordManager.Object,

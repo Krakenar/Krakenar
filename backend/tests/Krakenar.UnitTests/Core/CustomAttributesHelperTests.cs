@@ -13,7 +13,7 @@ public class CustomAttributesHelperTests
     Identifier firstKey = new(Key());
     Identifier secondKey = new(Key());
     CustomAttributeValue firstValue = new(_faker.Lorem.Sentence());
-    CustomAttributeValue secondValue = new(_faker.Random.Int().ToString());
+    CustomAttributeValue secondValue = new(_faker.Random.Int().ToString("D", CultureInfo.InvariantCulture));
     Dictionary<Identifier, CustomAttributeValue> left = new()
     {
       [firstKey] = firstValue,

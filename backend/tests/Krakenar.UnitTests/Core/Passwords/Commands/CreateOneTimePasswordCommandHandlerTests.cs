@@ -12,7 +12,7 @@ namespace Krakenar.Core.Passwords.Commands;
 [Trait(Traits.Category, Categories.Unit)]
 public class CreateOneTimePasswordCommandHandlerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
 
   private readonly Mock<IApplicationContext> _applicationContext = new();
   private readonly Mock<IOneTimePasswordQuerier> _oneTimePasswordQuerier = new();
@@ -26,6 +26,7 @@ public class CreateOneTimePasswordCommandHandlerTests
 
   public CreateOneTimePasswordCommandHandlerTests()
   {
+    _cancellationToken = default;
     _handler = new CreateOneTimePasswordCommandHandler(
       _applicationContext.Object,
       _oneTimePasswordQuerier.Object,
@@ -92,7 +93,7 @@ public class CreateOneTimePasswordCommandHandlerTests
       () => _handler.HandleAsync(new CreateOneTimePasswordCommand(payload), _cancellationToken));
 
     Assert.Contains(exception.Errors, e => e.PropertyName == "Length");
-    Assert.Contains(exception.Errors, e => e.PropertyName.StartsWith("ExpiresOn"));
+    Assert.Contains(exception.Errors, e => e.PropertyName.StartsWith("ExpiresOn", StringComparison.Ordinal));
     Assert.Contains(exception.Errors, e => e.PropertyName == "MaximumAttempts");
     Assert.Contains(exception.Errors, e => e.PropertyName.Contains("Key"));
     _oneTimePasswordRepository.Verify(x => x.SaveAsync(It.IsAny<OneTimePassword>(), It.IsAny<CancellationToken>()), Times.Never);

@@ -7,12 +7,13 @@ namespace Krakenar.Core.Dashboard.Queries;
 [Trait(Traits.Category, Categories.Unit)]
 public class GetDashboardStatisticsQueryHandlerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly Mock<IDashboardQuerier> _dashboardQuerier = new();
   private readonly GetDashboardStatisticsQueryHandler _handler;
 
   public GetDashboardStatisticsQueryHandlerTests()
   {
+    _cancellationToken = default;
     _handler = new GetDashboardStatisticsQueryHandler(_dashboardQuerier.Object);
   }
 

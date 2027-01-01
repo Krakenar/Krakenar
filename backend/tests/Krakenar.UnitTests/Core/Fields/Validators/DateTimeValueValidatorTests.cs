@@ -8,7 +8,7 @@ namespace Krakenar.Core.Fields.Validators;
 [Trait(Traits.Category, Categories.Unit)]
 public class DateTimeValueValidatorTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly FieldDefinition _field = new FieldDefinitionBuilder().WithUniqueName("PublishedOn").Build();
   private readonly DateTimeSettings _settings = new(
     minimumValue: new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc),
@@ -17,6 +17,7 @@ public class DateTimeValueValidatorTests
 
   public DateTimeValueValidatorTests()
   {
+    _cancellationToken = default;
     _validator = new(_field, _settings);
   }
 

@@ -50,7 +50,7 @@ internal sealed class SenderClient : KrakenarClient, ISenderService
 
     if (senders.Count > 1)
     {
-      throw TooManyResultsException<SenderDto>.ExpectedSingle(senders.Count);
+      throw TooManyResultsException.ExpectedSingle<SenderDto>(senders.Count);
     }
 
     return senders.Values.SingleOrDefault();

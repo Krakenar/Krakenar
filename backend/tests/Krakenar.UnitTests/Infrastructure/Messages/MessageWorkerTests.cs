@@ -11,7 +11,7 @@ namespace Krakenar.Infrastructure.Messages;
 [Collection(nameof(KrakenarActivityCollection))]
 public class MessageWorkerTests : IDisposable
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly Mock<IMessageQuerier> _messageQuerier = new();
   private readonly Mock<IMessageProcessor> _messageProcessor = new();
   private readonly ServiceProvider _serviceProvider;
@@ -19,6 +19,7 @@ public class MessageWorkerTests : IDisposable
 
   public MessageWorkerTests()
   {
+    _cancellationToken = default;
     IConfiguration configuration = new ConfigurationBuilder()
       .AddInMemoryCollection(new Dictionary<string, string?>
       {
@@ -41,6 +42,7 @@ public class MessageWorkerTests : IDisposable
   public void Dispose()
   {
     _serviceProvider.Dispose();
+    GC.SuppressFinalize(this);
   }
 
   [Fact(DisplayName = "ProcessAsync: it should process each due pending message.")]

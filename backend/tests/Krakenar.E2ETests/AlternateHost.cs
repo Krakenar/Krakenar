@@ -116,7 +116,7 @@ internal sealed class AlternateHost : IAsyncDisposable
     }
     startInfo.Environment["ASPNETCORE_ENVIRONMENT"] = "Development";
     startInfo.Environment["ASPNETCORE_URLS"] = $"{httpBaseAddress};{httpsBaseAddress}";
-    startInfo.Environment["ASPNETCORE_HTTPS_PORTS"] = httpsPort.ToString();
+    startInfo.Environment["ASPNETCORE_HTTPS_PORTS"] = httpsPort.ToString(CultureInfo.InvariantCulture);
 
     Process process;
     try
@@ -147,7 +147,7 @@ internal sealed class AlternateHost : IAsyncDisposable
     }
   }
 
-  public HttpClient CreateClient(Uri baseAddress, bool allowAutoRedirect = true)
+  public static HttpClient CreateClient(Uri baseAddress, bool allowAutoRedirect = true)
   {
     HttpClientHandler handler = new()
     {

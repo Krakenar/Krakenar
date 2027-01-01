@@ -7,7 +7,7 @@ namespace Krakenar.Core.Fields;
 [Trait(Traits.Category, Categories.Unit)]
 public class FieldManagerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly UniqueNameSettings _uniqueNameSettings = new();
 
   private readonly Mock<IApplicationContext> _applicationContext = new();
@@ -18,6 +18,7 @@ public class FieldManagerTests
 
   public FieldManagerTests()
   {
+    _cancellationToken = default;
     _manager = new FieldManager(_applicationContext.Object, _fieldTypeQuerier.Object, _fieldTypeRepository.Object);
   }
 

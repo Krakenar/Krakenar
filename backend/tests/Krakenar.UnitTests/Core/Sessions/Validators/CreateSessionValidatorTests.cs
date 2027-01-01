@@ -44,7 +44,7 @@ public class CreateSessionValidatorTests
       CustomAttributes = { [string.Empty] = _faker.Lorem.Word() }
     };
 
-    Assert.Contains(_validator.Validate(payload).Errors, error => error.PropertyName.StartsWith("CustomAttributes"));
+    Assert.Contains(_validator.Validate(payload).Errors, error => error.PropertyName.StartsWith("CustomAttributes", StringComparison.Ordinal));
   }
 
   [Fact(DisplayName = "It should accept an empty custom attribute list.")]

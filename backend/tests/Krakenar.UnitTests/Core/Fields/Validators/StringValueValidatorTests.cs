@@ -8,13 +8,14 @@ namespace Krakenar.Core.Fields.Validators;
 [Trait(Traits.Category, Categories.Unit)]
 public class StringValueValidatorTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly FieldDefinition _field = new FieldDefinitionBuilder().WithUniqueName("Title").Build();
   private readonly StringSettings _settings = new(minimumLength: 3, maximumLength: 5, pattern: "^[a-z]+$");
   private readonly StringValueValidator _validator;
 
   public StringValueValidatorTests()
   {
+    _cancellationToken = default;
     _validator = new(_field, _settings);
   }
 

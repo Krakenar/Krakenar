@@ -8,7 +8,7 @@ namespace Krakenar.Core.Realms;
 [Trait(Traits.Category, Categories.Unit)]
 public class RealmManagerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly Faker _faker = new();
 
   private readonly Mock<IRealmQuerier> _realmQuerier = new();
@@ -17,6 +17,7 @@ public class RealmManagerTests
 
   public RealmManagerTests()
   {
+    _cancellationToken = default;
     _manager = new RealmManager(_realmQuerier.Object, _realmRepository.Object);
   }
 

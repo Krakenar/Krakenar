@@ -12,7 +12,7 @@ namespace Krakenar.Core.Contents;
 [Trait(Traits.Category, Categories.Unit)]
 public class ContentManagerFieldValueTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
 
   private readonly Mock<IApplicationContext> _applicationContext = new();
   private readonly Mock<IContentQuerier> _contentQuerier = new();
@@ -24,6 +24,7 @@ public class ContentManagerFieldValueTests
 
   public ContentManagerFieldValueTests()
   {
+    _cancellationToken = default;
     _manager = new ContentManager(
       _applicationContext.Object,
       _contentQuerier.Object,

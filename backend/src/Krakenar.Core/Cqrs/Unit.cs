@@ -2,7 +2,7 @@
 
 public readonly struct Unit
 {
-  public static readonly Unit Value = new();
+  public static readonly Unit Value;
 
   public static Task<Unit> CompletedTask => Task.FromResult(Value);
 

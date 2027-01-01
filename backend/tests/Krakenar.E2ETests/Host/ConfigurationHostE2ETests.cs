@@ -19,7 +19,7 @@ public class ConfigurationHostE2ETests : E2ETests
   {
     Assert.NotNull(KrakenarSettings.Basic);
 
-    using HttpClient httpClient = _configurationHost.Host.CreateClient(_configurationHost.Host.HttpsBaseAddress);
+    using HttpClient httpClient = AlternateHost.CreateClient(_configurationHost.Host.HttpsBaseAddress);
     Uri requestUri = new("/api/configuration", UriKind.Relative);
     using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
     request.Headers.Authorization = new AuthenticationHeaderValue(Schemes.Basic, KrakenarSettings.Basic.Encode());
@@ -34,7 +34,7 @@ public class ConfigurationHostE2ETests : E2ETests
   [Fact(DisplayName = "Swagger should be unavailable when it is disabled.")]
   public async Task Given_SwaggerDisabled_When_Get_Then_NotFound()
   {
-    using HttpClient httpClient = _configurationHost.Host.CreateClient(_configurationHost.Host.HttpsBaseAddress, allowAutoRedirect: false);
+    using HttpClient httpClient = AlternateHost.CreateClient(_configurationHost.Host.HttpsBaseAddress, allowAutoRedirect: false);
     Uri requestUri = new("/swagger/index.html", UriKind.Relative);
     using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
 
@@ -48,7 +48,7 @@ public class ConfigurationHostE2ETests : E2ETests
   [Fact(DisplayName = "Custom admin title and version should be returned by the API index.")]
   public async Task Given_CustomTitleAndVersion_When_Index_Then_ApiVersion()
   {
-    using HttpClient httpClient = _configurationHost.Host.CreateClient(_configurationHost.Host.HttpsBaseAddress);
+    using HttpClient httpClient = AlternateHost.CreateClient(_configurationHost.Host.HttpsBaseAddress);
     Uri requestUri = new("/api", UriKind.Relative);
     using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
 
@@ -64,7 +64,7 @@ public class ConfigurationHostE2ETests : E2ETests
   [Fact(DisplayName = "Custom admin base path should serve the frontend application.")]
   public async Task Given_CustomBasePath_When_Get_Then_SpaReturned()
   {
-    using HttpClient httpClient = _configurationHost.Host.CreateClient(_configurationHost.Host.HttpsBaseAddress);
+    using HttpClient httpClient = AlternateHost.CreateClient(_configurationHost.Host.HttpsBaseAddress);
     Uri requestUri = new("/console", UriKind.Relative);
     using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
 
@@ -81,7 +81,7 @@ public class ConfigurationHostE2ETests : E2ETests
   [Fact(DisplayName = "404 responses should redirect to the custom admin base path.")]
   public async Task Given_CustomBasePath_When_NotFound_Then_Redirected()
   {
-    using HttpClient httpClient = _configurationHost.Host.CreateClient(_configurationHost.Host.HttpsBaseAddress, allowAutoRedirect: false);
+    using HttpClient httpClient = AlternateHost.CreateClient(_configurationHost.Host.HttpsBaseAddress, allowAutoRedirect: false);
     Uri requestUri = new("/missing?foo=bar", UriKind.Relative);
     using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
 
@@ -93,7 +93,7 @@ public class ConfigurationHostE2ETests : E2ETests
   [Fact(DisplayName = "CORS should allow any origin when AllowAnyOrigin is enabled.")]
   public async Task Given_AllowAnyOrigin_When_Get_Then_CorsHeadersPresent()
   {
-    using HttpClient httpClient = _configurationHost.Host.CreateClient(_configurationHost.Host.HttpsBaseAddress);
+    using HttpClient httpClient = AlternateHost.CreateClient(_configurationHost.Host.HttpsBaseAddress);
     Uri requestUri = new("/api", UriKind.Relative);
     using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
     request.Headers.TryAddWithoutValidation("Origin", "https://anywhere.example");
@@ -107,7 +107,7 @@ public class ConfigurationHostE2ETests : E2ETests
   [Fact(DisplayName = "CORS preflight should allow any origin when AllowAnyOrigin is enabled.")]
   public async Task Given_AllowAnyOrigin_When_Preflight_Then_CorsHeadersPresent()
   {
-    using HttpClient httpClient = _configurationHost.Host.CreateClient(_configurationHost.Host.HttpsBaseAddress);
+    using HttpClient httpClient = AlternateHost.CreateClient(_configurationHost.Host.HttpsBaseAddress);
     Uri requestUri = new("/api", UriKind.Relative);
     using HttpRequestMessage request = new(HttpMethod.Options, requestUri);
     request.Headers.TryAddWithoutValidation("Origin", "https://anywhere.example");

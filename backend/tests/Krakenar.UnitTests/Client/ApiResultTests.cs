@@ -3,11 +3,16 @@
 [Trait(Traits.Category, Categories.Unit)]
 public class ApiResultTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly JsonSerializerOptions _serializerOptions = new()
   {
     PropertyNamingPolicy = JsonNamingPolicy.CamelCase
   };
+
+  public ApiResultTests()
+  {
+    _cancellationToken = default;
+  }
 
   [Fact(DisplayName = "CreateAsync: it should deserialize the value and copy response metadata on success.")]
   public async Task Given_SuccessJson_When_CreateAsync_Then_ValueAndMetadata()
@@ -21,7 +26,7 @@ public class ApiResultTests
     };
     response.Headers.TryAddWithoutValidation("X-Request-Id", ["abc", "def"]);
 
-    ApiResult<RealmPayload> result = await ApiResult<RealmPayload>.CreateAsync(response, _serializerOptions, _cancellationToken);
+    ApiResult<RealmPayload> result = await ApiResult.CreateAsync<RealmPayload>(response, _serializerOptions, _cancellationToken);
 
     Assert.Equal(HttpStatusCode.OK, result.StatusCode);
     Assert.True(result.IsSuccessStatusCode);
@@ -52,7 +57,7 @@ public class ApiResultTests
         "application/problem+json")
     };
 
-    ApiResult<RealmPayload> result = await ApiResult<RealmPayload>.CreateAsync(response, _serializerOptions, _cancellationToken);
+    ApiResult<RealmPayload> result = await ApiResult.CreateAsync<RealmPayload>(response, _serializerOptions, _cancellationToken);
 
     Assert.Equal(HttpStatusCode.NotFound, result.StatusCode);
     Assert.False(result.IsSuccessStatusCode);
@@ -82,8 +87,8 @@ public class ApiResultTests
       failure.Content = new StringContent(body, Encoding.UTF8, "application/json");
     }
 
-    ApiResult<RealmPayload> successResult = await ApiResult<RealmPayload>.CreateAsync(success, _serializerOptions, _cancellationToken);
-    ApiResult<RealmPayload> failureResult = await ApiResult<RealmPayload>.CreateAsync(failure, _serializerOptions, _cancellationToken);
+    ApiResult<RealmPayload> successResult = await ApiResult.CreateAsync<RealmPayload>(success, _serializerOptions, _cancellationToken);
+    ApiResult<RealmPayload> failureResult = await ApiResult.CreateAsync<RealmPayload>(failure, _serializerOptions, _cancellationToken);
 
     Assert.Null(successResult.Value);
     Assert.Null(successResult.ProblemDetails);
@@ -107,9 +112,9 @@ public class ApiResultTests
       Content = new ThrowingHttpContent()
     };
 
-    ApiResult<RealmPayload> invalidSuccessResult = await ApiResult<RealmPayload>.CreateAsync(invalidSuccess, _serializerOptions, _cancellationToken);
-    ApiResult<RealmPayload> invalidFailureResult = await ApiResult<RealmPayload>.CreateAsync(invalidFailure, _serializerOptions, _cancellationToken);
-    ApiResult<RealmPayload> unreadableResult = await ApiResult<RealmPayload>.CreateAsync(unreadable, _serializerOptions, _cancellationToken);
+    ApiResult<RealmPayload> invalidSuccessResult = await ApiResult.CreateAsync<RealmPayload>(invalidSuccess, _serializerOptions, _cancellationToken);
+    ApiResult<RealmPayload> invalidFailureResult = await ApiResult.CreateAsync<RealmPayload>(invalidFailure, _serializerOptions, _cancellationToken);
+    ApiResult<RealmPayload> unreadableResult = await ApiResult.CreateAsync<RealmPayload>(unreadable, _serializerOptions, _cancellationToken);
 
     Assert.Equal("{not-json", invalidSuccessResult.Content);
     Assert.Null(invalidSuccessResult.Value);
@@ -126,7 +131,7 @@ public class ApiResultTests
       Content = new StringContent("""{"Id":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","UniqueSlug":"acme"}""", Encoding.UTF8, "application/json")
     };
 
-    ApiResult<RealmPayload> result = await ApiResult<RealmPayload>.CreateAsync(response, _cancellationToken);
+    ApiResult<RealmPayload> result = await ApiResult.CreateAsync<RealmPayload>(response, _cancellationToken);
 
     Assert.NotNull(result.Value);
     Assert.Equal(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"), result.Value.Id);

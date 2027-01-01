@@ -9,8 +9,13 @@ namespace Krakenar.Core.Senders.Queries;
 [Trait(Traits.Category, Categories.Unit)]
 public class SenderQueryHandlerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly Mock<ISenderQuerier> _senderQuerier = new();
+
+  public SenderQueryHandlerTests()
+  {
+    _cancellationToken = default;
+  }
 
   [Fact(DisplayName = "ReadSender: it should return the sender found by Id and/or Kind.")]
   public async Task Given_FoundSender_When_Read_Then_Returned()

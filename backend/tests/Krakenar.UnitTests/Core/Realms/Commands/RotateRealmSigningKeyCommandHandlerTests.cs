@@ -12,7 +12,7 @@ namespace Krakenar.Core.Realms.Commands;
 [Trait(Traits.Category, Categories.Unit)]
 public class RotateRealmSigningKeyCommandHandlerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly Faker _faker = new();
 
   private readonly Mock<IApplicationContext> _applicationContext = new();
@@ -27,6 +27,7 @@ public class RotateRealmSigningKeyCommandHandlerTests
 
   public RotateRealmSigningKeyCommandHandlerTests()
   {
+    _cancellationToken = default;
     _handler = new RotateRealmSigningKeyCommandHandler(
       _applicationContext.Object,
       _encryptionManager.Object,

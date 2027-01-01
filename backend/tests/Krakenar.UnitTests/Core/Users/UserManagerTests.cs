@@ -9,7 +9,7 @@ namespace Krakenar.Core.Users;
 [Trait(Traits.Category, Categories.Unit)]
 public class UserManagerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
 
   private readonly Mock<IApplicationContext> _applicationContext = new();
   private readonly Mock<IPasswordManager> _passwordManager = new();
@@ -20,6 +20,7 @@ public class UserManagerTests
 
   public UserManagerTests()
   {
+    _cancellationToken = default;
     _manager = new UserManager(
       _applicationContext.Object,
       _passwordManager.Object,

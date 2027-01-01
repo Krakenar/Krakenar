@@ -14,7 +14,7 @@ public sealed class Role : AggregateRoot, IEntityProvider
   public RealmId? RealmId => Id.RealmId;
   public Guid EntityId => Id.EntityId;
 
-  private UniqueName? _uniqueName = null;
+  private UniqueName? _uniqueName;
   public UniqueName UniqueName => _uniqueName ?? throw new InvalidOperationException("The role has not been initialized.");
   public DisplayName? DisplayName { get; private set; }
   public Description? Description { get; private set; }

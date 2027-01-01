@@ -91,7 +91,7 @@ public class CreateTokenValidatorTests
     ValidationResult result = _validator.Validate(payload);
 
     Assert.False(result.IsValid);
-    Assert.Contains(result.Errors, e => e.PropertyName.StartsWith(nameof(CreateTokenPayload.Email)));
+    Assert.Contains(result.Errors, e => e.PropertyName.StartsWith(nameof(CreateTokenPayload.Email), StringComparison.Ordinal));
   }
 
   [Fact(DisplayName = "Validate: it should fail when any Claim in Claims is invalid.")]
@@ -105,7 +105,7 @@ public class CreateTokenValidatorTests
     ValidationResult result = _validator.Validate(payload);
 
     Assert.False(result.IsValid);
-    Assert.Contains(result.Errors, e => e.PropertyName.StartsWith(nameof(CreateTokenPayload.Claims)));
+    Assert.Contains(result.Errors, e => e.PropertyName.StartsWith(nameof(CreateTokenPayload.Claims), StringComparison.Ordinal));
   }
 
   [Theory(DisplayName = "Validate: it should fail when Algorithm is not permitted.")]

@@ -11,7 +11,7 @@ namespace Krakenar.Core.ApiKeys.Commands;
 [Trait(Traits.Category, Categories.Unit)]
 public class ApiKeyRoleCommandHandlerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
 
   private readonly Mock<IApiKeyQuerier> _apiKeyQuerier = new();
   private readonly Mock<IApiKeyRepository> _apiKeyRepository = new();
@@ -25,6 +25,7 @@ public class ApiKeyRoleCommandHandlerTests
 
   public ApiKeyRoleCommandHandlerTests()
   {
+    _cancellationToken = default;
     _assignHandler = new AssignApiKeyRoleCommandHandler(
       _apiKeyQuerier.Object,
       _apiKeyRepository.Object,

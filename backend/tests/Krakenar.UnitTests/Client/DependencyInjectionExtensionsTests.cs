@@ -160,7 +160,11 @@ public class DependencyInjectionExtensionsTests : IDisposable
     AssertRegisteredClients(services, provider);
   }
 
-  public void Dispose() => _environment.Dispose();
+  public void Dispose()
+  {
+    _environment.Dispose();
+    GC.SuppressFinalize(this);
+  }
 
   private static IConfiguration BuildConfiguration(Dictionary<string, string?> values)
     => new ConfigurationBuilder().AddInMemoryCollection(values).Build();

@@ -7,7 +7,12 @@ namespace Krakenar.Core.Cqrs;
 [Trait(Traits.Category, Categories.Unit)]
 public class QueryBusTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
+
+  public QueryBusTests()
+  {
+    _cancellationToken = default;
+  }
 
   [Fact(DisplayName = "ExecuteAsync: it should return the handler result.")]
   public async Task Given_Handler_When_ExecuteAsync_Then_ResultReturned()
@@ -188,7 +193,7 @@ public class QueryBusTests
 
   private sealed class NonTaskPingQueryHandler
   {
-    public string HandleAsync(PingQuery query, CancellationToken cancellationToken) => query.Value;
+    public static string HandleAsync(PingQuery query, CancellationToken cancellationToken) => query.Value;
   }
 
   private sealed class TestableQueryBus : QueryBus

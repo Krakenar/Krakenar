@@ -10,13 +10,13 @@ public sealed class SelectValueValidator : IFieldValueValidator
 
   public SelectValueValidator(FieldDefinition fieldDefinition, SelectSettings settings)
   {
-    _customState = FieldSettingsState<SelectSettings>.Create(fieldDefinition, settings);
+    _customState = FieldSettingsState.Create<SelectSettings>(fieldDefinition, settings);
     _settings = settings;
   }
 
-  public Task<ValidationResult> ValidateAsync(FieldValue field, CancellationToken cancellationToken)
+  public Task<ValidationResult> ValidateAsync(FieldValue fieldValue, CancellationToken cancellationToken)
   {
-    string attemptedValue = field.Value;
+    string attemptedValue = fieldValue.Value;
     IReadOnlyCollection<string>? values = null;
     try
     {

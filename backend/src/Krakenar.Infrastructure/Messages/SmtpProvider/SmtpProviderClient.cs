@@ -57,8 +57,8 @@ internal sealed class SmtpProviderClient : IMessageClient
       return new Dictionary<string, string>
       {
         ["Response"] = result.ResponseText,
-        ["AcceptedRecipients"] = result.AcceptedRecipients.Count.ToString(),
-        ["RejectedRecipients"] = result.RejectedRecipients.Count.ToString()
+        ["AcceptedRecipients"] = result.AcceptedRecipients.Count.ToString("D", CultureInfo.InvariantCulture),
+        ["RejectedRecipients"] = result.RejectedRecipients.Count.ToString("D", CultureInfo.InvariantCulture)
       }.AsReadOnly();
     }
     catch (OperationCanceledException exception) when (timeoutCancellation.IsCancellationRequested && !cancellationToken.IsCancellationRequested)

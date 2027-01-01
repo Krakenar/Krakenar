@@ -20,7 +20,7 @@ public sealed class Sender : AggregateRoot, IEntityProvider
   public SenderKind Kind { get; private set; }
   public bool IsDefault { get; private set; }
 
-  private Email? _email = null;
+  private Email? _email;
   public Email Email
   {
     get
@@ -32,7 +32,7 @@ public sealed class Sender : AggregateRoot, IEntityProvider
       return _email ?? throw new InvalidOperationException("The sender has not been initialized.");
     }
   }
-  private Phone? _phone = null;
+  private Phone? _phone;
   public Phone Phone
   {
     get
@@ -48,7 +48,7 @@ public sealed class Sender : AggregateRoot, IEntityProvider
   public Description? Description { get; private set; }
 
   public SenderProvider Provider { get; private set; }
-  private SenderSettings? _settings = null;
+  private SenderSettings? _settings;
   public SenderSettings Settings => _settings ?? throw new InvalidOperationException("The sender has not been initialized.");
 
   public Sender() : base()

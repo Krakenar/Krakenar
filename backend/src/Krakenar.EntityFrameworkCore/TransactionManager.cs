@@ -6,7 +6,7 @@ namespace Krakenar.EntityFrameworkCore;
 internal sealed class TransactionManager : IAsyncDisposable, ITransactionManager
 {
   private readonly KrakenarContext _krakenar;
-  private IDbContextTransaction? _transaction = null;
+  private IDbContextTransaction? _transaction;
 
   public TransactionManager(KrakenarContext context)
   {

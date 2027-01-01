@@ -11,6 +11,8 @@ public abstract class TooManyResultsException : Exception
     Data["ExpectedCount"] = expectedCount;
     Data["ActualCount"] = actualCount;
   }
+
+  public static TooManyResultsException<T> ExpectedSingle<T>(int actualCount) => new(expectedCount: 1, actualCount);
 }
 
 public sealed class TooManyResultsException<T> : TooManyResultsException
@@ -19,6 +21,4 @@ public sealed class TooManyResultsException<T> : TooManyResultsException
     : base(typeof(T), expectedCount, actualCount)
   {
   }
-
-  public static TooManyResultsException<T> ExpectedSingle(int actualCount) => new(expectedCount: 1, actualCount);
 }

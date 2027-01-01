@@ -6,7 +6,7 @@ namespace Krakenar.Core.Templates;
 [Trait(Traits.Category, Categories.Unit)]
 public class TemplateManagerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly UniqueNameSettings _uniqueNameSettings = new();
 
   private readonly Mock<IApplicationContext> _applicationContext = new();
@@ -17,6 +17,7 @@ public class TemplateManagerTests
 
   public TemplateManagerTests()
   {
+    _cancellationToken = default;
     _manager = new TemplateManager(_applicationContext.Object, _templateQuerier.Object, _templateRepository.Object);
   }
 

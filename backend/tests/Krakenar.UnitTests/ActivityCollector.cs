@@ -31,5 +31,9 @@ internal sealed class ActivityCollector : IDisposable
     return Assert.Single(_activities, activity => activity.OperationName == operationName);
   }
 
-  public void Dispose() => _listener.Dispose();
+  public void Dispose()
+  {
+    _listener.Dispose();
+    GC.SuppressFinalize(this);
+  }
 }

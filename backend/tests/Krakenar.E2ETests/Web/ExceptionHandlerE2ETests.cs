@@ -259,7 +259,7 @@ public class ExceptionHandlerE2ETests : E2ETests
 
     try
     {
-      using HttpClient httpClient = _alternateHost.Host.CreateClient(_alternateHost.Host.HttpsBaseAddress);
+      using HttpClient httpClient = AlternateHost.CreateClient(_alternateHost.Host.HttpsBaseAddress);
       Uri requestUri = new("/api/languages/default", UriKind.Relative);
       using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
       request.Headers.Authorization = new AuthenticationHeaderValue(Schemes.Basic, KrakenarSettings.Basic.Encode());

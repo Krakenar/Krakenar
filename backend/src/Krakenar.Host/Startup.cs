@@ -61,7 +61,7 @@ internal sealed class Startup : StartupBase
       Configure(application);
     }
   }
-  public void Configure(WebApplication application)
+  public static void Configure(WebApplication application)
   {
     application.UseForwardedHeaders();
     application.UseKrakenarHsts();

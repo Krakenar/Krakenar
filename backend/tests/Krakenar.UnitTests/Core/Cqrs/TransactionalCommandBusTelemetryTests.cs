@@ -7,8 +7,13 @@ namespace Krakenar.Core.Cqrs;
 [Collection(nameof(KrakenarActivityCollection))]
 public class TransactionalCommandBusTelemetryTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly Mock<ITransactionManager> _transactionManager = new();
+
+  public TransactionalCommandBusTelemetryTests()
+  {
+    _cancellationToken = default;
+  }
 
   [Fact(DisplayName = "ExecuteAsync: it should emit a single command span covering the transaction.")]
   public async Task Given_Handler_When_ExecuteAsync_Then_SingleCommandSpanEmitted()

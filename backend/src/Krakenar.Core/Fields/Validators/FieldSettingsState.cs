@@ -1,7 +1,13 @@
 ﻿namespace Krakenar.Core.Fields.Validators;
 
-public record FieldSettingsState<T>(Guid? Id, string? Name, T Settings) : FieldDefinitionState(Id, Name)
+public abstract record FieldSettingsState : FieldDefinitionState
 {
-  public static FieldSettingsState<T> Create(FieldDefinition fieldDefinition, T settings)
+  protected FieldSettingsState(Guid? id, string? name) : base(id, name)
+  {
+  }
+
+  public static FieldSettingsState<T> Create<T>(FieldDefinition fieldDefinition, T settings)
     => new(fieldDefinition.Id, fieldDefinition.UniqueName.Value, settings);
 }
+
+public record FieldSettingsState<T>(Guid? Id, string? Name, T Settings) : FieldSettingsState(Id, Name);

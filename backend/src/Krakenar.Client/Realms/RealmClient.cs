@@ -50,7 +50,7 @@ internal sealed class RealmClient : KrakenarClient, IRealmService
 
     if (realms.Count > 1)
     {
-      throw TooManyResultsException<RealmDto>.ExpectedSingle(realms.Count);
+      throw TooManyResultsException.ExpectedSingle<RealmDto>(realms.Count);
     }
 
     return realms.Values.SingleOrDefault();

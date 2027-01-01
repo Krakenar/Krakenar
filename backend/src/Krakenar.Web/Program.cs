@@ -1,6 +1,6 @@
-namespace Krakenar.Web;
+﻿namespace Krakenar.Web;
 
-internal class Program
+internal sealed class Program
 {
   public static void Main(string[] args)
   {

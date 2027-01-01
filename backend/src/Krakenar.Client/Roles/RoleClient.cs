@@ -50,7 +50,7 @@ internal sealed class RoleClient : KrakenarClient, IRoleService
 
     if (roles.Count > 1)
     {
-      throw TooManyResultsException<RoleDto>.ExpectedSingle(roles.Count);
+      throw TooManyResultsException.ExpectedSingle<RoleDto>(roles.Count);
     }
 
     return roles.Values.SingleOrDefault();

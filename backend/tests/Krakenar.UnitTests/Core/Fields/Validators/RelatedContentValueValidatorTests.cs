@@ -10,7 +10,7 @@ namespace Krakenar.Core.Fields.Validators;
 [Trait(Traits.Category, Categories.Unit)]
 public class RelatedContentValueValidatorTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly Guid _expectedContentTypeId = Guid.NewGuid();
   private readonly FieldDefinition _field = new FieldDefinitionBuilder().WithUniqueName("Author").Build();
   private readonly Mock<IContentQuerier> _contentQuerier = new();
@@ -19,6 +19,7 @@ public class RelatedContentValueValidatorTests
 
   public RelatedContentValueValidatorTests()
   {
+    _cancellationToken = default;
     _settings = new(_expectedContentTypeId);
     _validator = new(_contentQuerier.Object, _field, _settings);
   }

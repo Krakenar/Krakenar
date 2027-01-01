@@ -4,6 +4,7 @@ using Krakenar.Contracts.Roles;
 using Krakenar.Contracts.Sessions;
 using Krakenar.Contracts.Users;
 using Logitar.Security.Claims;
+using System.Globalization;
 
 namespace Krakenar.Web.Extensions;
 
@@ -44,17 +45,17 @@ internal static class ClaimsExtensions
     if (user.Address is not null)
     {
       identity.AddClaim(user.Address.CreateClaim(Rfc7519ClaimNames.Address));
-      identity.AddClaim(new(OtherClaimNames.IsAddressVerified, user.Address.IsVerified.ToString().ToLower(), ClaimValueTypes.Boolean));
+      identity.AddClaim(new(OtherClaimNames.IsAddressVerified, user.Address.IsVerified.ToString().ToLowerInvariant(), ClaimValueTypes.Boolean));
     }
     if (user.Email is not null)
     {
       identity.AddClaim(new(Rfc7519ClaimNames.EmailAddress, user.Email.Address));
-      identity.AddClaim(new(Rfc7519ClaimNames.IsEmailVerified, user.Email.IsVerified.ToString().ToLower(), ClaimValueTypes.Boolean));
+      identity.AddClaim(new(Rfc7519ClaimNames.IsEmailVerified, user.Email.IsVerified.ToString().ToLowerInvariant(), ClaimValueTypes.Boolean));
     }
     if (user.Phone is not null)
     {
       identity.AddClaim(new(Rfc7519ClaimNames.PhoneNumber, user.Phone.E164Formatted));
-      identity.AddClaim(new(Rfc7519ClaimNames.IsPhoneVerified, user.Phone.IsVerified.ToString().ToLower(), ClaimValueTypes.Boolean));
+      identity.AddClaim(new(Rfc7519ClaimNames.IsPhoneVerified, user.Phone.IsVerified.ToString().ToLowerInvariant(), ClaimValueTypes.Boolean));
     }
 
     if (user.FullName is not null)
@@ -83,11 +84,11 @@ internal static class ClaimsExtensions
 
     if (user.Birthdate.HasValue)
     {
-      identity.AddClaim(new(Rfc7519ClaimNames.Birthdate, user.Birthdate.Value.ToString("yyyy-MM-dd")));
+      identity.AddClaim(new(Rfc7519ClaimNames.Birthdate, user.Birthdate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
     }
     if (user.Gender is not null)
     {
-      identity.AddClaim(new(Rfc7519ClaimNames.Gender, user.Gender.ToLower()));
+      identity.AddClaim(new(Rfc7519ClaimNames.Gender, user.Gender.ToLowerInvariant()));
     }
     if (user.Locale is not null)
     {

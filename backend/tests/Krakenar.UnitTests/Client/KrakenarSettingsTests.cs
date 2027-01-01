@@ -70,10 +70,10 @@ public class KrakenarSettingsTests : IDisposable
       ["Krakenar:Realm"] = "config-realm",
       ["Krakenar:Subject"] = "config-subject"
     });
-    _environment.Set("KRAKENAR_BASE_URL", "https://env.test");
-    _environment.Set("KRAKENAR_API_KEY", "env-key");
-    _environment.Set("KRAKENAR_REALM", "env-realm");
-    _environment.Set("KRAKENAR_SUBJECT", "env-subject");
+    EnvironmentVariableScope.Set("KRAKENAR_BASE_URL", "https://env.test");
+    EnvironmentVariableScope.Set("KRAKENAR_API_KEY", "env-key");
+    EnvironmentVariableScope.Set("KRAKENAR_REALM", "env-realm");
+    EnvironmentVariableScope.Set("KRAKENAR_SUBJECT", "env-subject");
 
     KrakenarSettings settings = KrakenarSettings.Initialize(configuration);
 
@@ -86,8 +86,8 @@ public class KrakenarSettingsTests : IDisposable
   [Fact(DisplayName = "Initialize: it should create basic credentials when both environment username and password are set.")]
   public void Given_BasicEnvironment_When_Initialize_Then_CredentialsCreated()
   {
-    _environment.Set("KRAKENAR_BASIC_USERNAME", "ada");
-    _environment.Set("KRAKENAR_BASIC_PASSWORD", "secret");
+    EnvironmentVariableScope.Set("KRAKENAR_BASIC_USERNAME", "ada");
+    EnvironmentVariableScope.Set("KRAKENAR_BASIC_PASSWORD", "secret");
 
     KrakenarSettings settings = KrakenarSettings.Initialize();
 
@@ -99,7 +99,7 @@ public class KrakenarSettingsTests : IDisposable
   [Fact(DisplayName = "Initialize: it should keep bearer authentication from the environment.")]
   public void Given_BearerEnvironment_When_Initialize_Then_Bearer()
   {
-    _environment.Set("KRAKENAR_BEARER_TOKEN", "env-token");
+    EnvironmentVariableScope.Set("KRAKENAR_BEARER_TOKEN", "env-token");
 
     KrakenarSettings settings = KrakenarSettings.Initialize();
 
@@ -111,8 +111,8 @@ public class KrakenarSettingsTests : IDisposable
   [InlineData(null, "secret")]
   public void Given_IncompleteBasicEnvironment_When_Initialize_Then_BasicUnchanged(string? username, string? password)
   {
-    _environment.Set("KRAKENAR_BASIC_USERNAME", username);
-    _environment.Set("KRAKENAR_BASIC_PASSWORD", password);
+    EnvironmentVariableScope.Set("KRAKENAR_BASIC_USERNAME", username);
+    EnvironmentVariableScope.Set("KRAKENAR_BASIC_PASSWORD", password);
 
     KrakenarSettings settings = KrakenarSettings.Initialize();
 
@@ -174,7 +174,11 @@ public class KrakenarSettingsTests : IDisposable
     Assert.Contains(exception.Errors, error => error.ErrorCode == "AuthenticationMethodValidator");
   }
 
-  public void Dispose() => _environment.Dispose();
+  public void Dispose()
+  {
+    _environment.Dispose();
+    GC.SuppressFinalize(this);
+  }
 
   private static IConfiguration BuildConfiguration(Dictionary<string, string?> values)
     => new ConfigurationBuilder().AddInMemoryCollection(values).Build();

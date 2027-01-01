@@ -14,7 +14,7 @@ namespace Krakenar.Core.Senders.Commands;
 [Trait(Traits.Category, Categories.Unit)]
 public class UpdateSenderCommandHandlerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly DateTime _now = new(2026, 12, 11, 20, 0, 0, DateTimeKind.Utc);
   private readonly ActingParty _party = new(ActorId.System, Subject: null);
 
@@ -28,6 +28,7 @@ public class UpdateSenderCommandHandlerTests
 
   public UpdateSenderCommandHandlerTests()
   {
+    _cancellationToken = default;
     _handler = new UpdateSenderCommandHandler(
       _applicationContext.Object,
       _permissionService.Object,

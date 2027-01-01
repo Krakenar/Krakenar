@@ -8,8 +8,13 @@ namespace Krakenar.Core.Cqrs;
 [Trait(Traits.Category, Categories.Unit)]
 public class TransactionalCommandBusTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly Mock<ITransactionManager> _transactionManager = new();
+
+  public TransactionalCommandBusTests()
+  {
+    _cancellationToken = default;
+  }
 
   [Fact(DisplayName = "ExecuteAsync: it should commit the transaction and return the handler result.")]
   public async Task Given_HandlerSuccess_When_ExecuteAsync_Then_Committed()

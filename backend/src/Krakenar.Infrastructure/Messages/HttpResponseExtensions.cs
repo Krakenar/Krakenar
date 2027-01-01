@@ -6,7 +6,7 @@ internal static class HttpResponseExtensions
   {
     Dictionary<string, string> data = new(capacity: 8);
 
-    data["StatusCode"] = ((int)response.StatusCode).ToString();
+    data["StatusCode"] = ((int)response.StatusCode).ToString("D", CultureInfo.InvariantCulture);
     data["StatusText"] = response.StatusCode.ToString();
     data["IsSuccessStatusCode"] = response.IsSuccessStatusCode.ToString();
 
