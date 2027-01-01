@@ -12,7 +12,7 @@ internal sealed class SendGridClient : MessageClient, IMessageClient
 
   private readonly IEncryptionManager _encryptionManager;
 
-  public SendGridClient(HttpClient httpClient, IEncryptionManager encryptionManager) : base(httpClient)
+  public SendGridClient(IEncryptionManager encryptionManager, HttpClient httpClient) : base(httpClient)
   {
     _encryptionManager = encryptionManager;
   }

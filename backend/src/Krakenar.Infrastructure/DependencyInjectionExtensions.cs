@@ -40,14 +40,14 @@ public static class DependencyInjectionExtensions
       .AddKeyedSingleton<IPasswordStrategy, Argon2idStrategy>(Argon2idPassword.Key)
       .AddKeyedSingleton<IPasswordStrategy, Pbkdf2Strategy>(Pbkdf2Password.Key)
       .AddKeyedSingleton<IMessageClient, SmtpProviderClient>(SenderProvider.SmtpProvider)
-      .AddHttpMessageClient<MailgunClient>(SenderProvider.Mailgun)
-      .AddHttpMessageClient<SendGridClient>(SenderProvider.SendGrid)
-      .AddHttpMessageClient<TwilioClient>(SenderProvider.Twilio)
       .AddScoped<IEventBus, EventBus>()
       .AddScoped<IMessageProcessor, MessageProcessor>()
       .AddScoped<IMessageWorker, MessageWorker>()
       .AddScoped<ITokenManager, TokenManager>()
-      .ConfigureHttpClientDefaults(builder => builder.ConfigureHttpClient(ConfigureHttpClientTimeout));
+      .ConfigureHttpClientDefaults(builder => builder.ConfigureHttpClient(ConfigureHttpClientTimeout))
+      .AddHttpMessageClient<MailgunClient>(SenderProvider.Mailgun)
+      .AddHttpMessageClient<SendGridClient>(SenderProvider.SendGrid)
+      .AddHttpMessageClient<TwilioClient>(SenderProvider.Twilio);
   }
 
   private static IServiceCollection AddHttpMessageClient<TClient>(this IServiceCollection services, SenderProvider provider)
@@ -55,12 +55,6 @@ public static class DependencyInjectionExtensions
   {
     services.AddHttpClient<TClient>(ConfigureHttpClientTimeout);
     return services.AddKeyedTransient<IMessageClient>(provider, (serviceProvider, _) => serviceProvider.GetRequiredService<TClient>());
-  }
-
-  private static void ConfigureHttpClientTimeout(IServiceProvider serviceProvider, HttpClient client)
-  {
-    HttpSettings settings = serviceProvider.GetRequiredService<HttpSettings>();
-    client.Timeout = TimeSpan.FromSeconds(settings.TimeoutSeconds);
   }
 
   private static IServiceCollection AddJobs(this IServiceCollection services)
@@ -81,5 +75,11 @@ public static class DependencyInjectionExtensions
         .WithSimpleSchedule(schedule => schedule.WithInterval(TimeSpan.FromHours(1)).RepeatForever()));
     });
     return services.AddQuartzHostedService(options => options.WaitForJobsToComplete = true);
+  }
+
+  private static void ConfigureHttpClientTimeout(IServiceProvider serviceProvider, HttpClient client)
+  {
+    HttpSettings settings = serviceProvider.GetRequiredService<HttpSettings>();
+    client.Timeout = TimeSpan.FromSeconds(settings.TimeoutSeconds);
   }
 }
