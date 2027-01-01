@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using FluentValidation.Results;
 using Krakenar.Contracts;
 using Krakenar.Contracts.Users;
@@ -78,6 +78,25 @@ public class ResolveSubjectTests
     Assert.Equal("InvalidSubjectHeader", failure.ErrorCode);
     Assert.Equal("The subject header value is not valid.", failure.ErrorMessage);
     _userService.Verify(x => x.ReadAsync(It.IsAny<Guid?>(), It.IsAny<string?>(), It.IsAny<CustomIdentifierDto?>(), It.IsAny<IRequestOptions?>()), Times.Never);
+  }
+
+  [Fact(DisplayName = "ResolveSubject: it should forward HttpContext.RequestAborted to the user service.")]
+  public async Task Given_RequestAborted_When_Invoke_Then_CancellationTokenForwarded()
+  {
+    const string value = "admin";
+    using CancellationTokenSource cts = new();
+    _userService.Setup(x => x.ReadAsync(null, value, null, It.Is<IRequestOptions>(options => options.CancellationToken == cts.Token)))
+      .ReturnsAsync((UserDto?)null);
+
+    DefaultHttpContext context = CreateAuthenticatedContext(value);
+    context.RequestAborted = cts.Token;
+    ResolveSubject middleware = new(_ => Task.CompletedTask);
+
+    await Assert.ThrowsAsync<EntityNotFoundException>(
+      () => middleware.InvokeAsync(context, _applicationContext.Object, _userService.Object));
+    _userService.Verify(
+      x => x.ReadAsync(null, value, null, It.Is<IRequestOptions>(options => options.CancellationToken == cts.Token)),
+      Times.Once);
   }
 
   private static DefaultHttpContext CreateAuthenticatedContext(string subject)

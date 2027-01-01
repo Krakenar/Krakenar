@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using FluentValidation.Results;
 using Krakenar.Client;
 using Krakenar.Contracts;
@@ -117,6 +117,19 @@ public class ExceptionHandlerTests
     Assert.Equal("Validation", problemDetails.Error.Code);
     Assert.Equal(problemDetails.Detail, problemDetails.Error.Message);
     Assert.True(problemDetails.Error.Data.ContainsKey("Failures"));
+  }
+
+  [Fact(DisplayName = "TryHandleAsync: it should honor a cancelled token before writing the response.")]
+  public async Task Given_CancelledToken_When_TryHandleAsync_Then_OperationCanceledException()
+  {
+    ExceptionHandler handler = CreateHandler(exposeErrorDetail: false, new CollectingLogger());
+    DefaultHttpContext context = CreateContext();
+    using CancellationTokenSource cts = new();
+    cts.Cancel();
+
+    await Assert.ThrowsAnyAsync<OperationCanceledException>(
+      () => handler.TryHandleAsync(context, new InvalidOperationException("cancelled"), cts.Token).AsTask());
+    Assert.Equal(0, context.Response.Body.Length);
   }
 
   private static ExceptionHandler CreateHandler(bool exposeErrorDetail, ILogger<ExceptionHandler> logger)

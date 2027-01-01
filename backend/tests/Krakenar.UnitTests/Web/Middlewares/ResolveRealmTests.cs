@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using FluentValidation.Results;
 using Krakenar.Contracts;
 using Krakenar.Core;
@@ -44,6 +44,22 @@ public class ResolveRealmTests
     Assert.Equal("InvalidRealmHeader", failure.ErrorCode);
     Assert.Equal("The realm header value is not valid.", failure.ErrorMessage);
     _realmQuerier.Verify(x => x.ResolveAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+  }
+
+  [Fact(DisplayName = "ResolveRealm: it should forward HttpContext.RequestAborted to the realm querier.")]
+  public async Task Given_RequestAborted_When_Invoke_Then_CancellationTokenForwarded()
+  {
+    const string value = "admin";
+    using CancellationTokenSource cts = new();
+    _realmQuerier.Setup(x => x.ResolveAsync(value, cts.Token)).ReturnsAsync((ResolvedRealm?)null);
+
+    DefaultHttpContext context = CreateContext(value);
+    context.RequestAborted = cts.Token;
+    ResolveRealm middleware = new(_ => Task.CompletedTask);
+
+    await Assert.ThrowsAsync<EntityNotFoundException>(() => middleware.InvokeAsync(context, _realmQuerier.Object));
+    _realmQuerier.Verify(x => x.ResolveAsync(value, cts.Token), Times.Once);
+    _realmQuerier.Verify(x => x.ResolveAsync(value, CancellationToken.None), Times.Never);
   }
 
   private static DefaultHttpContext CreateContext(string realm)

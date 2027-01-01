@@ -36,7 +36,7 @@ public sealed class ResolveRealm
         throw new ValidationException([failure]);
       }
 
-      ResolvedRealm realm = await realmQuerier.ResolveAsync(value)
+      ResolvedRealm realm = await realmQuerier.ResolveAsync(value, context.RequestAborted)
         ?? throw new EntityNotFoundException(realmId: null, Realm.EntityType, value, Headers.Realm);
 
       context.SetRealm(realm.Value);

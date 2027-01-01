@@ -12,6 +12,6 @@ internal sealed class PlainTextProblemDetailsWriter : IProblemDetailsWriter
   {
     HttpContext httpContext = context.HttpContext;
     httpContext.Response.ContentType = ContentType;
-    await httpContext.Response.WriteAsJsonAsync(context.ProblemDetails);
+    await httpContext.Response.WriteAsJsonAsync(context.ProblemDetails, httpContext.RequestAborted);
   }
 }

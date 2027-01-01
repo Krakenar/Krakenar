@@ -29,10 +29,10 @@ public class SendMessageCommandHandlerTests
   private readonly Mock<IApplicationContext> _applicationContext = new();
   private readonly Mock<IEncryptionManager> _encryptionManager = new();
   private readonly Mock<ILanguageRepository> _languageRepository = new();
-  private readonly Mock<IMessageManager> _messageManager = new();
   private readonly Mock<IMessageRepository> _messageRepository = new();
   private readonly Mock<ISenderManager> _senderManager = new();
   private readonly Mock<ITemplateManager> _templateManager = new();
+  private readonly Mock<ITemplateRenderer> _templateRenderer = new();
   private readonly Mock<IUserRepository> _userRepository = new();
 
   private readonly SendMessageCommandHandler _handler;
@@ -44,10 +44,10 @@ public class SendMessageCommandHandlerTests
       _applicationContext.Object,
       _encryptionManager.Object,
       _languageRepository.Object,
-      _messageManager.Object,
       _messageRepository.Object,
       _senderManager.Object,
       _templateManager.Object,
+      _templateRenderer.Object,
       _userRepository.Object);
 
     _applicationContext.SetupGet(x => x.RealmId).Returns((RealmId?)null);
@@ -78,7 +78,7 @@ public class SendMessageCommandHandlerTests
 
     _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
     _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), _cancellationToken)).ReturnsAsync(template);
-    _messageManager.Setup(x => x.CompileAsync(
+    _templateRenderer.Setup(x => x.RenderAsync(
         template,
         It.IsAny<Locale>(),
         It.IsAny<User?>(),
@@ -139,7 +139,7 @@ public class SendMessageCommandHandlerTests
 
     _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
     _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), _cancellationToken)).ReturnsAsync(template);
-    _messageManager.Setup(x => x.CompileAsync(
+    _templateRenderer.Setup(x => x.RenderAsync(
         template, It.IsAny<Locale>(), It.IsAny<User?>(), It.IsAny<ITranslator>(), It.IsAny<IReadOnlyDictionary<Identifier, VariableValue>>(), _cancellationToken))
       .ReturnsAsync(compiled);
     _messageRepository.Setup(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), _cancellationToken))
@@ -158,7 +158,7 @@ public class SendMessageCommandHandlerTests
     Assert.Equal(2, result.Ids.Count);
   }
 
-  [Fact(DisplayName = "HandleAsync: it should resolve a user recipient then compile and save.")]
+  [Fact(DisplayName = "HandleAsync: it should resolve a user recipient then render and save.")]
   public async Task Given_UserRecipient_When_HandleAsync_Then_Saved()
   {
     Sender sender = CreateEmailSender();
@@ -177,7 +177,7 @@ public class SendMessageCommandHandlerTests
     _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
     _userRepository.Setup(x => x.LoadAsync(It.IsAny<IEnumerable<UserId>>(), _cancellationToken)).ReturnsAsync([user]);
     _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), _cancellationToken)).ReturnsAsync(template);
-    _messageManager.Setup(x => x.CompileAsync(
+    _templateRenderer.Setup(x => x.RenderAsync(
         template, It.IsAny<Locale>(), It.IsAny<User?>(), It.IsAny<ITranslator>(), It.IsAny<IReadOnlyDictionary<Identifier, VariableValue>>(), _cancellationToken))
       .ReturnsAsync(compiled);
     _messageRepository.Setup(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), _cancellationToken)).Returns(Task.CompletedTask);
@@ -277,7 +277,7 @@ public class SendMessageCommandHandlerTests
     _messageRepository.Verify(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 
-  [Fact(DisplayName = "HandleAsync: it should store encrypted variables and pass decrypted ones to CompileAsync.")]
+  [Fact(DisplayName = "HandleAsync: it should store encrypted variables and pass decrypted ones to RenderAsync.")]
   public async Task Given_Variables_When_HandleAsync_Then_EncryptedVariablesPersisted()
   {
     Sender sender = CreateEmailSender();
@@ -288,7 +288,7 @@ public class SendMessageCommandHandlerTests
 
     _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
     _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), _cancellationToken)).ReturnsAsync(template);
-    _messageManager.Setup(x => x.CompileAsync(
+    _templateRenderer.Setup(x => x.RenderAsync(
         template,
         It.IsAny<Locale>(),
         It.IsAny<User?>(),
@@ -318,7 +318,7 @@ public class SendMessageCommandHandlerTests
 
     _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
     _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), _cancellationToken)).ReturnsAsync(template);
-    _messageManager.Setup(x => x.CompileAsync(
+    _templateRenderer.Setup(x => x.RenderAsync(
         template, It.IsAny<Locale>(), It.IsAny<User?>(), It.IsAny<ITranslator>(), It.IsAny<IReadOnlyDictionary<Identifier, VariableValue>>(), _cancellationToken))
       .ReturnsAsync(compiled);
     _messageRepository.Setup(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), _cancellationToken))
@@ -364,7 +364,7 @@ public class SendMessageCommandHandlerTests
     _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
     _userRepository.Setup(x => x.LoadAsync(It.IsAny<IEnumerable<UserId>>(), _cancellationToken)).ReturnsAsync([user]);
     _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), _cancellationToken)).ReturnsAsync(template);
-    _messageManager.Setup(x => x.CompileAsync(
+    _templateRenderer.Setup(x => x.RenderAsync(
         template, It.IsAny<Locale>(), It.IsAny<User?>(), It.IsAny<ITranslator>(), It.IsAny<IReadOnlyDictionary<Identifier, VariableValue>>(), _cancellationToken))
       .ReturnsAsync(compiled);
     _messageRepository.Setup(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), _cancellationToken))
@@ -413,7 +413,7 @@ public class SendMessageCommandHandlerTests
     _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
     _userRepository.Setup(x => x.LoadAsync(It.IsAny<IEnumerable<UserId>>(), _cancellationToken)).ReturnsAsync([user]);
     _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), _cancellationToken)).ReturnsAsync(template);
-    _messageManager.Setup(x => x.CompileAsync(
+    _templateRenderer.Setup(x => x.RenderAsync(
         template, new Locale("en"), It.IsAny<User?>(), It.IsAny<ITranslator>(), It.IsAny<IReadOnlyDictionary<Identifier, VariableValue>>(), _cancellationToken))
       .ReturnsAsync(compiled);
     _messageRepository.Setup(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), _cancellationToken))
@@ -440,7 +440,7 @@ public class SendMessageCommandHandlerTests
     _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), cts.Token)).ReturnsAsync(template);
     _languageRepository.Setup(x => x.LoadDefaultAsync(cts.Token)).ReturnsAsync(_defaultLanguage);
     _languageRepository.Setup(x => x.LoadAsync(It.IsAny<IEnumerable<string>>(), cts.Token)).ReturnsAsync([]);
-    _messageManager.Setup(x => x.CompileAsync(
+    _templateRenderer.Setup(x => x.RenderAsync(
         template, It.IsAny<Locale>(), It.IsAny<User?>(), It.IsAny<ITranslator>(), It.IsAny<IReadOnlyDictionary<Identifier, VariableValue>>(), cts.Token))
       .ReturnsAsync(compiled);
     _messageRepository.Setup(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), cts.Token)).Returns(Task.CompletedTask);
@@ -464,7 +464,7 @@ public class SendMessageCommandHandlerTests
 
     _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
     _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), _cancellationToken)).ReturnsAsync(template);
-    _messageManager.Setup(x => x.CompileAsync(
+    _templateRenderer.Setup(x => x.RenderAsync(
         template, It.IsAny<Locale>(), It.IsAny<User?>(), It.IsAny<ITranslator>(), It.IsAny<IReadOnlyDictionary<Identifier, VariableValue>>(), _cancellationToken))
       .ReturnsAsync(compiled);
     _messageRepository.Setup(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), _cancellationToken))
@@ -489,7 +489,7 @@ public class SendMessageCommandHandlerTests
 
     _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
     _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), _cancellationToken)).ReturnsAsync(template);
-    _messageManager.Setup(x => x.CompileAsync(
+    _templateRenderer.Setup(x => x.RenderAsync(
         template, _defaultLanguage.Locale, It.IsAny<User?>(), It.IsAny<ITranslator>(), It.IsAny<IReadOnlyDictionary<Identifier, VariableValue>>(), _cancellationToken))
       .ReturnsAsync(compiled);
     _messageRepository.Setup(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), _cancellationToken))
@@ -524,7 +524,7 @@ public class SendMessageCommandHandlerTests
     _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
     _userRepository.Setup(x => x.LoadAsync(It.IsAny<IEnumerable<UserId>>(), _cancellationToken)).ReturnsAsync([user]);
     _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), _cancellationToken)).ReturnsAsync(template);
-    _messageManager.Setup(x => x.CompileAsync(
+    _templateRenderer.Setup(x => x.RenderAsync(
         template, new Locale("en"), It.IsAny<User?>(), It.IsAny<ITranslator>(), It.IsAny<IReadOnlyDictionary<Identifier, VariableValue>>(), _cancellationToken))
       .ReturnsAsync(compiled);
     _messageRepository.Setup(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), _cancellationToken))
@@ -563,17 +563,17 @@ public class SendMessageCommandHandlerTests
     _messageRepository.Verify(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), It.IsAny<CancellationToken>()), Times.Never);
   }
 
-  [Fact(DisplayName = "HandleAsync: it should not save when template compilation fails.")]
-  public async Task Given_CompileFailure_When_HandleAsync_Then_NotSaved()
+  [Fact(DisplayName = "HandleAsync: it should not save when template rendering fails.")]
+  public async Task Given_RenderFailure_When_HandleAsync_Then_NotSaved()
   {
     Sender sender = CreateEmailSender();
     Template template = CreateTemplate();
-    InvalidOperationException expected = new("compile failed");
+    InvalidOperationException expected = new("render failed");
     SendMessagePayload payload = CreateValidPayload() with { Locale = null };
 
     _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
     _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), _cancellationToken)).ReturnsAsync(template);
-    _messageManager.Setup(x => x.CompileAsync(
+    _templateRenderer.Setup(x => x.RenderAsync(
         template, It.IsAny<Locale>(), It.IsAny<User?>(), It.IsAny<ITranslator>(), It.IsAny<IReadOnlyDictionary<Identifier, VariableValue>>(), _cancellationToken))
       .ThrowsAsync(expected);
 
@@ -598,7 +598,7 @@ public class SendMessageCommandHandlerTests
 
     _senderManager.Setup(x => x.FindAsync(payload.Sender, nameof(payload.Sender), _cancellationToken)).ReturnsAsync(sender);
     _templateManager.Setup(x => x.FindAsync(payload.Template, nameof(payload.Template), _cancellationToken)).ReturnsAsync(template);
-    _messageManager.Setup(x => x.CompileAsync(
+    _templateRenderer.Setup(x => x.RenderAsync(
         template, It.IsAny<Locale>(), It.IsAny<User?>(), It.IsAny<ITranslator>(), It.IsAny<IReadOnlyDictionary<Identifier, VariableValue>>(), _cancellationToken))
       .ReturnsAsync(compiled);
     _messageRepository.Setup(x => x.SaveAsync(It.IsAny<IEnumerable<Message>>(), _cancellationToken))

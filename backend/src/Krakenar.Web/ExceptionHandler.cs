@@ -45,6 +45,7 @@ internal sealed class ExceptionHandler : IExceptionHandler
       ProblemDetails = problemDetails,
       Exception = exception
     };
+    cancellationToken.ThrowIfCancellationRequested();
     return await _problemDetailsService.TryWriteAsync(context);
   }
 

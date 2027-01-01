@@ -1,4 +1,5 @@
-﻿using Krakenar.Contracts.Sessions;
+﻿using Krakenar.Contracts;
+using Krakenar.Contracts.Sessions;
 using Krakenar.Core;
 using Krakenar.Web.Extensions;
 using Microsoft.Net.Http.Headers;
@@ -23,7 +24,7 @@ public sealed class RenewSession
         try
         {
           RenewSessionPayload payload = new(refreshToken, context.GetSessionCustomAttributes());
-          SessionDto session = await sessionService.RenewAsync(payload);
+          SessionDto session = await sessionService.RenewAsync(payload, new RequestOptions(context.RequestAborted));
           context.SignIn(session);
         }
         catch (UnauthorizedException)
