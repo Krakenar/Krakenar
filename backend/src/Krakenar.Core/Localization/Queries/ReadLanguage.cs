@@ -45,7 +45,7 @@ internal sealed class ReadLanguageQueryHandler : IQueryHandler<ReadLanguageQuery
 
     if (languages.Count > 1)
     {
-      throw TooManyResultsException<LanguageDto>.ExpectedSingle(languages.Count);
+      throw TooManyResultsException.ExpectedSingle<LanguageDto>(languages.Count);
     }
 
     return languages.SingleOrDefault().Value;

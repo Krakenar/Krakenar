@@ -39,7 +39,7 @@ internal sealed class ReadFieldTypeQueryHandler : IQueryHandler<ReadFieldTypeQue
 
     if (fieldTypes.Count > 1)
     {
-      throw TooManyResultsException<FieldTypeDto>.ExpectedSingle(fieldTypes.Count);
+      throw TooManyResultsException.ExpectedSingle<FieldTypeDto>(fieldTypes.Count);
     }
 
     return fieldTypes.Values.SingleOrDefault();

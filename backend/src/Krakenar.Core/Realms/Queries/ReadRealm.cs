@@ -39,7 +39,7 @@ internal sealed class ReadRealmQueryHandler : IQueryHandler<ReadRealmQuery, Real
 
     if (realms.Count > 1)
     {
-      throw TooManyResultsException<RealmDto>.ExpectedSingle(realms.Count);
+      throw TooManyResultsException.ExpectedSingle<RealmDto>(realms.Count);
     }
 
     return realms.Values.SingleOrDefault();

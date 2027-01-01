@@ -39,7 +39,7 @@ internal sealed class ReadPublishedContentQueryHandler : IQueryHandler<ReadPubli
 
     if (contents.Count > 1)
     {
-      throw TooManyResultsException<PublishedContentDto>.ExpectedSingle(contents.Count);
+      throw TooManyResultsException.ExpectedSingle<PublishedContentDto>(contents.Count);
     }
 
     return contents.Values.SingleOrDefault();

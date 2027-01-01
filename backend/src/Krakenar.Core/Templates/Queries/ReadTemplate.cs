@@ -39,7 +39,7 @@ internal sealed class ReadTemplateQueryHandler : IQueryHandler<ReadTemplateQuery
 
     if (templates.Count > 1)
     {
-      throw TooManyResultsException<TemplateDto>.ExpectedSingle(templates.Count);
+      throw TooManyResultsException.ExpectedSingle<TemplateDto>(templates.Count);
     }
 
     return templates.Values.SingleOrDefault();

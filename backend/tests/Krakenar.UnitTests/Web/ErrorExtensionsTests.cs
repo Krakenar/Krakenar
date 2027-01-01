@@ -46,7 +46,7 @@ public class ErrorExtensionsTests
   public void Given_UnexpectedException_When_GetStatusCode_Then_Unmapped()
   {
     InvalidOperationException exception = new("The realm has no default language.");
-    TooManyResultsException tooManyResults = TooManyResultsException<object>.ExpectedSingle(2);
+    TooManyResultsException tooManyResults = TooManyResultsException.ExpectedSingle<object>(2);
 
     Assert.Null(exception.GetStatusCode());
     Assert.Null(tooManyResults.GetStatusCode());

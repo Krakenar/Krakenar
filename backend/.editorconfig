@@ -129,6 +129,15 @@ csharp_preserve_single_line_statements = true
 csharp_preserve_single_line_blocks = true
 [*.{cs,vb}]
 dotnet_diagnostic.IDE0290.severity = none
+
+# Public contract names are part of the serialized API surface.
+[src/Krakenar.Contracts/*.cs]
+dotnet_diagnostic.CA1716.severity = none
+dotnet_diagnostic.CA1720.severity = none
+
+[src/Krakenar.Contracts/**/*.cs]
+dotnet_diagnostic.CA1716.severity = none
+dotnet_diagnostic.CA1720.severity = none
 ###############################
 # VB Coding Conventions       #
 ###############################

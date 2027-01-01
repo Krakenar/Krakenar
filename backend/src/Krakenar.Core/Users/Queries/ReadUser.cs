@@ -61,7 +61,7 @@ internal sealed class ReadUserQueryHandler : IQueryHandler<ReadUserQuery, UserDt
 
     if (users.Count > 1)
     {
-      throw TooManyResultsException<UserDto>.ExpectedSingle(users.Count);
+      throw TooManyResultsException.ExpectedSingle<UserDto>(users.Count);
     }
 
     return users.Values.SingleOrDefault();

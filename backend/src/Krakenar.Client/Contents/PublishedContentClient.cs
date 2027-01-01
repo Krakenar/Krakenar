@@ -44,7 +44,7 @@ internal sealed class PublishedContentClient : KrakenarClient, IPublishedContent
 
     if (contents.Count > 1)
     {
-      throw TooManyResultsException<PublishedContentDto>.ExpectedSingle(contents.Count);
+      throw TooManyResultsException.ExpectedSingle<PublishedContentDto>(contents.Count);
     }
 
     return contents.Values.SingleOrDefault();

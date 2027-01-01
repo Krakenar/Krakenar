@@ -84,7 +84,7 @@ internal sealed class UserClient : KrakenarClient, IUserService
 
     if (users.Count > 1)
     {
-      throw TooManyResultsException<UserDto>.ExpectedSingle(users.Count);
+      throw TooManyResultsException.ExpectedSingle<UserDto>(users.Count);
     }
 
     return users.Values.SingleOrDefault();
