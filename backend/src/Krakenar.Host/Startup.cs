@@ -9,6 +9,7 @@ using Krakenar.Web.Extensions;
 using Krakenar.Web.Middlewares;
 using Krakenar.Web.Settings;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.Http.Timeouts;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Krakenar.Host;
@@ -66,6 +67,7 @@ internal sealed class Startup : StartupBase
     application.UseForwardedHeaders();
     application.UseKrakenarHsts();
     application.UseExceptionHandler();
+    application.UseKrakenarRequestTimeouts();
 
     AdminSettings adminSettings = application.Services.GetRequiredService<AdminSettings>();
     if (adminSettings.EnableSwagger)
@@ -95,17 +97,17 @@ internal sealed class Startup : StartupBase
     application.MapHealthChecks("/health/live", new HealthCheckOptions
     {
       Predicate = static _ => false
-    }).AllowAnonymous().DisableHttpMetrics();
+    }).AllowAnonymous().DisableHttpMetrics().DisableRequestTimeout();
 
     application.MapHealthChecks("/health/ready", new HealthCheckOptions
     {
       Predicate = IsReadyCheck
-    }).AllowAnonymous().DisableHttpMetrics();
+    }).AllowAnonymous().DisableHttpMetrics().DisableRequestTimeout();
 
     application.MapHealthChecks("/health", new HealthCheckOptions
     {
       Predicate = IsReadyCheck
-    }).AllowAnonymous().DisableHttpMetrics();
+    }).AllowAnonymous().DisableHttpMetrics().DisableRequestTimeout();
   }
   private static bool IsReadyCheck(HealthCheckRegistration check) => check.Tags.Contains("ready");
 }

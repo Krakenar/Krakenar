@@ -18,7 +18,8 @@ public class AuthorizationFallbackPolicyTests
         ["Tokens:SigningKey"] = "0123456789abcdef0123456789abcdef",
         ["ForwardedHeaders:ForwardLimit"] = "1",
         ["Hsts:IsEnabled"] = "true",
-        ["Hsts:MaxAge"] = "30.00:00:00"
+        ["Hsts:MaxAge"] = "30.00:00:00",
+        ["RequestTimeouts:TimeoutSeconds"] = "30"
       })
       .Build();
     ServiceCollection services = new();
