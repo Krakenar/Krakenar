@@ -1,11 +1,13 @@
 ﻿using Krakenar.Contracts.Localization;
 using Krakenar.Contracts.Search;
+using Krakenar.Core.Realms;
 
 namespace Krakenar.Core.Localization;
 
 public interface ILanguageQuerier
 {
   Task<bool> DefaultExistsAsync(CancellationToken cancellationToken = default);
+  Task<Locale> FindDefaultLocaleAsync(RealmId? realmId = null, CancellationToken cancellationToken = default);
   Task<LanguageId?> FindIdAsync(Locale locale, CancellationToken cancellationToken = default);
 
   Task<LanguageDto> ReadAsync(Language language, CancellationToken cancellationToken = default);

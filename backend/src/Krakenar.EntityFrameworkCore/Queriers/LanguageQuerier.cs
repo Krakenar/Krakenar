@@ -4,6 +4,7 @@ using Krakenar.Contracts.Search;
 using Krakenar.Core;
 using Krakenar.Core.Actors;
 using Krakenar.Core.Localization;
+using Krakenar.Core.Realms;
 using Krakenar.EntityFrameworkCore.Entities;
 using Krakenar.Infrastructure.Actors;
 using Microsoft.EntityFrameworkCore;
@@ -28,6 +29,17 @@ internal sealed class LanguageQuerier : ILanguageQuerier
     return await _database.Languages
       .WhereRealm(_applicationContext.RealmId)
       .AnyAsync(x => x.IsDefault, cancellationToken);
+  }
+
+  public async Task<Locale> FindDefaultLocaleAsync(RealmId? realmId = null, CancellationToken cancellationToken = default)
+  {
+    string code = await _database.Languages
+      .Where(x => realmId == null ? x.RealmId == null : x.Realm!.StreamId == realmId.Value)
+      .Where(x => x.IsDefault)
+      .Select(x => x.Code)
+      .SingleOrDefaultAsync(cancellationToken)
+      ?? throw new InvalidOperationException($"The default language entity for realm 'Id={realmId?.Value ?? "<null>"}' was not found.");
+    return new Locale(code);
   }
 
   public async Task<LanguageId?> FindIdAsync(Locale locale, CancellationToken cancellationToken)
