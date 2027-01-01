@@ -40,11 +40,23 @@ public class UrlTests
     Assert.Contains(exception.Errors, error => error.ErrorCode == "UrlValidator");
   }
 
-  [Fact(DisplayName = "It should reject a URL longer than the identifier maximum.")]
-  public void Given_LongUrl_When_ctor_Then_ValidationException()
+  [Fact(DisplayName = "It should accept a URL at the maximum length.")]
+  public void Given_MaximumLength_When_ctor_Then_Created()
   {
-    string value = "https://example.com/" + new string('a', Identifier.MaximumLength);
-    Assert.True(value.Length < Url.MaximumLength);
+    string prefix = "https://example.com/";
+    string value = prefix + new string('a', Url.MaximumLength - prefix.Length);
+
+    Url url = new(value);
+
+    Assert.Equal(Url.MaximumLength, url.Value.Length);
+    Assert.Equal(value, url.Value);
+  }
+
+  [Fact(DisplayName = "It should reject a URL longer than the maximum length.")]
+  public void Given_TooLongUrl_When_ctor_Then_ValidationException()
+  {
+    string prefix = "https://example.com/";
+    string value = prefix + new string('a', Url.MaximumLength - prefix.Length + 1);
 
     ValidationException exception = Assert.Throws<ValidationException>(() => new Url(value));
 
