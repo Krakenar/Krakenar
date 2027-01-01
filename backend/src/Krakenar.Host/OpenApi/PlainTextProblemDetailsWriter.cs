@@ -2,7 +2,7 @@
 
 namespace Krakenar.Host.OpenApi;
 
-internal class PlainTextProblemDetailsWriter : IProblemDetailsWriter
+internal sealed class PlainTextProblemDetailsWriter : IProblemDetailsWriter
 {
   private const string ContentType = MediaTypeNames.Text.Plain;
 

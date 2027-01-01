@@ -14,7 +14,7 @@ public sealed record PasswordInput
     new Validator(settings).ValidateAndThrow(this);
   }
 
-  private class Validator : AbstractValidator<PasswordInput>
+  private sealed class Validator : AbstractValidator<PasswordInput>
   {
     public Validator(IPasswordSettings settings)
     {

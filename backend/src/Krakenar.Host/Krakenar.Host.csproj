@@ -6,6 +6,8 @@
     <UserSecretsId>19635d30-026d-4a25-823f-2e6b2437efc3</UserSecretsId>
     <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
     <DockerfileContext>..\..</DockerfileContext>
+    <!-- Host logging uses ILogger extensions. -->
+    <NoWarn>$(NoWarn);CA1848</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

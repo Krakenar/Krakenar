@@ -59,7 +59,7 @@ public sealed class Pbkdf2Password : Password
 
     return new Pbkdf2Password(
       Enum.Parse<KeyDerivationPrf>(values[1]),
-      int.Parse(values[2]),
+      int.Parse(values[2], CultureInfo.InvariantCulture),
       Convert.FromBase64String(values[3]),
       Convert.FromBase64String(values[4]));
   }

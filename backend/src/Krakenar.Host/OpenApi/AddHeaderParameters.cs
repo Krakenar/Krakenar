@@ -4,7 +4,7 @@ using Swashbuckle.AspNetCore.SwaggerGen;
 
 namespace Krakenar.Host.OpenApi;
 
-internal class AddHeaderParameters : IOperationFilter
+internal sealed class AddHeaderParameters : IOperationFilter
 {
   public void Apply(OpenApiOperation operation, OperationFilterContext context)
   {
