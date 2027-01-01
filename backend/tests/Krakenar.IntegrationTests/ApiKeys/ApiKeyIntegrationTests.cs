@@ -132,6 +132,7 @@ public class ApiKeyIntegrationTests : IntegrationTests
     Assert.Equal("Updated key", apiKey.DisplayName);
     Assert.Equal("Updated description.", apiKey.Description);
     Assert.NotNull(apiKey.ExpiresOn);
+    Assert.Null(apiKey.XApiKey);
 
     ApiKey? persisted = await _apiKeyRepository.LoadAsync(_apiKey.Id);
     Assert.NotNull(persisted);
@@ -146,6 +147,7 @@ public class ApiKeyIntegrationTests : IntegrationTests
 
     ApiKeyDto deleted = await _apiKeyService.DeleteAsync(_apiKey.EntityId);
     Assert.Equal(_apiKey.EntityId, deleted.Id);
+    Assert.Null(deleted.XApiKey);
 
     Assert.Null(await _apiKeyService.ReadAsync(_apiKey.EntityId));
     Assert.Empty(await _apiKeyRepository.LoadAsync(_role.Id));

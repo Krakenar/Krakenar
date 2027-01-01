@@ -81,6 +81,7 @@ public class SessionE2ETests : E2ETests
     Assert.Equal(currentUser.Id, session.User.Id);
     Assert.True(session.IsPersistent);
     Assert.True(session.IsActive);
+    Assert.Null(session.RefreshToken);
     Assert.NotEmpty(session.CustomAttributes);
 
     Assert.True(readSessionResponse.Headers.TryGetValues("Set-Cookie", out cookies));

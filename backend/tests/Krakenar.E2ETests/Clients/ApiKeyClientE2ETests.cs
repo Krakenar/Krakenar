@@ -36,6 +36,10 @@ public class ApiKeyClientE2ETests : E2ETests
 
     Guid id = Guid.Parse("95c3507a-91da-491e-bcfa-449cb2309bf1");
     ApiKeyDto? apiKey = await apiKeys.ReadAsync(id, RequestOptions);
+    if (apiKey is not null)
+    {
+      Assert.Null(apiKey.XApiKey);
+    }
 
     CreateOrReplaceApiKeyPayload createOrReplaceApiKey = new("Default API Key");
     CreateOrReplaceApiKeyResult apiKeyResult = await apiKeys.CreateOrReplaceAsync(createOrReplaceApiKey, id, RequestOptions);
@@ -44,6 +48,14 @@ public class ApiKeyClientE2ETests : E2ETests
     Assert.NotNull(apiKey);
     Assert.Equal(id, apiKey.Id);
     Assert.Equal(createOrReplaceApiKey.DisplayName, apiKey.DisplayName);
+    if (apiKeyResult.Created)
+    {
+      Assert.False(string.IsNullOrWhiteSpace(apiKey.XApiKey));
+    }
+    else
+    {
+      Assert.Null(apiKey.XApiKey);
+    }
 
     UpdateApiKeyPayload updateApiKey = new()
     {
@@ -55,6 +67,7 @@ public class ApiKeyClientE2ETests : E2ETests
     };
     apiKey = await apiKeys.UpdateAsync(id, updateApiKey, RequestOptions);
     Assert.NotNull(apiKey);
+    Assert.Null(apiKey.XApiKey);
     Assert.Equal(createOrReplaceApiKey.DisplayName, apiKey.DisplayName);
     Assert.Equal(updateApiKey.Description.Value?.Trim(), apiKey.Description);
     Assert.Null(apiKey.ExpiresOn);
@@ -78,6 +91,7 @@ public class ApiKeyClientE2ETests : E2ETests
     Assert.Equal(1, results.Total);
     apiKey = Assert.Single(results.Items);
     Assert.Equal(id, apiKey.Id);
+    Assert.Null(apiKey.XApiKey);
 
     apiKeyResult = await apiKeys.CreateOrReplaceAsync(createOrReplaceApiKey, id: null, RequestOptions);
     Assert.True(apiKeyResult.Created);
@@ -89,6 +103,11 @@ public class ApiKeyClientE2ETests : E2ETests
     AuthenticateApiKeyPayload authenticatePayload = new(apiKey.XApiKey);
     apiKey = await apiKeys.AuthenticateAsync(authenticatePayload, RequestOptions);
     Assert.Equal(id, apiKey.Id);
+    Assert.Null(apiKey.XApiKey);
+
+    apiKey = (await apiKeys.ReadAsync(id, RequestOptions))!;
+    Assert.NotNull(apiKey);
+    Assert.Null(apiKey.XApiKey);
 
     apiKey = await apiKeys.UnassignRoleAsync(Guid.Parse("95c3507a-91da-491e-bcfa-449cb2309bf1"), editor.UniqueName, RequestOptions);
     Assert.Empty(apiKey.Roles);

@@ -74,7 +74,7 @@ public class SenderIntegrationTests : IntegrationTests
     Assert.Equal("Support", sender.DisplayName);
     Assert.Equal("Customer support mailbox.", sender.Description);
     Assert.Equal(SenderProvider.SendGrid, sender.Provider);
-    AssertEncryptedSecret(sender.SendGrid?.ApiKey, SendGridSecret);
+    AssertRedactedSecret(sender.SendGrid?.ApiKey);
     Assert.Equal(Context.Realm?.Id.ToGuid(), sender.Realm?.Id);
     AssertActor(sender.CreatedBy);
 
@@ -84,6 +84,7 @@ public class SenderIntegrationTests : IntegrationTests
     Assert.False(persisted.IsDefault);
     Assert.Equal("Support", persisted.DisplayName?.Value);
     Assert.Equal("Customer support mailbox.", persisted.Description?.Value);
+    await AssertPersistedSendGridSecret(id, SendGridSecret);
   }
 
   [Fact(DisplayName = "It should create the first sender of a kind as default.")]
@@ -103,11 +104,12 @@ public class SenderIntegrationTests : IntegrationTests
     Assert.Equal(PhoneNumber, result.Sender.Phone?.Number);
     Assert.Equal(PhoneNumber, result.Sender.Phone?.E164Formatted);
     Assert.Equal("AC123", result.Sender.Twilio?.AccountSid);
-    AssertEncryptedSecret(result.Sender.Twilio?.AuthenticationToken, TwilioToken);
+    AssertRedactedSecret(result.Sender.Twilio?.AuthenticationToken);
 
     Sender? persisted = await _senderRepository.LoadDefaultAsync(SenderKind.Phone);
     Assert.NotNull(persisted);
     Assert.Equal(result.Sender.Id, persisted.EntityId);
+    Assert.Equal(TwilioToken, _encryptionManager.Decrypt(((TwilioSettings)persisted.Settings).AuthenticationToken));
   }
 
   [Fact(DisplayName = "It should replace an existing sender.")]
@@ -126,7 +128,7 @@ public class SenderIntegrationTests : IntegrationTests
     Assert.Equal(_sender.EntityId, result.Sender.Id);
     Assert.True(result.Sender.IsDefault);
     Assert.Equal("admin@example.com", result.Sender.Email?.Address);
-    AssertEncryptedSecret(result.Sender.SendGrid?.ApiKey, "SG.replaced");
+    AssertRedactedSecret(result.Sender.SendGrid?.ApiKey);
 
     Sender? persisted = await _senderRepository.LoadAsync(_sender.Id);
     Assert.NotNull(persisted);
@@ -149,7 +151,7 @@ public class SenderIntegrationTests : IntegrationTests
     Assert.Equal("contact@example.com", sender.Email?.Address);
     Assert.Equal("Contact", sender.DisplayName);
     Assert.Equal("Contact mailbox.", sender.Description);
-    AssertEncryptedSecret(sender.SendGrid?.ApiKey, "SG.updated");
+    AssertRedactedSecret(sender.SendGrid?.ApiKey);
 
     Sender? persisted = await _senderRepository.LoadAsync(_sender.Id);
     Assert.NotNull(persisted);
@@ -168,9 +170,11 @@ public class SenderIntegrationTests : IntegrationTests
       SendGrid = new SendGridSettingsDto(SendGridSecret)
     });
     Assert.False(created.Sender.IsDefault);
+    AssertRedactedSecret(created.Sender.SendGrid?.ApiKey);
 
     SenderDto sender = await _senderService.SetDefaultAsync(created.Sender.Id);
     Assert.True(sender.IsDefault);
+    AssertRedactedSecret(sender.SendGrid?.ApiKey);
 
     Sender? previous = await _senderRepository.LoadAsync(_sender.Id);
     Assert.NotNull(previous);
@@ -206,6 +210,7 @@ public class SenderIntegrationTests : IntegrationTests
   {
     SenderDto sender = await _senderService.DeleteAsync(_sender.EntityId);
     Assert.Equal(_sender.EntityId, sender.Id);
+    AssertRedactedSecret(sender.SendGrid?.ApiKey);
     Assert.Null(await _senderService.ReadAsync(_sender.EntityId));
     Assert.Null(await _senderService.ReadAsync(kind: SenderKind.Email));
   }
@@ -221,6 +226,7 @@ public class SenderIntegrationTests : IntegrationTests
 
     SenderDto sender = await _senderService.DeleteAsync(created.Sender.Id);
     Assert.Equal(created.Sender.Id, sender.Id);
+    AssertRedactedSecret(sender.SendGrid?.ApiKey);
     Assert.Null(await _senderService.ReadAsync(created.Sender.Id));
 
     Sender? remaining = await _senderRepository.LoadAsync(_sender.Id);
@@ -238,7 +244,7 @@ public class SenderIntegrationTests : IntegrationTests
     Assert.True(sender.IsDefault);
     Assert.Equal("noreply@example.com", sender.Email?.Address);
     Assert.Equal("No-Reply", sender.DisplayName);
-    AssertEncryptedSecret(sender.SendGrid?.ApiKey, SendGridSecret);
+    AssertRedactedSecret(sender.SendGrid?.ApiKey);
   }
 
   [Fact(DisplayName = "It should return the default sender when found by kind.")]
@@ -248,6 +254,7 @@ public class SenderIntegrationTests : IntegrationTests
     Assert.NotNull(sender);
     Assert.Equal(_sender.EntityId, sender.Id);
     Assert.True(sender.IsDefault);
+    AssertRedactedSecret(sender.SendGrid?.ApiKey);
   }
 
   [Fact(DisplayName = "It should return null when sender was not found.")]
@@ -277,7 +284,9 @@ public class SenderIntegrationTests : IntegrationTests
     };
     SearchResults<SenderDto> results = await _senderService.SearchAsync(payload);
     Assert.Equal(1, results.Total);
-    Assert.Equal(_sender.EntityId, Assert.Single(results.Items).Id);
+    SenderDto found = Assert.Single(results.Items);
+    Assert.Equal(_sender.EntityId, found.Id);
+    AssertRedactedSecret(found.SendGrid?.ApiKey);
 
     payload = new()
     {
@@ -370,9 +379,16 @@ public class SenderIntegrationTests : IntegrationTests
       Context.Party);
   }
 
-  private void AssertEncryptedSecret(string? stored, string plaintext)
+  private static void AssertRedactedSecret(string? secret)
   {
-    Assert.NotNull(stored);
+    Assert.Equal("<REDACTED>", secret);
+  }
+
+  private async Task AssertPersistedSendGridSecret(Guid id, string plaintext)
+  {
+    Sender? persisted = await _senderRepository.LoadAsync(new SenderId(Context.RealmId, id));
+    Assert.NotNull(persisted);
+    string stored = ((SendGridSettings)persisted.Settings).ApiKey;
     Assert.NotEqual(plaintext, stored);
     Assert.Equal(plaintext, _encryptionManager.Decrypt(stored));
   }

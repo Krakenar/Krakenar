@@ -43,7 +43,7 @@ watch(
   props.sender,
   (sender) => {
     accountSid.value = sender.twilio?.accountSid ?? "";
-    authenticationToken.value = sender.twilio?.authenticationToken ?? "";
+    authenticationToken.value = "";
   },
   { deep: true, immediate: true },
 );
@@ -53,6 +53,7 @@ watch(
   <form @submit.prevent="handleSubmit(submit)">
     <TwilioAccountSid required v-model="accountSid" />
     <TwilioAuthenticationToken required v-model="authenticationToken" />
+    <p class="form-text mb-3">{{ t("senders.secret.help") }}</p>
     <div class="mb-3">
       <TarButton
         :disabled="isSubmitting || !hasChanges"

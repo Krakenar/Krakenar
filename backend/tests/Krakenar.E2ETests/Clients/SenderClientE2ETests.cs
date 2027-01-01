@@ -59,6 +59,7 @@ public class SenderClientE2ETests : E2ETests
     sender = await senders.ReadAsync(id: null, SenderKind.Email, RequestOptions);
     Assert.NotNull(sender);
     Assert.Equal(id, sender.Id);
+    AssertSmtpSettings(createOrReplaceSender.SmtpProvider, sender.SmtpProvider);
 
     SearchSendersPayload searchSenders = new()
     {
@@ -71,6 +72,7 @@ public class SenderClientE2ETests : E2ETests
     Assert.Equal(1, results.Total);
     sender = Assert.Single(results.Items);
     Assert.Equal(id, sender.Id);
+    AssertSmtpSettings(createOrReplaceSender.SmtpProvider, sender.SmtpProvider);
 
     createOrReplaceSender = CreateSmtpSender(_faker.Internet.Email());
     senderResult = await senders.CreateOrReplaceAsync(createOrReplaceSender, id: null, RequestOptions);
@@ -91,6 +93,7 @@ public class SenderClientE2ETests : E2ETests
     sender = await senders.DeleteAsync(otherId, RequestOptions);
     Assert.NotNull(sender);
     Assert.Equal(otherId, sender.Id);
+    AssertSmtpSettings(createOrReplaceSender.SmtpProvider, sender.SmtpProvider);
   }
 
   private static CreateOrReplaceSenderPayload CreateSmtpSender(string email) => new()
@@ -107,7 +110,7 @@ public class SenderClientE2ETests : E2ETests
     Assert.Equal(expected.Port, actual.Port);
     Assert.Equal(expected.Security, actual.Security);
     Assert.Equal(expected.Username, actual.Username);
-    Assert.False(string.IsNullOrWhiteSpace(actual.Password));
+    Assert.Equal("<REDACTED>", actual.Password);
     Assert.NotEqual(expected.Password, actual.Password);
   }
 }

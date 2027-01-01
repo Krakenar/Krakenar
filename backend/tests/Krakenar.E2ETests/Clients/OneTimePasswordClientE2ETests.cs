@@ -69,6 +69,7 @@ public class OneTimePasswordClientE2ETests : E2ETests
     validateOneTimePassword.CustomAttributes["UserAgent"] = _faker.Internet.UserAgent();
     oneTimePassword = await oneTimePasswords.ValidateAsync(oneTimePassword.Id, validateOneTimePassword, RequestOptions);
     Assert.NotNull(oneTimePassword);
+    Assert.Null(oneTimePassword.Password);
     Assert.Equal(1, oneTimePassword.AttemptCount);
     Assert.True(oneTimePassword.HasValidationSucceeded);
     Assert.Equal(2, oneTimePassword.CustomAttributes.Count);
@@ -77,6 +78,7 @@ public class OneTimePasswordClientE2ETests : E2ETests
 
     oneTimePassword = (await oneTimePasswords.ReadAsync(oneTimePassword.Id, RequestOptions))!;
     Assert.NotNull(oneTimePassword);
+    Assert.Null(oneTimePassword.Password);
     Assert.True(oneTimePassword.HasValidationSucceeded);
   }
 }

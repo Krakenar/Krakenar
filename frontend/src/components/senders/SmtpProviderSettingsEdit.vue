@@ -55,7 +55,7 @@ watch(
     port.value = sender.smtpProvider?.port ?? 0;
     security.value = sender.smtpProvider?.security ?? "None";
     username.value = sender.smtpProvider?.username ?? "";
-    password.value = sender.smtpProvider?.password ?? "";
+    password.value = "";
   },
   { deep: true, immediate: true },
 );
@@ -68,6 +68,7 @@ watch(
     <SmtpProviderSecurity required v-model="security" />
     <UsernameInput required v-model="username" />
     <PasswordInput required v-model="password" />
+    <p class="form-text mb-3">{{ t("senders.secret.help") }}</p>
     <div class="mb-3">
       <TarButton
         :disabled="isSubmitting || !hasChanges"

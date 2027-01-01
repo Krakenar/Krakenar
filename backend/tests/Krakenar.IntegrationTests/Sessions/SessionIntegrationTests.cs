@@ -144,6 +144,7 @@ public class SessionIntegrationTests : IntegrationTests
     SessionDto session = await _sessionService.SignOutAsync(_session.EntityId);
     Assert.Equal(_session.EntityId, session.Id);
     Assert.False(session.IsActive);
+    Assert.Null(session.RefreshToken);
     Assert.NotNull(session.SignedOutOn);
 
     Session? persisted = await _sessionRepository.LoadAsync(_session.Id);
@@ -159,6 +160,7 @@ public class SessionIntegrationTests : IntegrationTests
     Assert.Equal(_session.EntityId, session.Id);
     Assert.Equal(_user.EntityId, session.User.Id);
     Assert.True(session.IsActive);
+    Assert.Null(session.RefreshToken);
   }
 
   [Fact(DisplayName = "It should return null when the session was not found.")]
@@ -189,7 +191,9 @@ public class SessionIntegrationTests : IntegrationTests
       Limit = 1
     });
     Assert.Equal(2, results.Total);
-    Assert.Equal(_session.EntityId, Assert.Single(results.Items).Id);
+    SessionDto found = Assert.Single(results.Items);
+    Assert.Equal(_session.EntityId, found.Id);
+    Assert.Null(found.RefreshToken);
 
     SearchResults<SessionDto> page = await _sessionService.SearchAsync(new SearchSessionsPayload
     {
