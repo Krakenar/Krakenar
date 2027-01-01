@@ -62,7 +62,7 @@ public sealed class ResolveSubject
     PropertyName = Headers.Subject
   };
 
-  private static bool IsValid(string? value) // TODO(fpion): refactor
+  private static bool IsValid(string? value)
   {
     if (string.IsNullOrWhiteSpace(value))
     {
