@@ -17,10 +17,10 @@ public sealed class ApiKey : AggregateRoot, IEntityProvider
   public RealmId? RealmId => Id.RealmId;
   public Guid EntityId => Id.EntityId;
 
-  private string? _secretHash = null;
+  private string? _secretHash;
   public string SecretHash => _secretHash ?? throw new InvalidOperationException("The API key has not been initialized.");
 
-  private DisplayName? _displayName = null;
+  private DisplayName? _displayName;
   public DisplayName DisplayName => _displayName ?? throw new InvalidOperationException("The API key has not been initialized.");
   public Description? Description { get; private set; }
 

@@ -14,13 +14,13 @@ public sealed class Template : AggregateRoot, IEntityProvider
   public RealmId? RealmId => Id.RealmId;
   public Guid EntityId => Id.EntityId;
 
-  private UniqueName? _uniqueName = null;
+  private UniqueName? _uniqueName;
   public UniqueName UniqueName => _uniqueName ?? throw new InvalidOperationException("The template has not been initialized.");
   public DisplayName? DisplayName { get; private set; }
   public Description? Description { get; private set; }
 
   public TemplateSubject? Subject { get; private set; }
-  private TemplateContent? _content = null;
+  private TemplateContent? _content;
   public TemplateContent Content => _content ?? throw new InvalidOperationException("The template has not been initialized.");
 
   public Template() : base()

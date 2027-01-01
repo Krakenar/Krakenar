@@ -1,4 +1,4 @@
-using Krakenar.Contracts;
+﻿using Krakenar.Contracts;
 using Krakenar.Contracts.Fields;
 using Krakenar.Core.Actors;
 using Krakenar.Core.Fields.Events;
@@ -16,13 +16,13 @@ public sealed class FieldType : AggregateRoot, IEntityProvider
   public RealmId? RealmId => Id.RealmId;
   public Guid EntityId => Id.EntityId;
 
-  private UniqueName? _uniqueName = null;
+  private UniqueName? _uniqueName;
   public UniqueName UniqueName => _uniqueName ?? throw new InvalidOperationException("The field type has not been initialized.");
   public DisplayName? DisplayName { get; private set; }
   public Description? Description { get; private set; }
 
   public DataType DataType { get; private set; }
-  private FieldTypeSettings? _settings = null;
+  private FieldTypeSettings? _settings;
   public FieldTypeSettings Settings => _settings ?? throw new InvalidOperationException("The field type has not been initialized.");
 
   public FieldType() : base()

@@ -22,7 +22,7 @@
     <NeutralLanguage>en-CA</NeutralLanguage>
     <GenerateDocumentationFile>False</GenerateDocumentationFile>
     <!-- EF entities keep explicit default initializers; logging uses ILogger extensions. -->
-    <NoWarn>$(NoWarn);CA1805;CA1848</NoWarn>
+    <NoWarn>$(NoWarn);CA1848</NoWarn>
     <PackageReleaseNotes>Initial release of Krakenar v3.</PackageReleaseNotes>
     <PackageTags>logitar;krakenar;efcore;relational;persistence</PackageTags>
     <PackageProjectUrl>https://github.com/Krakenar/Krakenar/tree/main/backend/src/Krakenar.EntityFrameworkCore</PackageProjectUrl>

@@ -15,7 +15,7 @@ public sealed class Session : AggregateRoot, IEntityProvider
   public RealmId? RealmId => Id.RealmId;
   public Guid EntityId => Id.EntityId;
 
-  private UserId? _userId = null;
+  private UserId? _userId;
   public UserId UserId => _userId ?? throw new InvalidOperationException("The session has not been initialized.");
 
   public string? SecretHash { get; private set; }

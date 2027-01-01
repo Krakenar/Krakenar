@@ -15,7 +15,7 @@ public sealed class Language : AggregateRoot, IEntityProvider
 
   public bool IsDefault { get; private set; }
 
-  private Locale? _locale = null;
+  private Locale? _locale;
   public Locale Locale => _locale ?? throw new InvalidOperationException("The language has not been initialized.");
 
   private readonly Dictionary<Identifier, TranslationValue> _translations = [];

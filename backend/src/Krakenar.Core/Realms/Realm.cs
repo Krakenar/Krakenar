@@ -13,18 +13,18 @@ public sealed class Realm : AggregateRoot, IEntityProvider
   public new RealmId Id => new(base.Id);
   public StreamId StreamId => Id.StreamId;
 
-  private Slug? _uniqueSlug = null;
+  private Slug? _uniqueSlug;
   public Slug UniqueSlug => _uniqueSlug ?? throw new InvalidOperationException("The realm has not been initialized.");
   public DisplayName? DisplayName { get; private set; }
   public Description? Description { get; private set; }
   public Url? Url { get; private set; }
 
-  private SigningKey? _signingKey = null;
+  private SigningKey? _signingKey;
   public SigningKey SigningKey => _signingKey ?? throw new InvalidOperationException("The realm has not been initialized.");
 
-  private UniqueNameSettings? _uniqueNameSettings = null;
+  private UniqueNameSettings? _uniqueNameSettings;
   public UniqueNameSettings UniqueNameSettings => _uniqueNameSettings ?? throw new InvalidOperationException("The realm has not been initialized.");
-  private PasswordSettings? _passwordSettings = null;
+  private PasswordSettings? _passwordSettings;
   public PasswordSettings PasswordSettings => _passwordSettings ?? throw new InvalidOperationException("The realm has not been initialized.");
   public bool RequireUniqueEmail { get; private set; }
   public bool RequireConfirmedAccount { get; private set; }

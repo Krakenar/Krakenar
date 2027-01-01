@@ -15,7 +15,7 @@ public sealed class OneTimePassword : AggregateRoot, IEntityProvider
   public RealmId? RealmId => Id.RealmId;
   public Guid EntityId => Id.EntityId;
 
-  private string? _passwordHash = null;
+  private string? _passwordHash;
   public string PasswordHash => _passwordHash ?? throw new InvalidOperationException("The One-Time Password (OTP) has not been initialized.");
 
   public UserId? UserId { get; private set; }

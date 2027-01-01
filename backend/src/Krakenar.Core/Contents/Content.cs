@@ -14,10 +14,11 @@ public sealed class Content : AggregateRoot, IEntityProvider
   public RealmId? RealmId => Id.RealmId;
   public Guid EntityId => Id.EntityId;
 
-  public ContentTypeId ContentTypeId { get; private set; } = null!;
+  private ContentTypeId? _contentTypeId;
+  public ContentTypeId ContentTypeId => _contentTypeId ?? throw new InvalidOperationException("The content has not been initialized.");
 
-  private ContentLocale? _invariant = null;
-  private ContentStatus? _invariantStatus = null;
+  private ContentLocale? _invariant;
+  private ContentStatus? _invariantStatus;
   public ContentLocale Invariant => _invariant ?? throw new InvalidOperationException("The content has not been initialized.");
 
   private readonly Dictionary<LanguageId, ContentLocale> _locales = [];
@@ -37,7 +38,7 @@ public sealed class Content : AggregateRoot, IEntityProvider
   }
   private void Handle(ContentCreated @event)
   {
-    ContentTypeId = @event.ContentTypeId;
+    _contentTypeId = @event.ContentTypeId;
 
     _invariant = @event.Invariant;
   }
