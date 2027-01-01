@@ -12,7 +12,7 @@ namespace Krakenar;
 public sealed class TestContext : IApplicationContext
 {
   public ActingParty Party { get; set; } = new ActingParty(ActorId.System, Subject: null);
-  public DateTime Timestamp { get; } = DateTime.Now;
+  public DateTime Timestamp { get; } = DateTime.UtcNow;
 
   public string BaseUrl { get; set; } = "https://localhost";
 

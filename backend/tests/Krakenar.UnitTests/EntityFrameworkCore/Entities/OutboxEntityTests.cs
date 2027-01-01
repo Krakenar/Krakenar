@@ -149,15 +149,15 @@ public class OutboxEntityTests
     Assert.Null(outbox.Error);
   }
 
-  [Fact(DisplayName = "Succeed: it should use the current local time when no timestamp is provided.")]
+  [Fact(DisplayName = "Succeed: it should use the current UTC time when no timestamp is provided.")]
   public void Given_NoTimestamp_When_Succeed_Then_PublishedOnNowUtc()
   {
     OutboxEntity outbox = new(CreateEvent());
-    DateTime before = DateTime.Now.AsUniversalTime();
+    DateTime before = DateTime.UtcNow;
 
     outbox.Succeed();
 
-    DateTime after = DateTime.Now.AsUniversalTime();
+    DateTime after = DateTime.UtcNow;
     DateTime publishedOn = Assert.NotNull(outbox.PublishedOn);
     Assert.Equal(DateTimeKind.Utc, publishedOn.Kind);
     Assert.InRange(publishedOn, before, after);

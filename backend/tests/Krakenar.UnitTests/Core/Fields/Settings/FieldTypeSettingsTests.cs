@@ -1,5 +1,6 @@
 ﻿using FluentValidation;
 using Krakenar.Contracts.Fields;
+using Logitar;
 
 namespace Krakenar.Core.Fields.Settings;
 
@@ -24,6 +25,23 @@ public class FieldTypeSettingsTests
     Assert.Equal(DataType.DateTime, settings.DataType);
     Assert.Equal(value, settings.MinimumValue);
     Assert.Equal(value, settings.MaximumValue);
+  }
+
+  [Theory(DisplayName = "DateTimeSettings: it should convert bounds to UTC.")]
+  [InlineData(DateTimeKind.Utc)]
+  [InlineData(DateTimeKind.Local)]
+  [InlineData(DateTimeKind.Unspecified)]
+  public void Given_DateTimeBoundKind_When_Constructed_Then_BoundsUtc(DateTimeKind kind)
+  {
+    DateTime minimum = DateTime.SpecifyKind(new DateTime(2026, 1, 1, 0, 0, 0), kind);
+    DateTime maximum = DateTime.SpecifyKind(new DateTime(2026, 12, 31, 0, 0, 0), kind);
+
+    DateTimeSettings settings = new(minimum, maximum);
+
+    Assert.Equal(minimum.AsUniversalTime(), settings.MinimumValue);
+    Assert.Equal(maximum.AsUniversalTime(), settings.MaximumValue);
+    Assert.Equal(DateTimeKind.Utc, settings.MinimumValue?.Kind);
+    Assert.Equal(DateTimeKind.Utc, settings.MaximumValue?.Kind);
   }
 
   [Fact(DisplayName = "DateTimeSettings: it should throw ValidationException when minimum is after maximum.")]

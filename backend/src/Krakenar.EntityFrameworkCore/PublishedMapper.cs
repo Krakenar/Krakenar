@@ -151,8 +151,11 @@ internal sealed class PublishedMapper
             ?? throw new InvalidOperationException($"The Boolean settings for field type 'StreamId={source.StreamId}' could not be deserialized.");
           break;
         case DataType.DateTime:
-          destination.DateTime = JsonSerializer.Deserialize<DateTimeSettingsDto>(source.Settings)
+          DateTimeSettingsDto dateTime = JsonSerializer.Deserialize<DateTimeSettingsDto>(source.Settings)
             ?? throw new InvalidOperationException($"The DateTime settings for field type 'StreamId={source.StreamId}' could not be deserialized.");
+          dateTime.MinimumValue = dateTime.MinimumValue?.AsUniversalTime();
+          dateTime.MaximumValue = dateTime.MaximumValue?.AsUniversalTime();
+          destination.DateTime = dateTime;
           break;
         case DataType.Number:
           destination.Number = JsonSerializer.Deserialize<NumberSettingsDto>(source.Settings)

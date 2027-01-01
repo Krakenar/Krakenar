@@ -2,6 +2,7 @@
 using Krakenar.Contracts.Fields;
 using Krakenar.Contracts.Fields.Settings;
 using Krakenar.Core.Fields.Validators;
+using Logitar;
 
 namespace Krakenar.Core.Fields.Settings;
 
@@ -15,8 +16,8 @@ public sealed record DateTimeSettings : FieldTypeSettings, IDateTimeSettings
 
   public DateTimeSettings(DateTime? minimumValue = null, DateTime? maximumValue = null)
   {
-    MinimumValue = minimumValue;
-    MaximumValue = maximumValue;
+    MinimumValue = minimumValue?.AsUniversalTime();
+    MaximumValue = maximumValue?.AsUniversalTime();
     new DateTimeSettingsValidator().ValidateAndThrow(this);
   }
 

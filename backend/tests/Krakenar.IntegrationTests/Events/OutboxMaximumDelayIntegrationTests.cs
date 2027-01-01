@@ -72,11 +72,11 @@ public class OutboxMaximumDelayIntegrationTests : IntegrationTests
   {
     RoleDto role = await CreateRoleAsync("editor");
     _handlerControl.ShouldFail = true;
-    DateTime before = DateTime.Now.AsUniversalTime();
+    DateTime before = DateTime.UtcNow;
 
     await _outboxWorker.PublishAsync();
 
-    DateTime after = DateTime.Now.AsUniversalTime();
+    DateTime after = DateTime.UtcNow;
     OutboxEntity outbox = Assert.Single(await LoadOutboxAsync(role));
     Assert.Null(outbox.PublishedOn);
     Assert.Equal(1, outbox.Attempts);
@@ -91,11 +91,11 @@ public class OutboxMaximumDelayIntegrationTests : IntegrationTests
     _handlerControl.ShouldFail = true;
     await _outboxWorker.PublishAsync();
     await SetNextAttemptOnAsync(role, DateTime.UtcNow.AddMinutes(-1));
-    DateTime before = DateTime.Now.AsUniversalTime();
+    DateTime before = DateTime.UtcNow;
 
     await _outboxWorker.PublishAsync();
 
-    DateTime after = DateTime.Now.AsUniversalTime();
+    DateTime after = DateTime.UtcNow;
     OutboxEntity outbox = Assert.Single(await LoadOutboxAsync(role));
     Assert.Null(outbox.PublishedOn);
     Assert.Equal(2, outbox.Attempts);

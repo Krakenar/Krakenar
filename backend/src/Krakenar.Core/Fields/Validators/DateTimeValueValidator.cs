@@ -1,5 +1,6 @@
 ﻿using FluentValidation.Results;
 using Krakenar.Contracts.Fields.Settings;
+using Logitar;
 
 namespace Krakenar.Core.Fields.Validators;
 
@@ -19,20 +20,23 @@ public sealed class DateTimeValueValidator : IFieldValueValidator
     List<ValidationFailure> failures = new(capacity: 2);
 
     string attemptedValue = fieldValue.Value;
-    if (DateTime.TryParse(attemptedValue, out DateTime dateTime))
+    if (DateTime.TryParse(attemptedValue, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime parsed))
     {
-      if (dateTime < _settings.MinimumValue)
+      DateTime dateTime = parsed.AsUniversalTime();
+      DateTime? minimumValue = _settings.MinimumValue?.AsUniversalTime();
+      DateTime? maximumValue = _settings.MaximumValue?.AsUniversalTime();
+      if (dateTime < minimumValue)
       {
-        ValidationFailure failure = new("FieldValues", $"The value must be greater than or equal to {_settings.MinimumValue}.", attemptedValue)
+        ValidationFailure failure = new("FieldValues", $"The value must be greater than or equal to {minimumValue}.", attemptedValue)
         {
           CustomState = _customState,
           ErrorCode = "GreaterThanOrEqualValidator"
         };
         failures.Add(failure);
       }
-      if (dateTime > _settings.MaximumValue)
+      if (dateTime > maximumValue)
       {
-        ValidationFailure failure = new("FieldValues", $"The value must be less than or equal to {_settings.MaximumValue}.", attemptedValue)
+        ValidationFailure failure = new("FieldValues", $"The value must be less than or equal to {maximumValue}.", attemptedValue)
         {
           CustomState = _customState,
           ErrorCode = "LessThanOrEqualValidator"
