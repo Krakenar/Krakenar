@@ -16,8 +16,23 @@ ENV CI=true
 ENV ContinuousIntegrationBuild=$CONTINUOUS_INTEGRATION_BUILD
 WORKDIR /src
 COPY ["Directory.Build.props", "./"]
-COPY ["src/Krakenar.Host/Krakenar.Host.csproj","src/Krakenar.Host/"]
-RUN dotnet restore "./src/Krakenar.Host/Krakenar.Host.csproj"
+COPY ["src/Krakenar.Contracts/Krakenar.Contracts.csproj", "src/Krakenar.Contracts/"]
+COPY ["src/Krakenar.Contracts/packages.lock.json", "src/Krakenar.Contracts/"]
+COPY ["src/Krakenar.Core/Krakenar.Core.csproj", "src/Krakenar.Core/"]
+COPY ["src/Krakenar.Core/packages.lock.json", "src/Krakenar.Core/"]
+COPY ["src/Krakenar.Infrastructure/Krakenar.Infrastructure.csproj", "src/Krakenar.Infrastructure/"]
+COPY ["src/Krakenar.Infrastructure/packages.lock.json", "src/Krakenar.Infrastructure/"]
+COPY ["src/Krakenar.EntityFrameworkCore/Krakenar.EntityFrameworkCore.csproj", "src/Krakenar.EntityFrameworkCore/"]
+COPY ["src/Krakenar.EntityFrameworkCore/packages.lock.json", "src/Krakenar.EntityFrameworkCore/"]
+COPY ["src/Krakenar.EntityFrameworkCore.PostgreSQL/Krakenar.EntityFrameworkCore.PostgreSQL.csproj", "src/Krakenar.EntityFrameworkCore.PostgreSQL/"]
+COPY ["src/Krakenar.EntityFrameworkCore.PostgreSQL/packages.lock.json", "src/Krakenar.EntityFrameworkCore.PostgreSQL/"]
+COPY ["src/Krakenar.OpenTelemetry/Krakenar.OpenTelemetry.csproj", "src/Krakenar.OpenTelemetry/"]
+COPY ["src/Krakenar.OpenTelemetry/packages.lock.json", "src/Krakenar.OpenTelemetry/"]
+COPY ["src/Krakenar.Web/Krakenar.Web.csproj", "src/Krakenar.Web/"]
+COPY ["src/Krakenar.Web/packages.lock.json", "src/Krakenar.Web/"]
+COPY ["src/Krakenar.Host/Krakenar.Host.csproj", "src/Krakenar.Host/"]
+COPY ["src/Krakenar.Host/packages.lock.json", "src/Krakenar.Host/"]
+RUN dotnet restore "./src/Krakenar.Host/Krakenar.Host.csproj" --locked-mode
 COPY . .
 WORKDIR "/src/src/Krakenar.Host"
 RUN dotnet build "./Krakenar.Host.csproj" -c $BUILD_CONFIGURATION -o /app/build -p:ContinuousIntegrationBuild=$CONTINUOUS_INTEGRATION_BUILD

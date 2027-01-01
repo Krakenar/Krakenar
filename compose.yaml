@@ -1,7 +1,7 @@
 name: krakenar
 services:
   postgres:
-    image: postgres
+    image: postgres:15
     container_name: krakenar_postgres
     restart: unless-stopped
     environment:

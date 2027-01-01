@@ -39,7 +39,7 @@ jobs:
           global-json-file: global.json
 
       - name: Restore dependencies
-        run: dotnet restore
+        run: dotnet restore --locked-mode
 
       - name: Build Solution
         run: dotnet build Krakenar.slnx -c Release --no-restore -p:ContinuousIntegrationBuild=true
