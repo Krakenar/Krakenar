@@ -27,6 +27,7 @@ public static class DependencyInjectionExtensions
     services.AddKrakenarCors(configuration);
     services.AddKrakenarForwardedHeaders(configuration);
     services.AddKrakenarHsts(configuration);
+    services.AddKrakenarRequestTimeouts(configuration);
 
     services.AddKrakenarAuthentication(configuration, adminSettings.EnableBasicAuthentication);
     services.AddKrakenarAuthorization(adminSettings.EnableBasicAuthentication);
@@ -100,6 +101,14 @@ public static class DependencyInjectionExtensions
     HstsSettings hstsSettings = HstsSettings.Initialize(configuration);
     services.AddSingleton(hstsSettings);
     services.AddHsts(hstsSettings.Apply);
+    return services;
+  }
+
+  private static IServiceCollection AddKrakenarRequestTimeouts(this IServiceCollection services, IConfiguration configuration)
+  {
+    RequestTimeoutSettings requestTimeoutSettings = RequestTimeoutSettings.Initialize(configuration);
+    services.AddSingleton(requestTimeoutSettings);
+    services.AddRequestTimeouts(requestTimeoutSettings.Apply);
     return services;
   }
 
