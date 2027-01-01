@@ -119,6 +119,31 @@ public class ExceptionHandlerTests
     Assert.True(problemDetails.Error.Data.ContainsKey("Failures"));
   }
 
+  [Fact(DisplayName = "TryHandleAsync: it should return the BadHttpRequestException status code.")]
+  public async Task Given_BadHttpRequestException_When_TryHandleAsync_Then_PayloadTooLarge()
+  {
+    BadHttpRequestException exception = new("Request body too large.", StatusCodes.Status413PayloadTooLarge);
+    CollectingLogger logger = new();
+    ExceptionHandler handler = CreateHandler(exposeErrorDetail: false, logger);
+    DefaultHttpContext context = CreateContext();
+    context.Request.Method = HttpMethods.Post;
+    context.Request.Path = "/api/templates";
+
+    bool handled = await handler.TryHandleAsync(context, exception, CancellationToken.None);
+
+    Assert.True(handled);
+    Assert.Equal(StatusCodes.Status413PayloadTooLarge, context.Response.StatusCode);
+    LogEntry entry = Assert.Single(logger.Entries);
+    Assert.Equal(LogLevel.Warning, entry.Level);
+    Assert.Same(exception, entry.Exception);
+
+    ProblemDetails problemDetails = await ReadProblemDetailsAsync(context);
+    Assert.Equal((int)HttpStatusCode.RequestEntityTooLarge, problemDetails.Status);
+    Assert.Equal(exception.Message, problemDetails.Detail);
+    Assert.NotNull(problemDetails.Error);
+    Assert.Equal(exception.Message, problemDetails.Error.Message);
+  }
+
   [Fact(DisplayName = "TryHandleAsync: it should honor a cancelled token before writing the response.")]
   public async Task Given_CancelledToken_When_TryHandleAsync_Then_OperationCanceledException()
   {

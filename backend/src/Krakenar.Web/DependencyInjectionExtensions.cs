@@ -6,6 +6,9 @@ using Krakenar.Web.Authorization;
 using Krakenar.Web.Settings;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
 
 namespace Krakenar.Web;
 
@@ -27,6 +30,7 @@ public static class DependencyInjectionExtensions
     services.AddKrakenarCors(configuration);
     services.AddKrakenarForwardedHeaders(configuration);
     services.AddKrakenarHsts(configuration);
+    services.AddKrakenarRequestLimits(configuration);
     services.AddKrakenarRequestTimeouts(configuration);
 
     services.AddKrakenarAuthentication(configuration, adminSettings.EnableBasicAuthentication);
@@ -101,6 +105,17 @@ public static class DependencyInjectionExtensions
     HstsSettings hstsSettings = HstsSettings.Initialize(configuration);
     services.AddSingleton(hstsSettings);
     services.AddHsts(hstsSettings.Apply);
+    return services;
+  }
+
+  private static IServiceCollection AddKrakenarRequestLimits(this IServiceCollection services, IConfiguration configuration)
+  {
+    RequestLimitSettings requestLimitsSettings = RequestLimitSettings.Initialize(configuration);
+    services.AddSingleton(requestLimitsSettings);
+    services.Configure<KestrelServerOptions>(requestLimitsSettings.Apply);
+    services.Configure<IISServerOptions>(requestLimitsSettings.Apply);
+    services.Configure<FormOptions>(requestLimitsSettings.Apply);
+    services.Configure<MvcOptions>(requestLimitsSettings.Apply);
     return services;
   }
 

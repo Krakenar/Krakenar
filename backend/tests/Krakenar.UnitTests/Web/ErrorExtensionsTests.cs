@@ -42,6 +42,16 @@ public class ErrorExtensionsTests
     Assert.Null(concurrency.GetStatusCode());
   }
 
+  [Fact(DisplayName = "GetStatusCode: it should use the status code from BadHttpRequestException.")]
+  public void Given_BadHttpRequestException_When_GetStatusCode_Then_ExceptionStatus()
+  {
+    BadHttpRequestException exception = new("Request body too large.", StatusCodes.Status413PayloadTooLarge);
+
+    int? statusCode = exception.GetStatusCode();
+
+    Assert.Equal(StatusCodes.Status413PayloadTooLarge, statusCode);
+  }
+
   [Fact(DisplayName = "GetStatusCode: it should leave unexpected exceptions unmapped.")]
   public void Given_UnexpectedException_When_GetStatusCode_Then_Unmapped()
   {
