@@ -19,8 +19,15 @@ public class AuthorizationFallbackPolicyTests
         ["ForwardedHeaders:ForwardLimit"] = "1",
         ["Hsts:IsEnabled"] = "true",
         ["Hsts:MaxAge"] = "30.00:00:00",
-        ["RateLimiting:PermitLimit"] = "300",
-        ["RateLimiting:WindowSeconds"] = "60",
+        ["RateLimiting:Enabled"] = "true",
+        ["RateLimiting:Global:PermitLimit"] = "100",
+        ["RateLimiting:Global:Window"] = "1",
+        ["RateLimiting:Authentication:PermitLimit"] = "10",
+        ["RateLimiting:Authentication:Window"] = "60",
+        ["RateLimiting:Messaging:PermitLimit"] = "20",
+        ["RateLimiting:Messaging:Window"] = "60",
+        ["RateLimiting:Password:PermitLimit"] = "5",
+        ["RateLimiting:Password:Window"] = "60",
         ["RequestTimeouts:DefaultSeconds"] = "30"
       })
       .Build();

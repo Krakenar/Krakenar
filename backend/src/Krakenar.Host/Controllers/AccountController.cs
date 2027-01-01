@@ -5,6 +5,7 @@ using Krakenar.Contracts.Realms;
 using Krakenar.Contracts.Sessions;
 using Krakenar.Core;
 using Krakenar.Host.Models.Account;
+using Krakenar.Web;
 using Krakenar.Web.Authentication;
 using Krakenar.Web.Extensions;
 using Krakenar.Web.Models.Authentication;
@@ -12,6 +13,7 @@ using Krakenar.Web.Settings;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Extensions;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Krakenar.Host.Controllers;
 
@@ -40,6 +42,7 @@ public class AccountController : ControllerBase
   }
 
   [HttpPost("api/auth/token")]
+  [EnableRateLimiting(RateLimitingPolicies.Authentication)]
   public async Task<ActionResult<TokenResponse>> GetTokenAsync([FromBody] GetTokenPayload input, CancellationToken cancellationToken)
   {
     new GetTokenPayload.Validator().ValidateAndThrow(input);
@@ -73,6 +76,7 @@ public class AccountController : ControllerBase
   }
 
   [HttpPost("api/sign/in")]
+  [EnableRateLimiting(RateLimitingPolicies.Authentication)]
   public async Task<ActionResult<CurrentUser>> SignInAsync([FromBody] SignInAccountPayload input, CancellationToken cancellationToken)
   {
     new SignInAccountPayload.Validator().ValidateAndThrow(input);

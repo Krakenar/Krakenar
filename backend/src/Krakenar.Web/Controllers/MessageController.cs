@@ -4,6 +4,7 @@ using Krakenar.Contracts.Search;
 using Krakenar.Web.Models.Message;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Krakenar.Web.Controllers;
 
@@ -36,6 +37,7 @@ public sealed class MessageController : ControllerBase
   }
 
   [HttpPost]
+  [EnableRateLimiting(RateLimitingPolicies.Messaging)]
   public async Task<ActionResult<SendMessageResult>> SendAsync([FromBody] SendMessagePayload payload, CancellationToken cancellationToken)
   {
     SendMessageResult sentMessages = await _messageService.SendAsync(payload, new RequestOptions(cancellationToken));

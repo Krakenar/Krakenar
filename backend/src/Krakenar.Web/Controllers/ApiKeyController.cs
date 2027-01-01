@@ -4,6 +4,7 @@ using Krakenar.Contracts.Search;
 using Krakenar.Web.Models.ApiKey;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Krakenar.Web.Controllers;
 
@@ -30,6 +31,7 @@ public sealed class ApiKeyController : ControllerBase
   }
 
   [HttpPost("authenticate")]
+  [EnableRateLimiting(RateLimitingPolicies.Authentication)]
   public async Task<ActionResult<ApiKeyDto>> AuthenticateAsync([FromBody] AuthenticateApiKeyPayload payload, CancellationToken cancellationToken)
   {
     ApiKeyDto apiKey = await _apiKeyService.AuthenticateAsync(payload, new RequestOptions(cancellationToken));

@@ -4,6 +4,7 @@ using Krakenar.Contracts.Sessions;
 using Krakenar.Web.Models.Session;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Krakenar.Web.Controllers;
 
@@ -51,6 +52,7 @@ public sealed class SessionController : ControllerBase
   }
 
   [HttpPost("sign/in")]
+  [EnableRateLimiting(RateLimitingPolicies.Authentication)]
   public async Task<ActionResult<SessionDto>> SignInAsync([FromBody] SignInSessionPayload payload, CancellationToken cancellationToken)
   {
     SessionDto session = await _sessionService.SignInAsync(payload, new RequestOptions(cancellationToken));

@@ -117,7 +117,7 @@ public static class DependencyInjectionExtensions
   {
     RateLimitingSettings rateLimitingSettings = RateLimitingSettings.Initialize(configuration);
     services.AddSingleton(rateLimitingSettings);
-    if (rateLimitingSettings.IsEnabled)
+    if (rateLimitingSettings.Enabled)
     {
       services.AddRateLimiter(rateLimitingSettings.Apply);
     }

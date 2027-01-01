@@ -77,15 +77,15 @@ internal sealed class Startup : StartupBase
     application.UseHttpsRedirection();
     application.UseKrakenarCors();
     application.UseStaticFiles();
-    application.UseKrakenarRateLimiting();
     application.UseSession();
     application.UseMiddleware<RenewSession>();
     application.UseMiddleware<RedirectNotFound>();
     application.UseMiddleware<RestoreUnmatchedNotFound>();
     application.UseAuthentication();
-    application.UseAuthorization();
     application.UseMiddleware<ResolveRealm>();
     application.UseMiddleware<ResolveSubject>();
+    application.UseKrakenarRateLimiting();
+    application.UseAuthorization();
 
     application.MapControllers();
     application.MapControllerRoute(name: "Admin", pattern: $"{adminSettings.BasePath}/{{**anything}}", defaults: new { Controller = "Admin", Action = "Index" });

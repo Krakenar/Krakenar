@@ -4,6 +4,7 @@ using Krakenar.Contracts.Users;
 using Krakenar.Web.Models.User;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Krakenar.Web.Controllers;
 
@@ -30,6 +31,7 @@ public sealed class UserController : ControllerBase
   }
 
   [HttpPost("authenticate")]
+  [EnableRateLimiting(RateLimitingPolicies.Authentication)]
   public async Task<ActionResult<UserDto>> AuthenticateAsync([FromBody] AuthenticateUserPayload payload, CancellationToken cancellationToken)
   {
     UserDto user = await _userService.AuthenticateAsync(payload, new RequestOptions(cancellationToken));
@@ -37,6 +39,7 @@ public sealed class UserController : ControllerBase
   }
 
   [HttpPost("{id}/password/change")]
+  [EnableRateLimiting(RateLimitingPolicies.Password)]
   public async Task<ActionResult<UserDto>> ChangePasswordAsync(Guid id, [FromBody] ChangeUserPasswordPayload payload, CancellationToken cancellationToken)
   {
     UserDto user = await _userService.ChangePasswordAsync(id, payload, new RequestOptions(cancellationToken));
@@ -120,6 +123,7 @@ public sealed class UserController : ControllerBase
   }
 
   [HttpPost("{id}/password/reset")]
+  [EnableRateLimiting(RateLimitingPolicies.Password)]
   public async Task<ActionResult<UserDto>> ResetPasswordAsync(Guid id, [FromBody] ResetUserPasswordPayload payload, CancellationToken cancellationToken)
   {
     UserDto user = await _userService.ResetPasswordAsync(id, payload, new RequestOptions(cancellationToken));

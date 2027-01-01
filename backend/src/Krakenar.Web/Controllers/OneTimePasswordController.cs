@@ -2,6 +2,7 @@ using Krakenar.Contracts;
 using Krakenar.Contracts.Passwords;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Krakenar.Web.Controllers;
 
@@ -20,6 +21,7 @@ public sealed class OneTimePasswordController : ControllerBase
   }
 
   [HttpPost]
+  [EnableRateLimiting(RateLimitingPolicies.Messaging)]
   public async Task<ActionResult<OneTimePasswordDto>> CreateAsync([FromBody] CreateOneTimePasswordPayload payload, CancellationToken cancellationToken)
   {
     OneTimePasswordDto oneTimePassword = await _oneTimePasswordService.CreateAsync(payload, new RequestOptions(cancellationToken));
@@ -34,6 +36,7 @@ public sealed class OneTimePasswordController : ControllerBase
   }
 
   [HttpPost("{id}/validate")]
+  [EnableRateLimiting(RateLimitingPolicies.Authentication)]
   public async Task<ActionResult<OneTimePasswordDto>> ValidateAsync(Guid id, [FromBody] ValidateOneTimePasswordPayload payload, CancellationToken cancellationToken)
   {
     OneTimePasswordDto oneTimePassword = await _oneTimePasswordService.ValidateAsync(id, payload, new RequestOptions(cancellationToken));
