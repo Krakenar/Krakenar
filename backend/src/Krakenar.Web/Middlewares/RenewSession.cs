@@ -23,7 +23,7 @@ public sealed class RenewSession
         try
         {
           RenewSessionPayload payload = new(refreshToken, context.GetSessionCustomAttributes());
-          SessionDto session = await sessionService.RenewAsync(payload);
+          SessionDto session = await sessionService.RenewAsync(payload, context.RequestAborted);
           context.SignIn(session);
         }
         catch (UnauthorizedException)
