@@ -1,0 +1,142 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0": {
+      "FluentValidation": {
+        "type": "Direct",
+        "requested": "[12.2.0, )",
+        "resolved": "12.2.0",
+        "contentHash": "DR3lFbdnKucaaj1/8zMNOACMz/64igzox1yVZSFVsLxYB5mxAB+wFP1WZ8fjwrZnbU1KA1DoMzHKYKxUfuZ4wQ=="
+      },
+      "Microsoft.Extensions.Configuration.Binder": {
+        "type": "Direct",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "H3EzAXLouOgHWykxMOhZso9g4+VR1nn/Wut0xzNerVdNDtaypiIFw6lCV+mChstHLv09LMvrtAV93VRRj2HPSw==",
+        "dependencies": {
+          "Microsoft.Extensions.Configuration": "11.0.1",
+          "Microsoft.Extensions.Configuration.Abstractions": "11.0.1"
+        }
+      },
+      "Microsoft.Extensions.DependencyInjection.Abstractions": {
+        "type": "Direct",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "kKh8j78Ec09QGH5Vp82pHxlPIa6U1svZPpGDdKSLK9/3sj02Ot93CDLGZQe8rX8T0ga8dGmD4cOJM302qwMzxw=="
+      },
+      "Microsoft.Extensions.Http": {
+        "type": "Direct",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "o2IaIqLtt7jfHueEyTGvC1todnSOdOeEln1sag7Km4dxei6BvRZpJHClF6SB2rRV6GFnk7W/DbHLEh9Oj4dbvg==",
+        "dependencies": {
+          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16",
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Diagnostics": "10.0.16",
+          "Microsoft.Extensions.Logging": "10.0.16",
+          "Microsoft.Extensions.Logging.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Options": "10.0.16"
+        }
+      },
+      "Logitar": {
+        "type": "Transitive",
+        "resolved": "10.2.0",
+        "contentHash": "R7FjqVFDjqiXYEaHwvRDFt90uwUWLAqXW3dw8VdryxLAeUXTVh1lSIh00NL984iZBV3Ro1SnWCLfL9P78LzdYw=="
+      },
+      "Microsoft.Extensions.Configuration": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "/VjBdcu01co8cRUu3MUcuqMSSXQzE03eP1r4awWVvMnuF9e8JLcEz+80NowgNtYXH4tkXM8Iqsa4onUueQq/DA==",
+        "dependencies": {
+          "Microsoft.Extensions.Configuration.Abstractions": "11.0.1",
+          "Microsoft.Extensions.Primitives": "11.0.1"
+        }
+      },
+      "Microsoft.Extensions.Configuration.Abstractions": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "CI0iTr43i1xSmieuS8CqlQ/8zDM8vqMaa2j7kIM7yAodxqVuC+t8J1B9WCqbJ7EGOMwSWg0lQVAP6xAANuVuVg==",
+        "dependencies": {
+          "Microsoft.Extensions.Primitives": "11.0.1"
+        }
+      },
+      "Microsoft.Extensions.DependencyInjection": {
+        "type": "Transitive",
+        "resolved": "10.0.16",
+        "contentHash": "lsWeN69Zagl5ohY+2dPJ+QgdAuDGwqPpYQmGgVKZ+o+FHrIB7YaUc9TpmnH+2HFJwtt0sZBTxPRRVr+z4HTbhQ==",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16"
+        }
+      },
+      "Microsoft.Extensions.Diagnostics": {
+        "type": "Transitive",
+        "resolved": "10.0.16",
+        "contentHash": "UQ/Okk8xCWC2vYfS5ODcY60A0RVgK79SoJuU58XCcqU77BrjfZdLOr6nwvs3VoSfaFG+TU6sWwfFNlv2TrS9pg==",
+        "dependencies": {
+          "Microsoft.Extensions.Configuration": "10.0.16",
+          "Microsoft.Extensions.Diagnostics.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Options.ConfigurationExtensions": "10.0.16"
+        }
+      },
+      "Microsoft.Extensions.Diagnostics.Abstractions": {
+        "type": "Transitive",
+        "resolved": "10.0.16",
+        "contentHash": "z2Xs4vOvYF2ptS0joJFza6VyOZDe8AuN+9q+e45UBvseXQmtOfr4Zjjofde2EkhqRpI2nRIGqDkr1F6cm+IEhQ==",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Options": "10.0.16"
+        }
+      },
+      "Microsoft.Extensions.Logging": {
+        "type": "Transitive",
+        "resolved": "10.0.16",
+        "contentHash": "uMFk9H4DVkDNlZi8lbiNNOw6mir3fj26opNHe0xYU86pbw4LAtwuCYGqlQehgUtk6xDhNloOudhy0H2lxW4Vmg==",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection": "10.0.16",
+          "Microsoft.Extensions.Logging.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Options": "10.0.16"
+        }
+      },
+      "Microsoft.Extensions.Logging.Abstractions": {
+        "type": "Transitive",
+        "resolved": "10.0.16",
+        "contentHash": "DBqfxE5p/mFWbrJECJHtSUL5PYVjcdFabCdhiolUiMAUNGAI56m2yxKKcpXvWczgNk0YECquO9lC5kh1T9nzig==",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16"
+        }
+      },
+      "Microsoft.Extensions.Options": {
+        "type": "Transitive",
+        "resolved": "10.0.16",
+        "contentHash": "PIYQLRwj8UAXFl+Lzzt5XxqEsUvVoNcreVg4n42k9bcSdsxISgg/9uER+2d0vRvDc/fHVes4BOjP3NUT4KDWdg==",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Primitives": "10.0.16"
+        }
+      },
+      "Microsoft.Extensions.Options.ConfigurationExtensions": {
+        "type": "Transitive",
+        "resolved": "10.0.16",
+        "contentHash": "tbR8JWNJqonbjlyiFoUTbB49B8x+yBZ35kSiQuCrBw0yKbNP5MMSvPR+3lN370itNGJloIpNAEczjzFn7KoNUA==",
+        "dependencies": {
+          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Configuration.Binder": "10.0.16",
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Options": "10.0.16",
+          "Microsoft.Extensions.Primitives": "10.0.16"
+        }
+      },
+      "Microsoft.Extensions.Primitives": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "zaBYNedf9nbR/cezCxCbkvAanHcvonSnqZLnp0NbcxrRF4QrweXNVcJdzYgDdy17GjB8hu3D4sMWb0IOw+lh4Q=="
+      },
+      "krakenar.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Logitar": "[10.2.0, )"
+        }
+      }
+    }
+  }
+}

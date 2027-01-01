@@ -45,7 +45,7 @@ jobs:
           global-json-file: global.json
 
       - name: Restore dependencies
-        run: dotnet restore Krakenar.slnx
+        run: dotnet restore Krakenar.slnx --locked-mode
 
       - name: Fail on Critical/High NuGet vulnerabilities
         shell: pwsh

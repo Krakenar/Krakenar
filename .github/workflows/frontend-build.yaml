@@ -6,11 +6,13 @@ on:
       - main
     paths:
       - 'frontend/**'
+      - '.github/workflows/frontend-build.yaml'
   pull_request:
     branches:
       - main
     paths:
       - 'frontend/**'
+      - '.github/workflows/frontend-build.yaml'
   workflow_dispatch:
 
 defaults:
@@ -28,7 +30,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 24.x
+          node-version: 24.24.0
 
       - name: Install dependencies
         run: npm clean-install
