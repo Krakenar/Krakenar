@@ -41,7 +41,6 @@ public class MessageClientTimeoutTests : IDisposable
     ServiceCollection services = new();
     services.AddSingleton(configuration);
     services.AddLogging();
-    services.AddHttpClient();
     services.AddKrakenarInfrastructure();
     services.AddSingleton(_encryptionManager.Object);
     services.ConfigureHttpClientDefaults(builder => builder.ConfigurePrimaryHttpMessageHandler(() => _handler));
@@ -73,11 +72,14 @@ public class MessageClientTimeoutTests : IDisposable
     Assert.True(elapsed < TimeSpan.FromSeconds(10), $"The silent provider timed out after {elapsed}.");
   }
 
-  [Fact(DisplayName = "AddKrakenarInfrastructure: it should configure the HTTP client with the finite HTTP timeout.")]
-  public void Given_Infrastructure_When_ResolvingHttpClient_Then_TimeoutConfigured()
+  [Theory(DisplayName = "AddKrakenarInfrastructure: it should configure typed HTTP message clients with the finite HTTP timeout.")]
+  [InlineData("SendGridClient")]
+  [InlineData("MailgunClient")]
+  [InlineData("TwilioClient")]
+  public void Given_Infrastructure_When_CreatingTypedClient_Then_TimeoutConfigured(string clientName)
   {
     IHttpClientFactory factory = _serviceProvider.GetRequiredService<IHttpClientFactory>();
-    using HttpClient client = factory.CreateClient();
+    using HttpClient client = factory.CreateClient(clientName);
 
     Assert.Equal(TimeSpan.FromSeconds(1), client.Timeout);
   }
