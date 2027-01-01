@@ -39,19 +39,28 @@ public static class DependencyInjectionExtensions
       .AddSingleton<ITemplateRenderer, TemplateRenderer>()
       .AddKeyedSingleton<IPasswordStrategy, Argon2idStrategy>(Argon2idPassword.Key)
       .AddKeyedSingleton<IPasswordStrategy, Pbkdf2Strategy>(Pbkdf2Password.Key)
-      .AddKeyedSingleton<IMessageClient, MailgunClient>(SenderProvider.Mailgun)
-      .AddKeyedSingleton<IMessageClient, SendGridClient>(SenderProvider.SendGrid)
       .AddKeyedSingleton<IMessageClient, SmtpProviderClient>(SenderProvider.SmtpProvider)
-      .AddKeyedSingleton<IMessageClient, TwilioClient>(SenderProvider.Twilio)
+      .AddHttpMessageClient<MailgunClient>(SenderProvider.Mailgun)
+      .AddHttpMessageClient<SendGridClient>(SenderProvider.SendGrid)
+      .AddHttpMessageClient<TwilioClient>(SenderProvider.Twilio)
       .AddScoped<IEventBus, EventBus>()
       .AddScoped<IMessageProcessor, MessageProcessor>()
       .AddScoped<IMessageWorker, MessageWorker>()
       .AddScoped<ITokenManager, TokenManager>()
-      .ConfigureHttpClientDefaults(builder => builder.ConfigureHttpClient((serviceProvider, client) =>
-      {
-        HttpSettings settings = serviceProvider.GetRequiredService<HttpSettings>();
-        client.Timeout = TimeSpan.FromSeconds(settings.TimeoutSeconds);
-      }));
+      .ConfigureHttpClientDefaults(builder => builder.ConfigureHttpClient(ConfigureHttpClientTimeout));
+  }
+
+  private static IServiceCollection AddHttpMessageClient<TClient>(this IServiceCollection services, SenderProvider provider)
+    where TClient : class, IMessageClient
+  {
+    services.AddHttpClient<TClient>(ConfigureHttpClientTimeout);
+    return services.AddKeyedTransient<IMessageClient>(provider, (serviceProvider, _) => serviceProvider.GetRequiredService<TClient>());
+  }
+
+  private static void ConfigureHttpClientTimeout(IServiceProvider serviceProvider, HttpClient client)
+  {
+    HttpSettings settings = serviceProvider.GetRequiredService<HttpSettings>();
+    client.Timeout = TimeSpan.FromSeconds(settings.TimeoutSeconds);
   }
 
   private static IServiceCollection AddJobs(this IServiceCollection services)
