@@ -46,7 +46,7 @@ public sealed class ResolveSubject
       bool parsed = Guid.TryParse(value, out Guid id);
       int index = value!.IndexOf(':');
       CustomIdentifierDto? customIdentifier = index < 0 ? null : new(value[..index], value[(index + 1)..]);
-      UserDto user = await userService.ReadAsync(parsed ? id : null, value, customIdentifier)
+      UserDto user = await userService.ReadAsync(parsed ? id : null, value, customIdentifier, new RequestOptions(context.RequestAborted))
         ?? throw new EntityNotFoundException(applicationContext.RealmId, User.EntityType, value, Headers.Subject);
 
       context.SetSubject(user);
