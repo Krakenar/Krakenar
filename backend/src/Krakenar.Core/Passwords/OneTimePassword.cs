@@ -88,7 +88,7 @@ public sealed class OneTimePassword : AggregateRoot, IEntityProvider
 
   public EntityKey GetEntityKey() => new(EntityType, EntityId, RealmId);
 
-  public bool IsExpired(DateTime? moment = null) => ExpiresOn.HasValue && ExpiresOn.Value.AsUniversalTime() <= (moment ?? DateTime.Now).AsUniversalTime();
+  public bool IsExpired(DateTime? moment = null) => ExpiresOn.HasValue && ExpiresOn.Value.AsUniversalTime() <= (moment?.AsUniversalTime() ?? DateTime.UtcNow);
 
   public void Fail(DateTime? failedOn = null, ActingParty? party = null)
   {

@@ -12,6 +12,7 @@ using Krakenar.Core.Tokens;
 using Krakenar.Core.Users;
 using Krakenar.Web.Extensions;
 using Krakenar.Web.Settings;
+using Logitar;
 
 namespace Krakenar.Web;
 
@@ -72,7 +73,7 @@ internal sealed class HttpApplicationContext : IApplicationContext
       return new ActingParty(principal, subject);
     }
   }
-  public DateTime Timestamp => _httpContextAccessor.HttpContext?.GetTimestamp() ?? DateTime.Now;
+  public DateTime Timestamp => _httpContextAccessor.HttpContext?.GetTimestamp().AsUniversalTime() ?? DateTime.UtcNow;
 
   public string BaseUrl
   {

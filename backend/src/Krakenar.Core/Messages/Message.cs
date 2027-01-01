@@ -20,24 +20,24 @@ public sealed class Message : AggregateRoot, IEntityProvider
   public RealmId? RealmId => Id.RealmId;
   public Guid EntityId => Id.EntityId;
 
-  private MessageSender? _sender ;
+  private MessageSender? _sender;
   public MessageSender Sender => _sender ?? throw new InvalidOperationException("The message has not been initialized.");
   private readonly List<Recipient> _recipients = [];
   public IReadOnlyCollection<Recipient> Recipients => _recipients.AsReadOnly();
 
-  private MessageTemplate? _template ;
+  private MessageTemplate? _template;
   public MessageTemplate Template => _template ?? throw new InvalidOperationException("The message has not been initialized.");
 
   public bool IgnoreUserLocale { get; private set; }
   public Locale? RequestedLocale { get; private set; }
-  private Locale? _resolvedLocale ;
+  private Locale? _resolvedLocale;
   public Locale ResolvedLocale => _resolvedLocale ?? throw new InvalidOperationException("The message has not been initialized.");
 
   private readonly Dictionary<Identifier, VariableValue> _variables = [];
   public IReadOnlyDictionary<Identifier, VariableValue> Variables => _variables.AsReadOnly();
 
   public TemplateSubject? Subject { get; private set; }
-  private TemplateContent? _body ;
+  private TemplateContent? _body;
   public TemplateContent Body => _body ?? throw new InvalidOperationException("The message has not been initialized.");
 
   public bool IsDemo { get; private set; }
@@ -125,7 +125,7 @@ public sealed class Message : AggregateRoot, IEntityProvider
       body,
       isDemo,
       isDryRun,
-      (scheduledOn ?? DateTime.Now).AsUniversalTime());
+      scheduledOn?.AsUniversalTime() ?? DateTime.UtcNow);
     Raise(@event, createdOn, party);
   }
   private void Handle(MessageCreated @event)

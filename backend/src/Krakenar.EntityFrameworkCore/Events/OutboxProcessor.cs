@@ -65,7 +65,7 @@ internal sealed class OutboxProcessor : IOutboxProcessor
       KrakenarActivity.Fail(Activity.Current, exception);
     }
 
-    timestamp = DateTime.Now;
+    timestamp = DateTime.UtcNow;
     if (failure is null)
     {
       outbox.Succeed(timestamp);

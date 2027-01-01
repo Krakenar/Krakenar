@@ -25,7 +25,7 @@ internal sealed class EventStore : IEventStore
       EventEntity @event = new(streamId, change, _serializer);
       _database.Events.Add(@event);
 
-      DateTime? expiresOn = _settings.TimeToLive.HasValue ? DateTime.Now.Add(_settings.TimeToLive.Value) : null;
+      DateTime? expiresOn = _settings.TimeToLive.HasValue ? DateTime.UtcNow.Add(_settings.TimeToLive.Value) : null;
       _database.Outbox.Add(new OutboxEntity(@event, expiresOn));
     }
   }

@@ -11,7 +11,7 @@ public sealed class FutureValidator<T> : IPropertyValidator<T, DateTime>
 
   public FutureValidator(DateTime? moment = null)
   {
-    Moment = moment ?? DateTime.Now;
+    Moment = moment?.AsUniversalTime() ?? DateTime.UtcNow;
   }
 
   public string GetDefaultMessageTemplate(string errorCode)
@@ -21,6 +21,6 @@ public sealed class FutureValidator<T> : IPropertyValidator<T, DateTime>
 
   public bool IsValid(ValidationContext<T> context, DateTime value)
   {
-    return value.AsUniversalTime() > Moment.AsUniversalTime();
+    return value.AsUniversalTime() > Moment;
   }
 }
