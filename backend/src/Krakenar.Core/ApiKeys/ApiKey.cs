@@ -99,6 +99,11 @@ public sealed class ApiKey : AggregateRoot, IEntityProvider
     DateTime? updatedOn = null,
     ActingParty? party = null)
   {
+    if (expiresOn is not null)
+    {
+      expiresOn = new Optional<DateTime?>(expiresOn.Value?.AsUniversalTime());
+    }
+
     ApiKeyUpdated @event = new(
       displayName is null || Equals(DisplayName, displayName) ? null : displayName,
       description is null || Equals(Description, description.Value) ? null : description,
@@ -123,7 +128,7 @@ public sealed class ApiKey : AggregateRoot, IEntityProvider
 
     if (@event.ExpiresOn is not null)
     {
-      ExpiresOn = @event.ExpiresOn.Value;
+      ExpiresOn = @event.ExpiresOn.Value?.AsUniversalTime();
     }
 
     if (@event.CustomAttributes is not null)

@@ -10,7 +10,7 @@ public sealed class Birthdate
 
   public Birthdate(DateTime value)
   {
-    Value = value;
+    Value = value.AsUniversalTime();
     new Validator().ValidateAndThrow(this);
   }
 

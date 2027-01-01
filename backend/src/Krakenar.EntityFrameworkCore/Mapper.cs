@@ -246,8 +246,8 @@ internal sealed class Mapper
             ?? throw new InvalidOperationException($"The Boolean settings for field type 'StreamId={source.StreamId}' could not be deserialized.");
           break;
         case DataType.DateTime:
-          destination.DateTime = JsonSerializer.Deserialize<DateTimeSettingsDto>(source.Settings)
-            ?? throw new InvalidOperationException($"The DateTime settings for field type 'StreamId={source.StreamId}' could not be deserialized.");
+          destination.DateTime = ToDateTimeSettings(JsonSerializer.Deserialize<DateTimeSettingsDto>(source.Settings)
+            ?? throw new InvalidOperationException($"The DateTime settings for field type 'StreamId={source.StreamId}' could not be deserialized."));
           break;
         case DataType.Number:
           destination.Number = JsonSerializer.Deserialize<NumberSettingsDto>(source.Settings)
@@ -697,6 +697,13 @@ internal sealed class Mapper
     MapAggregate(source, destination);
 
     return destination;
+  }
+
+  private static DateTimeSettingsDto ToDateTimeSettings(DateTimeSettingsDto source)
+  {
+    source.MinimumValue = source.MinimumValue?.AsUniversalTime();
+    source.MaximumValue = source.MaximumValue?.AsUniversalTime();
+    return source;
   }
 
   private void MapAggregate(AggregateEntity source, IAggregateDto destination)

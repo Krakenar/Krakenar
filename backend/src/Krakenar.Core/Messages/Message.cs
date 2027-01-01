@@ -6,6 +6,7 @@ using Krakenar.Core.Messages.Events;
 using Krakenar.Core.Realms;
 using Krakenar.Core.Senders;
 using Krakenar.Core.Templates;
+using Logitar;
 using MediaTypeNames = System.Net.Mime.MediaTypeNames;
 
 namespace Krakenar.Core.Messages;
@@ -124,7 +125,7 @@ public sealed class Message : AggregateRoot, IEntityProvider
       body,
       isDemo,
       isDryRun,
-      scheduledOn ?? DateTime.Now);
+      (scheduledOn ?? DateTime.Now).AsUniversalTime());
     Raise(@event, createdOn, party);
   }
   private void Handle(MessageCreated @event)
@@ -155,7 +156,7 @@ public sealed class Message : AggregateRoot, IEntityProvider
     IsDryRun = @event.IsDryRun;
 
     Status = MessageStatus.Pending;
-    ScheduledOn = @event.ScheduledOn;
+    ScheduledOn = @event.ScheduledOn.AsUniversalTime();
   }
 
   public static bool AreCompatible(SenderKind senderKind, string contentType)

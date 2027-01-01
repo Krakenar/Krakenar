@@ -8,6 +8,7 @@ using Krakenar.Core.Senders;
 using Krakenar.Core.Senders.Settings;
 using Krakenar.Core.Settings;
 using Krakenar.Core.Templates;
+using Logitar;
 using MediaTypeNames = System.Net.Mime.MediaTypeNames;
 
 namespace Krakenar.Core.Messages;
@@ -600,7 +601,7 @@ public class MessageTests
   [Fact(DisplayName = "Constructor: it should default ScheduledOn when omitted.")]
   public void Given_NullScheduledOn_When_Constructed_Then_ScheduledOnAssigned()
   {
-    DateTime before = DateTime.Now;
+    DateTime before = DateTime.Now.AsUniversalTime();
 
     Message message = CreateMessage(
       MessageId.NewId(null),
@@ -609,9 +610,10 @@ public class MessageTests
       [CreateEmailRecipient()],
       _plainBody);
 
-    DateTime after = DateTime.Now;
+    DateTime after = DateTime.Now.AsUniversalTime();
 
     Assert.InRange(message.ScheduledOn, before, after);
+    Assert.Equal(DateTimeKind.Utc, message.ScheduledOn.Kind);
     Assert.Equal(MessageStatus.Pending, message.Status);
   }
 
