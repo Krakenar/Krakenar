@@ -9,7 +9,6 @@ using Krakenar.Web.Extensions;
 using Krakenar.Web.Middlewares;
 using Krakenar.Web.Settings;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
-using Microsoft.AspNetCore.Http.Timeouts;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Krakenar.Host;
@@ -67,7 +66,7 @@ internal sealed class Startup : StartupBase
     application.UseForwardedHeaders();
     application.UseKrakenarHsts();
     application.UseExceptionHandler();
-    application.UseKrakenarRequestTimeouts();
+    application.UseRequestTimeouts();
 
     AdminSettings adminSettings = application.Services.GetRequiredService<AdminSettings>();
     if (adminSettings.EnableSwagger)

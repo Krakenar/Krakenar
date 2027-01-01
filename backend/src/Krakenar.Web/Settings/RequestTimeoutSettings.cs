@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Krakenar.Web.Extensions;
 using Krakenar.Web.Models.Errors;
 using Logitar;
@@ -12,14 +12,14 @@ internal sealed record RequestTimeoutSettings
 {
   private const string SectionKey = "RequestTimeouts";
 
-  public int TimeoutSeconds { get; set; }
+  public int DefaultSeconds { get; set; }
 
   public static RequestTimeoutSettings Initialize(IConfiguration? configuration = null)
   {
     RequestTimeoutSettings settings = new();
     configuration?.GetSection(SectionKey).Bind(settings);
 
-    settings.TimeoutSeconds = EnvironmentHelper.GetInt32("REQUEST_TIMEOUT_SECONDS", settings.TimeoutSeconds);
+    settings.DefaultSeconds = EnvironmentHelper.GetInt32("REQUEST_TIMEOUT_DEFAULT_SECONDS", settings.DefaultSeconds);
 
     new Validator().ValidateAndThrow(settings);
 
@@ -30,7 +30,7 @@ internal sealed record RequestTimeoutSettings
   {
     options.DefaultPolicy = new RequestTimeoutPolicy
     {
-      Timeout = TimeSpan.FromSeconds(TimeoutSeconds),
+      Timeout = TimeSpan.FromSeconds(DefaultSeconds),
       TimeoutStatusCode = StatusCodes.Status504GatewayTimeout,
       WriteTimeoutResponse = WriteTimeoutResponseAsync
     };
@@ -38,9 +38,10 @@ internal sealed record RequestTimeoutSettings
 
   private static async Task WriteTimeoutResponseAsync(HttpContext context)
   {
-    RequestTimeoutError error = new();
     ProblemDetailsFactory problemDetailsFactory = context.RequestServices.GetRequiredService<ProblemDetailsFactory>();
     IProblemDetailsService problemDetailsService = context.RequestServices.GetRequiredService<IProblemDetailsService>();
+
+    RequestTimeoutError error = new();
     ProblemDetails problemDetails = problemDetailsFactory.CreateProblemDetails(context, StatusCodes.Status504GatewayTimeout, error);
 
     context.Response.StatusCode = StatusCodes.Status504GatewayTimeout;
@@ -56,7 +57,7 @@ internal sealed record RequestTimeoutSettings
   {
     public Validator()
     {
-      RuleFor(x => x.TimeoutSeconds).InclusiveBetween(1, 120);
+      RuleFor(x => x.DefaultSeconds).InclusiveBetween(1, 120);
     }
   }
 }
