@@ -40,7 +40,13 @@ internal sealed record RateLimitingSettings
 
   private RateLimitPartition<string> GetPartition(HttpContext httpContext)
   {
-    string partitionKey = httpContext.Connection.RemoteIpAddress?.ToString() ?? UnknownPartitionKey;
+    IPAddress? address = httpContext.Connection.RemoteIpAddress;
+    if (address is not null && address.IsIPv4MappedToIPv6)
+    {
+      address = address.MapToIPv4();
+    }
+    string partitionKey = address?.ToString() ?? UnknownPartitionKey;
+
     return RateLimitPartition.GetFixedWindowLimiter(partitionKey, _ => new FixedWindowRateLimiterOptions
     {
       AutoReplenishment = true,
@@ -53,12 +59,6 @@ internal sealed record RateLimitingSettings
   private static async ValueTask OnRejectedAsync(OnRejectedContext context, CancellationToken cancellationToken)
   {
     HttpContext httpContext = context.HttpContext;
-    ILogger logger = httpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger<RateLimitingSettings>();
-    logger.LogWarning(
-      "Rate limit exceeded while processing {Method} {Path} from {RemoteIpAddress}.",
-      httpContext.Request.Method,
-      httpContext.Request.Path.Value,
-      httpContext.Connection.RemoteIpAddress);
 
     if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out TimeSpan retryAfter))
     {
@@ -86,8 +86,8 @@ internal sealed record RateLimitingSettings
   {
     public Validator()
     {
-      RuleFor(x => x.PermitLimit).InclusiveBetween(1, 10000);
-      RuleFor(x => x.WindowSeconds).InclusiveBetween(1, 3600);
+      RuleFor(x => x.PermitLimit).GreaterThan(0);
+      RuleFor(x => x.WindowSeconds).GreaterThan(0);
     }
   }
 }
