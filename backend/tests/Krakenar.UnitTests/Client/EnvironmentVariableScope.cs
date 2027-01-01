@@ -24,7 +24,7 @@ internal sealed class EnvironmentVariableScope : IDisposable
     }
   }
 
-  public void Set(string name, string? value) => Environment.SetEnvironmentVariable(name, value);
+  public static void Set(string name, string? value) => Environment.SetEnvironmentVariable(name, value);
 
   public void Dispose()
   {
@@ -32,5 +32,6 @@ internal sealed class EnvironmentVariableScope : IDisposable
     {
       Environment.SetEnvironmentVariable(pair.Key, pair.Value);
     }
+    GC.SuppressFinalize(this);
   }
 }

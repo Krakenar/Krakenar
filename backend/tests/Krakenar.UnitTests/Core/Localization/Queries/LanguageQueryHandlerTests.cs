@@ -9,7 +9,7 @@ namespace Krakenar.Core.Localization.Queries;
 [Trait(Traits.Category, Categories.Unit)]
 public class LanguageQueryHandlerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
 
   private readonly Mock<IApplicationContext> _applicationContext = new();
   private readonly Mock<ILanguageQuerier> _languageQuerier = new();
@@ -19,6 +19,7 @@ public class LanguageQueryHandlerTests
 
   public LanguageQueryHandlerTests()
   {
+    _cancellationToken = default;
     _readHandler = new ReadLanguageQueryHandler(_languageQuerier.Object);
     _searchHandler = new SearchLanguagesQueryHandler(_languageQuerier.Object);
     _applicationContext.SetupGet(x => x.RealmId).Returns((RealmId?)null);

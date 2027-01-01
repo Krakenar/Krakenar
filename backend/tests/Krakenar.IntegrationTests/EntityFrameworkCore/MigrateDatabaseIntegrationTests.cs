@@ -13,7 +13,7 @@ public class MigrateDatabaseIntegrationTests : IntegrationTests
 {
   private const string LatestMigration = "20261231040341_Krakenar_3_0_0";
 
-  private readonly ICommandBus _commandBus;
+  private readonly CommandBus _commandBus;
   private readonly KrakenarContext _krakenar;
 
   public MigrateDatabaseIntegrationTests()
@@ -30,7 +30,7 @@ public class MigrateDatabaseIntegrationTests : IntegrationTests
   [Fact(DisplayName = "It should apply pending migrations when Migrate is true.")]
   public async Task Given_EmptyDatabase_When_MigrateTrue_Then_SchemaApplied()
   {
-    await _commandBus.ExecuteAsync(new MigrateDatabaseCommand());
+    await _commandBus.ExecuteAsync(new MigrateDatabaseCommand(), cancellationToken: default);
 
     Assert.Empty(await _krakenar.Database.GetPendingMigrationsAsync());
     Assert.Contains(LatestMigration, await _krakenar.Database.GetAppliedMigrationsAsync());
@@ -39,9 +39,9 @@ public class MigrateDatabaseIntegrationTests : IntegrationTests
   [Fact(DisplayName = "It should succeed without changing the schema when Migrate is true and the database is already current.")]
   public async Task Given_CurrentSchema_When_MigrateTrue_Then_RemainsCurrent()
   {
-    await _commandBus.ExecuteAsync(new MigrateDatabaseCommand());
+    await _commandBus.ExecuteAsync(new MigrateDatabaseCommand(), cancellationToken: default);
 
-    await _commandBus.ExecuteAsync(new MigrateDatabaseCommand());
+    await _commandBus.ExecuteAsync(new MigrateDatabaseCommand(), cancellationToken: default);
 
     Assert.Empty(await _krakenar.Database.GetPendingMigrationsAsync());
   }
@@ -49,7 +49,7 @@ public class MigrateDatabaseIntegrationTests : IntegrationTests
   [Fact(DisplayName = "It should succeed when Migrate is false and no migration is pending.")]
   public async Task Given_CurrentSchema_When_MigrateFalse_Then_Succeeds()
   {
-    await _commandBus.ExecuteAsync(new MigrateDatabaseCommand());
+    await _commandBus.ExecuteAsync(new MigrateDatabaseCommand(), cancellationToken: default);
 
     await ExecuteMigrateAsync(migrate: false);
 
@@ -70,7 +70,7 @@ public class MigrateDatabaseIntegrationTests : IntegrationTests
   [Fact(DisplayName = "It should throw DatabaseMigrationsPendingException when Migrate is false and a migration is pending.")]
   public async Task Given_PendingMigration_When_MigrateFalse_Then_ThrowsPending()
   {
-    await _commandBus.ExecuteAsync(new MigrateDatabaseCommand());
+    await _commandBus.ExecuteAsync(new MigrateDatabaseCommand(), cancellationToken: default);
     await _krakenar.Database.ExecuteSqlRawAsync(
       """DELETE FROM "__EFMigrationsHistory" WHERE "MigrationId" = {0}""",
       LatestMigration);
@@ -104,7 +104,7 @@ public class MigrateDatabaseIntegrationTests : IntegrationTests
     services.AddSingleton<IApplicationContext>(Context);
 
     await using ServiceProvider provider = services.BuildServiceProvider();
-    ICommandBus commandBus = new CommandBus(provider);
+    CommandBus commandBus = new(provider);
     await commandBus.ExecuteAsync(new MigrateDatabaseCommand(), cancellationToken: default);
   }
 }

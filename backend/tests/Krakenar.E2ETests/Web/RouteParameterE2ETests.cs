@@ -29,7 +29,7 @@ public class RouteParameterE2ETests : E2ETests
   [InlineData("DELETE", "/api/users/00000000-0000-0000-0000-000000000001/roles/{0}", 256, true)]
   public async Task Given_OverlyLongParameter_When_Request_Then_BadRequest(string method, string pathFormat, int length, bool authenticate)
   {
-    using HttpResponseMessage response = await SendAsync(method, string.Format(pathFormat, new string('a', length)), authenticate);
+    using HttpResponseMessage response = await SendAsync(method, string.Format(CultureInfo.InvariantCulture, pathFormat, new string('a', length)), authenticate);
     await AssertBadRequestAsync(response);
   }
 
@@ -64,7 +64,7 @@ public class RouteParameterE2ETests : E2ETests
   [InlineData("DELETE", "/api/contents/00000000-0000-0000-0000-000000000001?language=00000000-0000-0000-0000-000000000001", 0, true)]
   public async Task Given_ValidParameter_When_Request_Then_NotBadRequest(string method, string pathFormat, int length, bool authenticate)
   {
-    string path = length > 0 ? string.Format(pathFormat, new string('a', length)) : pathFormat;
+    string path = length > 0 ? string.Format(CultureInfo.InvariantCulture, pathFormat, new string('a', length)) : pathFormat;
     using HttpResponseMessage response = await SendAsync(method, path, authenticate);
     Assert.NotEqual(HttpStatusCode.BadRequest, response.StatusCode);
   }

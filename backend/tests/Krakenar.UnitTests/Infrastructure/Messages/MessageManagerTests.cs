@@ -12,10 +12,15 @@ namespace Krakenar.Infrastructure.Messages;
 [Trait(Traits.Category, Categories.Unit)]
 public class MessageManagerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly UniqueNameSettings _uniqueNameSettings = new();
   private readonly Locale _locale = new("en");
   private readonly MessageManager _manager = new();
+
+  public MessageManagerTests()
+  {
+    _cancellationToken = default;
+  }
 
   [Fact(DisplayName = "CompileAsync: it should compile a Razor template with variables and preserve the content type.")]
   public async Task Given_Variables_When_CompileAsync_Then_RenderedPlainText()

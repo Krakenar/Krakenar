@@ -98,7 +98,7 @@ public class CustomAttributesSerializerTests
     Dictionary<Identifier, CustomAttributeValue> customAttributes = new()
     {
       [new Identifier(firstKey)] = new CustomAttributeValue(_faker.Lorem.Word()),
-      [new Identifier(secondKey)] = new CustomAttributeValue(_faker.Random.Int().ToString())
+      [new Identifier(secondKey)] = new CustomAttributeValue(_faker.Random.Int().ToString("D", CultureInfo.InvariantCulture))
     };
 
     Dictionary<string, string> deserialized = Deserialize(Serialize(customAttributes));

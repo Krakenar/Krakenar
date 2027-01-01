@@ -10,7 +10,7 @@ namespace Krakenar.Core.Tokens.Commands;
 [Trait(Traits.Category, Categories.Unit)]
 public class ValidateTokenCommandHandlerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly ActingParty _party = new(ActorId.System, Subject: null);
   private readonly SigningKey _signingKey = new(new string('e', SigningKey.MinimumLength));
   private readonly string _baseUrl = "https://localhost";
@@ -23,6 +23,7 @@ public class ValidateTokenCommandHandlerTests
 
   public ValidateTokenCommandHandlerTests()
   {
+    _cancellationToken = default;
     _handler = new ValidateTokenCommandHandler(
       _applicationContext.Object,
       _permissionService.Object,

@@ -193,6 +193,7 @@ public class KrakenarClientTests : IDisposable
   {
     _httpClient.Dispose();
     _handler.Dispose();
+    GC.SuppressFinalize(this);
   }
 
   private static HttpResponseMessage JsonResponse(HttpStatusCode statusCode, string json) => new(statusCode)

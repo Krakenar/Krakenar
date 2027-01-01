@@ -18,7 +18,7 @@ public class ForwardedHeadersE2ETests : E2ETests
   [Fact(DisplayName = "X-Forwarded-Proto HTTPS should skip the HTTP redirection.")]
   public async Task Given_ForwardedProtoHttps_When_HttpApi_Then_Served()
   {
-    using HttpClient httpClient = _alternateHost.Host.CreateClient(_alternateHost.Host.HttpBaseAddress, allowAutoRedirect: false);
+    using HttpClient httpClient = AlternateHost.CreateClient(_alternateHost.Host.HttpBaseAddress, allowAutoRedirect: false);
     Uri requestUri = new("/api", UriKind.Relative);
     using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
     request.Headers.TryAddWithoutValidation("X-Forwarded-Proto", "https");
@@ -33,7 +33,7 @@ public class ForwardedHeadersE2ETests : E2ETests
   {
     Assert.NotNull(KrakenarSettings.Basic);
 
-    using HttpClient httpClient = _alternateHost.Host.CreateClient(_alternateHost.Host.HttpsBaseAddress);
+    using HttpClient httpClient = AlternateHost.CreateClient(_alternateHost.Host.HttpsBaseAddress);
     Uri signInUri = new("/api/sign/in", UriKind.Relative);
     using HttpRequestMessage signInRequest = new(HttpMethod.Post, signInUri);
     signInRequest.Headers.TryAddWithoutValidation("X-Forwarded-For", "203.0.113.10");

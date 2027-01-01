@@ -9,7 +9,7 @@ namespace Krakenar.Core.Contents.Queries;
 [Trait(Traits.Category, Categories.Unit)]
 public class SearchPublishedContentsQueryHandlerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly Faker _faker = new();
 
   private readonly Mock<IPublishedContentQuerier> _publishedContentQuerier = new();
@@ -17,6 +17,7 @@ public class SearchPublishedContentsQueryHandlerTests
 
   public SearchPublishedContentsQueryHandlerTests()
   {
+    _cancellationToken = default;
     _handler = new SearchPublishedContentsQueryHandler(_publishedContentQuerier.Object);
   }
 

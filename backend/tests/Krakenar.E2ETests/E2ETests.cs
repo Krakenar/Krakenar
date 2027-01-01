@@ -19,7 +19,7 @@ public abstract class E2ETests : IDisposable
 
   private static readonly SemaphoreSlim RealmInitialization = new(1, 1);
 
-  private RealmDto? _realm = null;
+  private RealmDto? _realm;
   protected virtual RealmDto Realm => _realm ?? throw new InvalidOperationException("The realm has not been initialized.");
 
   protected E2ETests()
@@ -105,7 +105,7 @@ public abstract class E2ETests : IDisposable
     Assert.True(restored.IsDefault);
   }
 
-  private async Task MarkRealmEnglishDefaultAsync(Guid realmId)
+  private static async Task MarkRealmEnglishDefaultAsync(Guid realmId)
   {
     await using NpgsqlConnection connection = new(GetHostConnectionString());
     await connection.OpenAsync();
@@ -132,7 +132,7 @@ public abstract class E2ETests : IDisposable
     _ = await command.ExecuteNonQueryAsync();
   }
 
-  private string GetHostConnectionString()
+  private static string GetHostConnectionString()
   {
     IConfiguration hostConfiguration = new ConfigurationBuilder()
       .SetBasePath(AppContext.BaseDirectory)
@@ -145,7 +145,7 @@ public abstract class E2ETests : IDisposable
     return connectionString;
   }
 
-  protected async Task RemoveRealmDefaultLanguageAsync(Guid realmId)
+  protected static async Task RemoveRealmDefaultLanguageAsync(Guid realmId)
   {
     await using NpgsqlConnection connection = new(GetHostConnectionString());
     await connection.OpenAsync();

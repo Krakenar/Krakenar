@@ -41,6 +41,7 @@
 
   <ItemGroup>
     <Using Include="System.Diagnostics" />
+    <Using Include="System.Globalization" />
     <Using Include="System.Net" />
     <Using Include="System.Net.Http.Headers" />
     <Using Include="System.Net.Http.Json" />

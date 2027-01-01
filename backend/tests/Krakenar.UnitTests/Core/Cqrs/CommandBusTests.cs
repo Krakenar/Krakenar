@@ -7,7 +7,12 @@ namespace Krakenar.Core.Cqrs;
 [Trait(Traits.Category, Categories.Unit)]
 public class CommandBusTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
+
+  public CommandBusTests()
+  {
+    _cancellationToken = default;
+  }
 
   [Fact(DisplayName = "ExecuteAsync: it should return the handler result.")]
   public async Task Given_Handler_When_ExecuteAsync_Then_ResultReturned()
@@ -199,7 +204,7 @@ public class CommandBusTests
 
   private sealed class NonTaskPingCommandHandler
   {
-    public string HandleAsync(PingCommand command, CancellationToken cancellationToken) => command.Value;
+    public static string HandleAsync(PingCommand command, CancellationToken cancellationToken) => command.Value;
   }
 
   private sealed class TestableCommandBus : CommandBus

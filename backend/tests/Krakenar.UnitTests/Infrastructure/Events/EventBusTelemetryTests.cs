@@ -9,7 +9,12 @@ namespace Krakenar.Infrastructure.Events;
 [Collection(nameof(KrakenarActivityCollection))]
 public class EventBusTelemetryTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
+
+  public EventBusTelemetryTests()
+  {
+    _cancellationToken = default;
+  }
 
   [Fact(DisplayName = "PublishAsync: it should emit a domain event span with the event name.")]
   public async Task Given_Handler_When_PublishAsync_Then_DomainEventSpanEmitted()

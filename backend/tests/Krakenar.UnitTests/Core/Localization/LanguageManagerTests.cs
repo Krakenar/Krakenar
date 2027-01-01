@@ -6,7 +6,7 @@ namespace Krakenar.Core.Localization;
 [Trait(Traits.Category, Categories.Unit)]
 public class LanguageManagerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly Faker _faker = new();
 
   private readonly Mock<IApplicationContext> _applicationContext = new();
@@ -16,6 +16,7 @@ public class LanguageManagerTests
 
   public LanguageManagerTests()
   {
+    _cancellationToken = default;
     _manager = new LanguageManager(_applicationContext.Object, _languageQuerier.Object, _languageRepository.Object);
   }
 

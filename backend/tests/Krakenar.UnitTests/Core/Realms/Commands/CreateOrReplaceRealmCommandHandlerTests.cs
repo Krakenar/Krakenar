@@ -15,7 +15,7 @@ namespace Krakenar.Core.Realms.Commands;
 [Trait(Traits.Category, Categories.Unit)]
 public class CreateOrReplaceRealmCommandHandlerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly Faker _faker = new();
 
   private readonly Mock<IApplicationContext> _applicationContext = new();
@@ -35,6 +35,7 @@ public class CreateOrReplaceRealmCommandHandlerTests
 
   public CreateOrReplaceRealmCommandHandlerTests()
   {
+    _cancellationToken = default;
     _handler = new CreateOrReplaceRealmCommandHandler(
       _applicationContext.Object,
       _encryptionManager.Object,

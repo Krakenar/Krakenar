@@ -76,11 +76,10 @@ public class PublishedContentServiceTests
   [Fact(DisplayName = "ReadAsync: it should use the default arguments when the interface omits them.")]
   public async Task Given_InterfaceWithoutArguments_When_ReadAsync_Then_DefaultsUsed()
   {
-    IPublishedContentService service = _service;
     _queryBus.Setup(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == null && q.Key == null), default))
       .ReturnsAsync((PublishedContentDto?)null);
 
-    PublishedContentDto? result = await service.ReadAsync();
+    PublishedContentDto? result = await ((IPublishedContentService)_service).ReadAsync();
 
     Assert.Null(result);
     _queryBus.Verify(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == null && q.Key == null), default), Times.Once);
@@ -91,12 +90,10 @@ public class PublishedContentServiceTests
   {
     Guid id = _faker.Random.Guid();
     PublishedContentDto expected = CreatePublishedContent(id);
-    IPublishedContentService service = _service;
-
     _queryBus.Setup(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == id && q.Key == null), default))
       .ReturnsAsync(expected);
 
-    PublishedContentDto? result = await service.ReadAsync(id);
+    PublishedContentDto? result = await ((IPublishedContentService)_service).ReadAsync(id);
 
     Assert.Same(expected, result);
     _queryBus.Verify(x => x.ExecuteAsync(It.Is<ReadPublishedContentQuery>(q => q.Id == id && q.Key == null), default), Times.Once);
@@ -256,12 +253,10 @@ public class PublishedContentServiceTests
   {
     SearchPublishedContentsPayload payload = new() { Limit = 10 };
     SearchResults<PublishedContentLocaleDto> expected = new([], 0);
-    IPublishedContentService service = _service;
-
     _queryBus.Setup(x => x.ExecuteAsync(It.Is<SearchPublishedContentsQuery>(q => q.Payload == payload), default))
       .ReturnsAsync(expected);
 
-    SearchResults<PublishedContentLocaleDto> result = await service.SearchAsync(payload);
+    SearchResults<PublishedContentLocaleDto> result = await ((IPublishedContentService)_service).SearchAsync(payload);
 
     Assert.Same(expected, result);
     _queryBus.Verify(x => x.ExecuteAsync(It.Is<SearchPublishedContentsQuery>(q => q.Payload == payload), default), Times.Once);

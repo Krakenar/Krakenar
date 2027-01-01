@@ -3,11 +3,16 @@
 [Trait(Traits.Category, Categories.Unit)]
 public class ApiResultTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly JsonSerializerOptions _serializerOptions = new()
   {
     PropertyNamingPolicy = JsonNamingPolicy.CamelCase
   };
+
+  public ApiResultTests()
+  {
+    _cancellationToken = default;
+  }
 
   [Fact(DisplayName = "CreateAsync: it should deserialize the value and copy response metadata on success.")]
   public async Task Given_SuccessJson_When_CreateAsync_Then_ValueAndMetadata()

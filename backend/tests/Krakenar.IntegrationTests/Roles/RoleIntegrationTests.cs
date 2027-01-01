@@ -427,7 +427,7 @@ public class RoleIntegrationTests : IntegrationTests
     string uniqueName,
     string? displayName,
     string? description,
-    IReadOnlyDictionary<string, string>? customAttributes = null)
+    Dictionary<string, string>? customAttributes = null)
   {
     Assert.Equal(id, role.Id);
     Assert.Equal(expectedVersion, role.Version);

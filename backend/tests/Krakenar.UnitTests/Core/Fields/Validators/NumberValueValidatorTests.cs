@@ -8,13 +8,14 @@ namespace Krakenar.Core.Fields.Validators;
 [Trait(Traits.Category, Categories.Unit)]
 public class NumberValueValidatorTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly FieldDefinition _field = new FieldDefinitionBuilder().WithUniqueName("Score").Build();
   private readonly NumberSettings _settings = new(minimumValue: 1, maximumValue: 10);
   private readonly NumberValueValidator _validator;
 
   public NumberValueValidatorTests()
   {
+    _cancellationToken = default;
     _validator = new(_field, _settings);
   }
 

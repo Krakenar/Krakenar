@@ -21,7 +21,7 @@ namespace Krakenar.Infrastructure.Messages.SendGrid;
 [Trait(Traits.Category, Categories.Unit)]
 public class SendGridClientTests : IDisposable
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly UniqueNameSettings _uniqueNameSettings = new();
   private readonly Locale _locale = new("en");
 
@@ -32,7 +32,8 @@ public class SendGridClientTests : IDisposable
 
   public SendGridClientTests()
   {
-    _encryptionManager.Setup(x => x.Decrypt(It.IsAny<string>())).Returns((string value) => value.StartsWith("enc:") ? value["enc:".Length..] : value);
+    _cancellationToken = default;
+    _encryptionManager.Setup(x => x.Decrypt(It.IsAny<string>())).Returns((string value) => value.StartsWith("enc:", StringComparison.Ordinal) ? value["enc:".Length..] : value);
 
     _handler.Handler = (_, _) => new HttpResponseMessage(HttpStatusCode.Accepted)
     {
@@ -64,6 +65,7 @@ public class SendGridClientTests : IDisposable
   {
     _serviceProvider.Dispose();
     _handler.Dispose();
+    GC.SuppressFinalize(this);
   }
 
   [Fact(DisplayName = "SendAsync: it should post a decrypted SendGrid payload and return response data on success.")]

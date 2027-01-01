@@ -81,7 +81,7 @@ public class MessageSerializerTests
     Dictionary<Identifier, VariableValue> variables = new()
     {
       [new Identifier(firstKey)] = new VariableValue(_faker.Person.FirstName),
-      [new Identifier(secondKey)] = new VariableValue(_faker.Random.Int().ToString())
+      [new Identifier(secondKey)] = new VariableValue(_faker.Random.Int().ToString("D", CultureInfo.InvariantCulture))
     };
 
     Dictionary<string, string> deserialized = DeserializeVariables(SerializeVariables(variables));

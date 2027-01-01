@@ -8,13 +8,14 @@ namespace Krakenar.Core.Fields.Validators;
 [Trait(Traits.Category, Categories.Unit)]
 public class TagsValueValidatorTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly FieldDefinition _field = new FieldDefinitionBuilder().WithUniqueName("Tags").Build();
   private readonly TagsSettings _settings = new();
   private readonly TagsValueValidator _validator;
 
   public TagsValueValidatorTests()
   {
+    _cancellationToken = default;
     _validator = new(_field, _settings);
   }
 

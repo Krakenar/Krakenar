@@ -13,7 +13,7 @@ namespace Krakenar.Core.ApiKeys.Commands;
 [Trait(Traits.Category, Categories.Unit)]
 public class CreateOrReplaceApiKeyCommandHandlerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly Faker _faker = new();
 
   private readonly Mock<IApiKeyQuerier> _apiKeyQuerier = new();
@@ -27,6 +27,7 @@ public class CreateOrReplaceApiKeyCommandHandlerTests
 
   public CreateOrReplaceApiKeyCommandHandlerTests()
   {
+    _cancellationToken = default;
     _handler = new CreateOrReplaceApiKeyCommandHandler(
       _apiKeyQuerier.Object,
       _apiKeyRepository.Object,

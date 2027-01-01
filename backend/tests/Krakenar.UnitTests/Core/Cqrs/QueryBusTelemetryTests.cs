@@ -6,7 +6,12 @@ namespace Krakenar.Core.Cqrs;
 [Collection(nameof(KrakenarActivityCollection))]
 public class QueryBusTelemetryTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
+
+  public QueryBusTelemetryTests()
+  {
+    _cancellationToken = default;
+  }
 
   [Fact(DisplayName = "ExecuteAsync: it should emit a query span with CQRS tags.")]
   public async Task Given_Handler_When_ExecuteAsync_Then_QuerySpanEmitted()

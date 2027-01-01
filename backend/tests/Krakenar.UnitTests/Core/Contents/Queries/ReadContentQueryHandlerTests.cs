@@ -7,7 +7,7 @@ namespace Krakenar.Core.Contents.Queries;
 [Trait(Traits.Category, Categories.Unit)]
 public class ReadContentQueryHandlerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly Faker _faker = new();
 
   private readonly Mock<IContentQuerier> _contentQuerier = new();
@@ -15,6 +15,7 @@ public class ReadContentQueryHandlerTests
 
   public ReadContentQueryHandlerTests()
   {
+    _cancellationToken = default;
     _handler = new ReadContentQueryHandler(_contentQuerier.Object);
   }
 

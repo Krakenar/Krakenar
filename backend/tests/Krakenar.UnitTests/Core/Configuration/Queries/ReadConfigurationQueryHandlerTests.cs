@@ -8,8 +8,13 @@ namespace Krakenar.Core.Configuration.Queries;
 [Trait(Traits.Category, Categories.Unit)]
 public class ReadConfigurationQueryHandlerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly Faker _faker = new();
+
+  public ReadConfigurationQueryHandlerTests()
+  {
+    _cancellationToken = default;
+  }
 
   [Fact(DisplayName = "It should return the unique name and password settings from configuration.")]
   public async Task Given_ConfiguredSettings_When_HandleAsync_Then_ConfigurationReturned()

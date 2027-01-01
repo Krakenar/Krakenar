@@ -108,6 +108,7 @@ public class DependencyInjectionExtensionsTests
     {
       Environment.SetEnvironmentVariable("OPEN_TELEMETRY_SERVICE_NAME", _serviceName);
       Environment.SetEnvironmentVariable("OPEN_TELEMETRY_OTLP_ENDPOINT", _otlpEndpoint);
+      GC.SuppressFinalize(this);
     }
   }
 }

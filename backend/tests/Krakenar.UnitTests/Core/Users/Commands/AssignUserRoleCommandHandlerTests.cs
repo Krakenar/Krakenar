@@ -10,7 +10,7 @@ namespace Krakenar.Core.Users.Commands;
 [Trait(Traits.Category, Categories.Unit)]
 public class AssignUserRoleCommandHandlerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly Faker _faker = new();
 
   private readonly Mock<IApplicationContext> _applicationContext = new();
@@ -23,6 +23,7 @@ public class AssignUserRoleCommandHandlerTests
 
   public AssignUserRoleCommandHandlerTests()
   {
+    _cancellationToken = default;
     _handler = new AssignUserRoleCommandHandler(
       _applicationContext.Object,
       _permissionService.Object,

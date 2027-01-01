@@ -295,7 +295,7 @@ public class AccountE2ETests : E2ETests
 
   private async Task<ProblemDetails> PostAlternateAsync(string path, object payload)
   {
-    using HttpClient httpClient = _alternateHost.Host.CreateClient(_alternateHost.Host.HttpsBaseAddress);
+    using HttpClient httpClient = AlternateHost.CreateClient(_alternateHost.Host.HttpsBaseAddress);
     Uri requestUri = new(path, UriKind.Relative);
     using HttpRequestMessage request = new(HttpMethod.Post, requestUri);
     request.Content = JsonContent.Create(payload, mediaType: null, SerializerOptions);

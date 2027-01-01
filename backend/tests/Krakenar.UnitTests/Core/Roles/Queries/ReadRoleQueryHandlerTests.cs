@@ -9,7 +9,7 @@ namespace Krakenar.Core.Roles.Queries;
 [Trait(Traits.Category, Categories.Unit)]
 public class ReadRoleQueryHandlerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly Faker _faker = new();
 
   private readonly Mock<IRoleQuerier> _roleQuerier = new();
@@ -20,6 +20,7 @@ public class ReadRoleQueryHandlerTests
 
   public ReadRoleQueryHandlerTests()
   {
+    _cancellationToken = default;
     _handler = new ReadRoleQueryHandler(_roleQuerier.Object);
     _roleQuerier.Setup(x => x.ReadAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync((RoleDto?)null);
     _roleQuerier.Setup(x => x.ReadAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync((RoleDto?)null);

@@ -1,4 +1,5 @@
 using FluentValidation;
+using Logitar;
 
 namespace Krakenar.Core.Users;
 
@@ -13,7 +14,7 @@ public class BirthdateTests
     Birthdate same = Birthdate.TryCreate(value)!;
 
     Assert.Equal(value, birthdate.Value);
-    Assert.Equal(value.ToString(), birthdate.ToString());
+    Assert.Equal(value.ToISOString(), birthdate.ToString());
     Assert.Equal(birthdate, same);
     Assert.Equal(birthdate.GetHashCode(), same.GetHashCode());
     Assert.False(birthdate.Equals(value));

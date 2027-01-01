@@ -28,7 +28,7 @@ public class RefreshTokenTests
     ArgumentException exception = Assert.Throws<ArgumentException>(() => new RefreshToken(_faker.Random.Guid(), secret));
 
     Assert.Equal("secret", exception.ParamName);
-    Assert.Contains(RefreshToken.SecretLength.ToString(), exception.Message);
+    Assert.Contains(RefreshToken.SecretLength.ToString("D", CultureInfo.InvariantCulture), exception.Message);
   }
 
   [Fact(DisplayName = "It should reject an empty Base64 secret.")]

@@ -22,7 +22,7 @@ public class Pbkdf2PasswordTests
     Assert.Equal(5, parts.Length);
     Assert.Equal("PBKDF2", parts[0]);
     Assert.Equal(nameof(KeyDerivationPrf.HMACSHA256), parts[1]);
-    Assert.Equal(Iterations.ToString(), parts[2]);
+    Assert.Equal(Iterations.ToString("D", CultureInfo.InvariantCulture), parts[2]);
     Assert.Equal(SaltLength, Convert.FromBase64String(parts[3]).Length);
     Assert.Equal(HashLength, Convert.FromBase64String(parts[4]).Length);
   }

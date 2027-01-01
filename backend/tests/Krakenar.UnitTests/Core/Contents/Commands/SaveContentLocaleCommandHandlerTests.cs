@@ -13,7 +13,7 @@ namespace Krakenar.Core.Contents.Commands;
 [Trait(Traits.Category, Categories.Unit)]
 public class SaveContentLocaleCommandHandlerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly Faker _faker = new();
 
   private readonly Mock<IApplicationContext> _applicationContext = new();
@@ -28,6 +28,7 @@ public class SaveContentLocaleCommandHandlerTests
 
   public SaveContentLocaleCommandHandlerTests()
   {
+    _cancellationToken = default;
     _handler = new SaveContentLocaleCommandHandler(
       _applicationContext.Object,
       _contentManager.Object,

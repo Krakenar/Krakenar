@@ -27,7 +27,7 @@ public class MessageClientTimeoutTests : IDisposable
 
   public MessageClientTimeoutTests()
   {
-    _encryptionManager.Setup(x => x.Decrypt(It.IsAny<string>())).Returns((string value) => value.StartsWith("enc:") ? value["enc:".Length..] : value);
+    _encryptionManager.Setup(x => x.Decrypt(It.IsAny<string>())).Returns((string value) => value.StartsWith("enc:", StringComparison.Ordinal) ? value["enc:".Length..] : value);
 
     IConfiguration configuration = new ConfigurationBuilder()
       .AddInMemoryCollection(new Dictionary<string, string?>
@@ -52,6 +52,7 @@ public class MessageClientTimeoutTests : IDisposable
   {
     _serviceProvider.Dispose();
     _handler.Dispose();
+    GC.SuppressFinalize(this);
   }
 
   [Theory(DisplayName = "SendAsync: it should time out when an HTTP provider does not answer.")]

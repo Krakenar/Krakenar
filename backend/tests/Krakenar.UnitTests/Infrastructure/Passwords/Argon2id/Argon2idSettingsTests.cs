@@ -41,7 +41,7 @@ public class Argon2idSettingsTests
   [InlineData(17)]
   public void Given_ParallelismOutOfRange_When_Initialize_Then_Invalid(int parallelism)
   {
-    IConfiguration configuration = CreateConfiguration(("Passwords:Argon2id:DegreeOfParallelism", parallelism.ToString()));
+    IConfiguration configuration = CreateConfiguration(("Passwords:Argon2id:DegreeOfParallelism", parallelism.ToString("D", CultureInfo.InvariantCulture)));
 
     ValidationException exception = Assert.Throws<ValidationException>(() => Argon2idSettings.Initialize(configuration));
 
@@ -65,7 +65,7 @@ public class Argon2idSettingsTests
   [InlineData(21)]
   public void Given_IterationsOutOfRange_When_Initialize_Then_Invalid(int iterations)
   {
-    IConfiguration configuration = CreateConfiguration(("Passwords:Argon2id:Iterations", iterations.ToString()));
+    IConfiguration configuration = CreateConfiguration(("Passwords:Argon2id:Iterations", iterations.ToString("D", CultureInfo.InvariantCulture)));
 
     ValidationException exception = Assert.Throws<ValidationException>(() => Argon2idSettings.Initialize(configuration));
 
@@ -77,7 +77,7 @@ public class Argon2idSettingsTests
   [InlineData(129)]
   public void Given_SaltLengthOutOfRange_When_Initialize_Then_Invalid(int saltLength)
   {
-    IConfiguration configuration = CreateConfiguration(("Passwords:Argon2id:SaltLength", saltLength.ToString()));
+    IConfiguration configuration = CreateConfiguration(("Passwords:Argon2id:SaltLength", saltLength.ToString("D", CultureInfo.InvariantCulture)));
 
     ValidationException exception = Assert.Throws<ValidationException>(() => Argon2idSettings.Initialize(configuration));
 
@@ -89,7 +89,7 @@ public class Argon2idSettingsTests
   [InlineData(129)]
   public void Given_HashLengthOutOfRange_When_Initialize_Then_Invalid(int hashLength)
   {
-    IConfiguration configuration = CreateConfiguration(("Passwords:Argon2id:HashLength", hashLength.ToString()));
+    IConfiguration configuration = CreateConfiguration(("Passwords:Argon2id:HashLength", hashLength.ToString("D", CultureInfo.InvariantCulture)));
 
     ValidationException exception = Assert.Throws<ValidationException>(() => Argon2idSettings.Initialize(configuration));
 

@@ -9,7 +9,7 @@ namespace Krakenar.Core.Users.Commands;
 [Trait(Traits.Category, Categories.Unit)]
 public class RemoveUserIdentifierCommandHandlerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly Faker _faker = new();
 
   private readonly Mock<IApplicationContext> _applicationContext = new();
@@ -21,6 +21,7 @@ public class RemoveUserIdentifierCommandHandlerTests
 
   public RemoveUserIdentifierCommandHandlerTests()
   {
+    _cancellationToken = default;
     _handler = new RemoveUserIdentifierCommandHandler(
       _applicationContext.Object,
       _permissionService.Object,

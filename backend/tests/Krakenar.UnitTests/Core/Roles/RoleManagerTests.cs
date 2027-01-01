@@ -8,7 +8,7 @@ namespace Krakenar.Core.Roles;
 [Trait(Traits.Category, Categories.Unit)]
 public class RoleManagerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly Faker _faker = new();
 
   private readonly Mock<IApplicationContext> _applicationContext = new();
@@ -19,6 +19,7 @@ public class RoleManagerTests
 
   public RoleManagerTests()
   {
+    _cancellationToken = default;
     _manager = new RoleManager(_applicationContext.Object, _roleQuerier.Object, _roleRepository.Object);
   }
 

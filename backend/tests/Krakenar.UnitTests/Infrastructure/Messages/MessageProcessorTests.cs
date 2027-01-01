@@ -20,7 +20,7 @@ namespace Krakenar.Infrastructure.Messages;
 [Collection(nameof(KrakenarActivityCollection))]
 public class MessageProcessorTests : IDisposable
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly UniqueNameSettings _uniqueNameSettings = new();
   private readonly Locale _locale = new("en");
 
@@ -32,6 +32,7 @@ public class MessageProcessorTests : IDisposable
 
   public MessageProcessorTests()
   {
+    _cancellationToken = default;
     IConfiguration configuration = new ConfigurationBuilder()
       .AddInMemoryCollection(new Dictionary<string, string?>
       {
@@ -56,6 +57,7 @@ public class MessageProcessorTests : IDisposable
   public void Dispose()
   {
     _serviceProvider.Dispose();
+    GC.SuppressFinalize(this);
   }
 
   [Fact(DisplayName = "ProcessAsync: it should send a pending message and mark it as succeeded.")]

@@ -13,7 +13,7 @@ namespace Krakenar.Core.Contents.Commands;
 [Trait(Traits.Category, Categories.Unit)]
 public class CreateOrReplaceContentCommandHandlerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly Faker _faker = new();
 
   private readonly Mock<IApplicationContext> _applicationContext = new();
@@ -26,6 +26,7 @@ public class CreateOrReplaceContentCommandHandlerTests
 
   public CreateOrReplaceContentCommandHandlerTests()
   {
+    _cancellationToken = default;
     _handler = new CreateOrReplaceContentCommandHandler(
       _applicationContext.Object,
       _contentManager.Object,

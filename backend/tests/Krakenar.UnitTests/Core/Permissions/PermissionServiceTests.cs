@@ -11,7 +11,7 @@ namespace Krakenar.Core.Permissions;
 [Trait(Traits.Category, Categories.Unit)]
 public class PermissionServiceTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly Faker _faker = new();
 
   private readonly Mock<IApplicationContext> _applicationContext = new();
@@ -19,6 +19,7 @@ public class PermissionServiceTests
 
   public PermissionServiceTests()
   {
+    _cancellationToken = default;
     _service = new PermissionService(_applicationContext.Object);
   }
 
@@ -383,7 +384,7 @@ public class PermissionServiceTests
     public EntityKey GetEntityKey() => new(Type, Guid.NewGuid(), RealmId);
   }
 
-  private ActingParty SystemParty() => new ActingPartyBuilder().WithPrincipal(ActorId.System).Build();
+  private static ActingParty SystemParty() => new ActingPartyBuilder().WithPrincipal(ActorId.System).Build();
 
   private void Setup(ActingParty party, Realm? realm)
   {

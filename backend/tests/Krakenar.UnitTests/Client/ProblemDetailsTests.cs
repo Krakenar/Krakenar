@@ -5,6 +5,8 @@ namespace Krakenar.Client;
 [Trait(Traits.Category, Categories.Unit)]
 public class ProblemDetailsTests
 {
+  private static readonly JsonSerializerOptions CamelCaseOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+
   [Fact(DisplayName = "It should deserialize RFC problem details and the nested error using JSON property names.")]
   public void Given_Json_When_Deserialize_Then_Mapped()
   {
@@ -12,8 +14,7 @@ public class ProblemDetailsTests
       {"type":"about:blank","title":"Conflict","status":409,"detail":"Already used.","instance":"/api/realms","error":{"code":"UniqueSlugAlreadyUsed","message":"Used.","data":{"UniqueSlug":"acme"}}}
       """;
 
-    JsonSerializerOptions options = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
-    ProblemDetails? details = JsonSerializer.Deserialize<ProblemDetails>(json, options);
+    ProblemDetails? details = JsonSerializer.Deserialize<ProblemDetails>(json, CamelCaseOptions);
 
     Assert.NotNull(details);
     Assert.Equal("about:blank", details.Type);

@@ -10,8 +10,13 @@ namespace Krakenar.Core.Templates.Queries;
 [Trait(Traits.Category, Categories.Unit)]
 public class TemplateQueryHandlerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly Mock<ITemplateQuerier> _templateQuerier = new();
+
+  public TemplateQueryHandlerTests()
+  {
+    _cancellationToken = default;
+  }
 
   [Fact(DisplayName = "ReadTemplate: it should return the template found by Id or UniqueName.")]
   public async Task Given_FoundTemplate_When_Read_Then_Returned()

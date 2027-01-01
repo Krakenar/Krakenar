@@ -45,8 +45,8 @@ public class PostgresReadyHealthCheckTests
       .AddInMemoryCollection(new Dictionary<string, string?>
       {
         ["ConnectionStrings:PostgreSQL"] = connectionString,
-        ["Database:ConnectionTimeoutSeconds"] = connectionTimeoutSeconds.ToString(),
-        ["Database:CommandTimeoutSeconds"] = connectionTimeoutSeconds.ToString()
+        ["Database:ConnectionTimeoutSeconds"] = connectionTimeoutSeconds.ToString("D", CultureInfo.InvariantCulture),
+        ["Database:CommandTimeoutSeconds"] = connectionTimeoutSeconds.ToString("D", CultureInfo.InvariantCulture)
       })
       .Build();
 

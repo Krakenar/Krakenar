@@ -9,7 +9,7 @@ namespace Krakenar.Core.Roles.Queries;
 [Trait(Traits.Category, Categories.Unit)]
 public class SearchRolesQueryHandlerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly Faker _faker = new();
 
   private readonly Mock<IRoleQuerier> _roleQuerier = new();
@@ -17,6 +17,7 @@ public class SearchRolesQueryHandlerTests
 
   public SearchRolesQueryHandlerTests()
   {
+    _cancellationToken = default;
     _handler = new SearchRolesQueryHandler(_roleQuerier.Object);
   }
 

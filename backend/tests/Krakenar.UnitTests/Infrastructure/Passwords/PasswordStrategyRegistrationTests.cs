@@ -47,6 +47,7 @@ public class PasswordStrategyRegistrationTests : IDisposable
   public void Dispose()
   {
     _serviceProvider.Dispose();
+    GC.SuppressFinalize(this);
   }
 
   [Fact(DisplayName = "AddKrakenarInfrastructure: it should register the PBKDF2 strategy as a keyed singleton.")]

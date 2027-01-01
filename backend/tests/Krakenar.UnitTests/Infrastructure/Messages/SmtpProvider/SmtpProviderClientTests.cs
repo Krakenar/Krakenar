@@ -24,7 +24,7 @@ namespace Krakenar.Infrastructure.Messages.SmtpProvider;
 [Collection(nameof(KrakenarActivityCollection))]
 public class SmtpProviderClientTests : IDisposable
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
   private readonly UniqueNameSettings _uniqueNameSettings = new();
   private readonly Locale _locale = new("en");
 
@@ -34,7 +34,8 @@ public class SmtpProviderClientTests : IDisposable
 
   public SmtpProviderClientTests()
   {
-    _encryptionManager.Setup(x => x.Decrypt(It.IsAny<string>())).Returns((string value) => value.StartsWith("enc:") ? value["enc:".Length..] : value);
+    _cancellationToken = default;
+    _encryptionManager.Setup(x => x.Decrypt(It.IsAny<string>())).Returns((string value) => value.StartsWith("enc:", StringComparison.Ordinal) ? value["enc:".Length..] : value);
 
     IConfiguration configuration = new ConfigurationBuilder()
       .AddInMemoryCollection(new Dictionary<string, string?>
@@ -57,6 +58,7 @@ public class SmtpProviderClientTests : IDisposable
   public void Dispose()
   {
     _serviceProvider.Dispose();
+    GC.SuppressFinalize(this);
   }
 
   [Fact(DisplayName = "SendAsync: it should authenticate, send a decrypted MIME message, and return SMTP result data.")]

@@ -10,7 +10,7 @@ namespace Krakenar.Core.Localization.Commands;
 [Trait(Traits.Category, Categories.Unit)]
 public class LanguageCommandHandlerTests
 {
-  private readonly CancellationToken _cancellationToken = default;
+  private readonly CancellationToken _cancellationToken;
 
   private readonly Mock<IApplicationContext> _applicationContext = new();
   private readonly Mock<ILanguageManager> _languageManager = new();
@@ -25,6 +25,7 @@ public class LanguageCommandHandlerTests
 
   public LanguageCommandHandlerTests()
   {
+    _cancellationToken = default;
     _createOrReplaceHandler = new CreateOrReplaceLanguageCommandHandler(
       _applicationContext.Object,
       _languageManager.Object,

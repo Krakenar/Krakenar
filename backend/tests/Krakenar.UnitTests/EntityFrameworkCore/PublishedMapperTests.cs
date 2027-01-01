@@ -438,7 +438,7 @@ public class PublishedMapperTests
     Assert.Equal(fieldId, Assert.Single(dto.FieldValues).Key);
   }
 
-  private PublishedGraph CreatePublishedPage(ActingParty? party = null, string uniqueName = "about")
+  private static PublishedGraph CreatePublishedPage(ActingParty? party = null, string uniqueName = "about")
   {
     ContentType contentType = new ContentTypeBuilder()
       .WithUniqueName("page")
@@ -456,7 +456,7 @@ public class PublishedMapperTests
     return Publish(contentType, content, language: null, party);
   }
 
-  private PublishedGraph CreatePublishedArticle()
+  private static PublishedGraph CreatePublishedArticle()
   {
     ContentType contentType = new ContentTypeBuilder()
       .WithUniqueName("article")
