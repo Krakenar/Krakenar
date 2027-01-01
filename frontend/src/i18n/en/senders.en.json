@@ -33,6 +33,9 @@
     },
     "placeholder": "Select a sender provider"
   },
+  "secret": {
+    "help": "The current secret is hidden. Enter it again to save these settings."
+  },
   "select": {
     "label": "Sender",
     "placeholder": "Select a sender"

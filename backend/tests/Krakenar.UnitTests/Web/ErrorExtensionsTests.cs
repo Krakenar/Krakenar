@@ -1,8 +1,10 @@
 using FluentValidation;
 using FluentValidation.Results;
+using Krakenar.Builders;
 using Krakenar.Contracts;
 using Krakenar.Core;
 using Krakenar.Core.Permissions;
+using Krakenar.Core.Users;
 using Krakenar.Web.Extensions;
 using Krakenar.Web.Models.Errors;
 using Microsoft.AspNetCore.Http;
@@ -63,6 +65,18 @@ public class ErrorExtensionsTests
     Assert.Equal("Validation failed.", validation.Message);
     IEnumerable<ValidationFailure> failures = Assert.IsAssignableFrom<IEnumerable<ValidationFailure>>(validation.Data["Failures"]);
     Assert.Same(failure, Assert.Single(failures));
+  }
+
+  [Fact(DisplayName = "ToError: it should not include an attempted password in unauthorized errors.")]
+  public void Given_IncorrectUserPassword_When_ToError_Then_PasswordNotCopied()
+  {
+    IncorrectUserPasswordException exception = new(new UserBuilder().Build());
+
+    ErrorDto error = exception.ToError();
+
+    Assert.Equal("IncorrectUserPassword", error.Code);
+    Assert.False(error.Data.ContainsKey("Password"));
+    Assert.DoesNotContain("Password", JsonSerializer.Serialize(error.Data.Keys));
   }
 
   [Fact(DisplayName = "ToError: it should copy the exception message and data.")]

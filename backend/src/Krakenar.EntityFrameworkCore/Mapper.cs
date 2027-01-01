@@ -27,6 +27,8 @@ namespace Krakenar.EntityFrameworkCore;
 
 internal sealed class Mapper
 {
+  private const string RedactedSecret = "<REDACTED>";
+
   private readonly Dictionary<ActorId, ActorDto> _actors = [];
   private readonly ActorDto _system = new();
 
@@ -536,18 +538,22 @@ internal sealed class Mapper
         case SenderProvider.Mailgun:
           destination.Mailgun = JsonSerializer.Deserialize<MailgunSettingsDto>(source.Settings)
             ?? throw new InvalidOperationException($"The Mailgun settings for sender 'StreamId={source.StreamId}' could not be deserialized.");
+          destination.Mailgun.ApiKey = RedactedSecret;
           break;
         case SenderProvider.SendGrid:
           destination.SendGrid = JsonSerializer.Deserialize<SendGridSettingsDto>(source.Settings)
             ?? throw new InvalidOperationException($"The SendGrid settings for sender 'StreamId={source.StreamId}' could not be deserialized.");
+          destination.SendGrid.ApiKey = RedactedSecret;
           break;
         case SenderProvider.SmtpProvider:
           destination.SmtpProvider = JsonSerializer.Deserialize<SmtpProviderSettingsDto>(source.Settings)
             ?? throw new InvalidOperationException($"The SMTP provider settings for sender 'StreamId={source.StreamId}' could not be deserialized.");
+          destination.SmtpProvider.Password = RedactedSecret;
           break;
         case SenderProvider.Twilio:
           destination.Twilio = JsonSerializer.Deserialize<TwilioSettingsDto>(source.Settings)
             ?? throw new InvalidOperationException($"The Twilio settings for sender 'StreamId={source.StreamId}' could not be deserialized.");
+          destination.Twilio.AuthenticationToken = RedactedSecret;
           break;
         default:
           throw new SenderProviderNotSupportedException(source.Provider);

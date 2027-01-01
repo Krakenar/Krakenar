@@ -33,6 +33,9 @@
     },
     "placeholder": "Sélectionnez un service d’expédition"
   },
+  "secret": {
+    "help": "Le secret actuel est masqué. Entrez-le à nouveau pour enregistrer ces paramètres."
+  },
   "select": {
     "label": "Expéditeur",
     "placeholder": "Sélectionnez un expéditeur"

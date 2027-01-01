@@ -54,6 +54,10 @@ public class SessionClientE2ETests : E2ETests
       Assert.Equal(customAttribute.Value, session.CustomAttributes[customAttribute.Key]);
     }
 
+    SessionDto? read = await sessions.ReadAsync(session.Id, RequestOptions);
+    Assert.NotNull(read);
+    Assert.Null(read.RefreshToken);
+
     RenewSessionPayload renewSession = new(session.RefreshToken);
     renewSession.CustomAttributes["AdditionalInformation"] = $@"{{""User-Agent"":""{_faker.Internet.UserAgent()}""}}";
     session = await sessions.RenewAsync(renewSession, RequestOptions);
@@ -98,7 +102,9 @@ public class SessionClientE2ETests : E2ETests
       Limit = 1
     };
     SearchResults<SessionDto> results = await sessions.SearchAsync(searchSessions, RequestOptions);
-    Assert.Equal(otherSession.Id, Assert.Single(results.Items).Id);
+    SessionDto searched = Assert.Single(results.Items);
+    Assert.Equal(otherSession.Id, searched.Id);
+    Assert.Null(searched.RefreshToken);
 
     Assert.NotNull(await users.SignOutAsync(otherUser.Id, RequestOptions));
 

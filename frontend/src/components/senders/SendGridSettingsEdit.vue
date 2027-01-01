@@ -39,7 +39,7 @@ async function submit(): Promise<void> {
 watch(
   props.sender,
   (sender) => {
-    apiKey.value = sender.sendGrid?.apiKey ?? "";
+    apiKey.value = "";
   },
   { deep: true, immediate: true },
 );
@@ -48,6 +48,7 @@ watch(
 <template>
   <form @submit.prevent="handleSubmit(submit)">
     <SendGridApiKey required v-model="apiKey" />
+    <p class="form-text mb-3">{{ t("senders.secret.help") }}</p>
     <div class="mb-3">
       <TarButton
         :disabled="isSubmitting || !hasChanges"
