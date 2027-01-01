@@ -1,4 +1,5 @@
 ﻿using Krakenar.Core.Actors;
+using Logitar;
 
 namespace Krakenar.Core;
 
@@ -63,7 +64,11 @@ public abstract class AggregateRoot
 
     if (occurredOn.HasValue)
     {
-      change.OccurredOn = occurredOn.Value;
+      change.OccurredOn = occurredOn.Value.AsUniversalTime();
+    }
+    else
+    {
+      change.OccurredOn = change.OccurredOn.AsUniversalTime();
     }
 
     if (party is not null)
@@ -86,6 +91,8 @@ public abstract class AggregateRoot
     {
       IsDeleted = true;
     }
+
+    change.OccurredOn = change.OccurredOn.AsUniversalTime();
 
     if (Version == 1)
     {

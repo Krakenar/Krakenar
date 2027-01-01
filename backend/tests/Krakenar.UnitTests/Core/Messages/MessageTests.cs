@@ -551,11 +551,11 @@ public class MessageTests
     Assert.Null(@event.Data);
   }
 
-  [Theory(DisplayName = "Process: it should keep the supplied occurrence time, including unspecified and local kinds.")]
+  [Theory(DisplayName = "Process: it should convert the supplied occurrence time to UTC.")]
   [InlineData(DateTimeKind.Utc)]
   [InlineData(DateTimeKind.Unspecified)]
   [InlineData(DateTimeKind.Local)]
-  public void Given_OccurrenceKind_When_Process_Then_UpdatedOnPreserved(DateTimeKind kind)
+  public void Given_OccurrenceKind_When_Process_Then_UpdatedOnUtc(DateTimeKind kind)
   {
     Message message = CreateMessage(
       MessageId.NewId(null),
@@ -568,9 +568,9 @@ public class MessageTests
 
     message.Process(processingOn);
 
-    Assert.Equal(processingOn, message.UpdatedOn);
-    Assert.Equal(kind, message.UpdatedOn.Kind);
-    Assert.Equal(processingOn, Assert.Single(message.Changes).OccurredOn);
+    Assert.Equal(processingOn.AsUniversalTime(), message.UpdatedOn);
+    Assert.Equal(DateTimeKind.Utc, message.UpdatedOn.Kind);
+    Assert.Equal(processingOn.AsUniversalTime(), Assert.Single(message.Changes).OccurredOn);
   }
 
   [Fact(DisplayName = "Delete: it should delete the message once and ignore subsequent calls.")]
@@ -601,7 +601,7 @@ public class MessageTests
   [Fact(DisplayName = "Constructor: it should default ScheduledOn when omitted.")]
   public void Given_NullScheduledOn_When_Constructed_Then_ScheduledOnAssigned()
   {
-    DateTime before = DateTime.Now.AsUniversalTime();
+    DateTime before = DateTime.UtcNow;
 
     Message message = CreateMessage(
       MessageId.NewId(null),
@@ -610,7 +610,7 @@ public class MessageTests
       [CreateEmailRecipient()],
       _plainBody);
 
-    DateTime after = DateTime.Now.AsUniversalTime();
+    DateTime after = DateTime.UtcNow;
 
     Assert.InRange(message.ScheduledOn, before, after);
     Assert.Equal(DateTimeKind.Utc, message.ScheduledOn.Kind);

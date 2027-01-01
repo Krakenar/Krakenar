@@ -69,11 +69,11 @@ public class OutboxTimeToLiveIntegrationTests : IntegrationTests
   [Fact(DisplayName = "It should set the outbox expiration from the configured time to live.")]
   public async Task Given_TimeToLive_When_CreateOrReplace_Then_ExpiresOnSet()
   {
-    DateTime before = DateTime.Now.AsUniversalTime();
+    DateTime before = DateTime.UtcNow;
 
     RoleDto role = await CreateRoleAsync("editor");
 
-    DateTime after = DateTime.Now.AsUniversalTime();
+    DateTime after = DateTime.UtcNow;
     OutboxEntity outbox = Assert.Single(await LoadOutboxAsync(role));
     DateTime expiresOn = Assert.NotNull(outbox.ExpiresOn);
     Assert.Equal(DateTimeKind.Utc, expiresOn.Kind);
