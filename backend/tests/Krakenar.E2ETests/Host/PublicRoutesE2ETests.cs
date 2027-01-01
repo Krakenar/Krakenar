@@ -25,10 +25,13 @@ public class PublicRoutesE2ETests : E2ETests
     Assert.NotEmpty(apiVersion.Version);
   }
 
-  [Fact(DisplayName = "Health checks should return Healthy.")]
-  public async Task Given_API_When_Health_Then_Healthy()
+  [Theory(DisplayName = "Health probes should return Healthy.")]
+  [InlineData("/health")]
+  [InlineData("/health/live")]
+  [InlineData("/health/ready")]
+  public async Task Given_API_When_Health_Then_Healthy(string path)
   {
-    Uri requestUri = new("/health", UriKind.Relative);
+    Uri requestUri = new(path, UriKind.Relative);
     using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
 
     using HttpResponseMessage response = await HttpClient.SendAsync(request);
