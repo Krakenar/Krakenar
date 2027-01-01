@@ -46,7 +46,7 @@ internal abstract class KrakenarClient
 
     using HttpResponseMessage response = await HttpClient.SendAsync(request, options.CancellationToken);
 
-    ApiResult<T> result = await ApiResult<T>.CreateAsync(response, SerializerOptions, options.CancellationToken);
+    ApiResult<T> result = await ApiResult.CreateAsync<T>(response, SerializerOptions, options.CancellationToken);
     if (!result.IsSuccessStatusCode)
     {
       if (response.StatusCode != HttpStatusCode.NotFound || (result.ProblemDetails is not null && result.ProblemDetails.Error is not null))
